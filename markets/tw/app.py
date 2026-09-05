@@ -8006,7 +8006,7 @@ const APP_TOKEN = "__APP_TOKEN__";
 const _origFetch = window.fetch.bind(window);
 window.fetch = (url, opts) => {
   opts = opts || {};
-  const isApi = typeof url === 'string' && url.indexOf('/api/') === 0;
+  const isApi = typeof url === 'string' && url.indexOf('/api/') !== -1;
   if (isApi) {
     opts.headers = Object.assign({}, opts.headers, {'X-App-Token': APP_TOKEN});
   }

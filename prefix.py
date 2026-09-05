@@ -51,6 +51,16 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
 
     text = attr_re.sub(rooted, text)
     text = fetch_re.sub(rooted, text)
+    # runJob('/api/screen') 等字串不會經過 fetch(，必須整段改寫
+    text = re.sub(
+        rf"""(['"])(?!{re.escape(prefix)}/)(/api/)""",
+        rf"\1{prefix}\2",
+        text,
+    )
+    text = text.replace("register('/sw.js'", f"register('{prefix}/sw.js'")
+    text = text.replace('register("/sw.js"', f'register("{prefix}/sw.js"')
+    text = text.replace("{scope:'/'}", "{scope:'" + prefix + "/'}")
+    text = text.replace('{scope:"/"}', '{scope:"' + prefix + '/"}')
 
     origin = public_origin.rstrip("/")
 
@@ -78,6 +88,24 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
     if inject and re.search(r"<head", text, re.I):
         text = re.sub(r"(<head[^>]*>)", r"\1" + inject, text, count=1, flags=re.I)
     return text.encode("utf-8")
+
+
+class ApiMarketFallback:
+    """舊前端仍會打 /api/screen。依 Referer 轉進 /tw 或 /us，POST 本體才不會丟。"""
+
+    def __init__(self, app, skip_prefixes=("/api/catalog",)):
+        self.app = app
+        self.skip_prefixes = skip_prefixes
+
+    def __call__(self, environ, start_response):
+        path = environ.get("PATH_INFO") or ""
+        if path.startswith("/api/") and not any(path.startswith(s) for s in self.skip_prefixes):
+            referer = environ.get("HTTP_REFERER") or ""
+            parsed = urlparse(referer)
+            ref_path = parsed.path or ""
+            market = "/us" if "/us" in ref_path else "/tw"
+            environ["PATH_INFO"] = market + path
+        return self.app(environ, start_response)
 
 
 class PrefixMiddleware:

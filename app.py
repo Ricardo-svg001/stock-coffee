@@ -12,7 +12,7 @@ from flask import Flask, Response, redirect, send_from_directory
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from prefix import PrefixMiddleware
+from prefix import ApiMarketFallback, PrefixMiddleware
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://stock-coffee.com").rstrip("/")
@@ -151,10 +151,10 @@ def _legacy_redirects(app):
 
 _legacy_redirects(gateway)
 
-app = DispatcherMiddleware(gateway, {
+app = ApiMarketFallback(DispatcherMiddleware(gateway, {
     "/tw": tw_app,
     "/us": us_app,
-})
+}))
 
 
 if __name__ == "__main__":
