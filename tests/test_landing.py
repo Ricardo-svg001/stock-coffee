@@ -18,6 +18,10 @@ def test_landing_html_overlay_buttons():
     assert "left: 56%" in html
     assert "bottom: 26%" in html
     assert "object-fit: fill" in html
-    assert "1024 / 689" in html
+    assert "1280 / 862" in html
+    assert (ROOT / "static" / "landing-landscape.gif").is_file()
+    assert (ROOT / "static" / "landing-portrait.gif").is_file()
     assert (ROOT / "static" / "landing-landscape.jpg").is_file()
     assert (ROOT / "static" / "landing-portrait.jpg").is_file()
+    assert (ROOT / "static" / "landing-landscape.gif").read_bytes()[:6] in (b"GIF87a", b"GIF89a")
+    assert (ROOT / "static" / "landing-portrait.gif").read_bytes()[:6] in (b"GIF87a", b"GIF89a")

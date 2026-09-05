@@ -31,8 +31,8 @@
   /* 圖框跟底圖同比例，contain 整張可見；按鈕百分比相對這塊，不是裁切後的視窗 */
   .scene {
     position: relative;
-    width: min(100vw, calc(100dvh * 1024 / 689));
-    height: min(100dvh, calc(100vw * 689 / 1024));
+    width: min(100vw, calc(100dvh * 1280 / 862));
+    height: min(100dvh, calc(100vw * 862 / 1280));
   }
   .bg {
     position: absolute;
@@ -113,8 +113,8 @@
   }
   @media (orientation: portrait) {
     .scene {
-      width: min(100vw, calc(100dvh * 682 / 1024));
-      height: min(100dvh, calc(100vw * 1024 / 682));
+      width: min(100vw, calc(100dvh * 720 / 1080));
+      height: min(100dvh, calc(100vw * 1080 / 720));
     }
     .doors { bottom: 26%; }
     .doors a {
