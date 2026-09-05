@@ -1,6 +1,6 @@
 # 合併站部署到 Zeabur
 
-兩個市場同一個服務。`stock-coffee.com/` 目前是品牌頁留白（之後再做形象）。篩選主頁在 `/tw`（台股）與 `/us`（美股）。
+兩個市場同一個服務。`stock-coffee.com/` 是品牌咖啡館首頁。篩選主頁在 `/tw/`（台股）與 `/us/`（美股）。apex `/sitemap.xml` 會列出品牌頁加上兩個市場的網址。
 
 ## 目前狀態（2026-09-05）
 
@@ -53,11 +53,37 @@ tar -C /data -xzf us-cache-XXXX.tar.gz
 | `DATABASE_URL` | 推播提醒用 Postgres（可沿用 Render／改 Zeabur Postgres） |
 | `VAPID_*` / `APP_SECRET` / `CRON_TOKEN` | 從 Render 複製 |
 
-5. **先不要改網域。** 現在 `stock-coffee.com`、`us.stock-coffee.com` 仍指向 Render 沒關係，舊站繼續給訪客用。同一個網址不能同時給兩家主機；等 Zeabur 用它自己的預覽網址測完 `/tw`、`/us`、資料還原，再在 Cloudflare 把 CNAME 從 Render 改成 Zeabur。改完後 Render 先暫停、觀察一兩天，沒問題再刪服務。`us.stock-coffee.com` 建議 301 到 `https://stock-coffee.com/us/`。
+5. **網域切換進行中（2026-09-05）。** Zeabur 已綁好自訂網域，但 Cloudflare DNS **還沒改**，所以狀態是 `INVALID_DNS`。現在訪客仍走 Render；請你在 Cloudflare 改 CNAME 之後，Zeabur 才會發憑證、apex 才會指到合併站。同一筆網址不能同時給兩家主機。
+
+   Zeabur 已建立（服務 stock-coffee）：
+
+   | 網域 | Zeabur 狀態 | 用途 |
+   |---|---|---|
+   | `stock-coffee-jinghimself.zeabur.app` | PROVISIONED | 預覽（可先測 `/`、`/tw/`、`/us/`） |
+   | `stock-coffee.com` | INVALID_DNS | 正式 apex，等你改 Cloudflare |
+   | `www.stock-coffee.com` | INVALID_DNS | www → 程式 301 到 apex |
+   | `us.stock-coffee.com` | INVALID_DNS | 舊美股子網域；程式 301 到 `https://stock-coffee.com/us/` |
+
+   **Cloudflare 你要改的 DNS（DNS → Records）。** 目標請以 Zeabur 服務 → Domains 畫面上顯示的 CNAME 為準；若畫面只寫 generated domain，用：
+
+   `stock-coffee-jinghimself.zeabur.app`
+
+   | Type | Name | Target | Proxy |
+   |---|---|---|---|
+   | CNAME | `@` | `stock-coffee-jinghimself.zeabur.app` | 橘色雲 **開**（CNAME Flattening） |
+   | CNAME | `www` | `stock-coffee-jinghimself.zeabur.app` | 橘色雲 **開** |
+   | CNAME | `us` | `stock-coffee-jinghimself.zeabur.app` | 橘色雲 **開**（把現有指向 `us-stock-screener.onrender.com` 的那筆改掉） |
+
+   - SSL/TLS → Overview → encryption mode 選 **Full**，**不要** Full (Strict)（Zeabur 文件：自簽憑證會讓 Strict 失敗）。
+   - 若已有 Page Rule `www.stock-coffee.com/*` → `https://stock-coffee.com/$1`，可留著；沒有的話 www 會由程式 301。
+   - `us.stock-coffee.com/screener` 會 301 到 `https://stock-coffee.com/us/screener`（不是獨立美股站）。
+   - 改完等 Zeabur 網域變綠（PROVISIONED）再測 apex。
+
+   **Render 暫停（先不要刪）：** 只有在 Cloudflare 已切、且你親自確認 `https://stock-coffee.com/`、`/tw/`、`/us/`、`/sitemap.xml` 都是 Zeabur 合併站之後，才到 Render 把 **台股** `tw-stock-screener-q888` 與 **美股** `us-stock-screener` 兩個 Web Service 按 Suspend。觀察一兩天沒問題再考慮刪。Android TWA 若仍指向 `*.onrender.com`，這次不要重出 AAB。
 
 6. 記憶體請至少 **2 GB**。先前 Render Starter 512MB 不夠同時跑兩個市場的預抓。
 
-7. Android TWA 若仍指向 `*.onrender.com`，網域更換後才需要重出 AAB。
+7. Android TWA 若仍指向 `*.onrender.com`，網域更換並確認 apex 後才需要重出 AAB。
 
 ## API
 

@@ -5,14 +5,16 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import sys
+from datetime import date
 from pathlib import Path
 
 from flask import Flask, Response, redirect, send_from_directory
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from prefix import ApiMarketFallback, PrefixMiddleware
+from prefix import ApiMarketFallback, HostRedirect, PrefixMiddleware
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://stock-coffee.com").rstrip("/")
@@ -141,6 +143,57 @@ def catalog_html():
     return Response(body, mimetype="text/html")
 
 
+def _market_sitemap_xml(module_name: str) -> str:
+    mod = sys.modules[module_name]
+    with mod.app.app_context():
+        resp = mod.sitemap_xml()
+        return resp.get_data(as_text=True)
+
+
+def _url_blocks(xml: str) -> str:
+    return "\n".join(re.findall(r"  <url>.*?</url>", xml, flags=re.S))
+
+
+@gateway.get("/robots.txt")
+def robots_txt():
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/\n"
+        "Disallow: /tw/api/\n"
+        "Disallow: /us/api/\n"
+        "Disallow: /sw.js\n"
+        "Disallow: /tw/sw.js\n"
+        "Disallow: /us/sw.js\n"
+        "\n"
+        f"Sitemap: {PUBLIC_ORIGIN}/sitemap.xml\n"
+    )
+    return Response(body, mimetype="text/plain; charset=utf-8")
+
+
+@gateway.get("/sitemap.xml")
+def sitemap_xml():
+    """Canonical sitemap for the apex domain: brand `/` plus `/tw` and `/us` URLs."""
+    import html as _h
+    today = date.today().isoformat()
+    loc = _h.escape(PUBLIC_ORIGIN + "/")
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+        ' xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+        "  <url>",
+        f"    <loc>{loc}</loc>",
+        f"    <lastmod>{today}</lastmod>",
+        "    <changefreq>weekly</changefreq>",
+        "    <priority>1.0</priority>",
+        "  </url>",
+        _url_blocks(_market_sitemap_xml("stockcoffee_tw")),
+        _url_blocks(_market_sitemap_xml("stockcoffee_us")),
+        "</urlset>",
+    ]
+    return Response("\n".join(parts) + "\n", mimetype="application/xml")
+
+
 def _legacy_redirects(app):
     extra = [
         "article/<path:aid>",
@@ -151,8 +204,6 @@ def _legacy_redirects(app):
         "icon-512.png",
         "apple-touch-icon.png",
         "manifest.json",
-        "robots.txt",
-        "sitemap.xml",
         "ads.txt",
         "sw.js",
         "me.jpg",
@@ -174,10 +225,10 @@ def _legacy_redirects(app):
 
 _legacy_redirects(gateway)
 
-app = ApiMarketFallback(DispatcherMiddleware(gateway, {
+app = HostRedirect(ApiMarketFallback(DispatcherMiddleware(gateway, {
     "/tw": tw_app,
     "/us": us_app,
-}))
+})), PUBLIC_ORIGIN)
 
 
 if __name__ == "__main__":
