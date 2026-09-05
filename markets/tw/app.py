@@ -5577,6 +5577,13 @@ PAGE = r"""
            border:1.5px solid var(--grounds); border-radius:10px; background:var(--foam);
            color:var(--espresso); min-width:170px; }
   .resfilter select:focus { outline:none; border-color:var(--caramel); }
+  /* 手機：每個篩選條件獨佔一列（label | dropdown），避免 label 與別人的 select 交錯換行 */
+  @media(max-width:760px){
+    .resfilter { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 10px; }
+    .resfilter .rflabel { white-space:nowrap; }
+    .resfilter select { width:100%; min-width:0; }
+    .resfilter .rflabel:last-child { grid-column:1 / -1; }
+  }
   .sort-th { cursor:pointer; user-select:none; text-decoration:underline dotted; text-underline-offset:3px; }
   .momentum-badge { display:inline-flex; align-items:center; padding:3px 8px; border:1px solid currentColor;
            border-radius:999px; font-size:11px; font-weight:800; line-height:1.25; white-space:nowrap; }
@@ -9330,6 +9337,8 @@ $('#go1') && ($('#go1').onclick = () => {
       if (!j.results.length) return;
       const showAlign = val('align') === 'none';
       const showValuation = !!($('#valuation1') && $('#valuation1').checked);
+      const showRevM = !!($('#showRevM1') && $('#showRevM1').checked);
+      const showRevAcc = !!($('#showRevAcc1') && $('#showRevAcc1').checked);
       const showStructure = true;
       const alignTh = showAlign ? `<th>${t('col.align','均線排列')}</th>` : '';
       /* 盤中才多一欄。收盤後這一欄整個不出現，不留一排「—」讓人以為壞了。 */
@@ -9338,10 +9347,10 @@ $('#go1') && ($('#go1').onclick = () => {
       const epsName = (j.eps_label ? j.eps_label + ' ' : (LANG==='en'?'Latest half ':'最近半年'))
         + (LANG==='en' ? 'EPS YoY' : 'EPS年增');
       const valuationTh = showValuation ? `<th>${t('col.per','本益比')}</th><th>${t('col.yield','殖利率')}</th>` : '';
+      const revTh = (showRevM ? `<th>${t('col.revm','本月營收YOY')}</th>` : '') + (showRevAcc ? `<th>${t('col.revacc','累計營收YOY')}</th>` : '');
       const structureTh = showStructure ? `<th>${LANG==='en'?'Pre-breakout structure':'前期結構'}</th>` : '';
       let head = `<table><thead><tr><th>${t('col.rank','市值排名')}</th><th>${t('col.code','代號')}</th><th>${t('col.name','公司名稱')}</th>${structureTh}<th>${t('col.industry','產業')}</th><th class="sort-th" onclick="toggleSort('result1','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th class="sort-th" onclick="toggleSort('result1','ret60')">${t('col.ret60','60日累積漲幅')} ↕</th><th>${t('col.strength','近期強弱')}</th><th>RS60</th>
-        <th>${t('col.close','收盤價')}</th>${lastTh}${alignTh}<th>${t('col.dates','符合日期')}</th>${valuationTh}
-        <th>${t('col.revm','本月營收YOY')}</th><th>${t('col.revacc','累計營收YOY')}</th>
+        <th>${t('col.close','收盤價')}</th>${lastTh}${alignTh}<th>${t('col.dates','符合日期')}</th>${valuationTh}${revTh}
         <th>${epsName}</th><th>${t('col.high','創新高')}</th></tr></thead><tbody>`;
       let rows = '', cards = '';
       const halfPeriods = j.eps_half_periods || [];
@@ -9355,8 +9364,7 @@ $('#go1') && ($('#go1').onclick = () => {
         const structureState1=structureState(s),structureMatch1=structureSortValue(s),structureNear1=structureSortValue(s,true);
         const alignTd = showAlign ? `<td>${alignName(al)}</td>` : '';
         rows += `<tr data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState1}" data-structurematch="${structureMatch1}" data-structurenear="${structureNear1}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><td>${s.rank}</td><td><a href="/stock?code=${s.code}">${s.code}</a></td><td><a href="/stock?code=${s.code}">${stockName(s)}</a>${epsHalfPanel(s,halfPeriods)}</td>${showStructure?`<td>${structurePanel(s)}</td>`:''}<td>${industryName(s.industry)}</td><td>${s.ret20==null?'—':fmtPct(s.ret20)}</td><td>${s.ret60==null?'—':fmtPct(s.ret60)}</td><td>${momentumBadge(s.ret20,s.ret60)}</td><td>${s.rs60==null?'—':s.rs60}</td>
-          <td>${s.close}</td>${showLast?quoteCell(s):''}${alignTd}<td>${s.dates}</td>${showValuation?`<td>${per}</td><td>${yld}</td>`:''}
-          <td>${rm}</td><td>${ra}</td>
+          <td>${s.close}</td>${showLast?quoteCell(s):''}${alignTd}<td>${s.dates}</td>${showValuation?`<td>${per}</td><td>${yld}</td>`:''}${showRevM?`<td>${rm}</td>`:''}${showRevAcc?`<td>${ra}</td>`:''}
           <td>${fmtPct(s.eps_half)}</td><td style="text-align:center">${hl}</td></tr>`;
         cards += `<details class="scard" data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState1}" data-structurematch="${structureMatch1}" data-structurenear="${structureNear1}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><summary><span class="sc-l"><a href="/stock?code=${s.code}"><b>${s.code}</b> ${stockName(s)}</a></span><span class="sc-r">${s.close}</span></summary><div class="scard-body">`
           + quoteKv(s)

@@ -5954,6 +5954,13 @@ __SEO_HEAD__
            border:1.5px solid var(--grounds); border-radius:10px; background:var(--foam);
            color:var(--espresso); min-width:170px; }
   .resfilter select:focus { outline:none; border-color:var(--caramel); }
+  /* 手機：每個篩選條件獨佔一列（label | dropdown），避免 label 與別人的 select 交錯換行 */
+  @media(max-width:760px){
+    .resfilter { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 10px; }
+    .resfilter .rflabel { white-space:nowrap; }
+    .resfilter select { width:100%; min-width:0; }
+    .resfilter .rflabel:last-child { grid-column:1 / -1; }
+  }
   .structure-details { min-width:112px; text-align:left; }
   .structure-details > summary { display:inline-flex; align-items:center; gap:5px; cursor:pointer;
     list-style:none; white-space:nowrap; border:1px solid var(--grounds); border-radius:999px;
