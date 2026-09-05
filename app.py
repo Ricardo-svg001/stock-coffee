@@ -67,9 +67,26 @@ gateway = Flask(__name__)
 gateway.wsgi_app = ProxyFix(gateway.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 
+def _landing_asset(stem, still=False):
+    """Prefer a GIF when present; still=True keeps a static jpg/png for reduced motion."""
+    static = ROOT / "static"
+    motion = (".gif", ".webp", ".jpg", ".jpeg", ".png")
+    stills = (".jpg", ".jpeg", ".png", ".webp")
+    for ext in stills if still else motion:
+        if (static / f"{stem}{ext}").exists():
+            return f"/static/{stem}{ext}"
+    return f"/static/{stem}.jpg"
+
+
 @gateway.get("/")
 def landing():
-    return send_from_directory(ROOT / "static", "landing.html")
+    html = (ROOT / "static" / "landing.html").read_text(encoding="utf-8")
+    html = (html
+            .replace("__LANDSCAPE_MOTION__", _landing_asset("landing-landscape"))
+            .replace("__LANDSCAPE_STILL__", _landing_asset("landing-landscape", still=True))
+            .replace("__PORTRAIT_MOTION__", _landing_asset("landing-portrait"))
+            .replace("__PORTRAIT_STILL__", _landing_asset("landing-portrait", still=True)))
+    return Response(html, mimetype="text/html; charset=utf-8")
 
 
 @gateway.get("/static/<path:name>")

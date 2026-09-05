@@ -4,45 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stock Coffee</title>
-<meta name="description" content="Stock Coffee">
+<meta name="description" content="Stock Coffee 台股與美股咖啡館">
 <link rel="canonical" href="https://stock-coffee.com/">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#2a1c12">
 <style>
   html, body {
     margin: 0;
-    min-height: 100%;
-    background: #fff;
-    color: #111;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    height: 100%;
+    background: #1a120c;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
   }
-  body {
-    min-height: 100vh;
+  .stage {
+    position: relative;
+    width: 100%;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
+    image-rendering: pixelated;
+  }
+  .doors {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: 8%;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: center;
+    gap: 3vw;
+    width: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .doors a {
+    box-sizing: border-box;
+    width: 30%;
+    min-width: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  .doors {
-    display: flex;
-    gap: 12px;
-  }
-  a {
-    display: inline-block;
-    min-width: 120px;
-    padding: 12px 20px;
+    padding: 0.72em 0.5em;
     text-align: center;
     text-decoration: none;
-    color: #111;
-    border: 1px solid #111;
-    font-size: 16px;
+    color: #fff;
+    font-size: clamp(14px, 2.1vw, 20px);
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 236, 210, 0.28);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
   }
-  a:hover { background: #111; color: #fff; }
+  .doors a.tw {
+    background: rgba(46, 28, 16, 0.74);
+  }
+  .doors a.us {
+    background: rgba(20, 42, 32, 0.76);
+  }
+  .doors a:hover,
+  .doors a:focus-visible {
+    background: rgba(28, 18, 10, 0.9);
+    outline: 2px solid rgba(255, 236, 210, 0.7);
+    outline-offset: 2px;
+  }
+  .doors a.us:hover,
+  .doors a.us:focus-visible {
+    background: rgba(12, 32, 24, 0.92);
+  }
+  @media (orientation: landscape) {
+    .doors { bottom: 8%; }
+    .doors a { width: 30%; }
+  }
+  @media (orientation: portrait) {
+    .doors { bottom: 10%; }
+    .doors a {
+      width: 42%;
+      font-size: clamp(14px, 3.6vw, 18px);
+    }
+  }
 </style>
 </head>
 <body>
-  <div class="doors">
-    <a href="/tw/">台股</a>
-    <a href="/us/">美股</a>
+  <div class="stage">
+    <picture class="bg">
+      <source media="(orientation: portrait) and (prefers-reduced-motion: reduce)" srcset="__PORTRAIT_STILL__">
+      <source media="(orientation: portrait)" srcset="__PORTRAIT_MOTION__">
+      <source media="(prefers-reduced-motion: reduce)" srcset="__LANDSCAPE_STILL__">
+      <img src="__LANDSCAPE_MOTION__" alt="Stock Coffee 咖啡館">
+    </picture>
+    <nav class="doors" aria-label="選擇市場">
+      <a class="tw" href="/tw/">🇹🇼 台股咖啡館</a>
+      <a class="us" href="/us/">🇺🇸 美股咖啡館</a>
+    </nav>
   </div>
 </body>
 </html>
