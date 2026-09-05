@@ -63,8 +63,10 @@
     width: 30%;
     min-width: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0.18em;
     padding: 0.72em 0.5em;
     text-align: center;
     text-decoration: none;
@@ -72,11 +74,20 @@
     font-size: clamp(14px, 2.1vw, 20px);
     font-weight: 650;
     letter-spacing: 0.04em;
-    line-height: 1.25;
+    line-height: 1.2;
     border-radius: 10px;
     border: 1px solid rgba(255, 236, 210, 0.28);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
+  }
+  .doors a .zh { display: block; }
+  .doors a .en {
+    display: block;
+    font-size: 0.68em;
+    font-weight: 550;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    opacity: 0.92;
   }
   .doors a.tw { background: rgba(46, 28, 16, 0.74); }
   .doors a.us { background: rgba(20, 42, 32, 0.76); }
@@ -101,26 +112,32 @@
     }
     .doors a {
       position: absolute;
-      top: 7%;
-      width: 14.5%;
-      height: 16%;
-      padding: 0.3em 0.2em;
-      border-radius: 3px;
-      font-size: clamp(11px, 1.25vw, 16px);
+      top: 5.6%;
+      width: 17.2%;
+      height: 20.5%;
+      padding: 0.22em 0.18em;
+      border-radius: 4px;
+      font-size: clamp(10px, 1.12vw, 15px);
     }
-    .doors a.tw { left: 36%; }
-    .doors a.us { left: 56%; width: 13.2%; }
+    .doors a.tw { left: 34.6%; }
+    .doors a.us { left: 54.2%; width: 16.2%; }
   }
   @media (orientation: portrait) {
     .scene {
       width: min(100vw, calc(100dvh * 720 / 1080));
       height: min(100dvh, calc(100vw * 1080 / 720));
     }
-    .doors { bottom: 26%; }
-    .doors a {
-      width: 42%;
-      font-size: clamp(14px, 3.6vw, 18px);
+    .doors {
+      bottom: 26%;
+      gap: 2%;
     }
+    .doors a {
+      width: 47%;
+      min-height: 4.2em;
+      padding: 0.78em 0.28em;
+      font-size: clamp(13px, 3.3vw, 17px);
+    }
+    .doors a .en { font-size: 0.64em; }
   }
 </style>
 </head>
@@ -134,8 +151,14 @@
         <img src="__LANDSCAPE_MOTION__" alt="Stock Coffee 咖啡館">
       </picture>
       <nav class="doors" aria-label="選擇市場">
-        <a class="tw" href="/tw/">🇹🇼 台股咖啡館</a>
-        <a class="us" href="/us/">🇺🇸 美股咖啡館</a>
+        <a class="tw" href="/tw/" aria-label="台股咖啡館 Taiwan Stock Café">
+          <span class="zh">🇹🇼 台股咖啡館</span>
+          <span class="en">Taiwan Stock Café</span>
+        </a>
+        <a class="us" href="/us/" aria-label="美股咖啡館 US Stock Café">
+          <span class="zh">🇺🇸 美股咖啡館</span>
+          <span class="en">US Stock Café</span>
+        </a>
       </nav>
     </div>
   </div>

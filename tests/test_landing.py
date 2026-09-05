@@ -10,12 +10,14 @@ def test_landing_html_overlay_buttons():
     assert 'href="/us/"' in html
     assert "台股咖啡館" in html
     assert "美股咖啡館" in html
+    assert "Taiwan Stock Café" in html
+    assert "US Stock Café" in html
     assert "position: absolute" in html
     assert "__LANDSCAPE_MOTION__" in html
     assert "__PORTRAIT_MOTION__" in html
     assert "__OG_IMAGE__" in html
-    assert "left: 36%" in html
-    assert "left: 56%" in html
+    assert "left: 34.6%" in html
+    assert "left: 54.2%" in html
     assert "bottom: 26%" in html
     assert "object-fit: fill" in html
     assert "1280 / 862" in html
