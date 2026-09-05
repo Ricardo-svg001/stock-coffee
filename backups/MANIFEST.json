@@ -1,0 +1,22 @@
+{
+  "created_at": "2026-09-05T19:49:01+0800",
+  "stamp": "20260905-194852",
+  "source": {
+    "tw": "/Users/jinghimself/Desktop/台股篩選器/台股outputs/cache",
+    "us": "/Users/jinghimself/Desktop/美股篩選器/美股outputs/cache"
+  },
+  "archives": {
+    "tw": "backups/tw-cache-20260905-194852.tar.gz",
+    "us": "backups/us-cache-20260905-194852.tar.gz"
+  },
+  "data": {
+    "tw": {
+      "files": 1429,
+      "bytes": 73670387
+    },
+    "us": {
+      "files": 2572,
+      "bytes": 47123487
+    }
+  }
+}

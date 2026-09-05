@@ -1,0 +1,80 @@
+import os
+import re
+import sys
+import types
+import unittest
+from unittest import mock
+
+os.environ.setdefault("ENABLE_PREFETCH", "0")
+os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
+try:
+    import holidays  # noqa: F401
+except ModuleNotFoundError:
+    sys.modules["holidays"] = types.SimpleNamespace(
+        country_holidays=lambda *args, **kwargs: {})
+
+import app
+
+
+class DailyMenuShareTests(unittest.TestCase):
+    def _render_share(self):
+        breadth = {
+            "date": "2026-09-04",
+            "recent_returns": {
+                "as_of": "2026-09-04",
+                "rows": [
+                    {"days": 20, "base": 300, "winners": 198,
+                     "win_pct": 66.0, "median_return": 3.93},
+                    {"days": 60, "base": 300, "winners": 190,
+                     "win_pct": 63.3, "median_return": 4.70},
+                ],
+            },
+            "rows": [
+                {"period": 60, "pct": 56.7},
+                {"period": 120, "pct": 73.2},
+                {"period": 240, "pct": 81.0},
+            ],
+        }
+        screen = {
+            "date": "2026-09-04", "params_key": app.HOME_SCREEN_KEY,
+            "n": 74,
+            "top": [{"name": "台積電"}, {"name": "聯發科"}, {"name": "富邦金"}],
+            "result": {"results": [
+                {"industry": "半導體"}, {"industry": "半導體"},
+                {"industry": "金融"},
+            ]},
+        }
+
+        def fake_cache(name, _max_age):
+            return breadth if name == "breadth_ma_v3.json" else screen
+
+        with mock.patch.object(app, "_load_cache", side_effect=fake_cache), \
+                mock.patch.object(app, "_home_screen_target_date",
+                                  return_value="2026-09-04"):
+            return app._home_daily_menu_share_html()
+
+    def test_homepage_button_and_both_templates_are_rendered(self):
+        html = self._render_share()
+        self.assertIn('id="homeDailyShareBtn"', html)
+        self.assertIn("每日「今日菜單」文案", html)
+        self.assertIn("☕ 台股咖啡館・今日菜單（9/4）", html)
+        self.assertIn("20日：上漲 66.0%、中位報酬 +3.93%", html)
+        self.assertIn("結果：74檔", html)
+        self.assertIn("前幾名：台積電、聯發科、富邦金", html)
+        self.assertIn("產業較集中：半導體", html)
+
+    def test_javascript_reads_numbered_data_attributes_without_blank_output(self):
+        html = self._render_share()
+        self.assertIn("root.getAttribute('data-template-1')", html)
+        self.assertIn("root.getAttribute('data-template-2')", html)
+        self.assertNotIn("root.dataset.template1", html)
+        self.assertNotIn("root.dataset.template2", html)
+        textarea = re.search(
+            r'<textarea[^>]+id="dailyMenuText"[^>]*>(.*?)</textarea>',
+            html, re.S)
+        self.assertIsNotNone(textarea)
+        self.assertIn("台股咖啡館・今日菜單", textarea.group(1))
+
+
+if __name__ == "__main__":
+    unittest.main()

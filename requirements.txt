@@ -1,0 +1,9 @@
+flask
+requests
+pandas
+numpy
+lxml
+gunicorn
+pywebpush
+psycopg2-binary
+holidays==0.102

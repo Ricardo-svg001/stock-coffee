@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Stock Coffee 合併閘道：/ 品牌留白，/tw 台股主頁，/us 美股主頁。"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+
+from flask import Flask, Response, redirect, send_from_directory
+from werkzeug.middleware.dispatcher import DispatcherMiddleware
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from prefix import PrefixMiddleware
+
+ROOT = Path(__file__).resolve().parent
+PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://stock-coffee.com").rstrip("/")
+DATA_ROOT = Path(os.environ.get("DATA_ROOT") or ROOT / "data")
+TW_CACHE = Path(os.environ.get("TW_CACHE_DIR") or DATA_ROOT / "tw")
+US_CACHE = Path(os.environ.get("US_CACHE_DIR") or DATA_ROOT / "us")
+TW_CACHE.mkdir(parents=True, exist_ok=True)
+US_CACHE.mkdir(parents=True, exist_ok=True)
+
+# 子應用在 import 時讀這些環境變數
+os.environ.setdefault("US_URL", "/us/")
+os.environ.setdefault("TW_URL", "/tw/")
+
+
+def _load_flask_app(py_file: Path, module_name: str, cache_dir: Path):
+    os.environ["CACHE_DIR"] = str(cache_dir)
+    spec = importlib.util.spec_from_file_location(module_name, py_file)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"無法載入 {py_file}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = mod
+    spec.loader.exec_module(mod)
+    if hasattr(mod, "SITE_URL"):
+        if module_name.endswith("tw"):
+            mod.SITE_URL = PUBLIC_ORIGIN + "/tw"
+        else:
+            mod.SITE_URL = PUBLIC_ORIGIN + "/us"
+    return mod.app
+
+
+TW_PAGES = [
+    "stock", "industries", "screener", "pullback", "breakout-structure",
+    "growth", "consolidation", "macro", "twr", "member", "about",
+    "comparison", "risk", "alerts", "deduction", "pro", "pro/rs",
+    "articles", "privacy", "offline", "market-barometer",
+]
+US_HEAD = '<link rel="stylesheet" href="/static/us-unique.css">\n'
+
+tw_app = PrefixMiddleware(
+    _load_flask_app(ROOT / "markets/tw/app.py", "stockcoffee_tw", TW_CACHE),
+    "/tw",
+    PUBLIC_ORIGIN,
+)
+us_app = PrefixMiddleware(
+    _load_flask_app(ROOT / "markets/us/app.py", "stockcoffee_us", US_CACHE),
+    "/us",
+    PUBLIC_ORIGIN,
+    extra_head=US_HEAD,
+)
+
+gateway = Flask(__name__)
+gateway.wsgi_app = ProxyFix(gateway.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+
+@gateway.get("/")
+def landing():
+    return send_from_directory(ROOT / "static", "landing.html")
+
+
+@gateway.get("/static/<path:name>")
+def static_file(name):
+    return send_from_directory(ROOT / "static", name)
+
+
+@gateway.get("/healthz")
+def healthz():
+    return {
+        "ok": True,
+        "markets": ["tw", "us"],
+        "tw_cache": str(TW_CACHE),
+        "us_cache": str(US_CACHE),
+    }
+
+
+@gateway.get("/api/catalog.json")
+def catalog_json():
+    path = ROOT / "api/catalog.json"
+    return Response(path.read_text(encoding="utf-8"), mimetype="application/json")
+
+
+@gateway.get("/api")
+def catalog_html():
+    data = json.loads((ROOT / "api/catalog.json").read_text(encoding="utf-8"))
+    rows = []
+    for market, info in data["markets"].items():
+        rows.append(f"<h2>/{market}</h2><ul>")
+        for ep in info["endpoints"]:
+            if ep["kind"] != "api":
+                continue
+            methods = ",".join(ep["methods"])
+            rows.append(f"<li><code>{methods}</code> {ep['path']}</li>")
+        rows.append("</ul>")
+    body = (
+        "<!DOCTYPE html><html lang='zh-Hant'><head><meta charset='utf-8'>"
+        "<title>Stock Coffee API</title>"
+        "<style>body{font:16px/1.6 sans-serif;max-width:860px;margin:32px auto;padding:0 16px;"
+        "background:#EFE6D6;color:#33241A}code{background:#F7F1E6;padding:2px 6px;border-radius:6px}</style>"
+        "</head><body><h1>API 目錄</h1>"
+        "<p>機器可讀：<a href='/api/catalog.json'>/api/catalog.json</a></p>"
+        + "".join(rows)
+        + "</body></html>"
+    )
+    return Response(body, mimetype="text/html")
+
+
+def _legacy_redirects(app):
+    extra = [
+        "article/<path:aid>",
+        "en/article/<path:aid>",
+        "en/articles",
+        "icon.png",
+        "icon-192.png",
+        "icon-512.png",
+        "apple-touch-icon.png",
+        "manifest.json",
+        "robots.txt",
+        "sitemap.xml",
+        "ads.txt",
+        "sw.js",
+        "me.jpg",
+    ]
+    slugs = list(dict.fromkeys(TW_PAGES + extra))
+
+    def make(slug):
+        def _go(**kwargs):
+            rest = slug
+            if "aid" in kwargs:
+                rest = slug.replace("<path:aid>", kwargs["aid"])
+            return redirect("/tw/" + rest.lstrip("/"), code=301)
+        return _go
+
+    for slug in slugs:
+        endpoint = "legacy_" + slug.replace("/", "_").replace("<path:aid>", "aid")
+        app.add_url_rule("/" + slug, endpoint, make(slug))
+
+
+_legacy_redirects(gateway)
+
+app = DispatcherMiddleware(gateway, {
+    "/tw": tw_app,
+    "/us": us_app,
+})
+
+
+if __name__ == "__main__":
+    from werkzeug.serving import run_simple
+    port = int(os.environ.get("PORT", "5001"))
+    run_simple("0.0.0.0", port, app, use_debugger=False, use_reloader=False, threaded=True)

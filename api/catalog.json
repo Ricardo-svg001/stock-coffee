@@ -1,0 +1,770 @@
+{
+  "version": "2026-09-05",
+  "base": "https://stock-coffee.com",
+  "markets": {
+    "tw": {
+      "prefix": "/tw",
+      "pages": [
+        "/",
+        "/stock",
+        "/industries",
+        "/screener",
+        "/pullback",
+        "/breakout-structure",
+        "/growth",
+        "/consolidation",
+        "/macro",
+        "/twr",
+        "/member",
+        "/about",
+        "/comparison",
+        "/risk",
+        "/alerts",
+        "/deduction",
+        "/pro",
+        "/pro/rs"
+      ],
+      "endpoints": [
+        {
+          "path": "/tw/",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/market-barometer",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/api/market-years",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/market-status",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/growth",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/industries",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/breakout-structure",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/stock-detail",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/macro",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/comparison",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/watchlist",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/stocklist",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/alerts",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/alerts/<alert_id>",
+          "methods": [
+            "DELETE"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/test-push",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/sw.js",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/offline",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/api/diag",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/prefetch",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/run-alerts",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/screen",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/baro",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/pullback",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/leverage",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/consolidation",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/pro/new-high",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/deduct",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/pro/rs",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/job/<job_id>",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/me.jpg",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/icon.png",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/apple-touch-icon.png",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/icon-192.png",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/icon-512.png",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/icon-maskable-512.png",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/manifest.json",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/api/quote-more",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/articles",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/articles",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/en/articles",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/article/<path:aid>",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/en/article/<path:aid>",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/robots.txt",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/sitemap.xml",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/ads.txt",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/.well-known/assetlinks.json",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/privacy",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/api/data-health",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/healthz",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/tw/api/version",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/tw/api/prefetch-status",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        }
+      ]
+    },
+    "us": {
+      "prefix": "/us",
+      "pages": [
+        "/",
+        "/industries",
+        "/screener",
+        "/pullback",
+        "/breakout-structure",
+        "/consolidation",
+        "/growth",
+        "/twr",
+        "/macro",
+        "/articles",
+        "/comparison",
+        "/risk",
+        "/deduction",
+        "/alerts",
+        "/pro",
+        "/pro/rs"
+      ],
+      "endpoints": [
+        {
+          "path": "/us/article/<path:aid>",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/en/article/<path:aid>",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/en/articles",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/api/breadth",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/comparison",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/stocklist",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/quote-more",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/deduct",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/risk",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/alerts",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/alerts/<alert_id>",
+          "methods": [
+            "DELETE"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/test-push",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/run-alerts",
+          "methods": [
+            "GET",
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/sw.js",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/robots.txt",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/ads.txt",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/sitemap.xml",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/privacy",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/api/diag",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/icon.png",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/.well-known/assetlinks.json",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/manifest.json",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/api/screen",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/breakout-structure",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/pullback",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/leverage",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/consolidation",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/pro/new-high",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/pro/rs",
+          "methods": [
+            "POST"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/growth",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/industries",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/macro",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/fed-policy",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/market-years",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/job/<job_id>",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/data-health",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/healthz",
+          "methods": [
+            "GET"
+          ],
+          "kind": "page"
+        },
+        {
+          "path": "/us/api/version",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        },
+        {
+          "path": "/us/api/prefetch-status",
+          "methods": [
+            "GET"
+          ],
+          "kind": "api"
+        }
+      ]
+    }
+  },
+  "us_unique_api": [
+    {
+      "path": "/us/api/fed-policy",
+      "methods": [
+        "GET"
+      ],
+      "note": "聯準會／財政部流動性與政策利率"
+    },
+    {
+      "path": "/us/api/breadth",
+      "methods": [
+        "GET"
+      ],
+      "note": "美股市場寬度（50／100／150MA）"
+    },
+    {
+      "path": "/us/api/risk",
+      "methods": [
+        "POST"
+      ],
+      "note": "美股 ATR／波動／Beta 風控"
+    }
+  ],
+  "gateway": [
+    {
+      "path": "/",
+      "methods": [
+        "GET"
+      ],
+      "note": "品牌頁（目前留白）"
+    },
+    {
+      "path": "/api",
+      "methods": [
+        "GET"
+      ],
+      "note": "API 目錄 HTML"
+    },
+    {
+      "path": "/api/catalog.json",
+      "methods": [
+        "GET"
+      ],
+      "note": "機器可讀 API 目錄"
+    },
+    {
+      "path": "/healthz",
+      "methods": [
+        "GET"
+      ],
+      "note": "合併服務健康檢查"
+    }
+  ],
+  "notes": {
+    "design": "共用頁面以台股咖啡館外觀為主；美股獨有區塊（聯準會流動性、財政、50/100/150MA 寬度、TWR／ATR 風控頁）套用 static/us-unique.css",
+    "backup": "backups/tw-cache-*.tar.gz 與 us-cache-*.tar.gz，還原到 data/tw、data/us 或 Zeabur volume /data",
+    "cache_files": {
+      "tw": [
+        "day_YYYYMMDD.json",
+        "long_close_<code>_v2.json",
+        "taiex.json",
+        "top_stocks_v3.json",
+        "eps_v3.json",
+        "margin.json"
+      ],
+      "us": [
+        "hist_<SYMBOL>.json",
+        "histmeta_<SYMBOL>.json",
+        "fund_v2_<SYMBOL>.json",
+        "long_term/hist10_<SYMBOL>.json",
+        "breadth.json",
+        "fed_treasury_policy_v9.json"
+      ]
+    }
+  }
+}
