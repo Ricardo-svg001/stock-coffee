@@ -23,10 +23,16 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
   }
   .stage {
-    position: relative;
-    width: 100%;
     min-height: 100dvh;
-    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: #1a120c;
+  }
+  /* 圖框跟底圖同比例，contain 整張可見；按鈕百分比相對這塊，不是裁切後的視窗 */
+  .scene {
+    position: relative;
+    width: min(100vw, calc(100dvh * 1024 / 689));
+    height: min(100dvh, calc(100vw * 689 / 1024));
   }
   .bg {
     position: absolute;
@@ -37,8 +43,7 @@
   .bg img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: center bottom;
+    object-fit: fill;
     image-rendering: pixelated;
   }
   .doors {
@@ -49,7 +54,7 @@
     transform: translateX(-50%);
     display: flex;
     justify-content: center;
-    gap: 3vw;
+    gap: 3%;
     width: 100%;
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -84,7 +89,6 @@
   .doors a.us:hover,
   .doors a.us:focus-visible { background: rgba(12, 32, 24, 0.92); }
   @media (orientation: landscape) {
-    .bg img { object-position: center 18%; }
     .doors {
       inset: 0;
       left: 0;
@@ -108,7 +112,10 @@
     .doors a.us { left: 56%; width: 13.2%; }
   }
   @media (orientation: portrait) {
-    .bg img { object-position: center bottom; }
+    .scene {
+      width: min(100vw, calc(100dvh * 682 / 1024));
+      height: min(100dvh, calc(100vw * 1024 / 682));
+    }
     .doors { bottom: 26%; }
     .doors a {
       width: 42%;
@@ -119,16 +126,18 @@
 </head>
 <body>
   <div class="stage">
-    <picture class="bg">
-      <source media="(orientation: portrait) and (prefers-reduced-motion: reduce)" srcset="__PORTRAIT_STILL__">
-      <source media="(orientation: portrait)" srcset="__PORTRAIT_MOTION__">
-      <source media="(prefers-reduced-motion: reduce)" srcset="__LANDSCAPE_STILL__">
-      <img src="__LANDSCAPE_MOTION__" alt="Stock Coffee 咖啡館">
-    </picture>
-    <nav class="doors" aria-label="選擇市場">
-      <a class="tw" href="/tw/">🇹🇼 台股咖啡館</a>
-      <a class="us" href="/us/">🇺🇸 美股咖啡館</a>
-    </nav>
+    <div class="scene">
+      <picture class="bg">
+        <source media="(orientation: portrait) and (prefers-reduced-motion: reduce)" srcset="__PORTRAIT_STILL__">
+        <source media="(orientation: portrait)" srcset="__PORTRAIT_MOTION__">
+        <source media="(prefers-reduced-motion: reduce)" srcset="__LANDSCAPE_STILL__">
+        <img src="__LANDSCAPE_MOTION__" alt="Stock Coffee 咖啡館">
+      </picture>
+      <nav class="doors" aria-label="選擇市場">
+        <a class="tw" href="/tw/">🇹🇼 台股咖啡館</a>
+        <a class="us" href="/us/">🇺🇸 美股咖啡館</a>
+      </nav>
+    </div>
   </div>
 </body>
 </html>

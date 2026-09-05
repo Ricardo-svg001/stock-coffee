@@ -17,5 +17,7 @@ def test_landing_html_overlay_buttons():
     assert "left: 36%" in html
     assert "left: 56%" in html
     assert "bottom: 26%" in html
+    assert "object-fit: fill" in html
+    assert "1024 / 689" in html
     assert (ROOT / "static" / "landing-landscape.jpg").is_file()
     assert (ROOT / "static" / "landing-portrait.jpg").is_file()
