@@ -73,20 +73,26 @@ def _landing_asset(stem, still=False):
     motion = (".gif", ".webp", ".jpg", ".jpeg", ".png")
     stills = (".jpg", ".jpeg", ".png", ".webp")
     for ext in stills if still else motion:
-        if (static / f"{stem}{ext}").exists():
-            return f"/static/{stem}{ext}"
+        path = static / f"{stem}{ext}"
+        if path.exists():
+            return f"/static/{stem}{ext}?v={int(path.stat().st_mtime)}"
     return f"/static/{stem}.jpg"
 
 
 @gateway.get("/")
 def landing():
     html = (ROOT / "static" / "landing.html").read_text(encoding="utf-8")
+    landscape = _landing_asset("landing-landscape")
+    og = PUBLIC_ORIGIN + _landing_asset("landing-landscape", still=True).split("?")[0]
     html = (html
-            .replace("__LANDSCAPE_MOTION__", _landing_asset("landing-landscape"))
+            .replace("__OG_IMAGE__", og)
+            .replace("__LANDSCAPE_MOTION__", landscape)
             .replace("__LANDSCAPE_STILL__", _landing_asset("landing-landscape", still=True))
             .replace("__PORTRAIT_MOTION__", _landing_asset("landing-portrait"))
             .replace("__PORTRAIT_STILL__", _landing_asset("landing-portrait", still=True)))
-    return Response(html, mimetype="text/html; charset=utf-8")
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @gateway.get("/static/<path:name>")

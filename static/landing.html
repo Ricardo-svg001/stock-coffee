@@ -8,6 +8,12 @@
 <link rel="canonical" href="https://stock-coffee.com/">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#2a1c12">
+<meta property="og:title" content="Stock Coffee">
+<meta property="og:description" content="台股與美股咖啡館">
+<meta property="og:image" content="__OG_IMAGE__">
+<meta property="og:image:alt" content="Stock Coffee 咖啡館">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="__OG_IMAGE__">
 <style>
   html, body {
     margin: 0;
@@ -67,12 +73,8 @@
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
   }
-  .doors a.tw {
-    background: rgba(46, 28, 16, 0.74);
-  }
-  .doors a.us {
-    background: rgba(20, 42, 32, 0.76);
-  }
+  .doors a.tw { background: rgba(46, 28, 16, 0.74); }
+  .doors a.us { background: rgba(20, 42, 32, 0.76); }
   .doors a:hover,
   .doors a:focus-visible {
     background: rgba(28, 18, 10, 0.9);
@@ -80,15 +82,33 @@
     outline-offset: 2px;
   }
   .doors a.us:hover,
-  .doors a.us:focus-visible {
-    background: rgba(12, 32, 24, 0.92);
-  }
+  .doors a.us:focus-visible { background: rgba(12, 32, 24, 0.92); }
   @media (orientation: landscape) {
-    .doors { bottom: 8%; }
-    .doors a { width: 30%; }
+    .bg img { object-position: center 18%; }
+    .doors {
+      inset: 0;
+      left: 0;
+      bottom: auto;
+      transform: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+    }
+    .doors a {
+      position: absolute;
+      top: 7%;
+      width: 14.5%;
+      height: 16%;
+      padding: 0.3em 0.2em;
+      border-radius: 3px;
+      font-size: clamp(11px, 1.25vw, 16px);
+    }
+    .doors a.tw { left: 36%; }
+    .doors a.us { left: 56%; width: 13.2%; }
   }
   @media (orientation: portrait) {
-    /* 直式空地板約佔下半，按鈕放在這塊的一半高度（桌腳與地墊之間） */
+    .bg img { object-position: center bottom; }
     .doors { bottom: 26%; }
     .doors a {
       width: 42%;

@@ -13,5 +13,9 @@ def test_landing_html_overlay_buttons():
     assert "position: absolute" in html
     assert "__LANDSCAPE_MOTION__" in html
     assert "__PORTRAIT_MOTION__" in html
+    assert "__OG_IMAGE__" in html
+    assert "left: 36%" in html
+    assert "left: 56%" in html
+    assert "bottom: 26%" in html
     assert (ROOT / "static" / "landing-landscape.jpg").is_file()
     assert (ROOT / "static" / "landing-portrait.jpg").is_file()
