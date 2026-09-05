@@ -1,3 +1,6 @@
+import os
+import sys
+import types
 from pathlib import Path
 
 
@@ -16,8 +19,12 @@ def test_landing_html_overlay_buttons():
     assert "__LANDSCAPE_MOTION__" in html
     assert "__PORTRAIT_MOTION__" in html
     assert "__OG_IMAGE__" in html
-    assert "left: 34.8%" in html
-    assert "left: 54.4%" in html
+    assert "left: 36.0%" in html
+    assert "left: 57.0%" in html
+    assert "top: 7.6%" in html
+    assert "width: 13.2%" in html
+    assert "height: 15.2%" in html
+    assert "width: 11.8%" in html
     assert "aspect-ratio: 1280 / 862" in html
     assert "bottom: 26%" in html
     assert "width: 100vw" in html
@@ -32,3 +39,38 @@ def test_landing_html_overlay_buttons():
     assert (ROOT / "static" / "landing-portrait.jpg").is_file()
     assert (ROOT / "static" / "landing-landscape.gif").read_bytes()[:6] in (b"GIF87a", b"GIF89a")
     assert (ROOT / "static" / "landing-portrait.gif").read_bytes()[:6] in (b"GIF87a", b"GIF89a")
+
+
+def test_landing_images_are_long_cached_and_html_is_not():
+    os.environ.setdefault("ENABLE_PREFETCH", "0")
+    os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
+    try:
+        import holidays  # noqa: F401
+    except ModuleNotFoundError:
+        sys.modules["holidays"] = types.SimpleNamespace(
+            country_holidays=lambda *args, **kwargs: {})
+
+    from werkzeug.test import Client
+    import app as gateway
+
+    client = Client(gateway.app)
+    html_resp = client.get("/")
+    assert html_resp.status_code == 200
+    assert "no-store" in (html_resp.headers.get("Cache-Control") or "")
+    html = html_resp.get_data(as_text=True)
+    assert "?v=" in html
+    assert "Date.now(" not in html
+    for name in (
+        "landing-landscape.gif",
+        "landing-portrait.gif",
+        "landing-landscape.jpg",
+        "landing-portrait.jpg",
+    ):
+        resp = client.get("/static/" + name)
+        assert resp.status_code == 200
+        cc = resp.headers.get("Cache-Control") or ""
+        assert "public" in cc
+        assert "max-age=31536000" in cc
+        assert "immutable" in cc
+        assert "no-store" not in cc
+        assert "no-cache" not in cc

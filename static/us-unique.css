@@ -1,39 +1,34 @@
 :root {
-  --us-ink: #1b2430;
-  --us-paper: #eef2f7;
-  --us-line: #c5d0dc;
-  --us-accent: #2f5d8a;
+  --us-ink: var(--espresso);
+  --us-paper: var(--foam);
+  --us-line: var(--grounds);
+  --us-accent: var(--caramel-2);
 }
 
-.fed-policy-panel,
-.liquidity-dashboard,
-.policy-indicator-board,
-.fed-policy-fold {
-  background: var(--us-paper) !important;
-  color: var(--us-ink);
-  border: 1px solid var(--us-line) !important;
-  box-shadow: 0 10px 28px rgba(27, 36, 48, 0.08) !important;
+.fed-policy-panel {
+  background: var(--foam) !important;
+  color: var(--espresso);
+  border: 0 !important;
+  box-shadow: var(--shadow) !important;
 }
 
 .fed-policy-panel h2,
 .fed-policy-head h2,
 .liquidity-hero h3,
 .indicator-section-head h3 {
-  color: var(--us-ink);
-  letter-spacing: 0.02em;
+  color: var(--espresso);
 }
 
-.fed-source a,
+.fed-policy-head p,
+.fed-source,
+.policy-note {
+  color: var(--mocha);
+}
+
+.fed-source a {
+  color: var(--caramel-2);
+}
+
 .liquidity-tabs button {
-  color: var(--us-accent);
-}
-
-#p7,
-#p8 {
-  --foam: #f3f6fa;
-  --espresso: #1b2430;
-  --mocha: #4d5b6b;
-  --grounds: #d5dee8;
-  --caramel: #2f5d8a;
-  --caramel-2: #1e446c;
+  color: var(--mocha);
 }

@@ -67,7 +67,9 @@ us_app = PrefixMiddleware(
     extra_head=US_HEAD,
 )
 
-gateway = Flask(__name__)
+# static_folder=None: Flask's built-in /static uses no-cache and would
+# shadow our versioned landing-image headers.
+gateway = Flask(__name__, static_folder=None)
 gateway.wsgi_app = ProxyFix(gateway.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 
@@ -99,9 +101,33 @@ def landing():
     return resp
 
 
+_LANDING_IMAGE_EXTS = {".gif", ".jpg", ".jpeg", ".png", ".webp"}
+_LANDING_IMAGE_CACHE = "public, max-age=31536000, immutable"
+
+
+def _is_versioned_landing_image(name):
+    base = Path(name).name.lower()
+    if not base.startswith("landing-"):
+        return False
+    return Path(base).suffix in _LANDING_IMAGE_EXTS
+
+
 @gateway.get("/static/<path:name>")
 def static_file(name):
+    if _is_versioned_landing_image(name):
+        resp = send_from_directory(ROOT / "static", name, max_age=31536000)
+        resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
+        return resp
     return send_from_directory(ROOT / "static", name)
+
+
+@gateway.after_request
+def _cache_versioned_landing_images(resp):
+    path = (request.path or "").split("?", 1)[0]
+    name = path.rsplit("/", 1)[-1]
+    if path.startswith("/static/") and _is_versioned_landing_image(name):
+        resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
+    return resp
 
 
 @gateway.get("/healthz")
