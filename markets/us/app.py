@@ -10496,7 +10496,39 @@ def _market_share_host_path():
 
 
 def _apply_market_home_placeholders(html):
-    return html.replace("__HOME_HREF__", _market_href("/"))
+    return _prefix_rooted_market_urls(
+        html.replace("__HOME_HREF__", _market_href("/")))
+
+
+def _prefix_rooted_market_urls(text):
+    """Keep US feature URLs under `/us` even if gzip hides PrefixMiddleware.
+
+    Unprefixed `/screener` at the origin 301s to `/tw/screener`. The café
+    switcher (`/tw/`) must stay. `/twr` is the TWR tool, not Taiwan.
+    """
+    prefix = _public_base_path()
+    if not prefix or not text:
+        return text
+    skip = r"(?:tw|us)"
+
+    def rooted(m):
+        return "%s%s/" % (m.group("pre"), prefix)
+
+    text = re.sub(
+        r"(?P<pre>\b(?:href|src|action)=(?P<q>['\"]))/(?!/|%s(?:/|(?P=q)))" % skip,
+        rooted, text, flags=re.I)
+    text = re.sub(
+        r"(?P<pre>\bfetch\(\s*(?P<q>['\"]))/(?!/|%s(?:/|(?P=q)))" % skip,
+        rooted, text, flags=re.I)
+    text = re.sub(
+        r"(?P<pre>\bopenWindow\(\s*(?P<q>['\"]))/(?!/|%s(?:/|(?P=q)))" % skip,
+        rooted, text, flags=re.I)
+    text = re.sub(
+        r"(['\"])(?!%s/|%s/)(/api/)" % (re.escape(prefix), skip),
+        r"\1%s\2" % prefix, text)
+    text = text.replace("register('/sw.js'", "register('%s/sw.js'" % prefix)
+    text = text.replace('register("/sw.js"', 'register("%s/sw.js"' % prefix)
+    return text
 
 
 def _heading_id(text, used):
@@ -10763,7 +10795,7 @@ def _render_article(a, lang, others):
             "__ASIDE__": _article_aside(a["html"], lang)}
     for k, v in vals.items():
         out = out.replace(k, v)
-    return out
+    return _prefix_rooted_market_urls(out)
 
 
 def _article_slug_redirect(a, aid, pre):
@@ -10828,6 +10860,12 @@ def _compress(resp):
         if ctype in ("text/html", "application/json"):
             resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
             resp.headers["Pragma"] = "no-cache"
+
+        # PrefixMiddleware must rewrite HTML. Gzip here made production /us/
+        # keep href="/screener", and the origin 301s that to /tw/screener.
+        # Cloudflare still gzips at the edge.
+        if ctype == "text/html":
+            return resp
 
         if "gzip" not in (request.headers.get("Accept-Encoding") or "").lower():
             return resp

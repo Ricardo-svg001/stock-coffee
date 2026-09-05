@@ -49,6 +49,14 @@ class MobileBottomNavTests(unittest.TestCase):
             self.assertIn('data-page="home" href="/us/"', html)
             self.assertIn('href="/us/?share=1"', html)
             self.assertNotIn('data-page="home" href="/"', html)
+            self.assertIn('data-tab="screen" href="/us/screener"', html)
+            self.assertIn('href="/us/articles"', html)
+            self.assertIn('href="/us/industries"', html)
+            self.assertIn('href="/us/comparison"', html)
+            self.assertIn('href="/us/privacy"', html)
+            self.assertIn('href="/tw/"', html)
+            self.assertNotIn('href="/screener"', html)
+            self.assertNotIn('href="/tw/screener"', html)
         finally:
             app.SITE_URL = old
 
@@ -73,6 +81,9 @@ class MobileBottomNavTests(unittest.TestCase):
         html = self.client.get("/screener").get_data(as_text=True)
         self.assertIn('const START_PAGE = "p1"', html)
         self.assertIn('START_PAGE === "p1" ? "screen"', html)
+        self.assertIn("嚴格多頭（10&gt;20&gt;50&gt;150）", html)
+        self.assertNotIn("5MA＞10MA＞月線＞季線", html)
+        self.assertNotIn("上市與上櫃普通股", html)
 
     def test_structure_page_marks_structure_tab_active(self):
         html = self.client.get("/breakout-structure").get_data(as_text=True)

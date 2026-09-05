@@ -79,6 +79,11 @@ def test_us_feature_links_stay_under_us_not_tw():
     assert "/us/tw/" not in html
     assert 'register("/us/sw.js"' in html or "register('/us/sw.js'" in html
     assert "fetch(\"/us/api/screen\"" in html or "fetch('/us/api/screen'" in html
+    assert "上市與上櫃普通股" not in html
+    screen = _us_html("/us/screener")
+    assert "嚴格多頭（10&gt;20&gt;50&gt;150）" in screen
+    assert "5MA＞10MA＞月線＞季線" not in screen
+    assert "上市與上櫃普通股" not in screen
 
 
 def test_us_gzip_html_still_rewrites_feature_links():
