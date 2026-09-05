@@ -1,6 +1,7 @@
 """Mount a Flask app under /tw or /us without rewriting every route by hand."""
 from __future__ import annotations
 
+import gzip
 import re
 from urllib.parse import urlparse
 
@@ -65,6 +66,37 @@ def _fetch_re(prefix: str) -> re.Pattern:
     )
 
 
+def _open_window_re(prefix: str) -> re.Pattern:
+    return re.compile(
+        rf"""(?P<pre>\bopenWindow\(\s*(?P<q>['"]))/(?!/|{_MARKET_ROOT_SKIP}(?:/|(?P=q)))""",
+        re.I,
+    )
+
+
+def _icon_badge_re(prefix: str) -> re.Pattern:
+    return re.compile(
+        rf"""(?P<pre>\b(?:icon|badge)\s*:\s*(?P<q>['"]))/(?!/|{_MARKET_ROOT_SKIP}(?:/|(?P=q)))""",
+        re.I,
+    )
+
+
+def _unzip_body(body: bytes, encoding: str):
+    """Flask gzips HTML before this middleware; rewrite needs the plaintext."""
+    enc = (encoding or "").lower()
+    if "gzip" in enc:
+        try:
+            return gzip.decompress(body), "gzip"
+        except Exception:
+            return body, None
+    return body, None
+
+
+def _zip_body(body: bytes, kind: str) -> bytes:
+    if kind == "gzip":
+        return gzip.compress(body, 6)
+    return body
+
+
 def _json_root_re() -> re.Pattern:
     return re.compile(
         rf"""(?P<pre>"(?:start_url|id|scope|src|url)"\s*:\s*")/(?!/|{_MARKET_ROOT_SKIP}(?:/|"))""",
@@ -105,6 +137,8 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
 
     text = attr_re.sub(rooted, text)
     text = fetch_re.sub(rooted, text)
+    text = _open_window_re(prefix).sub(rooted, text)
+    text = _icon_badge_re(prefix).sub(rooted, text)
     text = _json_root_re().sub(rooted, text)
     # runJob('/api/screen') 等字串不會經過 fetch(，必須整段改寫
     text = re.sub(
@@ -116,14 +150,13 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
     text = text.replace('register("/sw.js"', f'register("{prefix}/sw.js"')
     text = text.replace("{scope:'/'}", "{scope:'" + prefix + "/'}")
     text = text.replace('{scope:"/"}', '{scope:"' + prefix + '/"}')
-    text = text.replace("openWindow('/')", f"openWindow('{prefix}/')")
-    text = text.replace('openWindow("/")', f'openWindow("{prefix}/")')
 
     origin = public_origin.rstrip("/")
 
     def abs_market(m):
         rest = m.group(1) or "/"
-        if rest.startswith("/tw") or rest.startswith("/us"):
+        path = rest.split("?", 1)[0]
+        if _is_market_path(path):
             return origin + rest
         return origin + prefix + rest
 
@@ -196,6 +229,7 @@ class PrefixMiddleware:
 
         status, headers, exc_info = captured or ["200 OK", [], None]
         ctype = ""
+        encoding = ""
         hdrs = []
         for key, value in headers:
             low = key.lower()
@@ -205,16 +239,25 @@ class PrefixMiddleware:
                 ctype = value
             elif low == "content-length":
                 continue
+            elif low == "content-encoding":
+                encoding = value
+                continue
             hdrs.append((key, value))
 
         low_type = ctype.lower()
-        if any(kind in low_type for kind in (
+        rewritable = any(kind in low_type for kind in (
             "text/html", "text/javascript", "application/javascript",
             "text/xml", "application/xml", "text/css",
             "application/json", "application/manifest+json",
-        )):
+        ))
+        unzipped, zip_kind = _unzip_body(body, encoding)
+        if rewritable and (zip_kind or not encoding):
             extra = self.extra_head if "html" in low_type else ""
-            body = _rewrite_body(body, self.prefix, self.public_origin, extra)
+            body = _rewrite_body(unzipped, self.prefix, self.public_origin, extra)
+            if zip_kind:
+                body = _zip_body(body, zip_kind)
+        if encoding:
+            hdrs.append(("Content-Encoding", encoding))
 
         hdrs.append(("Content-Length", str(len(body))))
         if "html" in low_type:

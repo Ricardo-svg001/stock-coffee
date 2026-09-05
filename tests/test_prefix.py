@@ -55,6 +55,84 @@ def test_open_window_home_is_prefixed():
     assert "openWindow('/')" not in out
 
 
+def test_open_window_and_sw_icon_are_prefixed():
+    js = (
+        b"clients.openWindow('/alerts');"
+        b"showNotification('x', {icon: '/icon.png', badge: '/icon.png'});"
+    )
+    out = _rewrite_body(js, "/us", "https://stock-coffee.com", "").decode()
+    assert "openWindow('/us/alerts')" in out
+    assert "icon: '/us/icon.png'" in out
+    assert "badge: '/us/icon.png'" in out
+    assert "openWindow('/alerts')" not in out
+    assert "icon: '/icon.png'" not in out
+
+
+def test_absolute_twr_is_not_treated_as_taiwan_root():
+    html = (
+        b'<a href="https://stock-coffee.com/twr">twr</a>'
+        b'<a href="https://stock-coffee.com/tw/">tw cafe</a>'
+        b'<a href="https://us.stock-coffee.com/screener">screen</a>'
+    )
+    out = _rewrite_body(html, "/us", "https://stock-coffee.com", "").decode()
+    assert "https://stock-coffee.com/us/twr" in out
+    assert "https://stock-coffee.com/tw/" in out
+    assert "https://stock-coffee.com/us/screener" in out
+    assert "https://stock-coffee.com/us/tw/" not in out
+    assert "https://stock-coffee.com/twr\"" not in out
+
+
+def test_gzip_html_is_rewritten_and_sibling_tw_stays():
+    import gzip
+
+    class GzipDummy:
+        def __call__(self, environ, start_response):
+            raw = (
+                b"<html><head></head><body>"
+                b"<a href='/screener'>screen</a>"
+                b"<a href='/articles'>arts</a>"
+                b"<a href='/comparison'>cmp</a>"
+                b"<a href='/industries'>ind</a>"
+                b"<a href='/privacy'>priv</a>"
+                b"<a href='/tw/'>tw cafe</a>"
+                b"<a href='/twr'>twr</a>"
+                b"</body></html>"
+            )
+            packed = gzip.compress(raw)
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Encoding", "gzip"),
+                ("Content-Length", str(len(packed))),
+            ])
+            return [packed]
+
+    wrapped = PrefixMiddleware(GzipDummy(), "/us", "https://stock-coffee.com")
+    captured = {}
+
+    def start(status, headers, exc_info=None):
+        captured["status"] = status
+        captured["headers"] = headers
+        return lambda c: None
+
+    body = b"".join(wrapped({"PATH_INFO": "/", "REQUEST_METHOD": "GET"}, start))
+    encoding = " ".join(
+        v for k, v in captured["headers"] if k.lower() == "content-encoding"
+    )
+    assert "gzip" in encoding.lower()
+    text = gzip.decompress(body).decode()
+    assert "href='/us/screener'" in text or 'href="/us/screener"' in text
+    assert "href='/us/articles'" in text or 'href="/us/articles"' in text
+    assert "href='/us/comparison'" in text or 'href="/us/comparison"' in text
+    assert "href='/us/industries'" in text or 'href="/us/industries"' in text
+    assert "href='/us/privacy'" in text or 'href="/us/privacy"' in text
+    assert "href='/us/twr'" in text or 'href="/us/twr"' in text
+    assert "href='/tw/'" in text or 'href="/tw/"' in text
+    assert "href='/screener'" not in text and 'href="/screener"' not in text
+    assert 'href="/tw/screener"' not in text
+    assert "/us/tw/" not in text
+    assert "var P='/us'" in text or 'var P="/us"' in text
+
+
 class Dummy:
     def __init__(self):
         self.status = "200 OK"

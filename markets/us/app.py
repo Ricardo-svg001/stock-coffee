@@ -12562,7 +12562,7 @@ async function pushHandler(e){
   try { d = e.data.json(); }
   catch(_){ d = {title:'US Stock Coffee', body: e.data ? e.data.text() : ''}; }
   await self.registration.showNotification(d.title || 'US Stock Coffee',
-    {body: d.body || '', icon: '/icon.png', badge: '/icon.png',
+    {body: d.body || '', icon: '__SW_ICON__', badge: '__SW_ICON__',
      tag: 'us-alert-' + Date.now()});
   // iOS/iPadOS 主畫面 Web App badge：每收到一則就累加未讀數。
   // 使用者打開 App 時，前端 clearUsPushBadge() 會清為 0。
@@ -12590,9 +12590,11 @@ self.addEventListener('notificationclick', e => {
   e.waitUntil(clients.openWindow('__SW_ALERTS__'));
 });
 """
-    js = js.replace("__SW_ALERTS__", _market_href("/alerts"))
+    js = (js.replace("__SW_ALERTS__", _market_href("/alerts"))
+            .replace("__SW_ICON__", _market_href("/icon.png")))
     resp = app.response_class(js, mimetype="application/javascript")
     resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Service-Worker-Allowed"] = _market_href("/")
     return resp
 
 
@@ -12698,14 +12700,16 @@ def sitemap_xml():
 @app.route("/privacy")
 def privacy():
     """公開的隱私權政策，讓使用者與 AdSense 審查都能直接查閱。"""
-    return render_template_string(_apply_market_home_placeholders(PRIVACY_PAGE))
+    html = PRIVACY_PAGE.replace(
+        "__PRIVACY_CANON__", SITE_URL.rstrip("/") + "/privacy")
+    return render_template_string(_apply_market_home_placeholders(html))
 
 
 PRIVACY_PAGE = r"""<!doctype html><html lang="zh-Hant-TW"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>隱私權政策｜美股咖啡館 US Stock Coffee</title>
 <meta name="description" content="美股咖啡館的隱私權、Cookie、推播資料與投資免責聲明。">
-<link rel="canonical" href="https://us.stock-coffee.com/privacy"><meta name="robots" content="index,follow">
+<link rel="canonical" href="__PRIVACY_CANON__"><meta name="robots" content="index,follow">
 <meta name="google-adsense-account" content="ca-pub-4558422800482658">
 <style>:root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--caramel:#a56c24}*{box-sizing:border-box}html{min-height:100%;background:var(--milk);overscroll-behavior-y:none}body{margin:0;min-height:100vh;min-height:100dvh;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;line-height:1.9;overflow-x:clip;overscroll-behavior-y:none}main{max-width:760px;margin:auto;padding:28px 20px calc(56px + env(safe-area-inset-bottom))}.top{background:var(--espresso);padding:13px 20px}.top a{color:var(--foam);text-decoration:none;font-weight:800}h1{font-size:29px;line-height:1.45}h2{font-size:19px;margin:30px 0 8px;color:var(--caramel)}p,li{font-size:16px}a{color:var(--caramel);font-weight:700}.note{padding:12px 15px;border-radius:10px;background:var(--foam);border:1px solid var(--grounds)}.updated{color:#6b5540;font-size:13px}</style>
 </head><body><div class="top"><a href="__HOME_HREF__">☕ 美股咖啡館 US Stock Coffee</a></div><main>

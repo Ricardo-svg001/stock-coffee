@@ -52,6 +52,23 @@ class MobileBottomNavTests(unittest.TestCase):
         finally:
             app.SITE_URL = old
 
+    def test_sw_and_privacy_use_us_paths_when_site_url_is_prefixed(self):
+        old = app.SITE_URL
+        app.SITE_URL = "https://stock-coffee.com/us"
+        try:
+            js = self.client.get("/sw.js").get_data(as_text=True)
+            self.assertIn("/us/alerts", js)
+            self.assertIn("/us/icon.png", js)
+            self.assertNotIn("icon: '/icon.png'", js)
+            resp = self.client.get("/sw.js")
+            self.assertEqual(resp.headers.get("Service-Worker-Allowed"), "/us/")
+            html = self.client.get("/privacy").get_data(as_text=True)
+            self.assertIn("https://stock-coffee.com/us/privacy", html)
+            self.assertNotIn("us.stock-coffee.com/privacy", html)
+            self.assertIn('href="/us/"', html)
+        finally:
+            app.SITE_URL = old
+
     def test_screener_marks_screen_tab_active(self):
         html = self.client.get("/screener").get_data(as_text=True)
         self.assertIn('const START_PAGE = "p1"', html)
