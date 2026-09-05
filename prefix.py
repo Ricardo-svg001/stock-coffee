@@ -14,6 +14,43 @@ def _is_market_path(path: str) -> bool:
     return any(path == root or path.startswith(root + "/") for root in _MARKET_ROOTS)
 
 
+def pwa_market(referer: str = "", cookie: str = "") -> str:
+    """Which café owns a root-level PWA fetch (manifest / icon / sw).
+
+    iOS and some Androids still request ``/manifest.json`` and
+    ``/apple-touch-icon.png`` on the origin, ignoring ``<link rel=manifest>``.
+    A permanent redirect of those URLs to Taiwan made “Add to Home Screen”
+    from ``/us/`` install the TW app.
+    """
+    path = urlparse(referer or "").path or ""
+    if path == "/us" or path.startswith("/us/"):
+        return "us"
+    if path == "/tw" or path.startswith("/tw/"):
+        return "tw"
+    if cookie in ("tw", "us"):
+        return cookie
+    return "tw"
+
+
+_US_ICON_ALIASES = frozenset({
+    "apple-touch-icon.png",
+    "apple-touch-icon-precomposed.png",
+    "icon-192.png",
+    "icon-512.png",
+})
+
+
+def pwa_root_target(filename: str, market: str) -> str:
+    """Where a root-level PWA asset should 302.
+
+    The US café only serves ``/icon.png`` today; iOS still asks for
+    ``/apple-touch-icon.png`` and the sized icon names on the origin.
+    """
+    if market == "us" and filename in _US_ICON_ALIASES:
+        return "/us/icon.png"
+    return f"/{market}/{filename}"
+
+
 def _rooted_url_re(prefix: str) -> re.Pattern:
     return re.compile(
         rf"""(?P<pre>\b(?:href|src|action|poster)=(?P<q>['"]))/(?!/|{_MARKET_ROOT_SKIP}(?:/|(?P=q)))""",
@@ -180,6 +217,12 @@ class PrefixMiddleware:
             body = _rewrite_body(body, self.prefix, self.public_origin, extra)
 
         hdrs.append(("Content-Length", str(len(body))))
+        if "html" in low_type:
+            market = "us" if self.prefix == "/us" else "tw"
+            hdrs.append((
+                "Set-Cookie",
+                f"sc_market={market}; Path=/; Max-Age=31536000; SameSite=Lax",
+            ))
         start_response(status, hdrs, exc_info)
         return [body]
 

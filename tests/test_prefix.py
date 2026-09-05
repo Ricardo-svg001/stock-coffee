@@ -1,6 +1,7 @@
 from prefix import (
     ApiMarketFallback, HostRedirect, PrefixMiddleware,
     _rewrite_body, _rewrite_location,
+    pwa_market, pwa_root_target,
 )
 
 
@@ -110,6 +111,10 @@ def test_middleware_injects_shim():
     assert captured["status"] == "200 OK"
     assert "var P='/us'" in text or 'var P="/us"' in text
     assert "href='/us/api/screen'" in text or 'href="/us/api/screen"' in text
+    cookie = " ".join(
+        v for k, v in captured["headers"] if k.lower() == "set-cookie"
+    )
+    assert "sc_market=us" in cookie
 
 
 def _host_client(host, path="/", query=""):
@@ -157,6 +162,54 @@ def test_www_host_redirects_to_apex():
     assert captured["status"].startswith("301")
     assert captured["headers"]["Location"] == "https://stock-coffee.com/tw/"
     assert inner == []
+
+
+def test_pwa_market_from_referer_and_cookie():
+    assert pwa_market("https://stock-coffee.com/us/", "") == "us"
+    assert pwa_market("https://stock-coffee.com/us/screener", "") == "us"
+    assert pwa_market("/us/screener", "") == "us"
+    assert pwa_market("/tw/screener", "") == "tw"
+    assert pwa_market("", "us") == "us"
+    assert pwa_market("", "") == "tw"
+    assert pwa_market("https://stock-coffee.com/us/", "tw") == "us"
+
+
+def test_pwa_root_target():
+    assert pwa_root_target("manifest.json", "us") == "/us/manifest.json"
+    assert pwa_root_target("sw.js", "us") == "/us/sw.js"
+    assert pwa_root_target("icon.png", "us") == "/us/icon.png"
+    assert pwa_root_target("apple-touch-icon.png", "us") == "/us/icon.png"
+    assert pwa_root_target("apple-touch-icon-precomposed.png", "us") == "/us/icon.png"
+    assert pwa_root_target("icon-192.png", "us") == "/us/icon.png"
+    assert pwa_root_target("icon-512.png", "us") == "/us/icon.png"
+    assert pwa_root_target("manifest.json", "tw") == "/tw/manifest.json"
+    assert pwa_root_target("apple-touch-icon.png", "tw") == "/tw/apple-touch-icon.png"
+    assert pwa_root_target("icon-192.png", "tw") == "/tw/icon-192.png"
+
+
+def test_middleware_skips_market_cookie_on_json():
+    class JsonDummy:
+        def __init__(self):
+            self.status = "200 OK"
+            self.headers = [("Content-Type", "application/json")]
+            self.body = b'{"ok":true}'
+
+        def __call__(self, environ, start_response):
+            start_response(self.status, self.headers)
+            return [self.body]
+
+    wrapped = PrefixMiddleware(JsonDummy(), "/us", "https://stock-coffee.com")
+    captured = {}
+
+    def start(status, headers, exc_info=None):
+        captured["headers"] = headers
+        return lambda c: None
+
+    b"".join(wrapped({"PATH_INFO": "/api/screen", "REQUEST_METHOD": "GET"}, start))
+    cookie = " ".join(
+        v for k, v in captured["headers"] if k.lower() == "set-cookie"
+    )
+    assert "sc_market=" not in cookie
 
 
 def test_preview_and_apex_hosts_are_not_redirected():

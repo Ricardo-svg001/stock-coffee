@@ -10,11 +10,13 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from flask import Flask, Response, redirect, send_from_directory
+from flask import Flask, Response, redirect, request, send_from_directory
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from prefix import ApiMarketFallback, HostRedirect, PrefixMiddleware
+from prefix import (
+    ApiMarketFallback, HostRedirect, PrefixMiddleware, pwa_market, pwa_root_target,
+)
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://stock-coffee.com").rstrip("/")
@@ -194,18 +196,46 @@ def sitemap_xml():
     return Response("\n".join(parts) + "\n", mimetype="application/xml")
 
 
+_PWA_ROOT_FILES = (
+    "manifest.json",
+    "sw.js",
+    "apple-touch-icon.png",
+    "apple-touch-icon-precomposed.png",
+    "icon.png",
+    "icon-192.png",
+    "icon-512.png",
+)
+
+
+def _pwa_root_redirects(app):
+    """302 origin PWA files to /tw or /us. Never 301 — browsers cache that."""
+
+    def make(filename):
+        def _go():
+            market = pwa_market(
+                request.headers.get("Referer", ""),
+                request.cookies.get("sc_market", ""),
+            )
+            dest = pwa_root_target(filename, market)
+            resp = redirect(dest, code=302)
+            resp.headers["Cache-Control"] = "private, no-store"
+            resp.headers["Set-Cookie"] = (
+                f"sc_market={market}; Path=/; Max-Age=31536000; SameSite=Lax"
+            )
+            return resp
+        return _go
+
+    for name in _PWA_ROOT_FILES:
+        endpoint = "pwa_root_" + name.replace(".", "_").replace("-", "_")
+        app.add_url_rule("/" + name, endpoint, make(name))
+
+
 def _legacy_redirects(app):
     extra = [
         "article/<path:aid>",
         "en/article/<path:aid>",
         "en/articles",
-        "icon.png",
-        "icon-192.png",
-        "icon-512.png",
-        "apple-touch-icon.png",
-        "manifest.json",
         "ads.txt",
-        "sw.js",
         "me.jpg",
     ]
     slugs = list(dict.fromkeys(TW_PAGES + extra))
@@ -223,6 +253,7 @@ def _legacy_redirects(app):
         app.add_url_rule("/" + slug, endpoint, make(slug))
 
 
+_pwa_root_redirects(gateway)
 _legacy_redirects(gateway)
 
 app = HostRedirect(ApiMarketFallback(DispatcherMiddleware(gateway, {

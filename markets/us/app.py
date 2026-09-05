@@ -5467,6 +5467,7 @@ __SEO_HEAD__
 <link rel="shortcut icon" href="/icon.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="/icon.png?v=2">
 <link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-title" content="美股咖啡館">
 <script>
 /* 判斷是不是在 App（加入主畫面／TWA）裡開啟。
    台股是不同來源，從 App 點過去會跳出帶網址列的分頁，所以 App 裡不顯示這顆鈕。
@@ -12972,6 +12973,10 @@ def api_diag():
 
 
 @app.route("/icon.png")
+@app.route("/apple-touch-icon.png")
+@app.route("/apple-touch-icon-precomposed.png")
+@app.route("/icon-192.png")
+@app.route("/icon-512.png")
 def icon():
     """網站圖示。與台股版用同一張（咖啡杯 + 紅K笑臉）—— 同一個品牌家族。"""
     p = os.path.join(BASE_DIR, "icon.png")
@@ -13023,9 +13028,9 @@ def manifest():
         "start_url": _market_href("/"),
         "id": _market_href("/"),
         "scope": _market_href("/"),
+        "lang": "zh-Hant-TW",
         "display": "standalone",
         "orientation": "portrait",
-        "lang": "zh-Hant-TW",
         "categories": ["finance", "productivity"],
         "background_color": "#F1EAD9",
         "theme_color": "#33241A",
