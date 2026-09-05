@@ -1,7 +1,23 @@
-__pycache__/
-**/__pycache__/
+# Keep the image slim. backups/*.tar.gz MUST stay — seed_volume.sh unpacks them to /data.
+.git
+.git/
 .venv/
 venv/
-data/
-.git
+__pycache__/
+**/__pycache__/
+*.pyc
 .DS_Store
+data/
+tests/
+**/tests/
+markets/*/cache/
+markets/**/cache/
+docker/
+.python-version
+.env
+.env.*
+*.md
+# Source GIFs not served by the landing page
+static/IMG_0460.GIF
+static/IMG_0463.GIF
+static/landing-landscape-original.jpg

@@ -41,6 +41,15 @@ tar -C /data -xzf us-cache-XXXX.tar.gz
 
 已經解過的 volume 會留下 `/data/.seeded`，之後重啟不會覆蓋新抓的股價。
 
+儀表板「作業系統與 K3s」那張卡是**整台主機系統碟**（約 60GB），不是 `/data` Volume。裡面包含 Ubuntu、K3s、containerd 映像。多次 CLI 部署會留下舊映像；Zeabur 的 `crictl-image-prune` 一天才跑一次。磁碟變大時不要先申請擴容，先 SSH／`server exec` 清未使用映像：
+
+```
+sudo k3s crictl images
+sudo k3s crictl rmi --prune
+```
+
+這只刪**沒在跑**的映像，不會動 `/data` 股價快取。應用映像本身約 160MB；`/data` 快取約 150MB。
+
 4. 環境變數：
 
 | 變數 | 值 |

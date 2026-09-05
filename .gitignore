@@ -1,4 +1,5 @@
 data/
+markets/*/cache/
 **/__pycache__/
 .venv/
 venv/
