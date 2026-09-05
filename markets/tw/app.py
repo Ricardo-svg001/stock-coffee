@@ -6933,8 +6933,11 @@ PAGE = r"""
   <details class="pgintro screen-advanced"><summary><span class="stepno">05</span><span data-i18n="screen.advanced">基本面與進階資料</span></summary><div class="pgintro-b">
     <label class="opt"><input type="checkbox" id="epsHalves1"><span data-i18n="screen.eps">追加近兩年 H1／H2 EPS</span></label>
     <label class="opt"><input type="checkbox" id="valuation1"><span data-i18n="screen.valuation">顯示本益比與殖利率</span></label>
+    <label class="opt"><input type="checkbox" id="showRevM1"><span data-i18n="screen.revM">顯示本月YOY</span></label>
+    <label class="opt"><input type="checkbox" id="showRevAcc1"><span data-i18n="screen.revAcc">顯示本年累積YOY</span></label>
     <div style="font-size:12px;color:var(--mocha);margin-top:7px;line-height:1.7" data-i18n="screen.epsNote">勾選後，每家公司名稱下方會出現可展開的半年度 EPS。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.valuationNote">本益比與殖利率預設不顯示；勾選後才載入並增加兩欄。</div>
+    <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.revYoyNote">本月YOY與本年累積YOY預設不顯示；勾選後才在結果中增加欄位。</div>
   </div></details>
 
   <div class="screen-summary"><span><span data-i18n="screen.current">目前條件：</span><b id="screenSummary">市值前300大・近一日・站上10日線・嚴格多頭</b></span><button class="screen-clear" id="screenClear" data-i18n="screen.clear">清除</button></div>
@@ -6976,9 +6979,12 @@ PAGE = r"""
   <div class="card"><h2><span class="stepno">04</span><span data-i18n="screen.advanced">基本面與進階資料</span></h2>
     <label class="opt"><input type="checkbox" id="epsHalves3"><span data-i18n="screen.eps">追加近兩年 H1／H2 EPS</span></label>
     <label class="opt"><input type="checkbox" id="valuation3"><span data-i18n="screen.valuation">顯示本益比與殖利率</span></label>
+    <label class="opt"><input type="checkbox" id="showRevM3"><span data-i18n="screen.revM">顯示本月YOY</span></label>
+    <label class="opt"><input type="checkbox" id="showRevAcc3"><span data-i18n="screen.revAcc">顯示本年累積YOY</span></label>
     <label class="opt"><input type="checkbox" id="structureHistory3"><span data-i18n="screen.structure">飆股前期結構回溯（1～5 年）</span></label>
     <div style="font-size:12px;color:var(--mocha);margin-top:7px;line-height:1.7" data-i18n="screen.epsExplain">H1 是上半年（Q1＋Q2），H2 是下半年（Q3＋Q4）。勾選後以可展開區塊呈現，手機與桌面都不會多出四個擁擠欄位。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.valuationNote">本益比與殖利率預設不顯示；勾選後才載入並增加兩欄。</div>
+    <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.revYoyNote">本月YOY與本年累積YOY預設不顯示；勾選後才在結果中增加欄位。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的官方因子還原收盤價圖。長期資料只在勾選後載入。</div>
   </div>
 
@@ -7763,6 +7769,9 @@ const I18N = {
     "screen.eps": "Add the latest two years of H1/H2 EPS", "screen.epsNote": "An expandable half-year EPS section will appear below each company name.",
     "screen.valuation": "Show P/E and dividend yield",
     "screen.valuationNote": "P/E and dividend yield stay hidden by default; select this option to load and add both columns.",
+    "screen.revM": "Show monthly YoY",
+    "screen.revAcc": "Show YTD YoY",
+    "screen.revYoyNote": "Monthly YoY and YTD YoY stay hidden by default; select these options to add the columns.",
     "screen.structure": "Trace pre-breakout structure (1–5 years)",
     "screen.structureFilter": "Breakout-structure filter",
     "screen.structureFilterNote": "Independently trace 1–5 years of consolidation and screen for matched or nearly complete structures.",
@@ -9220,8 +9229,8 @@ function beansHigh(label){
    只存在這台裝置；CSV 直接讀表格 DOM，因此會保留目前下拉篩選與排序。 */
 const SCREEN_PRESET_KEY = 'tw-screen-presets-v1';
 const SCREEN_FIELDS = {
-  '1': {names:['universe','days','mode','ma','direction','align'], checks:['epsHalves1','valuation1'], selects:['structureFilter1']},
-  '3': {names:['universe3','ma3','align3'], checks:['epsHalves3','valuation3','structureHistory3'], selects:[]}
+  '1': {names:['universe','days','mode','ma','direction','align'], checks:['epsHalves1','valuation1','showRevM1','showRevAcc1'], selects:['structureFilter1']},
+  '3': {names:['universe3','ma3','align3'], checks:['epsHalves3','valuation3','showRevM3','showRevAcc3','structureHistory3'], selects:[]}
 };
 function screenPresetsRead(){try{return JSON.parse(localStorage.getItem(SCREEN_PRESET_KEY)||'[]')||[]}catch(e){return []}}
 function screenPresetsWrite(rows){try{localStorage.setItem(SCREEN_PRESET_KEY,JSON.stringify(rows.slice(-20)))}catch(e){}}
@@ -9318,7 +9327,7 @@ function screenPreset(kind){
 document.querySelectorAll('#p1 input').forEach(el=>el.addEventListener('change',()=>{document.querySelectorAll('#screenPresets button').forEach(b=>b.classList.remove('on'));screenSummary();}));
 if($('#structureFilter1'))$('#structureFilter1').addEventListener('change',()=>{document.querySelectorAll('#screenPresets button').forEach(b=>b.classList.remove('on'));screenSummary();});
 document.querySelectorAll('#screenPresets button').forEach(b=>b.onclick=()=>screenPreset(b.dataset.preset));
-if($('#screenClear'))$('#screenClear').onclick=()=>{screenPreset('trend');if($('#epsHalves1'))$('#epsHalves1').checked=false;if($('#valuation1'))$('#valuation1').checked=false;if($('#structureFilter1'))$('#structureFilter1').value='';screenSummary();};
+if($('#screenClear'))$('#screenClear').onclick=()=>{screenPreset('trend');if($('#epsHalves1'))$('#epsHalves1').checked=false;if($('#valuation1'))$('#valuation1').checked=false;if($('#showRevM1'))$('#showRevM1').checked=false;if($('#showRevAcc1'))$('#showRevAcc1').checked=false;if($('#structureFilter1'))$('#structureFilter1').value='';screenSummary();};
 screenSummary();
 $('#go1') && ($('#go1').onclick = () => {
   $('#result1').innerHTML = '';
@@ -9337,6 +9346,8 @@ $('#go1') && ($('#go1').onclick = () => {
       if (!j.results.length) return;
       const showAlign = val('align') === 'none';
       const showValuation = !!($('#valuation1') && $('#valuation1').checked);
+      const showRevM = !!($('#showRevM1') && $('#showRevM1').checked);
+      const showRevAcc = !!($('#showRevAcc1') && $('#showRevAcc1').checked);
       const showStructure = true;
       const alignTh = showAlign ? `<th>${t('col.align','均線排列')}</th>` : '';
       /* 盤中才多一欄。收盤後這一欄整個不出現，不留一排「—」讓人以為壞了。 */
@@ -9345,10 +9356,10 @@ $('#go1') && ($('#go1').onclick = () => {
       const epsName = (j.eps_label ? j.eps_label + ' ' : (LANG==='en'?'Latest half ':'最近半年'))
         + (LANG==='en' ? 'EPS YoY' : 'EPS年增');
       const valuationTh = showValuation ? `<th>${t('col.per','本益比')}</th><th>${t('col.yield','殖利率')}</th>` : '';
+      const revTh = (showRevM ? `<th>${t('col.revm','本月營收YOY')}</th>` : '') + (showRevAcc ? `<th>${t('col.revacc','累計營收YOY')}</th>` : '');
       const structureTh = showStructure ? `<th>${LANG==='en'?'Pre-breakout structure':'前期結構'}</th>` : '';
       let head = `<table><thead><tr><th>${t('col.rank','市值排名')}</th><th>${t('col.code','代號')}</th><th>${t('col.name','公司名稱')}</th>${structureTh}<th>${t('col.industry','產業')}</th><th class="sort-th" onclick="toggleSort('result1','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th class="sort-th" onclick="toggleSort('result1','ret60')">${t('col.ret60','60日累積漲幅')} ↕</th><th>${t('col.strength','近期強弱')}</th><th>RS60</th>
-        <th>${t('col.close','收盤價')}</th>${lastTh}${alignTh}<th>${t('col.dates','符合日期')}</th>${valuationTh}
-        <th>${t('col.revm','本月營收YOY')}</th><th>${t('col.revacc','累計營收YOY')}</th>
+        <th>${t('col.close','收盤價')}</th>${lastTh}${alignTh}<th>${t('col.dates','符合日期')}</th>${valuationTh}${revTh}
         <th>${epsName}</th><th>${t('col.high','創新高')}</th></tr></thead><tbody>`;
       let rows = '', cards = '';
       const halfPeriods = j.eps_half_periods || [];
@@ -9362,8 +9373,7 @@ $('#go1') && ($('#go1').onclick = () => {
         const structureState1=structureState(s),structureMatch1=structureSortValue(s),structureNear1=structureSortValue(s,true);
         const alignTd = showAlign ? `<td>${alignName(al)}</td>` : '';
         rows += `<tr data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState1}" data-structurematch="${structureMatch1}" data-structurenear="${structureNear1}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><td>${s.rank}</td><td><a href="/stock?code=${s.code}">${s.code}</a></td><td><a href="/stock?code=${s.code}">${stockName(s)}</a>${epsHalfPanel(s,halfPeriods)}</td>${showStructure?`<td>${structurePanel(s)}</td>`:''}<td>${industryName(s.industry)}</td><td>${s.ret20==null?'—':fmtPct(s.ret20)}</td><td>${s.ret60==null?'—':fmtPct(s.ret60)}</td><td>${momentumBadge(s.ret20,s.ret60)}</td><td>${s.rs60==null?'—':s.rs60}</td>
-          <td>${s.close}</td>${showLast?quoteCell(s):''}${alignTd}<td>${s.dates}</td>${showValuation?`<td>${per}</td><td>${yld}</td>`:''}
-          <td>${rm}</td><td>${ra}</td>
+          <td>${s.close}</td>${showLast?quoteCell(s):''}${alignTd}<td>${s.dates}</td>${showValuation?`<td>${per}</td><td>${yld}</td>`:''}${showRevM?`<td>${rm}</td>`:''}${showRevAcc?`<td>${ra}</td>`:''}
           <td>${fmtPct(s.eps_half)}</td><td style="text-align:center">${hl}</td></tr>`;
         cards += `<details class="scard" data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState1}" data-structurematch="${structureMatch1}" data-structurenear="${structureNear1}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><summary><span class="sc-l"><a href="/stock?code=${s.code}"><b>${s.code}</b> ${stockName(s)}</a></span><span class="sc-r">${s.close}</span></summary><div class="scard-body">`
           + quoteKv(s)
@@ -9372,7 +9382,7 @@ $('#go1') && ($('#go1').onclick = () => {
           + kv(t('col.strength','近期強弱'), momentumBadge(s.ret20,s.ret60))
           + (showAlign ? kv(t('col.align','均線排列'), alignName(al)) : '')
           + kv(t('col.dates','符合日期'), s.dates) + (showValuation ? kv(t('col.per','本益比'), per) + kv(t('col.yield','殖利率'), yld) : '')
-          + kv(t('col.revm','本月營收YOY'), rm) + kv(t('col.revacc','累計營收YOY'), ra)
+          + (showRevM ? kv(t('col.revm','本月營收YOY'), rm) : '') + (showRevAcc ? kv(t('col.revacc','累計營收YOY'), ra) : '')
           + kv(epsName, fmtPct(s.eps_half))
           + epsHalfPanel(s, halfPeriods)
           + kv(t('col.high','創新高'), hl) + (showStructure?structurePanel(s):'') + `</div></details>`;
@@ -9643,15 +9653,18 @@ $('#go3') && ($('#go3').onclick = () => {
       if (!j.results.length) return;
       const showAlign3 = val('align3') === 'none';
       const showValuation3 = !!($('#valuation3') && $('#valuation3').checked);
+      const showRevM3 = !!($('#showRevM3') && $('#showRevM3').checked);
+      const showRevAcc3 = !!($('#showRevAcc3') && $('#showRevAcc3').checked);
       const showStructure3 = !!($('#structureHistory3') && $('#structureHistory3').checked);
       const alignTh3 = showAlign3 ? `<th>${t('col.align','均線排列')}</th>` : '';
       const showLast3 = !!(j.quote && j.quote.open);
       const lastTh3 = showLast3 ? `<th>${t('col.last','盤中價')}</th>` : '';
       const valuationTh3 = showValuation3 ? `<th>${t('col.per','本益比')}</th><th>${t('col.yield','殖利率')}</th>` : '';
+      const revTh3 = (showRevM3 ? `<th>${t('col.revm','本月營收YOY')}</th>` : '') + (showRevAcc3 ? `<th>${t('col.revacc','累計營收YOY')}</th>` : '');
       const structureTh3 = showStructure3 ? `<th>${LANG==='en'?'Pre-breakout structure':'前期結構'}</th>` : '';
       let head = `<table><thead><tr><th>${t('col.rank','市值排名')}</th><th>${t('col.code','代號')}</th><th>${t('col.name','公司名稱')}</th>${structureTh3}<th>${t('col.industry','產業')}</th>
-        <th>${t('col.close','收盤價')}</th>${lastTh3}${alignTh3}<th>${t('col.dist','乖離%')}</th><th class="sort-th" onclick="toggleSort('result3','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th class="sort-th" onclick="toggleSort('result3','ret60')">${t('col.ret60','60日累積漲幅')} ↕</th><th>${t('col.strength','近期強弱')}</th>${valuationTh3}
-        <th>${t('col.revm','本月營收YOY')}</th><th>${t('col.revacc','累計營收YOY')}</th><th>${t('col.high','創新高')}</th></tr></thead><tbody>`;
+        <th>${t('col.close','收盤價')}</th>${lastTh3}${alignTh3}<th>${t('col.dist','乖離%')}</th><th class="sort-th" onclick="toggleSort('result3','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th class="sort-th" onclick="toggleSort('result3','ret60')">${t('col.ret60','60日累積漲幅')} ↕</th><th>${t('col.strength','近期強弱')}</th>${valuationTh3}${revTh3}
+        <th>${t('col.high','創新高')}</th></tr></thead><tbody>`;
       let rows = '', cards = '';
       const halfPeriods3 = j.eps_half_periods || [];
       for (const [idx,s] of j.results.entries()) {
@@ -9664,8 +9677,8 @@ $('#go3') && ($('#go3').onclick = () => {
         const structureState3=structureState(s),structureMatch3=structureSortValue(s),structureNear3=structureSortValue(s,true);
         const alignTd3 = showAlign3 ? `<td>${alignName(al)}</td>` : '';
         rows += `<tr data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState3}" data-structurematch="${structureMatch3}" data-structurenear="${structureNear3}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><td>${s.rank}</td><td>${s.code}</td><td>${stockName(s)}${epsHalfPanel(s,halfPeriods3)}</td>${showStructure3?`<td>${structurePanel(s)}</td>`:''}<td>${industryName(s.industry)}</td>
-          <td>${s.close}</td>${showLast3?quoteCell(s):''}${alignTd3}<td>${fmtPct(s.dist)}</td><td>${fmtPct(s.ret20)}</td><td>${fmtPct(s.ret60)}</td><td>${momentumBadge(s.ret20,s.ret60)}</td>${showValuation3?`<td>${per}</td><td>${yld}</td>`:''}
-          <td>${rm}</td><td>${ra}</td><td style="text-align:center">${hl}</td></tr>`;
+          <td>${s.close}</td>${showLast3?quoteCell(s):''}${alignTd3}<td>${fmtPct(s.dist)}</td><td>${fmtPct(s.ret20)}</td><td>${fmtPct(s.ret60)}</td><td>${momentumBadge(s.ret20,s.ret60)}</td>${showValuation3?`<td>${per}</td><td>${yld}</td>`:''}${showRevM3?`<td>${rm}</td>`:''}${showRevAcc3?`<td>${ra}</td>`:''}
+          <td style="text-align:center">${hl}</td></tr>`;
         cards += `<details class="scard" data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState3}" data-structurematch="${structureMatch3}" data-structurenear="${structureNear3}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><summary><span class="sc-l"><b>${s.code}</b> ${stockName(s)}</span><span class="sc-r">${s.close}</span></summary><div class="scard-body">`
           + quoteKv(s)
           + kv(t('col.rank','市值排名'), s.rank) + kv(t('col.industry','產業'), industryName(s.industry))
@@ -9673,7 +9686,7 @@ $('#go3') && ($('#go3').onclick = () => {
           + kv(t('col.dist','乖離%'), fmtPct(s.dist)) + kv(t('col.ret20','20日累積漲幅'), fmtPct(s.ret20)) + kv(t('col.ret60','60日累積漲幅'), fmtPct(s.ret60))
           + kv(t('col.strength','近期強弱'), momentumBadge(s.ret20,s.ret60))
           + (showValuation3 ? kv(t('col.per','本益比'), per) + kv(t('col.yield','殖利率'), yld) : '')
-          + kv(t('col.revm','本月營收YOY'), rm) + kv(t('col.revacc','累計營收YOY'), ra)
+          + (showRevM3 ? kv(t('col.revm','本月營收YOY'), rm) : '') + (showRevAcc3 ? kv(t('col.revacc','累計營收YOY'), ra) : '')
           + epsHalfPanel(s, halfPeriods3)
           + kv(t('col.high','創新高'), hl) + (showStructure3?structurePanel(s):'') + `</div></details>`;
       }

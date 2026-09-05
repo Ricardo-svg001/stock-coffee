@@ -6801,9 +6801,12 @@ __FED_POLICY_PANEL__
   <div class="card"><h2><span class="stepno">06</span><span data-i18n="screen.advanced">基本面與進階資料</span></h2>
     <label class="opt"><input type="checkbox" id="epsHalves1"><span data-i18n="screen.eps">追加近兩年 H1／H2 EPS</span></label>
     <label class="opt"><input type="checkbox" id="valuation1"><span data-i18n="screen.valuation">顯示本益比與殖利率</span></label>
+    <label class="opt"><input type="checkbox" id="showEpsYoy1"><span data-i18n="screen.epsYoy">顯示季EPS年增</span></label>
+    <label class="opt"><input type="checkbox" id="showRevYoy1"><span data-i18n="screen.revYoy">顯示季營收年增</span></label>
     <label class="opt"><input type="checkbox" id="structureHistory1"><span data-i18n="screen.structure">飆股前期結構回溯（1～5 年）</span></label>
     <div style="font-size:12px;color:var(--mocha);margin-top:7px;line-height:1.7" data-i18n="screen.epsNote">H1 是上半年兩季 EPS 合計，H2 是下半年兩季 EPS 合計；勾選後在公司名稱下方展開，不增加表格欄數。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.valuationNote">本益比與殖利率預設不顯示；勾選後才載入並增加兩欄。</div>
+    <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.yoyNote">季EPS年增與季營收年增預設不顯示；勾選後才在結果中增加欄位。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的長期收盤價圖。美股使用既有五年收盤快取。</div>
   </div>
 
@@ -6864,9 +6867,12 @@ __FED_POLICY_PANEL__
   <div class="card"><h2><span class="stepno">04</span><span data-i18n="screen.advanced">基本面與進階資料</span></h2>
     <label class="opt"><input type="checkbox" id="epsHalves3"><span data-i18n="screen.eps">追加近兩年 H1／H2 EPS</span></label>
     <label class="opt"><input type="checkbox" id="valuation3"><span data-i18n="screen.valuation">顯示本益比與殖利率</span></label>
+    <label class="opt"><input type="checkbox" id="showEpsYoy3"><span data-i18n="screen.epsYoy">顯示季EPS年增</span></label>
+    <label class="opt"><input type="checkbox" id="showRevYoy3"><span data-i18n="screen.revYoy">顯示季營收年增</span></label>
     <label class="opt"><input type="checkbox" id="structureHistory3"><span data-i18n="screen.structure">飆股前期結構回溯（1～5 年）</span></label>
     <div style="font-size:12px;color:var(--mocha);margin-top:7px;line-height:1.7" data-i18n="screen.epsNote">H1 是上半年兩季 EPS 合計，H2 是下半年兩季 EPS 合計；勾選後在公司名稱下方展開，不增加表格欄數。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.valuationNote">本益比與殖利率預設不顯示；勾選後才載入並增加兩欄。</div>
+    <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.yoyNote">季EPS年增與季營收年增預設不顯示；勾選後才在結果中增加欄位。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的長期收盤價圖。美股使用既有五年收盤快取。</div>
   </div>
 
@@ -7604,6 +7610,9 @@ const I18N = { en: {
   "screen.epsNote": "H1 and H2 each combine two reported quarters. Results expand below the company name without adding four crowded columns.",
   "screen.valuation": "Show P/E and dividend yield",
   "screen.valuationNote": "P/E and dividend yield stay hidden by default; select this option to load and add both columns.",
+  "screen.epsYoy": "Show Q EPS YoY",
+  "screen.revYoy": "Show Q Rev YoY",
+  "screen.yoyNote": "Quarterly EPS YoY and revenue YoY stay hidden by default; select these options to add the columns.",
   "screen.structure": "Trace pre-breakout structure (1–5 years)",
   "structureScreen.title": "Breakout Structure Backtest",
   "structureScreen.introT": "Trace the full path from prior high through a deep base and renewed strength",
@@ -7812,8 +7821,8 @@ document.querySelectorAll("input[name=days]").forEach(r =>
    只存在這台裝置；CSV 直接讀表格 DOM，因此會保留目前下拉篩選與排序。 */
 const SCREEN_PRESET_KEY = 'us-screen-presets-v1';
 const SCREEN_FIELDS = {
-  '1': {names:['universe','days','mode','ma','direction','align'], checks:['epsHalves1','valuation1','structureHistory1']},
-  '3': {names:['universe3','ma3','align3'], checks:['epsHalves3','valuation3','structureHistory3']}
+  '1': {names:['universe','days','mode','ma','direction','align'], checks:['epsHalves1','valuation1','showEpsYoy1','showRevYoy1','structureHistory1']},
+  '3': {names:['universe3','ma3','align3'], checks:['epsHalves3','valuation3','showEpsYoy3','showRevYoy3','structureHistory3']}
 };
 function screenPresetsRead(){try{return JSON.parse(localStorage.getItem(SCREEN_PRESET_KEY)||'[]')||[]}catch(e){return []}}
 function screenPresetsWrite(rows){try{localStorage.setItem(SCREEN_PRESET_KEY,JSON.stringify(rows.slice(-20)))}catch(e){}}
@@ -7956,6 +7965,8 @@ function render(res){
   const showQ = hasQuote(res.quote);
   const showHalves = !!($("#epsHalves1") && $("#epsHalves1").checked);
   const showValuation = !!($("#valuation1") && $("#valuation1").checked);
+  const showEpsYoy = !!($("#showEpsYoy1") && $("#showEpsYoy1").checked);
+  const showRevYoy = !!($("#showRevYoy1") && $("#showRevYoy1").checked);
   const showStructure = !!($("#structureHistory1") && $("#structureHistory1").checked);
   const per = lastRows.find(r => r.period);
   $("#status1").innerHTML = t("st.asof","資料日期") + " " + (res.as_of || "—")
@@ -7994,12 +8005,13 @@ function render(res){
      + "<th>" + t("th.gap","均線乖離%") + "</th>"
      + "<th class='sort-th' onclick=\"toggleUsSort('tb1','cd1','ret20','sortFilter')\">" + t("th.ret20","20日累積漲幅") + " ↕</th><th class='sort-th' onclick=\"toggleUsSort('tb1','cd1','ret60','sortFilter')\">" + t("th.ret60","60日累積漲幅") + " ↕</th><th>" + t("th.strength","近期強弱") + "</th>"
      + (showValuation ? "<th>" + t("th.per","本益比") + "</th><th>" + t("th.yield","殖利率") + "</th>" : "")
-     + "<th>" + t("th.eps","季EPS年增") + "</th><th>" + t("th.rev","季營收年增")
-     + "</th><th>" + t("th.nh","創新高") + "</th>"
+     + (showEpsYoy ? "<th>" + t("th.eps","季EPS年增") + "</th>" : "")
+     + (showRevYoy ? "<th>" + t("th.rev","季營收年增") + "</th>" : "")
+     + "<th>" + t("th.nh","創新高") + "</th>"
      + (showAlign ? "<th>" + t("th.align","均線排列") + "</th>" : "")
-     + "<th>" + t("th.hit","符合日期") + "</th></tr></thead><tbody id='tb1'>" + rowsHtml(lastRows, showAlign, showQ, showHalves, showValuation, showStructure)
+     + "<th>" + t("th.hit","符合日期") + "</th></tr></thead><tbody id='tb1'>" + rowsHtml(lastRows, showAlign, showQ, showHalves, showValuation, showStructure, showEpsYoy, showRevYoy)
      + "</tbody></table></div>";
-  h += "<div id='cd1'>" + cardsHtml(lastRows, showAlign, t("th.hit","符合日期"), showQ, showHalves, showValuation, showStructure) + "</div>";
+  h += "<div id='cd1'>" + cardsHtml(lastRows, showAlign, t("th.hit","符合日期"), showQ, showHalves, showValuation, showStructure, showEpsYoy, showRevYoy) + "</div>";
   $("#result1").innerHTML = h;
   if(showStructure)setupStructureCharts($("#result1"));
 }
@@ -8255,7 +8267,7 @@ function fmtHit(s){
   return d + " <small style='color:var(--mocha)'>(" + s.hit_days + "/" + s.days + ")</small>";
 }
 
-function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructure=false){
+function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructure=false, showEpsYoy=false, showRevYoy=false){
   return rows.map((s,i) =>
     "<tr data-i='"+i+"' data-sector=\"" + sectorKey(s) + "\">"
     + "<td>" + s.rank + "</td><td><b>" + s.symbol + "</b></td>"
@@ -8269,8 +8281,8 @@ function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructu
     + "<td class='" + yoyCls(s.ret60) + "'>" + fmtYoY(s.ret60) + "</td>"
     + "<td>" + momentumBadge(s.ret20,s.ret60) + "</td>"
     + (showValuation ? "<td>" + (s.per == null ? "—" : s.per.toFixed(2)) + "</td><td>" + (s.yield == null ? "—" : s.yield.toFixed(2) + "%") + "</td>" : "")
-    + "<td class='" + yoyCls(s.eps_yoy) + "'>" + fmtYoY(s.eps_yoy) + "</td>"
-    + "<td class='" + yoyCls(s.rev_yoy) + "'>" + fmtYoY(s.rev_yoy) + "</td>"
+    + (showEpsYoy ? "<td class='" + yoyCls(s.eps_yoy) + "'>" + fmtYoY(s.eps_yoy) + "</td>" : "")
+    + (showRevYoy ? "<td class='" + yoyCls(s.rev_yoy) + "'>" + fmtYoY(s.rev_yoy) + "</td>" : "")
     + "<td>" + fmtNH(s.new_high) + "</td>"
     + (showAlign ? "<td>" + alignName(s.align) + "</td>" : "")
     + "<td>" + fmtHit(s) + "</td></tr>").join("");
@@ -8281,7 +8293,7 @@ function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructu
    改顯示 .res-cards。**所以每個輸出表格的地方都必須同時輸出卡片**，
    否則手機上會只剩狀態列、下面一片空白（狀態列還會顯示「符合 N 檔」，
    看起來像資料抓不到，其實是版面問題）。這個坑踩過，見變更紀錄。 */
-function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation, showStructure=false){
+function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation, showStructure=false, showEpsYoy=false, showRevYoy=false){
   return "<div class='res-cards'>" + rows.map((s, i) =>
     "<details class='scard' data-i='" + i + "'>"
     /* 卡片標題列優先顯示現價（手機上只看得到這一行，要放最新的那個數字） */
@@ -8299,10 +8311,10 @@ function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation,
     + "<div class='kv'><span>" + t("th.ret60","60日累積漲幅") + "</span><b class='" + yoyCls(s.ret60) + "'>" + fmtYoY(s.ret60) + "</b></div>"
     + "<div class='kv'><span>" + t("th.strength","近期強弱") + "</span><b>" + momentumBadge(s.ret20,s.ret60) + "</b></div>"
     + (showValuation ? "<div class='kv'><span>" + t("th.per","本益比") + "</span><b>" + (s.per == null ? "—" : s.per.toFixed(2)) + "</b></div><div class='kv'><span>" + t("th.yield","殖利率") + "</span><b>" + (s.yield == null ? "—" : s.yield.toFixed(2) + "%") + "</b></div>" : "")
-    + "<div class='kv'><span>" + t("th.eps","季EPS年增") + "</span><b class='"
-      + yoyCls(s.eps_yoy) + "'>" + fmtYoY(s.eps_yoy) + "</b></div>"
-    + "<div class='kv'><span>" + t("th.rev","季營收年增") + "</span><b class='"
-      + yoyCls(s.rev_yoy) + "'>" + fmtYoY(s.rev_yoy) + "</b></div>"
+    + (showEpsYoy ? "<div class='kv'><span>" + t("th.eps","季EPS年增") + "</span><b class='"
+      + yoyCls(s.eps_yoy) + "'>" + fmtYoY(s.eps_yoy) + "</b></div>" : "")
+    + (showRevYoy ? "<div class='kv'><span>" + t("th.rev","季營收年增") + "</span><b class='"
+      + yoyCls(s.rev_yoy) + "'>" + fmtYoY(s.rev_yoy) + "</b></div>" : "")
     + epsHalfPanel(s,showHalves)
     + "<div class='kv'><span>" + t("th.nh","創新高") + "</span><b>" + fmtNH(s.new_high) + "</b></div>"
     + (showAlign ? "<div class='kv'><span>" + t("th.align","均線排列")
@@ -8362,6 +8374,8 @@ function render3(res){
   const showQ = hasQuote(res.quote);
   const showHalves3 = !!($("#epsHalves3") && $("#epsHalves3").checked);
   const showValuation3 = !!($("#valuation3") && $("#valuation3").checked);
+  const showEpsYoy3 = !!($("#showEpsYoy3") && $("#showEpsYoy3").checked);
+  const showRevYoy3 = !!($("#showRevYoy3") && $("#showRevYoy3").checked);
   const showStructure3 = !!($("#structureHistory3") && $("#structureHistory3").checked);
   const per3 = lastRows3.find(r => r.period);
   $("#status3").innerHTML = t("st.asof","資料日期") + " " + (res.as_of || "—")
@@ -8401,12 +8415,13 @@ function render3(res){
      + "<th>" + t("th.gap","均線乖離%") + "</th>"
      + "<th class='sort-th' onclick=\"toggleUsSort('tb3','cd3','ret20','sortFilter3')\">" + t("th.ret20","20日累積漲幅") + " ↕</th><th class='sort-th' onclick=\"toggleUsSort('tb3','cd3','ret60','sortFilter3')\">" + t("th.ret60","60日累積漲幅") + " ↕</th><th>" + t("th.strength","近期強弱") + "</th>"
      + (showValuation3 ? "<th>" + t("th.per","本益比") + "</th><th>" + t("th.yield","殖利率") + "</th>" : "")
-     + "<th>" + t("th.eps","季EPS年增") + "</th><th>" + t("th.rev","季營收年增")
-     + "</th><th>" + t("th.nh","創新高") + "</th>"
+     + (showEpsYoy3 ? "<th>" + t("th.eps","季EPS年增") + "</th>" : "")
+     + (showRevYoy3 ? "<th>" + t("th.rev","季營收年增") + "</th>" : "")
+     + "<th>" + t("th.nh","創新高") + "</th>"
      + (showAlign ? "<th>" + t("th.align","均線排列") + "</th>" : "")
      + "<th>" + t("th.asof","資料日期") + "</th></tr></thead><tbody id='tb3'>"
-     + rowsHtml(lastRows3, showAlign, showQ, showHalves3, showValuation3, showStructure3) + "</tbody></table></div>";
-  h += "<div id='cd3'>" + cardsHtml(lastRows3, showAlign, t("th.asof","資料日期"), showQ, showHalves3, showValuation3, showStructure3) + "</div>";
+     + rowsHtml(lastRows3, showAlign, showQ, showHalves3, showValuation3, showStructure3, showEpsYoy3, showRevYoy3) + "</tbody></table></div>";
+  h += "<div id='cd3'>" + cardsHtml(lastRows3, showAlign, t("th.asof","資料日期"), showQ, showHalves3, showValuation3, showStructure3, showEpsYoy3, showRevYoy3) + "</div>";
   $("#result3").innerHTML = h;
   if(showStructure3)setupStructureCharts($("#result3"));
 }
