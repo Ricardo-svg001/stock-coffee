@@ -1,7 +1,10 @@
 #!/bin/sh
 # Volume 掛上 /data 會是空的。第一次啟動從映像裡的 tar 解進 /data。
 set -e
-DATA_ROOT="${DATA_ROOT:-/data}"
+DATA_ROOT="${DATA_ROOT:-}"
+if [ -z "$DATA_ROOT" ]; then
+  DATA_ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)/data"
+fi
 mkdir -p "$DATA_ROOT/tw" "$DATA_ROOT/us"
 
 if [ -f "$DATA_ROOT/.seeded" ]; then
