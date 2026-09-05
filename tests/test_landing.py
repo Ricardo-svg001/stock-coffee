@@ -16,11 +16,16 @@ def test_landing_html_overlay_buttons():
     assert "__LANDSCAPE_MOTION__" in html
     assert "__PORTRAIT_MOTION__" in html
     assert "__OG_IMAGE__" in html
-    assert "left: 34.6%" in html
-    assert "left: 54.2%" in html
+    assert "left: 34.8%" in html
+    assert "left: 54.4%" in html
+    assert "aspect-ratio: 1280 / 862" in html
     assert "bottom: 26%" in html
+    assert "width: 100vw" in html
     assert "object-fit: fill" in html
     assert "1280 / 862" in html
+    assert "max(100vw" in html
+    assert "min(100vw" not in html
+    assert "overflow: hidden" in html
     assert (ROOT / "static" / "landing-landscape.gif").is_file()
     assert (ROOT / "static" / "landing-portrait.gif").is_file()
     assert (ROOT / "static" / "landing-landscape.jpg").is_file()
