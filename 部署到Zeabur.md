@@ -2,6 +2,15 @@
 
 兩個市場同一個服務。`stock-coffee.com/` 目前是品牌頁留白（之後再做形象）。篩選主頁在 `/tw`（台股）與 `/us`（美股）。
 
+## 目前狀態（2026-09-05）
+
+- GitHub（private）：https://github.com/Ricardo-svg001/stock-coffee
+- Zeabur 專案 `stock-project`（東京 2C 4GB）：https://zeabur.com/projects/6a9c067d73ae037aa4de2a78/services/6a9c075265581f9cf63cf1eb?envID=6a9c067dd995a4aa968786da
+- 服務已用 Dockerfile（Python 3.12.7 + gunicorn timeout 1800）部署且 **RUNNING**
+- 容器內已解過股價：`/data/tw`、`/data/us`（有 `/data/.seeded`）
+- 這次是 CLI 上傳，**還沒接 GitHub 自動部署**。之後在 Zeabur 服務設定把 repo `Ricardo-svg001/stock-coffee` 連上，push `main` 才會自動更新。
+- **Volume 請你在畫面掛**：服務 → Volumes → Volume ID `cache`、Mount Directory `/data`。掛上會清空 `/data`，接著重啟，啟動腳本會再從映像裡的 tar 解一次。
+
 ## 股價備份
 
 本機已從目前快取打好備份：
