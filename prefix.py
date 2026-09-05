@@ -4,19 +4,34 @@ from __future__ import annotations
 import re
 from urllib.parse import urlparse
 
+# Both cafés live under the same origin. Never turn /tw into /us/tw or vice versa.
+_MARKET_ROOTS = ("/tw", "/us")
+_MARKET_ROOT_SKIP = r"(?:tw|us)"
+
+
+def _is_market_path(path: str) -> bool:
+    path = path or ""
+    return any(path == root or path.startswith(root + "/") for root in _MARKET_ROOTS)
+
 
 def _rooted_url_re(prefix: str) -> re.Pattern:
-    slug = re.escape(prefix.lstrip("/"))
     return re.compile(
-        rf"""(?P<pre>\b(?:href|src|action|poster)=(?P<q>['"]))/(?!/|{slug}(?:/|(?P=q)))""",
+        rf"""(?P<pre>\b(?:href|src|action|poster)=(?P<q>['"]))/(?!/|{_MARKET_ROOT_SKIP}(?:/|(?P=q)))""",
         re.I,
     )
 
 
 def _fetch_re(prefix: str) -> re.Pattern:
-    slug = re.escape(prefix.lstrip("/"))
     return re.compile(
-        rf"""(?P<pre>\bfetch\(\s*(?P<q>['"]))/(?!/|{slug}(?:/|(?P=q)))""",
+        rf"""(?P<pre>\bfetch\(\s*(?P<q>['"]))/(?!/|{_MARKET_ROOT_SKIP}(?:/|(?P=q)))""",
+        re.I,
+    )
+
+
+def _json_root_re() -> re.Pattern:
+    return re.compile(
+        rf"""(?P<pre>"(?:start_url|id|scope|src|url)"\s*:\s*")/(?!/|{_MARKET_ROOT_SKIP}(?:/|"))""",
+        re.I,
     )
 
 
@@ -26,11 +41,13 @@ def _rewrite_location(value: str, prefix: str) -> str:
     if value.startswith(prefix + "/") or value == prefix:
         return value
     if value.startswith("/"):
+        if _is_market_path(value.split("?", 1)[0]):
+            return value
         return prefix + value
     parsed = urlparse(value)
     if parsed.scheme and parsed.netloc:
         path = parsed.path or "/"
-        if path == prefix or path.startswith(prefix + "/"):
+        if path == prefix or path.startswith(prefix + "/") or _is_market_path(path):
             return value
         path = prefix + (path if path.startswith("/") else "/" + path)
         return parsed._replace(path=path).geturl()
@@ -51,9 +68,10 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
 
     text = attr_re.sub(rooted, text)
     text = fetch_re.sub(rooted, text)
+    text = _json_root_re().sub(rooted, text)
     # runJob('/api/screen') 等字串不會經過 fetch(，必須整段改寫
     text = re.sub(
-        rf"""(['"])(?!{re.escape(prefix)}/)(/api/)""",
+        rf"""(['"])(?!{re.escape(prefix)}/|{_MARKET_ROOT_SKIP}/)(/api/)""",
         rf"\1{prefix}\2",
         text,
     )
@@ -61,6 +79,8 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
     text = text.replace('register("/sw.js"', f'register("{prefix}/sw.js"')
     text = text.replace("{scope:'/'}", "{scope:'" + prefix + "/'}")
     text = text.replace('{scope:"/"}', '{scope:"' + prefix + '/"}')
+    text = text.replace("openWindow('/')", f"openWindow('{prefix}/')")
+    text = text.replace('openWindow("/")', f'openWindow("{prefix}/")')
 
     origin = public_origin.rstrip("/")
 
@@ -75,7 +95,10 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
     shim = (
         "<script>(function(){var P=" + repr(prefix) + ";"
         "function fix(u){if(typeof u!=='string')return u;"
-        "if(u.charAt(0)==='/'&&u!==P&&u.indexOf(P+'/')!==0)return P+u;return u;}"
+        "if(u.charAt(0)!=='/')return u;"
+        "if(u===P||u.indexOf(P+'/')===0)return u;"
+        "if(u==='/tw'||u.indexOf('/tw/')===0||u==='/us'||u.indexOf('/us/')===0)return u;"
+        "return P+u;}"
         "var _f=window.fetch;window.fetch=function(i,n){"
         "if(typeof i==='string')i=fix(i);"
         "return _f.call(this,i,n);};"
@@ -148,10 +171,49 @@ class PrefixMiddleware:
             hdrs.append((key, value))
 
         low_type = ctype.lower()
-        if any(kind in low_type for kind in ("text/html", "text/javascript", "application/javascript", "text/xml", "application/xml", "text/css")):
+        if any(kind in low_type for kind in (
+            "text/html", "text/javascript", "application/javascript",
+            "text/xml", "application/xml", "text/css",
+            "application/json", "application/manifest+json",
+        )):
             extra = self.extra_head if "html" in low_type else ""
             body = _rewrite_body(body, self.prefix, self.public_origin, extra)
 
         hdrs.append(("Content-Length", str(len(body))))
         start_response(status, hdrs, exc_info)
         return [body]
+
+
+class HostRedirect:
+    """Send legacy hosts to the merged origin. us.* → /us/; www → apex."""
+
+    US_HOSTS = frozenset({"us.stock-coffee.com", "www.us.stock-coffee.com"})
+    WWW_HOSTS = frozenset({"www.stock-coffee.com"})
+
+    def __init__(self, app, origin: str):
+        self.app = app
+        self.origin = origin.rstrip("/")
+
+    def __call__(self, environ, start_response):
+        host = (environ.get("HTTP_HOST") or "").split(":")[0].lower()
+        path = environ.get("PATH_INFO") or "/"
+        qs = environ.get("QUERY_STRING") or ""
+        dest = None
+        if host in self.US_HOSTS:
+            if path == "/us" or path.startswith("/us/"):
+                dest_path = path
+            else:
+                dest_path = "/us" + (path if path.startswith("/") else "/" + path)
+            dest = self.origin + dest_path
+        elif host in self.WWW_HOSTS:
+            dest = self.origin + (path if path.startswith("/") else "/" + path)
+        if dest:
+            if qs:
+                dest = dest + "?" + qs
+            start_response("301 Moved Permanently", [
+                ("Location", dest),
+                ("Content-Type", "text/plain; charset=utf-8"),
+                ("Content-Length", "0"),
+            ])
+            return [b""]
+        return self.app(environ, start_response)

@@ -29,7 +29,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import requests
 import holidays
@@ -4772,6 +4772,8 @@ def _home_daily_menu_share_html():
 
     data_date = recent.get("as_of") or snapshot.get("date") or screen.get("as_of")
     date = _daily_menu_date(data_date)
+    share_short = _market_share_host_path()
+    share_full = _market_share_url()
     template_one = """☕ 美股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
@@ -4783,11 +4785,11 @@ def _home_daily_menu_share_html():
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-us.stock-coffee.com""" % (
+%s""" % (
         date, pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
         pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
         pct(ma_rows.get(50, {}).get("pct")), pct(ma_rows.get(100, {}).get("pct")),
-        pct(ma_rows.get(150, {}).get("pct")), screen_count, sector_brief)
+        pct(ma_rows.get(150, {}).get("pct")), screen_count, sector_brief, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
 先講限制：以下是市值前300大美股已實現收盤資料，只描述過去選股環境，不預測下一段。
 【寬度】
@@ -4802,11 +4804,12 @@ us.stock-coffee.com""" % (
 【怎麼用】
 均線看的是一段期間買方的平均成本處境，不是黃金交叉神器。
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
-工具：https://us.stock-coffee.com""" % (
+工具：%s""" % (
         date, count(r20), pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
         count(r60), pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
         pct(ma_rows.get(50, {}).get("pct")), pct(ma_rows.get(100, {}).get("pct")),
-        pct(ma_rows.get(150, {}).get("pct")), screen_count, leaders, leading_sector)
+        pct(ma_rows.get(150, {}).get("pct")), screen_count, leaders, leading_sector,
+        share_full)
 
     # 特殊股名或產業名稱只能作為文字內容，不能改變 HTML attribute 結構。
     t1, t2 = _h.escape(template_one, quote=True), _h.escape(template_two, quote=True)
@@ -6646,8 +6649,8 @@ __SEO_HEAD__
   <header class="menu-head"><div><div class="sbTitle"><span class="q-zh">本日菜單</span><span class="q-en" style="display:none">Today's Menu</span></div><p><span class="q-zh">全部功能從這裡進出。首頁只是開胃菜。</span><span class="q-en" style="display:none">All tools live here. The home page is the daily starter.</span></p></div><button id="menuCloseBtn" type="button" aria-label="關閉選單">×</button></header>
   <div class="nav-section"><span class="q-zh">今日營業</span><span class="q-en" style="display:none">Today</span></div>
   <div class="nav-home-row">
-    <a class="navitem active" data-page="home" href="/"><i>☀️</i><b data-i18n="nav.home">今日市場</b><small data-i18n="nav.home.sub">今天適合出手嗎</small></a>
-    <a class="nav-home-share" id="menuDailyShareBtn" href="/?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
+    <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.home">今日市場</b><small data-i18n="nav.home.sub">今天適合出手嗎</small></a>
+    <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="p1.title">找強勢股</b><small data-i18n="nav.screen.sub">找出強勢主流題材股</small></a>
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">動能擴散・產業領先股</small></a>
@@ -7317,7 +7320,7 @@ __FED_POLICY_PANEL__
 </footer>
 
 <nav class="app-tabs" aria-label="App 快捷列">
-  <a class="app-tab" data-tab="market" href="/"><i>☀️</i><span data-i18n="nav.tab.home">主頁面</span></a>
+  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">主頁面</span></a>
   <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="p1.title">找強勢股</span></a>
   <a class="app-tab" data-tab="structure" href="/breakout-structure"><i>🏗️</i><span data-i18n="nav.tab.structure">飆股結構</span></a>
   <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
@@ -7665,7 +7668,10 @@ function applyLang(){
   });
   document.documentElement.lang = (LANG === "zh") ? "zh-Hant-TW" : "en";
   const topArticlesLink = $("#topArticlesLink");
-  if (topArticlesLink) topArticlesLink.href = (LANG === "zh") ? "/articles" : "/articles?lang=en";
+  if (topArticlesLink) {
+    const path = (topArticlesLink.getAttribute("href") || "/articles").split("?")[0];
+    topArticlesLink.href = (LANG === "zh") ? path : path + "?lang=en";
+  }
   document.title = (LANG === "zh") ? TITLE_ZH : TITLE_EN;
   /* canonical 跟著語言走，與伺服器端注入的規則一致（英文＝?lang=en）。 */
   const can = document.querySelector('link[rel="canonical"]');
@@ -10283,7 +10289,7 @@ def _valid_app_token(tok):
 # 網址 → 分頁 id（與台股版同一套：功能頁各有自己的網址）
 # 姊妹站（台股咖啡館）。已經上線，所以直接給預設值；
 # 要改網址時設環境變數 TW_URL 即可，不必動程式。
-TW_URL = os.environ.get("TW_URL", "https://stock-coffee.com").strip()
+TW_URL = os.environ.get("TW_URL", "/tw/").strip()
 
 # 網址 → 分頁 id ＋ 每頁專屬的 SEO 中繼資料（與台股版同一套結構）。
 #
@@ -10446,6 +10452,50 @@ PAGE_PATHS = {v["page"]: k for k, v in PAGE_ROUTES.items()}
 
 ARTICLES_DIR = os.path.join(BASE_DIR, "articles")
 SITE_URL = "https://us.stock-coffee.com"
+
+
+def _public_base_path():
+    """Merged-gateway prefix for this market (`/us`). Empty when SITE_URL is the old apex."""
+    path = (urlparse(SITE_URL).path or "").rstrip("/")
+    return path if path in ("/tw", "/us") else ""
+
+
+def _market_href(path="/"):
+    """Root-relative link that stays on this café, not the brand landing at `/`."""
+    if not path.startswith("/"):
+        path = "/" + path
+    query = ""
+    if "?" in path:
+        path, query = path.split("?", 1)
+        query = "?" + query
+    prefix = _public_base_path()
+    if path == "/":
+        return (prefix + "/" if prefix else "/") + query
+    return prefix + path + query
+
+
+def _market_home_href(lang="zh"):
+    href = _market_href("/")
+    if lang == "en":
+        href += ("&" if "?" in href else "?") + "lang=en"
+    return href
+
+
+def _market_share_url():
+    return SITE_URL.rstrip("/") + "/"
+
+
+def _market_share_host_path():
+    raw = SITE_URL.strip()
+    if "://" not in raw:
+        raw = "https://" + raw
+    parsed = urlparse(raw)
+    host_path = parsed.netloc + (parsed.path.rstrip("/") if parsed.path else "")
+    return host_path or "us.stock-coffee.com"
+
+
+def _apply_market_home_placeholders(html):
+    return html.replace("__HOME_HREF__", _market_href("/"))
 
 
 def _heading_id(text, used):
@@ -10705,7 +10755,7 @@ def _render_article(a, lang, others):
             "__TAG__": _h.escape(a["tag"]), "__DATE__": _h.escape(a["date"]),
             "__BODY__": a["html"], "__MORE__": more, "__URL__": url,
             "__ALTS__": alts, "__HTMLLANG__": S["htmllang"], "__PRE__": pre,
-            "__HOME__": "/?lang=en" if lang == "en" else "/",
+            "__HOME__": _market_home_href(lang),
             "__S_HOME__": S["home"], "__S_ARTS__": S["arts"], "__S_MORE__": S["more"],
             "__CTA_TOP__": S["cta_top"], "__CTA__": S["cta"],
             "__SITE__": SITE_URL, "__JSONLD__": json.dumps(ld, ensure_ascii=False),
@@ -11880,6 +11930,7 @@ def _render(slug=None):
     if lang == "en":
         html = html.replace('<html lang="zh-Hant-TW">', '<html lang="en">', 1)
     html = _only_page(html, start_page)     # ⭐ 每個網址只送出自己那一頁
+    html = _apply_market_home_placeholders(html)
     return render_template_string(html)
 
 
@@ -12535,9 +12586,10 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(clients.openWindow('/alerts'));
+  e.waitUntil(clients.openWindow('__SW_ALERTS__'));
 });
 """
+    js = js.replace("__SW_ALERTS__", _market_href("/alerts"))
     resp = app.response_class(js, mimetype="application/javascript")
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -12645,7 +12697,7 @@ def sitemap_xml():
 @app.route("/privacy")
 def privacy():
     """公開的隱私權政策，讓使用者與 AdSense 審查都能直接查閱。"""
-    return render_template_string(PRIVACY_PAGE)
+    return render_template_string(_apply_market_home_placeholders(PRIVACY_PAGE))
 
 
 PRIVACY_PAGE = r"""<!doctype html><html lang="zh-Hant-TW"><head>
@@ -12655,7 +12707,7 @@ PRIVACY_PAGE = r"""<!doctype html><html lang="zh-Hant-TW"><head>
 <link rel="canonical" href="https://us.stock-coffee.com/privacy"><meta name="robots" content="index,follow">
 <meta name="google-adsense-account" content="ca-pub-4558422800482658">
 <style>:root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--caramel:#a56c24}*{box-sizing:border-box}html{min-height:100%;background:var(--milk);overscroll-behavior-y:none}body{margin:0;min-height:100vh;min-height:100dvh;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;line-height:1.9;overflow-x:clip;overscroll-behavior-y:none}main{max-width:760px;margin:auto;padding:28px 20px calc(56px + env(safe-area-inset-bottom))}.top{background:var(--espresso);padding:13px 20px}.top a{color:var(--foam);text-decoration:none;font-weight:800}h1{font-size:29px;line-height:1.45}h2{font-size:19px;margin:30px 0 8px;color:var(--caramel)}p,li{font-size:16px}a{color:var(--caramel);font-weight:700}.note{padding:12px 15px;border-radius:10px;background:var(--foam);border:1px solid var(--grounds)}.updated{color:#6b5540;font-size:13px}</style>
-</head><body><div class="top"><a href="/">☕ 美股咖啡館 US Stock Coffee</a></div><main>
+</head><body><div class="top"><a href="__HOME_HREF__">☕ 美股咖啡館 US Stock Coffee</a></div><main>
 <h1>隱私權政策 / Privacy Policy</h1><p class="updated">最後更新：2026 年 8 月 20 日</p>
 <p class="note">美股咖啡館提供公開市場資料整理、選股與試算工具。本站不要求建立帳號，並以最少必要資料為原則。</p>
 <h2>一、我們處理的資料</h2><p>你在績效試算、觀察清單等工具輸入的內容，原則上儲存在你的瀏覽器裝置中（例如 localStorage），不會因使用這些工具自動傳送給本站。若你主動啟用到價推播，推播訂閱識別碼、股票代號與目標價格會儲存於伺服器，僅用來發送你要求的通知；你可隨時在網站中刪除提醒。</p>
@@ -12663,7 +12715,7 @@ PRIVACY_PAGE = r"""<!doctype html><html lang="zh-Hant-TW"><head>
 <h2>三、資料來源與用途</h2><p>股價、公司基本面與總體資料取自公開市場資料與第三方資料服務，僅用於呈現網站功能與維護服務。我們不販售你的個人資料，也不會將推播資料用於行銷目的。</p>
 <h2>四、投資免責聲明</h2><p>本站的篩選條件、技術指標、財務數字與文章均為資料整理及教育用途，<strong>不構成投資建議、招攬或保證報酬</strong>。市場投資有風險，請依自己的判斷、投資經驗與風險承受度作出決定。</p>
 <h2>五、聯絡與資料刪除</h2><p>如需協助刪除推播提醒，或對本政策有問題，請來信：<a href="mailto:seer51000@gmail.com">seer51000@gmail.com</a>。</p>
-<p><a href="/">← 回到美股咖啡館</a></p></main></body></html>"""
+<p><a href="__HOME_HREF__">← 回到美股咖啡館</a></p></main></body></html>"""
 
 
 @app.route("/api/diag")
@@ -12968,9 +13020,9 @@ def manifest():
         "name": "美股咖啡館",
         "short_name": "美股咖啡館",
         "description": "美股選股工具：用 10/20/50/150 日均線與均線排列篩選市值前 300 大美股。",
-        "start_url": "/",
-        "id": "/",
-        "scope": "/",
+        "start_url": _market_href("/"),
+        "id": _market_href("/"),
+        "scope": _market_href("/"),
         "display": "standalone",
         "orientation": "portrait",
         "lang": "zh-Hant-TW",
@@ -12978,9 +13030,9 @@ def manifest():
         "background_color": "#F1EAD9",
         "theme_color": "#33241A",
         "icons": [
-            {"src": "/icon.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": "/icon.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "/icon.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": _market_href("/icon.png?v=2"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": _market_href("/icon.png?v=2"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": _market_href("/icon.png?v=2"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
     })
 

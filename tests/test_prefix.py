@@ -1,4 +1,7 @@
-from prefix import ApiMarketFallback, PrefixMiddleware, _rewrite_body, _rewrite_location
+from prefix import (
+    ApiMarketFallback, HostRedirect, PrefixMiddleware,
+    _rewrite_body, _rewrite_location,
+)
 
 
 def test_location_and_html_prefix():
@@ -8,6 +11,47 @@ def test_location_and_html_prefix():
     out = _rewrite_body(html, "/tw", "https://stock-coffee.com", "").decode()
     assert 'href="/tw/screener"' in out
     assert 'href="/tw/tw/screener"' not in out
+
+
+def test_home_slash_becomes_market_cafe_root():
+    html = (
+        b'<a class="navitem" data-page="home" href="/">home</a>'
+        b'<a href="/?share=1">share</a>'
+        b'<a class="app-tab" data-tab="market" href="/">tab</a>'
+    )
+    out = _rewrite_body(html, "/tw", "https://stock-coffee.com", "").decode()
+    assert 'href="/tw/"' in out
+    assert 'href="/tw/?share=1"' in out
+    assert 'data-page="home" href="/"' not in out
+    assert 'data-tab="market" href="/"' not in out
+
+
+def test_sibling_market_href_is_not_double_prefixed():
+    html = b'<a href="/tw/">tw</a><a href="/us/">us</a>'
+    out = _rewrite_body(html, "/us", "https://stock-coffee.com", "").decode()
+    assert 'href="/tw/"' in out
+    assert 'href="/us/"' in out
+    assert "/us/tw/" not in out
+    assert "/us/us/" not in out
+    assert _rewrite_location("/", "/tw") == "/tw/"
+    assert _rewrite_location("/us/", "/tw") == "/us/"
+
+
+def test_manifest_json_start_url_is_prefixed():
+    body = b'{"start_url": "/", "id": "/", "scope": "/", "url": "/screener"}'
+    out = _rewrite_body(body, "/tw", "https://stock-coffee.com", "").decode()
+    assert '"start_url": "/tw/"' in out
+    assert '"id": "/tw/"' in out
+    assert '"scope": "/tw/"' in out
+    assert '"url": "/tw/screener"' in out
+    assert '"start_url": "/"' not in out
+
+
+def test_open_window_home_is_prefixed():
+    js = b"clients.openWindow('/');"
+    out = _rewrite_body(js, "/us", "https://stock-coffee.com", "").decode()
+    assert "openWindow('/us/')" in out
+    assert "openWindow('/')" not in out
 
 
 class Dummy:
@@ -66,3 +110,62 @@ def test_middleware_injects_shim():
     assert captured["status"] == "200 OK"
     assert "var P='/us'" in text or 'var P="/us"' in text
     assert "href='/us/api/screen'" in text or 'href="/us/api/screen"' in text
+
+
+def _host_client(host, path="/", query=""):
+    inner_calls = []
+
+    def inner(environ, start_response):
+        inner_calls.append(environ.get("PATH_INFO"))
+        start_response("200 OK", [("Content-Type", "text/plain")])
+        return [b"ok"]
+
+    wrapped = HostRedirect(inner, "https://stock-coffee.com")
+    captured = {}
+
+    def start(status, headers, exc_info=None):
+        captured["status"] = status
+        captured["headers"] = dict(headers)
+        return lambda c: None
+
+    body = b"".join(wrapped({
+        "PATH_INFO": path,
+        "QUERY_STRING": query,
+        "REQUEST_METHOD": "GET",
+        "HTTP_HOST": host,
+    }, start))
+    return captured, body, inner_calls
+
+
+def test_us_host_redirects_to_merged_us_path():
+    captured, body, inner = _host_client("us.stock-coffee.com", "/")
+    assert captured["status"].startswith("301")
+    assert captured["headers"]["Location"] == "https://stock-coffee.com/us/"
+    assert inner == []
+    assert body == b""
+
+    captured, _, _ = _host_client("us.stock-coffee.com", "/screener", "lang=en")
+    assert captured["headers"]["Location"] == (
+        "https://stock-coffee.com/us/screener?lang=en")
+
+    captured, _, _ = _host_client("www.us.stock-coffee.com", "/us/privacy")
+    assert captured["headers"]["Location"] == "https://stock-coffee.com/us/privacy"
+
+
+def test_www_host_redirects_to_apex():
+    captured, _, inner = _host_client("www.stock-coffee.com", "/tw/")
+    assert captured["status"].startswith("301")
+    assert captured["headers"]["Location"] == "https://stock-coffee.com/tw/"
+    assert inner == []
+
+
+def test_preview_and_apex_hosts_are_not_redirected():
+    captured, body, inner = _host_client("stock-coffee.com", "/")
+    assert captured["status"].startswith("200")
+    assert inner == ["/"]
+    assert body == b"ok"
+
+    captured, _, inner = _host_client(
+        "stock-coffee-jinghimself.zeabur.app", "/tw/")
+    assert captured["status"].startswith("200")
+    assert inner == ["/tw/"]

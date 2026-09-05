@@ -40,6 +40,18 @@ class MobileBottomNavTests(unittest.TestCase):
         self.assertIn("#menuBtn{\n      display:flex!important", html)
         self.assertIn('el.dataset.tab === activeTab', html)
 
+    def test_home_tab_uses_us_path_when_site_url_is_prefixed(self):
+        old = app.SITE_URL
+        app.SITE_URL = "https://stock-coffee.com/us"
+        try:
+            html = self.client.get("/").get_data(as_text=True)
+            self.assertIn('data-tab="market" href="/us/"', html)
+            self.assertIn('data-page="home" href="/us/"', html)
+            self.assertIn('href="/us/?share=1"', html)
+            self.assertNotIn('data-page="home" href="/"', html)
+        finally:
+            app.SITE_URL = old
+
     def test_screener_marks_screen_tab_active(self):
         html = self.client.get("/screener").get_data(as_text=True)
         self.assertIn('const START_PAGE = "p1"', html)

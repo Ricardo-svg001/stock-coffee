@@ -73,6 +73,31 @@ class DailyMenuShareTests(unittest.TestCase):
         self.assertNotIn("root.dataset.template1", html)
         self.assertNotIn("root.dataset.template2", html)
 
+    def test_share_urls_use_market_path_when_site_url_is_prefixed(self):
+        old = app.SITE_URL
+        app.SITE_URL = "https://stock-coffee.com/us"
+        try:
+            self.assertEqual(app._market_href("/"), "/us/")
+            html = self._render_share()
+            self.assertIn("stock-coffee.com/us", html)
+            self.assertIn("https://stock-coffee.com/us/", html)
+        finally:
+            app.SITE_URL = old
+
+    def test_home_placeholders_point_at_us_cafe_root(self):
+        old = app.SITE_URL
+        app.SITE_URL = "https://stock-coffee.com/us"
+        try:
+            html = app._apply_market_home_placeholders(
+                '<a data-page="home" href="__HOME_HREF__">'
+                '<a href="__HOME_HREF__?share=1">')
+            self.assertIn('href="/us/"', html)
+            self.assertIn('href="/us/?share=1"', html)
+            self.assertNotIn('href="/"', html.replace('href="/us/"', "").replace(
+                'href="/us/?share=1"', ""))
+        finally:
+            app.SITE_URL = old
+
 
 if __name__ == "__main__":
     unittest.main()

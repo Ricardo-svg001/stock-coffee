@@ -6633,8 +6633,8 @@ PAGE = r"""
   <header class="menu-head"><div><div class="sbTitle" data-i18n="nav.menu">本日菜單</div><p data-i18n="nav.menu.sub">全部功能從這裡進出。首頁只是開胃菜。</p></div><button id="menuCloseBtn" type="button" aria-label="關閉選單" data-i18n-aria="nav.close">×</button></header>
   <div class="nav-section" data-i18n="nav.sec.today">今日營業</div>
   <div class="nav-home-row">
-    <a class="navitem active" data-page="home" href="/"><i>☀️</i><b data-i18n="nav.baro">今日市場</b><small data-i18n="nav.baro.sub">大盤、寬度、相對中位數</small></a>
-    <a class="nav-home-share" id="menuDailyShareBtn" href="/?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
+    <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.baro">今日市場</b><small data-i18n="nav.baro.sub">大盤、寬度、相對中位數</small></a>
+    <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="nav.screen">找強勢股</b><small data-i18n="nav.screen.sub">均線選股・觀察清單</small></a>
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">輪動・擴散・領先股</small></a>
@@ -6651,7 +6651,7 @@ PAGE = r"""
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="nav.twr">我的績效</b><small data-i18n="nav.twr.sub">年化報酬與大盤對比</small></a>
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="nav.compare">同期比較</b><small data-i18n="nav.compare.sub">同一期間比較其他標的</small></a>
   <div class="nav-section" data-i18n="nav.sec.out">外場</div>
-  <a class="navitem" href="https://us.stock-coffee.com"><i>🇺🇸</i><b data-i18n="nav.us">美股咖啡館</b><small data-i18n="nav.us.sub">同一套菜單的另一間店</small></a>
+  <a class="navitem" href="__US_CAFE_URL__"><i>🇺🇸</i><b data-i18n="nav.us">美股咖啡館</b><small data-i18n="nav.us.sub">同一套菜單的另一間店</small></a>
   <a class="navitem" data-page="pm" href="/member"><i>💬</i><b data-i18n="nav.member">文章區</b><small data-i18n="nav.member.sub">投資教學與交流</small></a>
   <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b data-i18n="nav.theme">外觀</b><small data-i18n="nav.theme.sub">切換店面配色</small></button>
@@ -7438,7 +7438,7 @@ PAGE = r"""
 </footer>
 
 <nav class="app-tabs" aria-label="App 快捷列">
-  <a class="app-tab" data-tab="market" href="/"><i>☀️</i><span data-i18n="nav.tab.home">主頁面</span></a>
+  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">主頁面</span></a>
   <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.screen">找強勢股</span></a>
   <a class="app-tab" data-tab="structure" href="/breakout-structure"><i>🏗️</i><span data-i18n="nav.tab.structure">飆股結構</span></a>
   <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
@@ -7948,7 +7948,7 @@ function applyLang(){
     if (title.indexOf(brand) < 0) title += '｜' + brand;   // 已含品牌名就不重複加
   }
   const path = (typeof PAGE_PATH !== 'undefined' && PAGE_PATH[pid]) ? PAGE_PATH[pid] : '/';
-  const base = 'https://stock-coffee.com';
+  const base = '__SITE_ORIGIN__';
   const zhU = base + path, enU = base + path + '?lang=en';
   const url = (LANG === 'en') ? enU : zhU;
 
@@ -11135,6 +11135,7 @@ def index(slug=None):
     start = PAGE_ROUTES[slug]["page"] if slug else "home"
     html = _only_page(html, start)          # 每個網址只送出自己那一頁
     html = html.replace("__START_PAGE__", start, 1)
+    html = _apply_market_home_placeholders(html)
     return render_template_string(html)
 
 
@@ -11145,7 +11146,7 @@ def index(slug=None):
 #    並把「大盤晴雨表」這幾個字寫進首頁的 title/description，關鍵字才有落腳處。
 @app.route("/market-barometer")
 def _moved_market_barometer():
-    return redirect("/", code=301)
+    return redirect(_market_href("/"), code=301)
 
 
 # 每個功能頁註冊一條明確的路由，共用 index()，只是帶不同的 slug
@@ -12108,14 +12109,15 @@ self.addEventListener('notificationclick', function(e){
   e.notification.close();
   e.waitUntil((async () => {
     const all = await clients.matchAll({type:'window', includeUncontrolled:true});
-    if (all.length){ all[0].focus(); } else { await clients.openWindow('/'); }
+    if (all.length){ all[0].focus(); } else { await clients.openWindow('__SW_HOME__'); }
   })());
 });
 """
+    js = js.replace("__SW_HOME__", _market_href("/"))
     r = app.response_class(js, mimetype="application/javascript")
     # Service Worker 自己不可被長快取，否則瀏覽器無法及時發現新版本。
     r.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-    r.headers["Service-Worker-Allowed"] = "/"
+    r.headers["Service-Worker-Allowed"] = _market_href("/")
     return r
 
 
@@ -12691,9 +12693,9 @@ def manifest():
         "short_name": "台股咖啡館",
         "description": "台股咖啡館：今日市場、強勢股與產業篩選、RS 指數、飆股結構、"
                        "ATR 風控、年化投報率與到價推播提醒。",
-        "start_url": "/",
-        "id": "/",
-        "scope": "/",
+        "start_url": _market_href("/"),
+        "id": _market_href("/"),
+        "scope": _market_href("/"),
         "display": "standalone",
         "display_override": ["window-controls-overlay", "standalone"],
         "orientation": "portrait",
@@ -12703,18 +12705,18 @@ def manifest():
         "background_color": "#F1EAD9",
         "theme_color": "#33241A",
         "icons": [
-            {"src": "/icon-192.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": "/icon-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "/icon-maskable-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-            {"src": "/icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"},
+            {"src": _market_href("/icon-192.png?v=3"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": _market_href("/icon-512.png?v=3"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": _market_href("/icon-maskable-512.png?v=1"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": _market_href("/icon.png"), "sizes": "1024x1024", "type": "image/png", "purpose": "any"},
         ],
         "shortcuts": [
-            {"name": "找強勢股", "short_name": "強勢股", "url": "/screener?source=pwa-shortcut",
-             "icons": [{"src": "/icon-192.png?v=3", "sizes": "192x192", "type": "image/png"}]},
-            {"name": "大盤晴雨表", "short_name": "大盤", "url": "/?source=pwa-shortcut",
-             "icons": [{"src": "/icon-192.png?v=3", "sizes": "192x192", "type": "image/png"}]},
-            {"name": "到價提醒", "short_name": "提醒", "url": "/alerts?source=pwa-shortcut",
-             "icons": [{"src": "/icon-192.png?v=3", "sizes": "192x192", "type": "image/png"}]},
+            {"name": "找強勢股", "short_name": "強勢股", "url": _market_href("/screener?source=pwa-shortcut"),
+             "icons": [{"src": _market_href("/icon-192.png?v=3"), "sizes": "192x192", "type": "image/png"}]},
+            {"name": "大盤晴雨表", "short_name": "大盤", "url": _market_href("/?source=pwa-shortcut"),
+             "icons": [{"src": _market_href("/icon-192.png?v=3"), "sizes": "192x192", "type": "image/png"}]},
+            {"name": "到價提醒", "short_name": "提醒", "url": _market_href("/alerts?source=pwa-shortcut"),
+             "icons": [{"src": _market_href("/icon-192.png?v=3"), "sizes": "192x192", "type": "image/png"}]},
         ],
         "prefer_related_applications": False,
     })
@@ -12882,6 +12884,54 @@ def api_articles():
 
 
 SITE_URL = "https://stock-coffee.com"
+
+
+def _public_base_path():
+    """Merged-gateway prefix for this market (`/tw`). Empty when SITE_URL is the old apex."""
+    path = (urlparse(SITE_URL).path or "").rstrip("/")
+    return path if path in ("/tw", "/us") else ""
+
+
+def _market_href(path="/"):
+    """Root-relative link that stays on this café, not the brand landing at `/`."""
+    if not path.startswith("/"):
+        path = "/" + path
+    query = ""
+    if "?" in path:
+        path, query = path.split("?", 1)
+        query = "?" + query
+    prefix = _public_base_path()
+    if path == "/":
+        return (prefix + "/" if prefix else "/") + query
+    return prefix + path + query
+
+
+def _market_home_href(lang="zh"):
+    href = _market_href("/")
+    if lang == "en":
+        href += ("&" if "?" in href else "?") + "lang=en"
+    return href
+
+
+def _market_share_url():
+    return SITE_URL.rstrip("/") + "/"
+
+
+def _market_share_host_path():
+    raw = SITE_URL.strip()
+    if "://" not in raw:
+        raw = "https://" + raw
+    parsed = urlparse(raw)
+    host_path = parsed.netloc + (parsed.path.rstrip("/") if parsed.path else "")
+    return host_path or "stock-coffee.com"
+
+
+def _apply_market_home_placeholders(html):
+    return (html
+            .replace("__HOME_HREF__", _market_href("/"))
+            .replace("__SITE_ORIGIN__", SITE_URL.rstrip("/"))
+            .replace("__US_CAFE_URL__", US_URL or "/us/"))
+
 
 # ---------------- SEO：文章獨立網址（伺服器端渲染，讓搜尋引擎讀得到） ----------------
 # App 本體是單頁式的（只有 "/"），爬蟲看不到藏在 JS 裡的文章。
@@ -13116,7 +13166,8 @@ def _render_article(a, lang, others):
     pre = "/en" if lang == "en" else ""
     path = pre + "/article/" + quote(a["slug"])
     url = SITE_URL + path                       # 絕對網址：canonical／og／JSON-LD 用
-    home = "/?lang=en" if lang == "en" else "/"  # 以下為頁面內導覽，一律用相對路徑，
+    home = "/?lang=en" if lang == "en" else "/"  # SITE_URL 已含 /tw 時，這裡仍用 /
+    home_href = _market_home_href(lang)          # 頁內「今日市場」不能連到品牌首頁 /
     lst = pre + "/articles"                      # 本機測試與正式站才會都連對地方
 
     title = a["title"]
@@ -13169,7 +13220,7 @@ def _render_article(a, lang, others):
         ("__LANG__", "en" if lang == "en" else "zh-Hant-TW"),
         ("__TITLE__", _h.escape(full_title, quote=True)),
         ("__DESC__", _h.escape(desc, quote=True)),
-        ("__URL__", url), ("__SITE__", SITE_URL), ("__HOME__", home), ("__LIST__", lst),
+        ("__URL__", url), ("__SITE__", SITE_URL), ("__HOME__", home_href), ("__LIST__", lst),
         ("__ALTS__", "\n".join(alts)),
         ("__JSONLD__", _json.dumps(ld, ensure_ascii=False)),
         ("__BRAND__", _h.escape(S["brand"])), ("__LISTNAME__", _h.escape(S["listname"])),
@@ -13229,6 +13280,7 @@ def _render_article_list(lang):
     path = pre + "/articles"
     url = SITE_URL + path
     home = "/?lang=en" if lang == "en" else "/"
+    home_href = _market_home_href(lang)
     items = _load_articles(lang)
 
     if lang == "en":
@@ -13280,7 +13332,7 @@ def _render_article_list(lang):
         ("__LANG__", "en" if lang == "en" else "zh-Hant-TW"),
         ("__TITLE__", _h.escape(title, quote=True)),
         ("__DESC__", _h.escape(desc, quote=True)),
-        ("__URL__", url), ("__SITE__", SITE_URL), ("__HOME__", home), ("__LIST__", path),
+        ("__URL__", url), ("__SITE__", SITE_URL), ("__HOME__", home_href), ("__LIST__", path),
         ("__ALTS__", "\n".join(alts)),
         ("__JSONLD__", _json.dumps(ld, ensure_ascii=False)),
         ("__BRAND__", _h.escape(S["brand"])), ("__LISTNAME__", _h.escape(S["listname"])),
@@ -14105,6 +14157,8 @@ def _home_daily_menu_share_html():
 
     data_date = recent.get("as_of") or breadth.get("date") or screen.get("date")
     date = _daily_menu_date(data_date)
+    share_short = _market_share_host_path()
+    share_full = _market_share_url()
     template_one = """☕ 台股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
@@ -14116,11 +14170,11 @@ def _home_daily_menu_share_html():
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-stock-coffee.com""" % (
+%s""" % (
         date, pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
         pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
         pct(ma_rows.get(60, {}).get("pct")), pct(ma_rows.get(120, {}).get("pct")),
-        pct(ma_rows.get(240, {}).get("pct")), screen_count, industry_brief)
+        pct(ma_rows.get(240, {}).get("pct")), screen_count, industry_brief, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
 先講限制：以下是市值前300大已實現收盤資料，只描述過去選股環境，不預測下一段。
 【寬度】
@@ -14135,11 +14189,12 @@ stock-coffee.com""" % (
 【怎麼用】
 均線看的是一段期間買方的平均成本處境，不是黃金交叉神器。
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
-工具：https://stock-coffee.com""" % (
+工具：%s""" % (
         date, count(r20), pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
         count(r60), pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
         pct(ma_rows.get(60, {}).get("pct")), pct(ma_rows.get(120, {}).get("pct")),
-        pct(ma_rows.get(240, {}).get("pct")), screen_count, leaders, leading_industry)
+        pct(ma_rows.get(240, {}).get("pct")), screen_count, leaders, leading_industry,
+        share_full)
 
     # 放進 data-* attribute 前先 escape，股名或產業名稱的特殊字元不能改變 HTML 結構。
     t1 = _h.escape(template_one, quote=True)
