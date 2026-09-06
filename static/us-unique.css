@@ -5,11 +5,15 @@
   --us-accent: var(--caramel-2);
 }
 
+/* 聯準會島嶼與首頁附近 market-data-card／hs-box 共用咖啡館字色與底色。 */
 .fed-policy-panel {
   background: var(--foam) !important;
-  color: var(--espresso);
+  color: var(--espresso) !important;
   border: 0 !important;
+  border-radius: 22px !important;
   box-shadow: var(--shadow) !important;
+  margin: 0 !important;
+  max-width: none !important;
 }
 
 .fed-policy-panel h2,
@@ -17,12 +21,14 @@
 .liquidity-hero h3,
 .indicator-section-head h3 {
   color: var(--espresso);
+  font-family: var(--font-head);
 }
 
 .fed-policy-head p,
 .fed-source,
 .policy-note {
   color: var(--mocha);
+  font-family: var(--font-body);
 }
 
 .fed-source a {

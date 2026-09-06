@@ -4751,29 +4751,44 @@ def _home_daily_menu_share_html():
     screen_ready = bool(screen) and (not target or as_of_screen >= target)
     try:
         screen_n = int(screen.get("n")) if screen_ready else None
-        screen_count = "%d檔" % screen_n
+        screen_count_zh = "%d檔" % screen_n
+        screen_count_en = "%d stocks" % screen_n
     except (TypeError, ValueError):
         screen_n = None
-        screen_count = "資料更新中"
+        screen_count_zh = "資料更新中"
+        screen_count_en = "Updating"
 
     top = (screen.get("top") or []) if screen_ready else []
     leaders = "、".join(str(row.get("symbol") or "").strip() for row in top[:3]
                        if str(row.get("symbol") or "").strip())
+    leaders_en = ", ".join(str(row.get("symbol") or "").strip() for row in top[:3]
+                           if str(row.get("symbol") or "").strip())
     if not leaders:
         leaders = "無（今日無符合檔）" if screen_n == 0 else "資料更新中"
+        leaders_en = "None (no matches today)" if screen_n == 0 else "Updating"
 
     sectors = (screen.get("sectors") or []) if screen_ready else []
-    sector_names = [str(row.get("name_zh") or row.get("name") or "").strip()
-                    for row in sectors if str(row.get("name_zh") or row.get("name") or "").strip()]
-    sector_brief = "、".join(sector_names[:2])
-    if not sector_brief:
-        sector_brief = "無（今日無符合檔）" if screen_n == 0 else "資料更新中"
-    leading_sector = sector_names[0] if sector_names else sector_brief
+    sector_names_zh = [str(row.get("name_zh") or row.get("name") or "").strip()
+                       for row in sectors if str(row.get("name_zh") or row.get("name") or "").strip()]
+    sector_names_en = [str(row.get("name") or row.get("name_zh") or "").strip()
+                       for row in sectors if str(row.get("name") or row.get("name_zh") or "").strip()]
+    sector_brief_zh = "、".join(sector_names_zh[:2])
+    sector_brief_en = ", ".join(sector_names_en[:2])
+    if not sector_brief_zh:
+        sector_brief_zh = "無（今日無符合檔）" if screen_n == 0 else "資料更新中"
+        sector_brief_en = "None (no matches today)" if screen_n == 0 else "Updating"
+    leading_sector_zh = sector_names_zh[0] if sector_names_zh else sector_brief_zh
+    leading_sector_en = sector_names_en[0] if sector_names_en else sector_brief_en
 
     data_date = recent.get("as_of") or snapshot.get("date") or screen.get("as_of")
     date = _daily_menu_date(data_date)
     share_short = _market_share_host_path()
     share_full = _market_share_url()
+    win20, med20 = pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True)
+    win60, med60 = pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True)
+    ma50, ma100, ma150 = (pct(ma_rows.get(50, {}).get("pct")),
+                          pct(ma_rows.get(100, {}).get("pct")),
+                          pct(ma_rows.get(150, {}).get("pct")))
     template_one = """☕ 美股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
@@ -4785,11 +4800,21 @@ def _home_daily_menu_share_html():
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-%s""" % (
-        date, pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
-        pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
-        pct(ma_rows.get(50, {}).get("pct")), pct(ma_rows.get(100, {}).get("pct")),
-        pct(ma_rows.get(150, {}).get("pct")), screen_count, sector_brief, share_short)
+%s""" % (date, win20, med20, win60, med60, ma50, ma100, ma150,
+         screen_count_zh, sector_brief_zh, share_short)
+    template_one_en = """☕ US Stock Coffee · Today’s Menu (%s)
+
+20 sessions: advancers %s, median return %s
+60 sessions: advancers %s, median return %s
+
+Above 50MA %s · 100MA %s · 150MA %s
+
+Today matching “Top 300 · strict bullish · above 10-day”: %s
+Sector tilt: %s
+
+Not a buy list — today’s market setting.
+%s""" % (date, win20, med20, win60, med60, ma50, ma100, ma150,
+         screen_count_en, sector_brief_en, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
 先講限制：以下是市值前300大美股已實現收盤資料，只描述過去選股環境，不預測下一段。
 【寬度】
@@ -4805,25 +4830,42 @@ def _home_daily_menu_share_html():
 均線看的是一段期間買方的平均成本處境，不是黃金交叉神器。
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
 工具：%s""" % (
-        date, count(r20), pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
-        count(r60), pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
-        pct(ma_rows.get(50, {}).get("pct")), pct(ma_rows.get(100, {}).get("pct")),
-        pct(ma_rows.get(150, {}).get("pct")), screen_count, leaders, leading_sector,
-        share_full)
+        date, count(r20), win20, med20, count(r60), win60, med60,
+        ma50, ma100, ma150, screen_count_zh, leaders, leading_sector_zh, share_full)
+    template_two_en = """After the close｜Breadth & MA leaders (%s)
+Limits first: realised closes for the current US top 300 — past selection environment only, not a forecast.
+【Breadth】
+Past 20 sessions: advancers %s (%s), median return %s
+Past 60 sessions: advancers %s (%s), median return %s
+Above 50MA %s / 100MA %s / 150MA %s
+【Today’s screen】
+Rules: Top 300 + strict bullish stack (10＞20＞50＞150) + above 10-day MA
+Result: %s
+Leaders: %s
+Sector concentration: %s (a signal, not a guarantee of follow-through)
+【How to use】
+Moving averages describe average buyer cost over a stretch — not a golden-cross oracle.
+Many names and tight sector clustering mean crowded trends; fewer names mean the set that clears all filters is thinning.
+Tool: %s""" % (
+        date, count(r20), win20, med20, count(r60), win60, med60,
+        ma50, ma100, ma150, screen_count_en, leaders_en, leading_sector_en, share_full)
 
     # 特殊股名或產業名稱只能作為文字內容，不能改變 HTML attribute 結構。
-    t1, t2 = _h.escape(template_one, quote=True), _h.escape(template_two, quote=True)
-    return '''<div class="daily-menu-share" id="dailyMenuShare" data-template-1="%s" data-template-2="%s">
+    t1 = _h.escape(template_one, quote=True)
+    t2 = _h.escape(template_two, quote=True)
+    t1_en = _h.escape(template_one_en, quote=True)
+    t2_en = _h.escape(template_two_en, quote=True)
+    return '''<div class="daily-menu-share" id="dailyMenuShare" data-template-1="%s" data-template-2="%s" data-template-1-en="%s" data-template-2-en="%s">
   <section class="home-daily-share-card" aria-labelledby="homeDailyShareTitle">
-    <div class="home-daily-share-copy"><b id="homeDailyShareTitle">每日「今日菜單」文案</b><span>自動帶入盤後數據，可選短文或完整整理後分享。</span></div>
-    <button class="home-daily-share-button" id="homeDailyShareBtn" type="button">分享今日菜單</button>
+    <div class="home-daily-share-copy"><b id="homeDailyShareTitle"><span class="q-zh">每日「今日菜單」文案</span><span class="q-en" style="display:none">Daily “Today’s Menu” copy</span></b><span><span class="q-zh">自動帶入盤後數據，可選短文或完整整理後分享。</span><span class="q-en" style="display:none">Auto-filled after the close — pick a short or full note to share.</span></span></div>
+    <button class="home-daily-share-button" id="homeDailyShareBtn" type="button"><span class="q-zh">分享今日菜單</span><span class="q-en" style="display:none">Share today’s menu</span></button>
   </section>
   <div class="daily-menu-dialog" id="dailyMenuDialog" hidden role="dialog" aria-modal="true" aria-labelledby="dailyMenuDialogTitle">
     <div class="daily-menu-dialog-card">
-      <div class="daily-menu-dialog-head"><div><h2 id="dailyMenuDialogTitle">今日菜單文案</h2><p>選擇模板後，可複製文字或開啟系統分享。</p></div><button class="daily-menu-close" id="dailyMenuClose" type="button" aria-label="關閉">×</button></div>
-      <div class="daily-menu-templates" role="group" aria-label="文案模板"><button class="daily-menu-template" type="button" data-template="1" aria-pressed="true">模板 1・短文</button><button class="daily-menu-template" type="button" data-template="2" aria-pressed="false">模板 2・完整整理</button></div>
-      <textarea class="daily-menu-text" id="dailyMenuText" readonly aria-label="今日菜單分享文案">%s</textarea>
-      <div class="daily-menu-actions"><button id="dailyMenuNativeShare" type="button">系統分享</button><button id="dailyMenuCopy" class="primary" type="button">複製文案</button></div>
+      <div class="daily-menu-dialog-head"><div><h2 id="dailyMenuDialogTitle"><span class="q-zh">今日菜單文案</span><span class="q-en" style="display:none">Today’s Menu copy</span></h2><p><span class="q-zh">選擇模板後，可複製文字或開啟系統分享。</span><span class="q-en" style="display:none">Pick a template, then copy the text or open system share.</span></p></div><button class="daily-menu-close" id="dailyMenuClose" type="button" aria-label="Close">×</button></div>
+      <div class="daily-menu-templates" role="group" aria-label="Copy templates"><button class="daily-menu-template" type="button" data-template="1" aria-pressed="true"><span class="q-zh">模板 1・短文</span><span class="q-en" style="display:none">Template 1 · Short</span></button><button class="daily-menu-template" type="button" data-template="2" aria-pressed="false"><span class="q-zh">模板 2・完整整理</span><span class="q-en" style="display:none">Template 2 · Full note</span></button></div>
+      <textarea class="daily-menu-text" id="dailyMenuText" readonly aria-label="Today’s Menu share copy">%s</textarea>
+      <div class="daily-menu-actions"><button id="dailyMenuNativeShare" type="button"><span class="q-zh">系統分享</span><span class="q-en" style="display:none">System share</span></button><button id="dailyMenuCopy" class="primary" type="button"><span class="q-zh">複製文案</span><span class="q-en" style="display:none">Copy text</span></button></div>
       <div class="daily-menu-status" id="dailyMenuStatus" aria-live="polite"></div>
     </div>
   </div>
@@ -4835,14 +4877,19 @@ def _home_daily_menu_share_html():
   var openers=[document.getElementById('homeDailyShareBtn'),document.getElementById('menuDailyShareBtn')].filter(Boolean),lastOpener=null;
   var close=document.getElementById('dailyMenuClose'), text=document.getElementById('dailyMenuText');
   var copy=document.getElementById('dailyMenuCopy'), nativeShare=document.getElementById('dailyMenuNativeShare');
-  var status=document.getElementById('dailyMenuStatus'), selected='1', templates={'1':root.getAttribute('data-template-1')||'', '2':root.getAttribute('data-template-2')||''};
-  function setTemplate(kind){selected=kind;text.value=templates[kind]||'';status.textContent='';root.querySelectorAll('[data-template]').forEach(function(button){var active=button.dataset.template===kind;button.setAttribute('aria-pressed',active?'true':'false');});}
+  var status=document.getElementById('dailyMenuStatus'), selected='1';
+  function isEn(){return (typeof LANG!=='undefined'&&LANG==='en');}
+  function templates(){var en=isEn();return{'1':root.getAttribute(en?'data-template-1-en':'data-template-1')||'','2':root.getAttribute(en?'data-template-2-en':'data-template-2')||''};}
+  function statusMsg(ok){if(ok==='copied')return isEn()?'Copied — paste it into your social apps.':'已複製文案，現在可直接貼到社群平台。';if(ok==='manual')return isEn()?'Please select and copy the text manually.':'請手動選取並複製文案。';if(ok==='shared')return isEn()?'System share opened.':'已開啟系統分享。';if(ok==='share-fail')return isEn()?'System share did not finish — try Copy text.':'系統分享未完成，可改用複製文案。';return '';}
+  function shareTitle(){return isEn()?"US Stock Coffee · Today’s Menu":"美股咖啡館・今日菜單";}
+  function setTemplate(kind){selected=kind;text.value=templates()[kind]||'';status.textContent='';root.querySelectorAll('[data-template]').forEach(function(button){var active=button.dataset.template===kind;button.setAttribute('aria-pressed',active?'true':'false');});}
+  function refreshLang(){setTemplate(selected);}
   function show(opener){lastOpener=opener||null;dialog.hidden=false;setTemplate(selected);close.focus();var sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay');if(sidebar)sidebar.classList.remove('open');if(overlay)overlay.classList.remove('show');}
   function hide(){dialog.hidden=true;status.textContent='';if(lastOpener)lastOpener.focus();}
-  async function copyText(){var value=text.value;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{text.focus();text.select();if(!document.execCommand('copy'))throw new Error('copy failed');}status.textContent='已複製文案，現在可直接貼到社群平台。';}catch(e){text.focus();text.select();status.textContent='請手動選取並複製文案。';}}
-  openers.forEach(function(opener){opener.addEventListener('click',function(e){e.preventDefault();show(opener);});});close.addEventListener('click',hide);dialog.addEventListener('click',function(e){if(e.target===dialog)hide();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dialog.hidden)hide();});root.querySelectorAll('[data-template]').forEach(function(button){button.addEventListener('click',function(){setTemplate(button.dataset.template);});});copy.addEventListener('click',copyText);nativeShare.addEventListener('click',async function(){if(!navigator.share){await copyText();return;}try{await navigator.share({title:'美股咖啡館・今日菜單',text:text.value});status.textContent='已開啟系統分享。';}catch(e){if(e&&e.name!=='AbortError')status.textContent='系統分享未完成，可改用複製文案。';}});setTemplate('1');if(new URLSearchParams(window.location.search).get('share')==='1')show(openers[0]);
+  async function copyText(){var value=text.value;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{text.focus();text.select();if(!document.execCommand('copy'))throw new Error('copy failed');}status.textContent=statusMsg('copied');}catch(e){text.focus();text.select();status.textContent=statusMsg('manual');}}
+  openers.forEach(function(opener){opener.addEventListener('click',function(e){e.preventDefault();show(opener);});});close.addEventListener('click',hide);dialog.addEventListener('click',function(e){if(e.target===dialog)hide();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!dialog.hidden)hide();});root.querySelectorAll('[data-template]').forEach(function(button){button.addEventListener('click',function(){setTemplate(button.dataset.template);});});copy.addEventListener('click',copyText);nativeShare.addEventListener('click',async function(){if(!navigator.share){await copyText();return;}try{await navigator.share({title:shareTitle(),text:text.value});status.textContent=statusMsg('shared');}catch(e){if(e&&e.name!=='AbortError')status.textContent=statusMsg('share-fail');}});window.refreshDailyMenuShareLang=refreshLang;setTemplate('1');if(new URLSearchParams(window.location.search).get('share')==='1')show(openers[0]);
 })();
-</script>''' % (t1, t2, t1)
+</script>''' % (t1, t2, t1_en, t2_en, t1)
 
 
 def _home_industry_brief_html():
@@ -6126,8 +6173,8 @@ __SEO_HEAD__
   .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
   #home:not(.market-data-view) .market-now-hero,
   #home:not(.market-data-view) .market-breadth-card{display:none!important}
-  .market-now-hero,.market-data-card,.fed-policy-panel,.hs-box,.home-industry,.island-shortcut{background:var(--foam);border:0;border-radius:22px;box-shadow:var(--shadow)}
-  .market-chart-card,.market-now-hero,.market-data-card,.fed-policy-panel{padding:18px}
+  .market-now-hero,.market-data-card,.fed-policy-panel,.hs-box,.home-industry,.island-shortcut{background:var(--foam);border:0;border-radius:22px;box-shadow:var(--shadow);color:var(--espresso)}
+  .market-chart-card,.market-now-hero,.market-data-card,.fed-policy-panel{padding:16px;margin:0;max-width:none}
   .market-chart-card{min-height:300px}
   .market-now-hero{background:linear-gradient(180deg,var(--foam),#F6EAD6)}
   html[data-theme="c"] .market-now-hero{background:var(--foam)}
@@ -6190,7 +6237,7 @@ __SEO_HEAD__
   .policy-indicator-board{padding:0 14px 16px}.indicator-section{padding:20px 0}.indicator-section+.indicator-section{border-top:1px solid var(--grounds)}.indicator-section-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}.indicator-section-no{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:var(--espresso);color:var(--foam);font:800 12px var(--font-num)}.indicator-section-head h3{margin:0;font-size:22px;line-height:1.25}.indicator-section-head p{margin:4px 0 0;color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:11px 13px;border-radius:10px;background:color-mix(in srgb,var(--caramel) 11%,var(--foam));color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary>b{flex:0 0 auto;color:var(--caramel-2)}.indicator-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.indicator-card{min-width:0;padding:17px 18px;border:1px solid var(--grounds);border-radius:14px;background:var(--foam);box-shadow:0 3px 12px rgba(73,49,31,.04)}.indicator-card-wide{grid-column:1/-1}.indicator-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.indicator-card h4{margin:0;font-size:16px;line-height:1.35}.indicator-card header p{margin:3px 0 0;color:var(--mocha);font-size:11px;line-height:1.45}.indicator-model-badge{flex:0 0 auto;padding:4px 7px;border:1px solid color-mix(in srgb,var(--caramel-2) 45%,var(--grounds));border-radius:999px;color:var(--caramel-2);font-size:9px;font-weight:800}.indicator-value{margin:15px 0 2px;font:850 27px/1.15 var(--font-num);white-space:nowrap;color:var(--espresso);overflow-x:auto;scrollbar-width:none}.indicator-value::-webkit-scrollbar{display:none}.indicator-change{margin-top:6px;color:var(--mocha);font:650 11px/1.45 var(--font-num)}.indicator-direction{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 9px;border:1px solid var(--grounds);border-radius:999px;font-size:11px;font-weight:800}.indicator-direction>b{font-size:15px;line-height:1}.indicator-direction.positive{color:#2f7a53;background:color-mix(in srgb,#2f7a53 8%,var(--foam));border-color:color-mix(in srgb,#2f7a53 38%,var(--grounds))}.indicator-direction.negative{color:#b64034;background:color-mix(in srgb,#b64034 8%,var(--foam));border-color:color-mix(in srgb,#b64034 38%,var(--grounds))}.indicator-direction.neutral{color:#8a6514;background:color-mix(in srgb,#b98216 10%,var(--foam));border-color:color-mix(in srgb,#8a6514 35%,var(--grounds))}.indicator-explain{margin:12px 0 0;color:var(--mocha);font-size:12px;line-height:1.65}.indicator-detail-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.indicator-detail-rows>div{padding:9px 10px;border-radius:9px;background:color-mix(in srgb,var(--grounds) 25%,var(--foam))}.indicator-detail-rows span{display:block;color:var(--mocha);font-size:10px}.indicator-detail-rows b{display:block;margin-top:2px;font:800 15px var(--font-num);white-space:nowrap}.indicator-more{margin-top:12px;border-top:1px dashed var(--grounds);padding-top:9px}.indicator-more>summary{cursor:pointer;list-style:none;color:var(--caramel-2);font-size:11px;font-weight:800}.indicator-more>summary::-webkit-details-marker{display:none}.indicator-more>summary:after{content:' ＋';font-family:var(--font-num)}.indicator-more[open]>summary:after{content:' −'}.indicator-more>div{padding-top:9px;color:var(--mocha);font-size:10.5px;line-height:1.65}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}.liquidity-periods{display:flex;justify-content:flex-end;margin:0 0 8px}.liquidity-periods button{border:1px solid var(--grounds);border-right:0;background:var(--foam);padding:6px 12px;cursor:pointer;color:var(--mocha);font:700 10px var(--font-num)}.liquidity-periods button:first-child{border-radius:8px 0 0 8px}.liquidity-periods button:last-child{border-right:1px solid var(--grounds);border-radius:0 8px 8px 0}.liquidity-periods button.on{background:var(--espresso);color:var(--foam)}
   .policy-board{margin:0;padding:0;list-style:none;border-top:1px solid var(--grounds)}.policy-board li{display:grid;grid-template-columns:130px minmax(0,.9fr) minmax(0,1.3fr);align-items:center;gap:14px;padding:12px 2px;border-bottom:1px dashed var(--grounds)}.policy-board li.policy-board-section{display:block;padding:15px 2px 7px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800;color:var(--caramel-2)}.policy-board-section small{margin-left:8px;font-family:var(--font-num);font-weight:500;color:var(--mocha)}.policy-board-label{font-weight:800;color:var(--espresso)}.policy-board-label small{display:block;margin-top:2px;font-size:10px;font-weight:500;color:var(--mocha)}.policy-board-data{font:700 13px/1.55 var(--font-num);color:var(--espresso)}.policy-board-read{font-size:12px;line-height:1.6;color:var(--mocha)}.policy-board-read b{color:var(--caramel-2)}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}
   @media(max-width:900px){.liquidity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.liquidity-metric:last-child{grid-column:1/-1}.liquidity-chart-head{align-items:flex-start;flex-direction:column}.liquidity-tabs{justify-content:flex-start}}
-  @media(max-width:560px){.fed-policy-panel{padding:17px 16px}.fed-policy-head{display:block}.fed-policy-status{justify-content:flex-start;margin-top:10px}.fed-policy-grid{grid-template-columns:1fr}.policy-kpis{grid-template-columns:1fr 1fr}.fed-policy-fold>summary{padding:13px 12px}.fed-policy-fold>summary small{display:block;margin:3px 0 0}.liquidity-dashboard{padding:0 10px 11px}.liquidity-hero{align-items:flex-start;flex-direction:column;padding:14px}.liquidity-hero h3{font-size:24px}.liquidity-metrics{grid-template-columns:1fr 1fr}.liquidity-metric{padding:10px}.liquidity-metric:last-child{grid-column:1/-1}.liquidity-tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.liquidity-tabs button{padding:7px 4px}#liquidityChart{min-height:0}.policy-indicator-board{padding:0 10px 12px}.indicator-section{padding:18px 0}.indicator-section-head{gap:9px}.indicator-section-no{flex-basis:34px;height:34px}.indicator-section-head h3{font-size:19px}.indicator-summary{display:block;padding:10px 12px}.indicator-summary>b{display:block;margin-bottom:3px}.indicator-card-grid{grid-template-columns:1fr;gap:10px}.indicator-card,.indicator-card-wide{grid-column:auto;padding:17px 16px}.indicator-card h4{font-size:15px}.indicator-value{font-size:24px}.indicator-explain{font-size:12px;line-height:1.6}.indicator-detail-rows{grid-template-columns:1fr 1fr}.indicator-direction{max-width:100%;box-sizing:border-box}.policy-board li{grid-template-columns:1fr;gap:3px;padding:12px 0}.policy-board-label{color:var(--caramel-2)}.policy-board-data{font-size:13px}.policy-board-read{font-size:11.5px}}
+  @media(max-width:560px){.fed-policy-panel{padding:16px}.fed-policy-head{display:block}.fed-policy-head h2{font:800 22px/1.25 var(--font-head);color:var(--espresso)}.fed-policy-head p{color:var(--mocha);font:400 13px/1.6 var(--font-body)}.fed-policy-status{justify-content:flex-start;margin-top:10px}.fed-policy-grid{grid-template-columns:1fr}.policy-kpis{grid-template-columns:1fr 1fr}.fed-policy-fold{background:color-mix(in srgb,var(--foam) 92%,var(--grounds));border-color:var(--grounds)}.fed-policy-fold>summary{padding:13px 12px;color:var(--espresso);font-family:var(--font-head)}.fed-policy-fold>summary small{display:block;margin:3px 0 0;color:var(--mocha)}.liquidity-dashboard{padding:0 0 11px}.liquidity-hero{align-items:flex-start;flex-direction:column;padding:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--caramel) 22%,var(--foam)),color-mix(in srgb,var(--up) 10%,var(--foam)));border-color:color-mix(in srgb,var(--caramel) 45%,var(--grounds))}.liquidity-hero h3{font:850 24px var(--font-num);color:var(--espresso)}.liquidity-metrics{grid-template-columns:1fr 1fr}.liquidity-metric{padding:10px;background:var(--foam);border-color:var(--grounds);color:var(--espresso)}.liquidity-metric:last-child{grid-column:1/-1}.liquidity-tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.liquidity-tabs button{padding:7px 4px;background:var(--foam);color:var(--mocha);border-color:var(--grounds)}.liquidity-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}#liquidityChart{min-height:0;background:var(--foam);border-color:var(--grounds)}.policy-indicator-board{padding:0 0 12px}.indicator-section{padding:18px 0}.indicator-section-head{gap:9px}.indicator-section-no{flex-basis:34px;height:34px;background:var(--espresso);color:var(--foam)}.indicator-section-head h3{font-size:19px;color:var(--espresso)}.indicator-summary{display:block;padding:10px 12px;background:color-mix(in srgb,var(--caramel) 11%,var(--foam));color:var(--mocha)}.indicator-summary>b{display:block;margin-bottom:3px;color:var(--caramel-2)}.indicator-card-grid{grid-template-columns:1fr;gap:10px}.indicator-card,.indicator-card-wide{grid-column:auto;padding:16px;background:var(--foam);border-color:var(--grounds);color:var(--espresso)}.indicator-card h4{font-size:15px;color:var(--espresso)}.indicator-value{font-size:24px;color:var(--espresso)}.indicator-explain{font-size:12px;line-height:1.6;color:var(--mocha)}.indicator-detail-rows{grid-template-columns:1fr 1fr}.indicator-direction{max-width:100%;box-sizing:border-box}.policy-board li{grid-template-columns:1fr;gap:3px;padding:12px 0}.policy-board-label{color:var(--caramel-2)}.policy-board-data{font-size:13px;color:var(--espresso)}.policy-board-read{font-size:11.5px;color:var(--mocha)}}
   @media(min-width:1024px){
     /* 桌機 100% 直接呈現原本瀏覽器 120% 的閱讀比例；平板與手機不套用。
        基準值改成 120%：瀏覽器縮放顯示 100% 時，畫面等同過去的 120%。 */
@@ -6539,8 +6586,11 @@ __SEO_HEAD__
   #themeBtn{height:40px;padding:0 13px;border-radius:20px;border:1.5px solid var(--grounds);background:var(--foam);color:var(--caramel-2);cursor:pointer;font-size:13px;font-weight:700;box-shadow:var(--shadow);white-space:nowrap}
   #themePicker{position:fixed;z-index:120;top:64px;right:14px;width:238px;padding:12px;background:var(--foam);border:1.5px solid var(--grounds);border-radius:16px;box-shadow:var(--shadow);display:none}#themePicker.show{display:block}
   .theme-picker-title{font-weight:700;font-size:13px;margin:0 0 8px;color:var(--espresso)}.theme-choice{width:100%;display:grid;grid-template-columns:38px 1fr 20px;gap:9px;align-items:center;border:0;border-radius:11px;padding:9px;background:transparent;color:var(--espresso);text-align:left;cursor:pointer}.theme-choice:hover,.theme-choice.on{background:var(--milk)}.theme-choice b{display:block;font-size:13px}.theme-choice small{display:block;color:var(--mocha);font-size:10.5px}.theme-check{font-weight:700;color:var(--caramel-2)}.theme-swatches{display:grid;grid-template-columns:repeat(2,15px);gap:3px}.theme-swatches i{height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.12)}
-  html[data-theme="c"] .card,html[data-theme="c"] .market-data-card,html[data-theme="c"] .market-now-hero,html[data-theme="c"] .home-action-panel{color:var(--espresso)}
-  html[data-theme="c"] .market-now-hero,html[data-theme="c"] .market-data-card{background:var(--foam)!important}
+  html[data-theme="c"] .card,html[data-theme="c"] .market-data-card,html[data-theme="c"] .market-now-hero,html[data-theme="c"] .home-action-panel,html[data-theme="c"] .fed-policy-panel{color:var(--espresso)}
+  html[data-theme="c"] .market-now-hero,html[data-theme="c"] .market-data-card,html[data-theme="c"] .fed-policy-panel{background:var(--foam)!important}
+  html[data-theme="c"] .fed-policy-fold,html[data-theme="c"] .liquidity-metric,html[data-theme="c"] .indicator-card,html[data-theme="c"] #liquidityChart{background:var(--foam);border-color:var(--grounds);color:var(--espresso)}
+  html[data-theme="c"] .fed-policy-fold>summary,html[data-theme="c"] .fed-policy-head h2,html[data-theme="c"] .liquidity-hero h3,html[data-theme="c"] .indicator-section-head h3,html[data-theme="c"] .indicator-card h4{color:var(--espresso)}
+  html[data-theme="c"] .fed-policy-head p,html[data-theme="c"] .fed-policy-fold>summary small,html[data-theme="c"] .indicator-explain,html[data-theme="c"] .policy-note,html[data-theme="c"] .fed-source{color:var(--mocha)}
   html[data-theme="c"] .market-periods button.on{background:var(--caramel-2);color:#17252B}
   #mktBtn { height:40px; padding:0 14px; border-radius:20px;
             border:1.5px solid var(--grounds); background:var(--foam);
@@ -7699,6 +7749,7 @@ function applyLang(){
   if (typeof syncStructureSectorOptions === "function" && STRUCTURE_SCREEN_DATA){
     syncStructureSectorOptions(STRUCTURE_SCREEN_DATA.sectors || []);
   }
+  if (typeof window.refreshDailyMenuShareLang === "function") window.refreshDailyMenuShareLang();
 }
 function coName(s){ return LANG === "zh" ? (s.name_zh || s.name) : s.name; }
 function coSector(s){ return LANG === "zh" ? (s.sector_zh || s.sector) : s.sector; }
@@ -11038,7 +11089,7 @@ def _fed_policy_panel_html():
     import html as _h
     data = _load_cache(FED_POLICY_CACHE_FILE, None) or {}
     if not data:
-        return ('<section class="card fed-policy-panel"><div class="fed-policy-head"><div>'
+        return ('<section class="fed-policy-panel"><div class="fed-policy-head"><div>'
                 '<h2><span class="q-zh">聯準會與財政部動向</span><span class="q-en" style="display:none">Fed &amp; Treasury watch</span></h2>'
                 '<p><span class="q-zh">官方資料正在首次整理，完成後會自動顯示。</span><span class="q-en" style="display:none">Official data are being prepared for the first time.</span></p>'
                 '</div><span class="policy-status warn"><span class="q-zh">資料整理中</span><span class="q-en" style="display:none">Updating</span></span></div></section>')
@@ -11643,7 +11694,7 @@ def _fed_policy_panel_html():
              "Net liquidity is a market proxy, not an official Fed accounting line; it excludes other Fed liabilities and is not a standalone trading signal.")
         + '</p></div></details>')
     return (
-        '<section class="card fed-policy-panel"><div class="fed-policy-head"><div><h2><span class="q-zh">聯準會與財政部・流動性</span><span class="q-en" style="display:none">Fed, Treasury &amp; liquidity</span></h2>'
+        '<section class="fed-policy-panel"><div class="fed-policy-head"><div><h2><span class="q-zh">聯準會與財政部・流動性</span><span class="q-en" style="display:none">Fed, Treasury &amp; liquidity</span></h2>'
         '<p><span class="q-zh">美股首頁的流動性島嶼。點開可看淨流動性走勢；政策與財政詳細數據另外收合。</span><span class="q-en" style="display:none">The US-home liquidity island. Expand for the net-liquidity trend; policy and fiscal detail stay folded.</span></p></div><div class="fed-policy-status">'
         + status("利率", "Rates", str(dff.get("date") or ""), expected_lag=1, publish_hour=10)
         + status("資產負債表", "Balance sheet", str(assets.get("date") or ""), True)

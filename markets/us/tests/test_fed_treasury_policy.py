@@ -99,6 +99,8 @@ class FedTreasuryPolicyTest(unittest.TestCase):
         self.assertIn("淨流動性＝Fed 總資產（WALCL）− TGA（WDTGAL）− ON RRP（RRPONTSYD）", html)
         self.assertIn('class="fed-policy-fold liquidity-fold"', html)
         self.assertIn('class="fed-policy-fold policy-detail-fold"', html)
+        self.assertIn('class="fed-policy-panel"', html)
+        self.assertNotIn('class="card fed-policy-panel"', html)
         self.assertIn('class="indicator-direction positive"', html)
         self.assertIn('class="indicator-direction negative"', html)
         self.assertIn('class="indicator-direction neutral"', html)

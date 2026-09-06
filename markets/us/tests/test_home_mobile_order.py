@@ -14,12 +14,13 @@ class HomeMobileOrderTests(unittest.TestCase):
     def test_mobile_css_orders_five_home_sections(self):
         """手機寬度必須固定：大盤 → 篩選／產業 → 選股環境 → 聯準會。"""
         mobile = re.search(
-            r"@media\(max-width:760px\)\{(.*?)\}\s*@media\(max-width:560px\)",
+            r"/\* 手機首頁固定順序：[^*]+\*/\s*"
+            r"\.home-dashboard\{display:flex;flex-direction:column;gap:15px\}(.*?)(?=@media\(max-width:560px\))",
             self.html,
             re.S,
         )
-        self.assertIsNotNone(mobile, "missing mobile home media query")
-        block = mobile.group(1)
+        self.assertIsNotNone(mobile, "missing mobile home order CSS")
+        block = mobile.group(0)
         self.assertIn("display:flex", block)
         self.assertIn("flex-direction:column", block)
         for selector, order in (
@@ -46,6 +47,23 @@ class HomeMobileOrderTests(unittest.TestCase):
         self.assertIn(".island-shortcut>span{", self.html)
         self.assertIn("hs-meta", self.html)
         self.assertNotIn("強勢股篩選：今天沒有符合條件", self.html)
+
+    def test_fed_panel_matches_nearby_island_shell(self):
+        """聯準會區塊外殼需與附近 market-data-card 同色、同圓角、無 .card 邊框。"""
+        self.assertIn('class="fed-policy-panel"', self.html)
+        self.assertNotIn('class="card fed-policy-panel"', self.html)
+        self.assertRegex(
+            self.html,
+            r"\.market-now-hero,\.market-data-card,\.fed-policy-panel,[^\{]*\{[^}]*background:var\(--foam\)",
+        )
+        self.assertRegex(
+            self.html,
+            r"\.market-chart-card,\.market-now-hero,\.market-data-card,\.fed-policy-panel\{[^}]*padding:16px",
+        )
+        self.assertIn(
+            'html[data-theme="c"] .market-now-hero,html[data-theme="c"] .market-data-card,html[data-theme="c"] .fed-policy-panel{background:var(--foam)!important}',
+            self.html,
+        )
 
 
 if __name__ == "__main__":
