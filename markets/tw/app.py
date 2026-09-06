@@ -7908,6 +7908,7 @@ function applyLang(){
   document.querySelectorAll('.q-en').forEach(function(el){
     el.style.display = (LANG === 'en') ? '' : 'none';
   });
+  if (typeof window.refreshDailyMenuShareLang === 'function') window.refreshDailyMenuShareLang();
   const topArticlesLink = $('#topArticlesLink');
   if (topArticlesLink) topArticlesLink.href = (LANG === 'zh') ? '/articles' : '/en/articles';
   document.documentElement.lang = (LANG === 'zh') ? 'zh-Hant-TW' : 'en';
@@ -14151,15 +14152,19 @@ def _home_daily_menu_share_html():
     screen_n = screen.get("n") if screen_ready else None
     try:
         screen_result = int(screen_n)
-        screen_count = "%d檔" % screen_result
+        screen_count_zh = "%d檔" % screen_result
+        screen_count_en = "%d stocks" % screen_result
     except (TypeError, ValueError):
         screen_result = None
-        screen_count = "資料更新中"
+        screen_count_zh = "資料更新中"
+        screen_count_en = "Updating"
 
     top_rows = (screen.get("top") or []) if screen_ready else []
     top_names = [str(row.get("name") or "").strip() for row in top_rows[:3]
                  if str(row.get("name") or "").strip()]
     leaders = "、".join(top_names) or ("無（今日無符合檔）" if screen_result == 0 else "資料更新中")
+    leaders_en = ", ".join(top_names) or (
+        "None (no matches today)" if screen_result == 0 else "Updating")
 
     industry_counts = {}
     if screen_ready:
@@ -14171,14 +14176,22 @@ def _home_daily_menu_share_html():
     industries = [name for name, _ in sorted(industry_counts.items(),
                                               key=lambda item: (-item[1], item[0]))]
     industry_brief = "、".join(industries[:2])
+    industry_brief_en = ", ".join(industries[:2])
     if not industry_brief:
         industry_brief = "無（今日無符合檔）" if screen_result == 0 else "資料更新中"
+        industry_brief_en = "None (no matches today)" if screen_result == 0 else "Updating"
     leading_industry = industries[0] if industries else industry_brief
+    leading_industry_en = industries[0] if industries else industry_brief_en
 
     data_date = recent.get("as_of") or breadth.get("date") or screen.get("date")
     date = _daily_menu_date(data_date)
     share_short = _market_share_host_path()
     share_full = _market_share_url()
+    win20, med20 = pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True)
+    win60, med60 = pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True)
+    ma60, ma120, ma240 = (pct(ma_rows.get(60, {}).get("pct")),
+                          pct(ma_rows.get(120, {}).get("pct")),
+                          pct(ma_rows.get(240, {}).get("pct")))
     template_one = """☕ 台股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
@@ -14190,11 +14203,21 @@ def _home_daily_menu_share_html():
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-%s""" % (
-        date, pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
-        pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
-        pct(ma_rows.get(60, {}).get("pct")), pct(ma_rows.get(120, {}).get("pct")),
-        pct(ma_rows.get(240, {}).get("pct")), screen_count, industry_brief, share_short)
+%s""" % (date, win20, med20, win60, med60, ma60, ma120, ma240,
+         screen_count_zh, industry_brief, share_short)
+    template_one_en = """☕ Taiwan Stock Coffee · Today’s Menu (%s)
+
+20 sessions: advancers %s, median return %s
+60 sessions: advancers %s, median return %s
+
+Above quarterly MA %s · half-year MA %s · yearly MA %s
+
+Today matching “Top 300 · strict bullish · above 10-day”: %s
+Sector tilt: %s
+
+Not a buy list — today’s market setting.
+%s""" % (date, win20, med20, win60, med60, ma60, ma120, ma240,
+         screen_count_en, industry_brief_en, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
 先講限制：以下是市值前300大已實現收盤資料，只描述過去選股環境，不預測下一段。
 【寬度】
@@ -14210,26 +14233,42 @@ def _home_daily_menu_share_html():
 均線看的是一段期間買方的平均成本處境，不是黃金交叉神器。
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
 工具：%s""" % (
-        date, count(r20), pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True),
-        count(r60), pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True),
-        pct(ma_rows.get(60, {}).get("pct")), pct(ma_rows.get(120, {}).get("pct")),
-        pct(ma_rows.get(240, {}).get("pct")), screen_count, leaders, leading_industry,
-        share_full)
+        date, count(r20), win20, med20, count(r60), win60, med60,
+        ma60, ma120, ma240, screen_count_zh, leaders, leading_industry, share_full)
+    template_two_en = """After the close｜Breadth & MA leaders (%s)
+Limits first: realised closes for the current top 300 — past selection environment only, not a forecast.
+【Breadth】
+Past 20 sessions: advancers %s (%s), median return %s
+Past 60 sessions: advancers %s (%s), median return %s
+Above quarterly MA %s / half-year MA %s / yearly MA %s
+【Today’s screen】
+Rules: Top 300 + strict bullish stack + above 10-day MA
+Result: %s
+Leaders: %s
+Sector concentration: %s (a signal, not a guarantee of follow-through)
+【How to use】
+Moving averages describe average buyer cost over a stretch — not a golden-cross oracle.
+Many names and tight sector clustering mean crowded trends; fewer names mean the set that clears all filters is thinning.
+Tool: %s""" % (
+        date, count(r20), win20, med20, count(r60), win60, med60,
+        ma60, ma120, ma240, screen_count_en, leaders_en, leading_industry_en, share_full)
 
     # 放進 data-* attribute 前先 escape，股名或產業名稱的特殊字元不能改變 HTML 結構。
     t1 = _h.escape(template_one, quote=True)
     t2 = _h.escape(template_two, quote=True)
-    return '''<div class="daily-menu-share" id="dailyMenuShare" data-template-1="%s" data-template-2="%s">
+    t1_en = _h.escape(template_one_en, quote=True)
+    t2_en = _h.escape(template_two_en, quote=True)
+    return '''<div class="daily-menu-share" id="dailyMenuShare" data-template-1="%s" data-template-2="%s" data-template-1-en="%s" data-template-2-en="%s">
   <section class="home-daily-share-card" aria-labelledby="homeDailyShareTitle">
-    <div class="home-daily-share-copy"><b id="homeDailyShareTitle">每日「今日菜單」文案</b><span>自動帶入盤後數據，可選短文或完整整理後分享。</span></div>
-    <button class="home-daily-share-button" id="homeDailyShareBtn" type="button">分享今日菜單</button>
+    <div class="home-daily-share-copy"><b id="homeDailyShareTitle"><span class="q-zh">每日「今日菜單」文案</span><span class="q-en" style="display:none">Daily “Today’s Menu” copy</span></b><span><span class="q-zh">自動帶入盤後數據，可選短文或完整整理後分享。</span><span class="q-en" style="display:none">Auto-filled after the close — pick a short or full note to share.</span></span></div>
+    <button class="home-daily-share-button" id="homeDailyShareBtn" type="button"><span class="q-zh">分享今日菜單</span><span class="q-en" style="display:none">Share today’s menu</span></button>
   </section>
   <div class="daily-menu-dialog" id="dailyMenuDialog" hidden role="dialog" aria-modal="true" aria-labelledby="dailyMenuDialogTitle">
     <div class="daily-menu-dialog-card">
-      <div class="daily-menu-dialog-head"><div><h2 id="dailyMenuDialogTitle">今日菜單文案</h2><p>選擇模板後，可複製文字或開啟系統分享。</p></div><button class="daily-menu-close" id="dailyMenuClose" type="button" aria-label="關閉">×</button></div>
-      <div class="daily-menu-templates" role="group" aria-label="文案模板"><button class="daily-menu-template" type="button" data-template="1" aria-pressed="true">模板 1・短文</button><button class="daily-menu-template" type="button" data-template="2" aria-pressed="false">模板 2・完整整理</button></div>
-      <textarea class="daily-menu-text" id="dailyMenuText" readonly aria-label="今日菜單分享文案">%s</textarea>
-      <div class="daily-menu-actions"><button id="dailyMenuNativeShare" type="button">系統分享</button><button id="dailyMenuCopy" class="primary" type="button">複製文案</button></div>
+      <div class="daily-menu-dialog-head"><div><h2 id="dailyMenuDialogTitle"><span class="q-zh">今日菜單文案</span><span class="q-en" style="display:none">Today’s Menu copy</span></h2><p><span class="q-zh">選擇模板後，可複製文字或開啟系統分享。</span><span class="q-en" style="display:none">Pick a template, then copy the text or open system share.</span></p></div><button class="daily-menu-close" id="dailyMenuClose" type="button" aria-label="Close">×</button></div>
+      <div class="daily-menu-templates" role="group" aria-label="Copy templates"><button class="daily-menu-template" type="button" data-template="1" aria-pressed="true"><span class="q-zh">模板 1・短文</span><span class="q-en" style="display:none">Template 1 · Short</span></button><button class="daily-menu-template" type="button" data-template="2" aria-pressed="false"><span class="q-zh">模板 2・完整整理</span><span class="q-en" style="display:none">Template 2 · Full note</span></button></div>
+      <textarea class="daily-menu-text" id="dailyMenuText" readonly aria-label="Today’s Menu share copy">%s</textarea>
+      <div class="daily-menu-actions"><button id="dailyMenuNativeShare" type="button"><span class="q-zh">系統分享</span><span class="q-en" style="display:none">System share</span></button><button id="dailyMenuCopy" class="primary" type="button"><span class="q-zh">複製文案</span><span class="q-en" style="display:none">Copy text</span></button></div>
       <div class="daily-menu-status" id="dailyMenuStatus" aria-live="polite"></div>
     </div>
   </div>
@@ -14241,16 +14280,30 @@ def _home_daily_menu_share_html():
   var openers=[document.getElementById('homeDailyShareBtn'),document.getElementById('menuDailyShareBtn')].filter(Boolean), lastOpener=null;
   var close=document.getElementById('dailyMenuClose'), text=document.getElementById('dailyMenuText');
   var copy=document.getElementById('dailyMenuCopy'), nativeShare=document.getElementById('dailyMenuNativeShare');
-  var status=document.getElementById('dailyMenuStatus'), selected='1', templates={
-    '1':root.getAttribute('data-template-1')||'',
-    '2':root.getAttribute('data-template-2')||''
-  };
+  var status=document.getElementById('dailyMenuStatus'), selected='1';
+  function isEn(){ return (typeof LANG!=='undefined' && LANG==='en'); }
+  function templates(){
+    var en=isEn();
+    return {
+      '1':root.getAttribute(en?'data-template-1-en':'data-template-1')||'',
+      '2':root.getAttribute(en?'data-template-2-en':'data-template-2')||''
+    };
+  }
+  function statusMsg(ok){
+    if(ok==='copied') return isEn()?'Copied — paste it into your social apps.':'已複製文案，現在可直接貼到社群平台。';
+    if(ok==='manual') return isEn()?'Please select and copy the text manually.':'請手動選取並複製文案。';
+    if(ok==='shared') return isEn()?'System share opened.':'已開啟系統分享。';
+    if(ok==='share-fail') return isEn()?'System share did not finish — try Copy text.':'系統分享未完成，可改用複製文案。';
+    return '';
+  }
+  function shareTitle(){ return isEn()?"Taiwan Stock Coffee · Today’s Menu":"台股咖啡館・今日菜單"; }
   function setTemplate(kind){
-    selected=kind; text.value=templates[kind]||''; status.textContent='';
+    selected=kind; text.value=templates()[kind]||''; status.textContent='';
     root.querySelectorAll('[data-template]').forEach(function(button){
       var active=button.dataset.template===kind; button.setAttribute('aria-pressed',active?'true':'false');
     });
   }
+  function refreshLang(){ setTemplate(selected); }
   function show(opener){
     lastOpener=opener||null;
     dialog.hidden=false; setTemplate(selected); close.focus();
@@ -14263,8 +14316,8 @@ def _home_daily_menu_share_html():
     try {
       if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
       else { text.focus(); text.select(); if(!document.execCommand('copy')) throw new Error('copy failed'); }
-      status.textContent='已複製文案，現在可直接貼到社群平台。';
-    } catch(e) { text.focus(); text.select(); status.textContent='請手動選取並複製文案。'; }
+      status.textContent=statusMsg('copied');
+    } catch(e) { text.focus(); text.select(); status.textContent=statusMsg('manual'); }
   }
   openers.forEach(function(opener){opener.addEventListener('click',function(e){e.preventDefault();show(opener);});});
   close.addEventListener('click',hide);
@@ -14274,13 +14327,14 @@ def _home_daily_menu_share_html():
   copy.addEventListener('click',copyText);
   nativeShare.addEventListener('click',async function(){
     if(!navigator.share){ await copyText(); return; }
-    try { await navigator.share({title:'台股咖啡館・今日菜單',text:text.value}); status.textContent='已開啟系統分享。'; }
-    catch(e) { if(e && e.name!=='AbortError') status.textContent='系統分享未完成，可改用複製文案。'; }
+    try { await navigator.share({title:shareTitle(),text:text.value}); status.textContent=statusMsg('shared'); }
+    catch(e) { if(e && e.name!=='AbortError') status.textContent=statusMsg('share-fail'); }
   });
+  window.refreshDailyMenuShareLang=refreshLang;
   setTemplate('1');
   if(new URLSearchParams(window.location.search).get('share')==='1') show(openers[0]);
 })();
-</script>''' % (t1, t2, t1)
+</script>''' % (t1, t2, t1_en, t2_en, t1)
 
 
 PREFETCH_STATE = {"stage": "尚未開始", "done": False, "started_at": None,
