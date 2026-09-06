@@ -5507,9 +5507,23 @@ PAGE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* 主題必須在第一段 CSS 前套上，開 App 才不會先閃瀏覽器預設白底。 */
+try {
+  var savedTheme = localStorage.getItem('us-cafe-theme') || 'b';
+  document.documentElement.dataset.theme = ['b', 'c', 'd'].includes(savedTheme) ? savedTheme : 'b';
+} catch (e) {
+  document.documentElement.dataset.theme = 'b';
+}
+</script>
+<style>
+  /* 與 manifest background_color 對齊；插在 Google Fonts／大段 CSS 之前，避免 PWA 啟動白畫面。 */
+  html, body { background: #F1EAD9; }
+  html[data-theme="c"], html[data-theme="c"] body { background: #101B20; }
+  html[data-theme="d"], html[data-theme="d"] body { background: #E8D8D2; }
+</style>
 __SEO_HEAD__
 <meta name="theme-color" content="#33241A">
-<script>try{var savedTheme=localStorage.getItem('us-cafe-theme')||'b';document.documentElement.dataset.theme=['b','c','d'].includes(savedTheme)?savedTheme:'b'}catch(e){document.documentElement.dataset.theme='b'}</script>
 <link rel="icon" href="/icon.png?v=2" type="image/png" sizes="any">
 <link rel="shortcut icon" href="/icon.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="/icon.png?v=2">

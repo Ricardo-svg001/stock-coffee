@@ -5091,6 +5091,21 @@ PAGE = r"""
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* 主題必須在第一段 CSS 前套上，開 App 才不會先閃瀏覽器預設白底。 */
+try {
+  var savedTheme = localStorage.getItem('cafe-theme') || 'b';
+  document.documentElement.dataset.theme = ['b', 'c', 'd'].includes(savedTheme) ? savedTheme : 'b';
+} catch (e) {
+  document.documentElement.dataset.theme = 'b';
+}
+</script>
+<style>
+  /* 與 manifest background_color 對齊；插在 Google Fonts／大段 CSS 之前，避免 PWA 啟動白畫面。 */
+  html, body { background: #F1EAD9; }
+  html[data-theme="c"], html[data-theme="c"] body { background: #101B20; }
+  html[data-theme="d"], html[data-theme="d"] body { background: #E8D8D2; }
+</style>
 <title>台股咖啡館 Stock Coffee｜大盤晴雨表・均線選股・飆股拉回找買點</title>
 <meta name="description" content="免費台股選股工具。用 5/10/20/60 均線與均線排列篩選市值前 300 大個股，找出強勢主流題材股與拉回買點，附大盤晴雨表、年化報酬率（TWR）計算機與台美日公債利率。免註冊、開啟即用。">
 <link rel="canonical" href="https://stock-coffee.com/">
@@ -5118,10 +5133,6 @@ PAGE = r"""
 <meta name="apple-mobile-web-app-title" content="台股咖啡館">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#33241A">
-<script>
-  try { var savedTheme=localStorage.getItem('cafe-theme')||'b'; document.documentElement.dataset.theme=['b','c','d'].includes(savedTheme)?savedTheme:'b'; }
-  catch(e){ document.documentElement.dataset.theme='b'; }
-</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
