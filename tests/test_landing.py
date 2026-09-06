@@ -18,7 +18,14 @@ def test_landing_html_overlay_buttons():
     assert "position: absolute" in html
     assert "__LANDSCAPE_MOTION__" in html
     assert "__PORTRAIT_MOTION__" in html
+    assert "__LANDSCAPE_STILL__" in html
+    assert "__PORTRAIT_STILL__" in html
     assert "__OG_IMAGE__" in html
+    # Progressive load: still JPG first, doors hidden until ready, GIF fades in.
+    assert 'rel="preload"' in html
+    assert "is-ready" in html
+    assert "bgStill" in html
+    assert "bgMotion" in html
     assert "left: 36.0%" in html
     assert "left: 57.0%" in html
     assert "top: 7.6%" in html
@@ -33,6 +40,10 @@ def test_landing_html_overlay_buttons():
     assert "max(100vw" in html
     assert "min(100vw" not in html
     assert "overflow: hidden" in html
+    # Default <img> must not point at the heavy GIF (that caused buttons-first flash).
+    assert 'src="__LANDSCAPE_MOTION__"' not in html
+    assert 'srcset="__PORTRAIT_MOTION__"' not in html
+    assert 'src="__LANDSCAPE_STILL__"' in html
     assert (ROOT / "static" / "landing-landscape.gif").is_file()
     assert (ROOT / "static" / "landing-portrait.gif").is_file()
     assert (ROOT / "static" / "landing-landscape.jpg").is_file()

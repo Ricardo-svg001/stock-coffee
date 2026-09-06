@@ -14,6 +14,9 @@
 <meta property="og:image:alt" content="Stock Coffee 咖啡館">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="__OG_IMAGE__">
+<!-- 先拉靜態圖（約 180–350KB），避免大 GIF 還沒到時只剩按鈕浮在深色底上。 -->
+<link rel="preload" as="image" href="__PORTRAIT_STILL__" media="(orientation: portrait)">
+<link rel="preload" as="image" href="__LANDSCAPE_STILL__" media="(orientation: landscape)">
 <style>
   html, body {
     margin: 0;
@@ -50,11 +53,18 @@
     pointer-events: none;
   }
   .bg img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: fill;
     image-rendering: pixelated;
   }
+  .bg .motion {
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  .bg .motion.is-on { opacity: 1; }
   .doors {
     position: absolute;
     z-index: 1;
@@ -66,6 +76,14 @@
     gap: 3%;
     width: 100%;
     padding-bottom: env(safe-area-inset-bottom);
+    /* 靜態圖就緒前先隱藏，避免「只有按鈕、背景空白」 */
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .stage.is-ready .doors {
+    opacity: 1;
+    pointer-events: auto;
   }
   .doors a {
     box-sizing: border-box;
@@ -158,14 +176,16 @@
 </style>
 </head>
 <body>
-  <div class="stage">
+  <div class="stage" id="stage">
     <div class="scene">
-      <picture class="bg">
-        <source media="(orientation: portrait) and (prefers-reduced-motion: reduce)" srcset="__PORTRAIT_STILL__">
-        <source media="(orientation: portrait)" srcset="__PORTRAIT_MOTION__">
-        <source media="(prefers-reduced-motion: reduce)" srcset="__LANDSCAPE_STILL__">
-        <img src="__LANDSCAPE_MOTION__" alt="Stock Coffee 咖啡館">
-      </picture>
+      <div class="bg" aria-hidden="true">
+        <!-- 先畫靜態 JPG（小），GIF 就緒後再疊上淡入 -->
+        <picture>
+          <source media="(orientation: portrait)" srcset="__PORTRAIT_STILL__">
+          <img id="bgStill" src="__LANDSCAPE_STILL__" alt="" width="1280" height="862" decoding="async" fetchpriority="high">
+        </picture>
+        <img id="bgMotion" class="motion" alt="" width="1280" height="862" decoding="async" hidden>
+      </div>
       <nav class="doors" aria-label="選擇市場">
         <a class="tw" href="/tw/" aria-label="台股咖啡館 Taiwan Stock Café">
           <span class="zh">🇹🇼 台股咖啡館</span>
@@ -178,5 +198,46 @@
       </nav>
     </div>
   </div>
+  <script>
+  (function () {
+    var stage = document.getElementById('stage');
+    var still = document.getElementById('bgStill');
+    var motion = document.getElementById('bgMotion');
+    var portraitMotion = "__PORTRAIT_MOTION__";
+    var landscapeMotion = "__LANDSCAPE_MOTION__";
+
+    function markReady() {
+      if (stage) stage.classList.add('is-ready');
+    }
+
+    if (!still) {
+      markReady();
+    } else if (still.complete && still.naturalWidth) {
+      markReady();
+    } else {
+      still.addEventListener('load', markReady, { once: true });
+      still.addEventListener('error', markReady, { once: true });
+      // 極端慢網：最多等 2.5 秒仍顯示按鈕，避免整頁鎖死
+      setTimeout(markReady, 2500);
+    }
+
+    var reduce = false;
+    try {
+      reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {}
+    if (reduce || !motion) return;
+
+    var portrait = false;
+    try {
+      portrait = window.matchMedia('(orientation: portrait)').matches;
+    } catch (e) {}
+    var src = portrait ? portraitMotion : landscapeMotion;
+    motion.hidden = false;
+    motion.addEventListener('load', function () {
+      motion.classList.add('is-on');
+    }, { once: true });
+    motion.src = src;
+  })();
+  </script>
 </body>
 </html>
