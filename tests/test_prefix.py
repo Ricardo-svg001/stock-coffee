@@ -189,6 +189,10 @@ def test_middleware_injects_shim():
     assert captured["status"] == "200 OK"
     assert "var P='/us'" in text or 'var P="/us"' in text
     assert "href='/us/api/screen'" in text or 'href="/us/api/screen"' in text
+    # Cream must paint before the path shim, or the WebView stays white.
+    assert 'style="background:#F1EAD9"' in text
+    assert text.index("background:#F1EAD9") < text.index("var P='/us'") or \
+           text.index("background:#F1EAD9") < text.index('var P="/us"')
     cookie = " ".join(
         v for k, v in captured["headers"] if k.lower() == "set-cookie"
     )

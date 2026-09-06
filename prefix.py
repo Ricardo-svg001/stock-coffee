@@ -162,6 +162,14 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
 
     text = re.sub(r"https://(?:us\.)?stock-coffee\.com(/[^\"'\s<]*)?", abs_market, text)
 
+    # Paint café cream the instant <head> opens — before the path shim runs.
+    # Otherwise the injected script sits ahead of page CSS and the WebView stays
+    # on the browser default white until hundreds of KB later.
+    paint = (
+        "<style>html,body{background:#F1EAD9}"
+        "html[data-theme=c],html[data-theme=c] body{background:#101B20}"
+        "html[data-theme=d],html[data-theme=d] body{background:#E8D8D2}</style>"
+    )
     shim = (
         "<script>(function(){var P=" + repr(prefix) + ";"
         "function fix(u){if(typeof u!=='string')return u;"
@@ -177,9 +185,18 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
         "history.replaceState=function(s,t,u){return rs(s,t,u==null?u:fix(u));};"
         "})();</script>\n"
     )
-    inject = shim + extra_head
+    inject = paint + shim + extra_head
     if inject and re.search(r"<head", text, re.I):
         text = re.sub(r"(<head[^>]*>)", r"\1" + inject, text, count=1, flags=re.I)
+    # Also stamp the <html> tag so the first parsed token already carries the bg.
+    if re.search(r"<html\b", text, re.I) and "background:" not in (re.search(r"<html[^>]*>", text, re.I).group(0) if re.search(r"<html\b", text, re.I) else ""):
+        text = re.sub(
+            r"(<html\b)([^>]*>)",
+            r'\1 style="background:#F1EAD9"\2',
+            text,
+            count=1,
+            flags=re.I,
+        )
     return text.encode("utf-8")
 
 
