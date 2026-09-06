@@ -27,8 +27,40 @@ TW_CACHE.mkdir(parents=True, exist_ok=True)
 US_CACHE.mkdir(parents=True, exist_ok=True)
 
 # 子應用在 import 時讀這些環境變數
-os.environ.setdefault("US_URL", "/us/")
-os.environ.setdefault("TW_URL", "/tw/")
+def _same_site_market_path(raw: str, fallback: str) -> str:
+    """Collapse absolute sister-café URLs onto this host's /tw or /us path.
+
+    Legacy env values like https://us.stock-coffee.com still open a different
+    origin inside the installed app and force a Custom Tab URL bar. Prefer the
+    merged-site paths so standalone display stays chrome-free.
+    """
+    value = (raw or "").strip() or fallback
+    if value.startswith("/"):
+        return value if value.endswith("/") else value + "/"
+    try:
+        from urllib.parse import urlparse
+        parsed = urlparse(value if "://" in value else "https://" + value)
+    except Exception:
+        return fallback
+    host = (parsed.hostname or "").lower()
+    path = (parsed.path or "/").rstrip("/") + "/"
+    ours = urlparse(PUBLIC_ORIGIN).hostname or ""
+    if host in {ours.lower(), "stock-coffee.com", "www.stock-coffee.com",
+                "us.stock-coffee.com", "tw.stock-coffee.com"}:
+        if path.startswith("/us"):
+            return "/us/"
+        if path.startswith("/tw"):
+            return "/tw/"
+        if host.startswith("us."):
+            return "/us/"
+        if host.startswith("tw."):
+            return "/tw/"
+        return fallback
+    return value
+
+
+os.environ["US_URL"] = _same_site_market_path(os.environ.get("US_URL", ""), "/us/")
+os.environ["TW_URL"] = _same_site_market_path(os.environ.get("TW_URL", ""), "/tw/")
 
 
 def _load_flask_app(py_file: Path, module_name: str, cache_dir: Path):
@@ -277,6 +309,44 @@ def _legacy_redirects(app):
     for slug in slugs:
         endpoint = "legacy_" + slug.replace("/", "_").replace("<path:aid>", "aid")
         app.add_url_rule("/" + slug, endpoint, make(slug))
+
+
+
+def _twa_assetlinks_payload():
+    """Apex Digital Asset Links for the Play Store TWA.
+
+    Verification only accepts https://<host>/.well-known/assetlinks.json —
+    /tw/... and /us/... copies are invisible to Android. Without this apex
+    file, opening / or /us/ from the installed TW app falls into a Custom Tab
+    with a URL bar.
+    """
+    pkg = os.environ.get("TWA_PACKAGE", "")
+    fps = []
+    for key in sorted(os.environ):
+        if key.startswith("TWA_FINGERPRINT"):
+            fps.extend(part.strip() for part in os.environ[key].split(",") if part.strip())
+    # de-dupe, keep order
+    seen = set()
+    fps = [f for f in fps if not (f in seen or seen.add(f))]
+    if not pkg or not fps:
+        return []
+    return [{
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": pkg,
+            "sha256_cert_fingerprints": fps,
+        },
+    }]
+
+
+@gateway.get("/.well-known/assetlinks.json")
+def assetlinks():
+    return Response(
+        json.dumps(_twa_assetlinks_payload(), ensure_ascii=False),
+        mimetype="application/json",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
 
 
 _pwa_root_redirects(gateway)

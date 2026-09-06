@@ -5639,8 +5639,8 @@ PAGE = r"""
             font-family:var(--font-num); font-weight:700; font-size:14px;
             color:var(--caramel-2); letter-spacing:.04em; }
   #mktBtn:hover { background:var(--caramel); color:#fff; border-color:var(--caramel); }
-  /* App（TWA）裡隱藏跨網域的美股入口 —— 見 <head> 的 in-app 偵測 */
-  html.in-app #mktBtn { display:none; }
+  /* App 裡只隱藏「跨網域」美股入口；同站 /us/ 可留在 standalone 內不跳出網址列 */
+  html.in-app-cross-origin #mktBtn { display:none; }
   @media(max-width:420px){ #mktBtn, #topBtns #langBtn { height:42px; padding:0 11px; font-size:13px; } #themeBtn{height:42px;padding:0 10px;font-size:12px} }
   html[data-theme="c"] .card,html[data-theme="c"] .market-data-card,html[data-theme="c"] .market-now-hero,html[data-theme="c"] .home-action-panel{color:var(--espresso)}
   html[data-theme="c"] input,html[data-theme="c"] select,html[data-theme="c"] textarea{color:var(--espresso);background:var(--foam)}
@@ -6575,8 +6575,8 @@ PAGE = r"""
 <script>
 /* 判斷是不是在 App（TWA／加入主畫面）裡開啟。兩個地方要用：
    1. AdSense：政策不允許廣告出現在 App 內（App 內廣告須用 AdMob）
-   2. 美股切換鈕：us.stock-coffee.com 是不同來源，TWA 沒驗證過就會
-      丟進帶網址列的 Custom Tab。App 裡乾脆不顯示這顆鈕。
+   2. 美股切換鈕：只有連到「不同網域」時才隱藏。合併站的 /us/ 與台股同來源，
+      manifest scope 已涵蓋全站，App 內可直接切換且不會冒出網址列。
    在 <head> 就把 class 掛到 <html>，CSS 才來得及在畫面出現前隱藏，
    不會閃一下才消失。 */
 (function(){
@@ -6585,8 +6585,19 @@ PAGE = r"""
              || window.matchMedia('(display-mode: fullscreen)').matches
              || window.navigator.standalone === true
              || document.referrer.indexOf('android-app://') === 0;
-    if (inApp) document.documentElement.classList.add('in-app');
-    if (inApp) return;
+    if (inApp) {
+      document.documentElement.classList.add('in-app');
+      // <head> 時 #mktBtn 還沒進 DOM，改讀伺服器注入的同站／跨站網址。
+      try {
+        var dest = new URL('__MARKET_SWITCH_HREF__' || '', location.href);
+        if (dest.origin !== location.origin) {
+          document.documentElement.classList.add('in-app-cross-origin');
+        }
+      } catch (err) {
+        document.documentElement.classList.add('in-app-cross-origin');
+      }
+      return;
+    }
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4558422800482658';
@@ -11112,6 +11123,7 @@ def index(slug=None):
     html = html.replace("__UPDATE_NOTE__", _update_note_html())
     html = html.replace("__ART_LINKS__", _art_links_html())
     html = html.replace("__US_LINK__", _us_link_html())
+    html = html.replace("__MARKET_SWITCH_HREF__", US_URL or "/us/")
     html = html.replace("__BUILD_INFO__", _build_badge_html())
     import html as _h
 
@@ -12138,7 +12150,7 @@ self.addEventListener('notificationclick', function(e){
     r = app.response_class(js, mimetype="application/javascript")
     # Service Worker 自己不可被長快取，否則瀏覽器無法及時發現新版本。
     r.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-    r.headers["Service-Worker-Allowed"] = _market_href("/")
+    r.headers["Service-Worker-Allowed"] = "/"  # 全站 PWA scope；與 manifest.scope 一致
     return r
 
 
@@ -12716,7 +12728,9 @@ def manifest():
                        "ATR 風控、年化投報率與到價推播提醒。",
         "start_url": _market_href("/"),
         "id": _market_href("/"),
-        "scope": _market_href("/"),
+        # 合併站後品牌首頁 / 與 /us/ 同網域。scope 必須是 "/"，否則從台股
+        # App 進首頁或美股會離開 PWA 範圍、冒出瀏覽器網址列。
+        "scope": "/",
         "display": "standalone",
         "display_override": ["window-controls-overlay", "standalone"],
         "orientation": "portrait",
@@ -12951,7 +12965,8 @@ def _apply_market_home_placeholders(html):
     return (html
             .replace("__HOME_HREF__", _market_href("/"))
             .replace("__SITE_ORIGIN__", SITE_URL.rstrip("/"))
-            .replace("__US_CAFE_URL__", US_URL or "/us/"))
+            .replace("__US_CAFE_URL__", US_URL or "/us/")
+            .replace("__MARKET_SWITCH_HREF__", US_URL or "/us/"))
 
 
 # ---------------- SEO：文章獨立網址（伺服器端渲染，讓搜尋引擎讀得到） ----------------

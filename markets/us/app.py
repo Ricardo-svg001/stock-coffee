@@ -5517,7 +5517,8 @@ __SEO_HEAD__
 <meta name="apple-mobile-web-app-title" content="美股咖啡館">
 <script>
 /* 判斷是不是在 App（加入主畫面／TWA）裡開啟。
-   台股是不同來源，從 App 點過去會跳出帶網址列的分頁，所以 App 裡不顯示這顆鈕。
+   台股切換鈕：只有連到「不同網域」時才隱藏。合併站的 /tw/ 與美股同來源，
+   manifest scope 已涵蓋全站，App 內可直接切換且不會冒出網址列。
    在 <head> 就把 class 掛上去，CSS 才來得及在畫面出現前隱藏，不會閃一下才消失。 */
 (function(){
   try {
@@ -5525,7 +5526,18 @@ __SEO_HEAD__
              || window.matchMedia('(display-mode: fullscreen)').matches
              || window.navigator.standalone === true
              || document.referrer.indexOf('android-app://') === 0;
-    if (inApp) document.documentElement.classList.add('in-app');
+    if (inApp) {
+      document.documentElement.classList.add('in-app');
+      // <head> 時 #mktBtn 還沒進 DOM，改讀伺服器注入的同站／跨站網址。
+      try {
+        var dest = new URL('__MARKET_SWITCH_HREF__' || '', location.href);
+        if (dest.origin !== location.origin) {
+          document.documentElement.classList.add('in-app-cross-origin');
+        }
+      } catch (err) {
+        document.documentElement.classList.add('in-app-cross-origin');
+      }
+    }
   } catch (e) {}
 })();
 </script>
@@ -6599,8 +6611,8 @@ __SEO_HEAD__
             font-family:var(--font-head); font-weight:700; font-size:13px;
             box-shadow:var(--shadow); }
   #mktBtn:hover { border-color:var(--caramel); color:var(--caramel-2); }
-  /* App 裡隱藏跨網域的台股入口 —— 見 <head> 的 in-app 偵測 */
-  html.in-app #mktBtn { display:none; }
+  /* App 裡只隱藏「跨網域」台股入口；同站 /tw/ 可留在 standalone 內不跳出網址列 */
+  html.in-app-cross-origin #mktBtn { display:none; }
   @media(max-width:420px){ #mktBtn, #topBtns #langBtn { padding:0 11px; font-size:12.5px; } }
   /* 本日菜單：與台股站共用同一套兩階層、字體、色彩與間距。 */
   #menuBtn{background:radial-gradient(circle at 30% 30%,#4A3A2A,#24362C);box-shadow:0 10px 24px rgba(36,54,44,.18)}
@@ -12020,7 +12032,8 @@ def _render(slug=None):
 
     html = PAGE.replace("__APP_TOKEN__", make_app_token())
     html = html.replace("__START_PAGE__", start_page, 1)
-    html = html.replace("__TW_URL__", TW_URL)
+    html = (html.replace("__TW_URL__", TW_URL)
+            .replace("__MARKET_SWITCH_HREF__", TW_URL))
     html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
     html = html.replace("__UPDATE_NOTE__", _update_note_html())
     html = html.replace("__FED_POLICY_PANEL__", _fed_policy_panel_html())
@@ -12705,7 +12718,7 @@ self.addEventListener('notificationclick', e => {
             .replace("__SW_ICON__", _market_href("/icon.png")))
     resp = app.response_class(js, mimetype="application/javascript")
     resp.headers["Cache-Control"] = "no-store"
-    resp.headers["Service-Worker-Allowed"] = _market_href("/")
+    resp.headers["Service-Worker-Allowed"] = "/"  # 全站 PWA scope；與 manifest.scope 一致
     return resp
 
 
@@ -13142,7 +13155,9 @@ def manifest():
         "description": "美股選股工具：用 10/20/50/150 日均線與均線排列篩選市值前 300 大美股。",
         "start_url": _market_href("/"),
         "id": _market_href("/"),
-        "scope": _market_href("/"),
+        # 合併站後品牌首頁 / 與 /tw/ 同網域。scope 必須是 "/"，否則從美股
+        # App 進首頁或台股會離開 PWA 範圍、冒出瀏覽器網址列。
+        "scope": "/",
         "lang": "zh-Hant-TW",
         "display": "standalone",
         "orientation": "portrait",
