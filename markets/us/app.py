@@ -5521,7 +5521,34 @@ try {
   html, body { background: #F1EAD9; }
   html[data-theme="c"], html[data-theme="c"] body { background: #101B20; }
   html[data-theme="d"], html[data-theme="d"] body { background: #E8D8D2; }
+  /* 品牌啟動層：銜接系統 splash → 殼先出現（YouTube/Dcard 同思路） */
+  #bootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
+    background:#F1EAD9;color:#33241A;transition:opacity .32s ease,visibility .32s ease}
+  html[data-theme="c"] #bootSplash{background:#101B20;color:#F5EAD7}
+  html[data-theme="d"] #bootSplash{background:#E8D8D2;color:#50302F}
+  #bootSplash.is-done{opacity:0;visibility:hidden;pointer-events:none}
+  #bootSplash .boot-inner{display:flex;flex-direction:column;align-items:center;gap:14px;
+    padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+  #bootSplash img{width:72px;height:72px;border-radius:18px;box-shadow:0 10px 28px rgba(51,36,26,.18);
+    background:#fffdf7}
+  html[data-theme="c"] #bootSplash img{box-shadow:0 10px 28px rgba(0,0,0,.35);background:#21343A}
+  #bootSplash .boot-title{font:800 20px/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+    letter-spacing:.06em}
+  #bootSplash .boot-sub{font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+    letter-spacing:.18em;opacity:.62;text-transform:uppercase}
+  #bootSplash .boot-skel{width:min(220px,70vw);display:grid;gap:8px;margin-top:6px}
+  #bootSplash .boot-skel i{display:block;height:10px;border-radius:999px;background:rgba(51,36,26,.12);
+    animation:bootShimmer 1.1s ease-in-out infinite alternate}
+  html[data-theme="c"] #bootSplash .boot-skel i{background:rgba(245,234,215,.14)}
+  #bootSplash .boot-skel i:nth-child(2){width:78%;animation-delay:.12s}
+  #bootSplash .boot-skel i:nth-child(3){width:56%;animation-delay:.24s}
+  @keyframes bootShimmer{from{opacity:.55}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){
+    #bootSplash{transition:none}
+    #bootSplash .boot-skel i{animation:none}
+  }
 </style>
+<link rel="preload" as="image" href="/icon.png?v=2">
 __SEO_HEAD__
 <meta name="theme-color" content="#33241A">
 <link rel="icon" href="/icon.png?v=2" type="image/png" sizes="any">
@@ -6700,6 +6727,43 @@ __SEO_HEAD__
 </style>
 </head>
 <body>
+
+<!-- 品牌啟動畫面：系統 splash 同色系 → 殼／骨架先出現，內容就緒後淡出 -->
+<div id="bootSplash" role="status" aria-live="polite" aria-label="美股咖啡館載入中">
+  <div class="boot-inner">
+    <img src="/icon.png?v=2" width="72" height="72" alt="" decoding="async" fetchpriority="high">
+    <div class="boot-title">美股咖啡館</div>
+    <div class="boot-sub">Stock Coffee</div>
+    <div class="boot-skel" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+</div>
+<script>
+(function(){
+  var el = document.getElementById('bootSplash');
+  if (!el) return;
+  var done = false;
+  var shownAt = Date.now();
+  var minMs = 480;
+  var maxMs = 2200;
+  function hide(){
+    if (done) return;
+    done = true;
+    var wait = Math.max(0, minMs - (Date.now() - shownAt));
+    setTimeout(function(){
+      el.classList.add('is-done');
+      setTimeout(function(){ if (el && el.parentNode) el.parentNode.removeChild(el); }, 400);
+    }, wait);
+  }
+  function whenShellReady(fn){
+    if (document.readyState !== 'loading') fn();
+    else document.addEventListener('DOMContentLoaded', fn, { once: true });
+  }
+  whenShellReady(function(){
+    requestAnimationFrame(function(){ requestAnimationFrame(hide); });
+  });
+  setTimeout(hide, maxMs);
+})();
+</script>
 
 <header id="brandBar" class="brand-bar" aria-label="品牌列">
 <button id="menuBtn" aria-label="選單" data-i18n-aria="ui.menu"><span></span><span></span><span></span></button>
