@@ -26,6 +26,11 @@ def test_landing_html_overlay_buttons():
     assert "is-ready" in html
     assert "bgStill" in html
     assert "bgMotion" in html
+    # Brand boot splash on the entry homepage (same idea as TW/US apps).
+    assert 'id="bootSplash"' in html
+    assert "boot-skel" in html
+    assert "minMs = 480" in html
+    assert "/tw/icon-192.png?v=3" in html
     assert "left: 36.0%" in html
     assert "left: 57.0%" in html
     assert "top: 7.6%" in html
