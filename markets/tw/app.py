@@ -5382,7 +5382,8 @@ try {
     .screen-grid { grid-template-columns:1fr; }
     .screen-runbar { display:none; }
     .gobtn.screen-mobile-run { display:block; position:fixed; left:12px; right:12px; bottom:72px; z-index:45; max-width:none; box-shadow:0 10px 28px rgba(51,36,26,.28); }
-    #p1:not(.show) .screen-mobile-run { display:none; }
+    #p1:not(.show) .screen-mobile-run,
+    #p3:not(.show) .screen-mobile-run { display:none; }
   }
   /* 豆子強度 */
   .beans { display:inline-flex; gap:3px; vertical-align:middle; }
@@ -6400,18 +6401,27 @@ try {
     #p1,#pind,#pstock{max-width:1180px;margin-left:auto;margin-right:auto}
     #p1>.pgintro,#pind>.pgintro,#pstock>.pgintro{max-width:760px}
 
-    /* 觀察清單：四組條件並列成可掃讀的兩欄工作區，結果表格吃滿整個可用寬度。 */
+    # 觀察清單：四組條件並列成可掃讀的兩欄工作區，結果表格吃滿整個可用寬度。
+    # 工具列可拉寬；「查看篩選結果」維持置中主 CTA，不要被 flex-end 甩到右下角。
     #p1>.screen-summary,#p1>.screen-presets,#p1>.screen-grid,#p1>.screen-advanced,
-    #p1>.screen-tools,#p1>.screen-runbar,#p1>.status,#p1>#result1{max-width:none}
+    #p1>.screen-tools,#p1>.status,#p1>#result1{max-width:none}
     #p1>.screen-summary[style]{display:block!important}
     #p1>.screen-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     #p1>.screen-grid>.card{max-width:none;min-height:184px}
     #p1>#modeCard{grid-column:1/-1}
     #p1>.screen-advanced .pgintro-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
     #p1>.screen-advanced .pgintro-b>div{grid-column:1/-1}
-    #p1>.screen-runbar{justify-content:flex-end}
-    #p1>.screen-runbar .gobtn{flex:0 1 360px}
+    #p1>.screen-runbar{max-width:560px;margin-left:auto;margin-right:auto;justify-content:stretch}
+    #p1>.screen-runbar .gobtn{flex:1}
     #p1>#result1 .resfilter{padding:0 2px}
+
+    /* 飆股拉回：條件卡與工具列可展開；主按鈕同樣置中，避免與強勢股頁不一致。 */
+    #p3{max-width:1180px;margin-left:auto;margin-right:auto}
+    #p3>.pgintro{max-width:760px}
+    #p3>.card,#p3>.screen-tools,#p3>.status,#p3>#result3{max-width:none}
+    #p3>.screen-runbar{max-width:560px;margin-left:auto;margin-right:auto;justify-content:stretch}
+    #p3>.screen-runbar .gobtn{flex:1}
+    #p3>#result3 .resfilter{padding:0 2px}
 
     /* 產業：左側保留篩選脈絡，右側給四象限與排名充分的比較寬度。 */
     #pind>.card{max-width:none}
@@ -7077,7 +7087,8 @@ try {
   </div>
 
   <div class="screen-tools" id="screenTools3"></div>
-  <button class="gobtn" id="go3" data-i18n="btn.screen">開始篩選</button>
+  <div class="screen-runbar"><button class="gobtn" id="go3" data-i18n="btn.screen">查看篩選結果</button></div>
+  <button class="gobtn screen-mobile-run" id="go3Mobile" data-i18n="btn.screen">查看篩選結果</button>
   <div class="status" id="status3"></div>
   <div id="result3"></div>
 </div>
@@ -9484,6 +9495,7 @@ $('#go1') && ($('#go1').onclick = () => {
     });
 });
 if($('#go1Mobile'))$('#go1Mobile').onclick=()=>{ $('#go1').click(); setTimeout(()=>$('#status1').scrollIntoView({behavior:'smooth',block:'center'}),100); };
+if($('#go3Mobile'))$('#go3Mobile').onclick=()=>{ $('#go3').click(); setTimeout(()=>$('#status3').scrollIntoView({behavior:'smooth',block:'center'}),100); };
 if (new URLSearchParams(location.search).get('view') === 'results') {
   $('#p1')?.classList.add('results-only');
   setTimeout(() => $('#go1')?.click(), 0);

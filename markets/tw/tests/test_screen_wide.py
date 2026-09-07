@@ -2,9 +2,14 @@ import os
 import sys
 import types
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
+
+TW_ROOT = Path(__file__).resolve().parents[1]
+if str(TW_ROOT) not in sys.path:
+    sys.path.insert(0, str(TW_ROOT))
 
 os.environ.setdefault("CACHE_DIR", "/tmp/stock-coffee-screen-wide-test")
 os.environ.setdefault("ENABLE_PREFETCH", "0")
