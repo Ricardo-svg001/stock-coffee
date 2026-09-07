@@ -61,6 +61,12 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("background:var(--foam);", app.PAGE[app.PAGE.index(selectors):])
         self.assertIn("深綠・黃銅・夜間風格", app.PAGE)
 
+    def test_midnight_jazz_strong_stock_count_uses_mint_like_us_home(self):
+        """日間 .hs-n 是深綠；午夜爵士必須另設高對比色，對照美股 #8fc5a5。"""
+        self.assertIn(".hs-n{font-size:38px;color:#24362C}", app.PAGE)
+        self.assertIn('html[data-theme="c"] #home .hs-n{color:#8fc5a5}', app.PAGE)
+        self.assertIn('html[data-theme="c"] #home .hs-unit{color:#f5ead7}', app.PAGE)
+
 
 if __name__ == "__main__":
     unittest.main()
