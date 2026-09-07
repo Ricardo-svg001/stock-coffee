@@ -5380,27 +5380,10 @@ try {
   #p1.results-only .screen-tools,#p1.results-only .screen-runbar,#p1.results-only .screen-mobile-run{display:none!important}
   @media(max-width:600px){
     .screen-grid { grid-template-columns:1fr; }
-    .screen-runbar { display:none; }
-    /* left+right 固定時不可再 width:100%，否則會超出右緣「跑掉」。
-       bottom 要加上 safe-area，才不會蓋住底部快捷列。 */
-    .gobtn.screen-mobile-run {
-      display:block;
-      position:fixed;
-      left:max(12px, env(safe-area-inset-left, 0px));
-      right:max(12px, env(safe-area-inset-right, 0px));
-      bottom:calc(84px + env(safe-area-inset-bottom, 0px));
-      z-index:80;
-      width:auto;
-      max-width:none;
-      margin:0;
-      box-shadow:0 10px 28px rgba(51,36,26,.28);
-    }
-    /* 表單末端留出固定 CTA 高度，避免最後一列被擋到 */
-    #p1.show, #p3.show {
-      padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px));
-    }
-    #p1:not(.show) .screen-mobile-run,
-    #p3:not(.show) .screen-mobile-run { display:none; }
+    /* 手機也走表單內的一般 CTA：設完條件往下就能點「查看篩選結果」，不要 fixed 浮動。 */
+    .screen-runbar { display:flex; width:100%; max-width:560px; margin:0 auto 8px; }
+    .screen-runbar .gobtn { width:100%; }
+    .gobtn.screen-mobile-run { display:none !important; }
   }
   /* 豆子強度 */
   .beans { display:inline-flex; gap:3px; vertical-align:middle; }
@@ -7060,9 +7043,9 @@ try {
   </div></details>
 
   <div class="screen-summary"><span><span data-i18n="screen.current">目前條件：</span><b id="screenSummary">市值前300大・近一日・站上10日線・嚴格多頭</b></span><button class="screen-clear" id="screenClear" data-i18n="screen.clear">清除</button></div>
-  <div class="screen-tools" id="screenTools1"></div>
   <div class="screen-runbar"><button class="gobtn" id="go1" data-i18n="btn.screen">查看篩選結果</button></div>
   <button class="gobtn screen-mobile-run" id="go1Mobile" data-i18n="btn.screen">查看篩選結果</button>
+  <div class="screen-tools" id="screenTools1"></div>
   <div class="status" id="status1"></div>
   <div id="result1"></div>
 </div>
@@ -7107,9 +7090,9 @@ try {
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的官方因子還原收盤價圖。長期資料只在勾選後載入。</div>
   </div>
 
-  <div class="screen-tools" id="screenTools3"></div>
   <div class="screen-runbar"><button class="gobtn" id="go3" data-i18n="btn.screen">查看篩選結果</button></div>
   <button class="gobtn screen-mobile-run" id="go3Mobile" data-i18n="btn.screen">查看篩選結果</button>
+  <div class="screen-tools" id="screenTools3"></div>
   <div class="status" id="status3"></div>
   <div id="result3"></div>
 </div>
