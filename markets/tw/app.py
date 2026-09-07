@@ -12567,7 +12567,7 @@ def api_prefetch():
     if clear == "all":
         for n in ("margin.json", "newhigh_v2.json", "eps_v3.json",
                   "revenue_v1.json", "home_screen_v2.json", "rs_history_v1.json",
-                  SCREEN_PRESET_CACHE):
+                  SCREEN_WIDE_CACHE, "screen_presets_v1.json"):
             _clear_cache(n)
             cleared.append(n)
 
@@ -12647,7 +12647,7 @@ def api_screen():
             jid = "home-cache-" + uuid.uuid4().hex[:8]
             JOBS[jid] = dict(result)
             return jsonify(job_id=jid)
-    cached = _serve_screen_preset("screen", params)
+    cached = _serve_screen_wide("screen", params)
     if cached is not None:
         return cached
     return _start_job(run_screen, params)
@@ -12663,7 +12663,7 @@ def api_baro():
 @guard
 def api_pullback():
     params = request.get_json() or {}
-    cached = _serve_screen_preset("pullback", params)
+    cached = _serve_screen_wide("pullback", params)
     if cached is not None:
         return cached
     return _start_job(run_pullback, params)
@@ -13875,11 +13875,7 @@ def _prefetch_stocks(force=False):
             except Exception:
                 pass
 
-        # 首頁「今日符合條件」只需要上面這些，先算好再去抓附加欄位
-        _stage("首頁今日符合條件")
-        _build_home_screen()
-
-        # RS 250 日需要 251 個交易日。刻意排在首頁之後，冷快取時不阻塞首頁就緒；
+        # RS 250 日需要 251 個交易日。刻意排在寬表／首頁之前補齊 day_*.json；
         # 只把逐日全市場收盤寫入永久快取，不在預抓執行緒保留 300 檔 DataFrame。
         _stage("RS 歷史收盤（251 個交易日）")
         try:
@@ -13904,13 +13900,17 @@ def _prefetch_stocks(force=False):
                 except Exception:
                     pass
 
-        # 常用篩選結果預跑（8 組精簡列）。放在股價＋創新高之後，
-        # 命中時使用者不必再等均線重算與創新高掛載。
-        _stage("常用篩選結果預跑（強勢股／拉回）")
+        # 300 檔寬表：一次算完均線／排列／近三日；強勢股／拉回／首頁都從此過濾。
+        # 市值 150 用 rank≤150 切，不必另存一份。
+        _stage("篩選寬表（300 檔）")
         try:
-            _build_screen_presets()
+            _build_screen_wide()
         except Exception:
             pass
+
+        # 首頁「今日符合條件」改讀寬表（預設：300／10MA／站上／嚴格多頭）
+        _stage("首頁今日符合條件")
+        _build_home_screen()
 
         # ⚠️ 必須排在「RS 歷史收盤（251 個交易日）」之後 ——
         #    年線要 240 天，而首頁本身只抓 130 天。順序顛倒會算不出年線。
@@ -13945,49 +13945,7 @@ _HOME_REBUILD = {"at": 0.0, "running": False, "note": "—"}
 _HOME_REBUILD_LOCK = threading.Lock()
 HOME_REBUILD_MIN_MINUTES = 15.0
 
-# 第一版篩選結果預跑：強勢股「站上 × 4 均線 × 排列不限」＋拉回「4 均線 × 排列不限」。
-# 不含結構大圖；讀取時若前端要結構，再從離線種子掛摘要。
-SCREEN_PRESET_CACHE = "screen_presets_v1.json"
-SCREEN_PRESET_MAS = ("5", "10", "20", "60")
-SCREEN_PRESET_SCREEN_KEYS = ("universe", "days", "mode", "ma", "direction", "align")
-SCREEN_PRESET_PULLBACK_KEYS = ("universe", "ma", "align")
-
-
-def _screen_preset_defs():
-    """固定 8 組；不要在這裡擴充笛卡爾積。"""
-    screens = [{
-        "kind": "screen", "universe": "300", "days": "1", "mode": "any",
-        "ma": ma, "direction": "above", "align": "none",
-    } for ma in SCREEN_PRESET_MAS]
-    pullbacks = [{
-        "kind": "pullback", "universe": "300", "ma": ma, "align": "none",
-    } for ma in SCREEN_PRESET_MAS]
-    return screens + pullbacks
-
-
-def _screen_preset_key(kind, params):
-    params = params or {}
-    if kind == "screen":
-        parts = ["screen"] + [str(params.get(k) or "") for k in SCREEN_PRESET_SCREEN_KEYS]
-    elif kind == "pullback":
-        parts = ["pullback"] + [str(params.get(k) or "") for k in SCREEN_PRESET_PULLBACK_KEYS]
-    else:
-        return ""
-    return "|".join(parts)
-
-
-def _slim_screen_rows(rows):
-    """預存精簡列：拿掉結構大圖與其他可現場補的大欄位。"""
-    out = []
-    for row in rows or []:
-        if not isinstance(row, dict):
-            continue
-        item = {k: v for k, v in row.items()
-                if k not in ("structure", "eps_halves", "chart", "markers")}
-        out.append(item)
-    return out
-
-
+# 寬表讀取時掛結構摘要／估值（Phase C）；不含結構大圖。
 def _structure_summary_from_seed(code):
     """從離線種子掛結構摘要（不含 chart／markers／periods 內圖）。"""
     seeded, _meta = _load_breakout_structure_seed()
@@ -14000,14 +13958,13 @@ def _structure_summary_from_seed(code):
         if key in ("chart", "markers", "periods", "name", "industry", "rank"):
             continue
         slim[key] = value
-    # 列表頁不需要圖；保留空 chart 讓前端結構面板走「無圖」分支。
     slim.setdefault("chart", [])
     slim.setdefault("available", True)
     return slim
 
 
 def _attach_structure_summaries(rows, structure_filter=""):
-    """讀取預跑結果後，依需求掛結構摘要並套用結構篩選。"""
+    """依需求掛結構摘要並套用結構篩選。"""
     out = []
     for row in rows or []:
         item = dict(row)
@@ -14021,8 +13978,8 @@ def _attach_structure_summaries(rows, structure_filter=""):
     return out
 
 
-def _enrich_preset_rows(rows, params):
-    """預跑列補上估值／結構摘要；不重算均線。"""
+def _enrich_wide_rows(rows, params):
+    """寬表過濾列補上估值／結構摘要；不重算均線。"""
     rows = [dict(r) for r in (rows or [])]
     if params.get("structure_history") or params.get("structure_filter"):
         rows = _attach_structure_summaries(
@@ -14039,76 +13996,290 @@ def _enrich_preset_rows(rows, params):
     return rows
 
 
-def _build_screen_presets():
-    """收盤預抓時算好 8 組精簡結果，讓常用篩選直接命中快取。"""
-    presets = {}
-    as_of = ""
-    for spec in _screen_preset_defs():
-        kind = spec["kind"]
-        key = _screen_preset_key(kind, spec)
-        jid = "__screen_preset__%s_%s" % (kind, uuid.uuid4().hex[:8])
-        JOBS[jid] = {}
-        try:
-            if kind == "screen":
-                run_screen(jid, dict(spec, no_quotes=True,
-                                     structure_history=False, valuation=False))
-            else:
-                # 拉回預跑也不打盤中報價／結構，結果以收盤為準。
-                run_pullback(jid, dict(spec, structure_history=False,
-                                       valuation=False, no_quotes=True))
-            job = JOBS.get(jid) or {}
-            if job.get("status") != "done":
-                continue
-            rows = _slim_screen_rows(job.get("results") or [])
-            data_date = str(job.get("data_date") or "").replace("/", "-")[:10]
-            if data_date:
-                as_of = max(as_of, data_date)
-            payload = {
-                "status": "done",
-                "results": rows,
-                "data_date": job.get("data_date"),
-                "scanned": job.get("scanned"),
-                "universe": job.get("universe"),
-                "price_basis": job.get("price_basis") or "adjusted_close",
-                "eps_label": job.get("eps_label") or "",
-                "rev_ym": job.get("rev_ym") or "",
-                "quote": {},
-                "preset_key": key,
-                "from_preset_cache": True,
-            }
-            if kind == "pullback":
-                payload["ma"] = job.get("ma")
-            else:
-                payload["structure_filter"] = ""
-            presets[key] = payload
-        except Exception:
+# Phase A：300 檔篩選寬表。一次算完均線／距離／排列／近三日旗標；
+# 強勢股與拉回改成記憶體過濾，不再為每個參數組存一份結果。
+SCREEN_WIDE_CACHE = "screen_wide_v1.json"
+SCREEN_WIDE_MAS = (5, 10, 20, 60)
+SCREEN_WIDE_ALIGN_FLAG = {
+    "bull": "is_bull", "bear": "is_bear", "lbull": "is_lbull",
+    "lbear": "is_lbear", "tangle": "is_tangle",
+}
+
+
+def _wide_align_flags(m):
+    """由最新均線值產出排列旗標；語意對齊 check_stock / 拉回篩選。"""
+    label = _align_label_from_values(m)
+    vals = [m[p] for p in SCREEN_WIDE_MAS]
+    lo = min(vals)
+    tangle = lo > 0 and (max(vals) - lo) / lo <= 0.05
+    return {
+        "align": label,
+        "is_bull": m[5] > m[10] > m[20] > m[60],
+        "is_bear": m[5] < m[10] < m[20] < m[60],
+        "is_lbull": m[5] > m[10] > m[20],
+        "is_lbear": m[5] < m[10] < m[20],
+        "is_tangle": tangle,
+    }
+
+
+def _wide_row_from_close(code, close, meta, extras):
+    """由單一收盤序列組出寬表列；資料不足回傳 None。"""
+    if close is None or len(close.dropna()) < 65:
+        return None
+    s = close.dropna()
+    if len(s) < 65:
+        return None
+    mas = compute_mas(s)
+    days = []
+    above = {str(p): [] for p in SCREEN_WIDE_MAS}
+    below = {str(p): [] for p in SCREEN_WIDE_MAS}
+    for offset in (1, 2, 3):
+        if len(s) < 60 + offset:
+            for p in SCREEN_WIDE_MAS:
+                above[str(p)].append(False)
+                below[str(p)].append(False)
+            days.append("")
             continue
-        finally:
-            JOBS.pop(jid, None)
-    if not presets:
+        idx = -offset
+        c = float(s.iloc[idx])
+        m = {}
+        ok = True
+        for p in SCREEN_WIDE_MAS:
+            v = float(mas[p].iloc[idx])
+            if math.isnan(v):
+                ok = False
+                break
+            m[p] = v
+        day = s.index[idx].strftime("%m/%d")
+        days.append(day if ok else "")
+        for p in SCREEN_WIDE_MAS:
+            if not ok:
+                above[str(p)].append(False)
+                below[str(p)].append(False)
+            else:
+                above[str(p)].append(c > m[p])
+                below[str(p)].append(c < m[p])
+    latest_m = {}
+    for p in SCREEN_WIDE_MAS:
+        v = float(mas[p].iloc[-1])
+        if math.isnan(v):
+            return None
+        latest_m[p] = v
+    c0 = float(s.iloc[-1])
+    dist = {}
+    ma_out = {}
+    for p in SCREEN_WIDE_MAS:
+        ma_out[str(p)] = round(latest_m[p], 2)
+        if latest_m[p] == 0:
+            dist[str(p)] = None
+        else:
+            dist[str(p)] = round((c0 - latest_m[p]) / latest_m[p] * 100, 2)
+    flags = _wide_align_flags(latest_m)
+    ret20 = ret60 = None
+    if len(s) >= 21:
+        ret20 = round((c0 / float(s.iloc[-21]) - 1) * 100, 2)
+    if len(s) >= 61:
+        ret60 = round((c0 / float(s.iloc[-61]) - 1) * 100, 2)
+    rank, name, cap, ind = meta
+    row = {
+        "rank": rank, "code": code, "name": name, "industry": ind,
+        "cap": round(cap, 0), "close": round(c0, 2),
+        "ma": ma_out, "dist": dist, "above": above, "below": below,
+        "dates3": days, "ret20": ret20, "ret60": ret60,
+        "eps_half": extras.get("eps_half", "-"),
+        "highlabel": extras.get("highlabel", ""),
+        "rev_m": extras.get("rev_m"), "rev_acc": extras.get("rev_acc"),
+    }
+    row.update(flags)
+    return row
+
+
+def _build_screen_wide():
+    """收盤預抓：建立市值前 300 大篩選寬表。"""
+    try:
+        stocks = get_top_stocks(300)
+    except Exception:
         return False
-    _save_cache(SCREEN_PRESET_CACHE, {
+    info = {}
+    for i, row in enumerate(stocks):
+        c, nm, cap = row[0], row[1], row[2]
+        ind = row[3] if len(row) > 3 else "-"
+        info[c] = (i + 1, nm, cap, ind)
+    codes = list(info)
+    if not codes:
+        return False
+    try:
+        history = get_price_history(codes)
+    except Exception:
+        return False
+    try:
+        eps = get_eps_growth(codes) or {}
+    except Exception:
+        eps = {}
+    try:
+        highs = get_new_high_labels(codes) or {}
+    except Exception:
+        highs = {}
+    try:
+        rev = get_revenue_yoy() or {}
+    except Exception:
+        rev = {}
+
+    rows = []
+    for code, close in history.items():
+        meta = info.get(code)
+        if not meta:
+            continue
+        rv = rev.get(code, {}) or {}
+        extras = {
+            "eps_half": eps.get(code, "-"),
+            "highlabel": highs.get(code, ""),
+            "rev_m": rv.get("m"), "rev_acc": rv.get("acc"),
+        }
+        item = _wide_row_from_close(code, close, meta, extras)
+        if item:
+            rows.append(item)
+    if not rows:
+        return False
+
+    # RS60：以寬表內 ret60 排名，語意對齊 run_screen。
+    rs_values = pd.Series({r["code"]: r["ret60"] for r in rows
+                           if r.get("ret60") is not None})
+    if len(rs_values):
+        ranks = rs_values.rank(method="average", ascending=True)
+        total = len(rs_values)
+        for r in rows:
+            if r["code"] in ranks.index:
+                r["rs60"] = int(round(
+                    99 if total == 1 else
+                    1 + (float(ranks.loc[r["code"]]) - 1) / (total - 1) * 98))
+            else:
+                r["rs60"] = None
+    else:
+        for r in rows:
+            r["rs60"] = None
+
+    rows.sort(key=lambda r: r["rank"])
+    as_of = _history_last_date(history)
+    data_date = str(as_of or "").replace("/", "-")[:10]
+    _save_cache(SCREEN_WIDE_CACHE, {
         "version": 1,
-        "as_of": as_of,
+        "as_of": data_date,
+        "data_date": as_of,
         "built_at": _tpe_now().strftime("%Y-%m-%d %H:%M"),
-        "presets": presets,
+        "universe": 300,
+        "scanned": len(history),
+        "price_basis": "adjusted_close",
+        "eps_label": eps.get("__label__", ""),
+        "rev_ym": next((v.get("ym") for v in rev.values() if v.get("ym")), ""),
+        "rows": rows,
     })
     return True
 
 
-def _load_screen_preset(kind, params):
-    """若參數命中預跑組，回傳可直接塞進 JOBS 的結果副本。"""
-    # 半年增率序列較重，這版預跑沒存；勾了就走現場 job。
+def _wide_align_pass(row, align):
+    align = str(align or "none")
+    if align in ("", "none"):
+        return True
+    flag = SCREEN_WIDE_ALIGN_FLAG.get(align)
+    return bool(flag and row.get(flag))
+
+
+def _filter_wide_screen(wide, params):
+    """由寬表過濾強勢股結果列（不含結構大圖）。"""
+    n = 150 if str(params.get("universe")) == "150" else 300
+    days = 1 if str(params.get("days")) == "1" else 3
+    mode = str(params.get("mode") or "any")
+    ma = str(params.get("ma") or "10")
+    direction = str(params.get("direction") or "above")
+    align = str(params.get("align") or "none")
+    side = "above" if direction == "above" else "below"
+    out = []
+    for src in wide.get("rows") or []:
+        if int(src.get("rank") or 9999) > n:
+            continue
+        if not _wide_align_pass(src, align):
+            continue
+        flags = list((src.get(side) or {}).get(ma) or [])
+        if len(flags) < days:
+            continue
+        day_flags = flags[:days]
+        if days == 1:
+            hit = bool(day_flags[0])
+        elif mode == "all":
+            hit = all(day_flags)
+        else:
+            hit = any(day_flags)
+        if not hit:
+            continue
+        dates3 = src.get("dates3") or []
+        hit_dates = [dates3[i - 1] for i in range(days, 0, -1)
+                     if i - 1 < len(day_flags) and day_flags[i - 1]
+                     and i - 1 < len(dates3) and dates3[i - 1]]
+        out.append({
+            "rank": src["rank"], "code": src["code"], "name": src["name"],
+            "industry": src.get("industry") or "-", "cap": src.get("cap"),
+            "close": src.get("close"),
+            "ma60": (src.get("ma") or {}).get("60"),
+            "align": src.get("align") or "—",
+            "dates": "、".join(hit_dates),
+            "ret20": src.get("ret20"), "ret60": src.get("ret60"),
+            "rs60": src.get("rs60"),
+            "eps_half": src.get("eps_half", "-"),
+            "highlabel": src.get("highlabel", ""),
+            "rev_m": src.get("rev_m"), "rev_acc": src.get("rev_acc"),
+        })
+    out.sort(key=lambda r: r["rank"])
+    return out
+
+
+def _filter_wide_pullback(wide, params):
+    """由寬表過濾拉回結果列。"""
+    n = 150 if str(params.get("universe")) == "150" else 300
+    ma = str(params.get("ma") or "20")
+    align = str(params.get("align") or "none")
+    out = []
+    for src in wide.get("rows") or []:
+        if int(src.get("rank") or 9999) > n:
+            continue
+        if not _wide_align_pass(src, align):
+            continue
+        dist = (src.get("dist") or {}).get(ma)
+        ma_val = (src.get("ma") or {}).get(ma)
+        if dist is None or ma_val is None:
+            continue
+        if abs(float(dist)) > 3:
+            continue
+        out.append({
+            "rank": src["rank"], "code": src["code"], "name": src["name"],
+            "industry": src.get("industry") or "-", "cap": src.get("cap"),
+            "close": src.get("close"), "ma": ma_val, "dist": dist,
+            "ret20": src.get("ret20"), "ret60": src.get("ret60"),
+            "align": src.get("align") or "—",
+            "eps_half": src.get("eps_half", "-"),
+            "highlabel": src.get("highlabel", ""),
+            "rev_m": src.get("rev_m"), "rev_acc": src.get("rev_acc"),
+        })
+    out.sort(key=lambda r: r["rank"])
+    return out
+
+
+def _load_screen_wide(kind, params):
+    """寬表命中時組出可直接塞進 JOBS 的結果。"""
     if params.get("eps_halves"):
         return None
-    key = _screen_preset_key(kind, params)
-    if not key:
+    wide = _load_cache(SCREEN_WIDE_CACHE, None) or {}
+    if not isinstance(wide, dict) or not wide.get("rows"):
         return None
-    cached = _load_cache(SCREEN_PRESET_CACHE, None) or {}
-    preset = (cached.get("presets") or {}).get(key)
-    if not isinstance(preset, dict) or preset.get("status") != "done":
+    if kind == "screen":
+        rows = _filter_wide_screen(wide, params)
+        ma_p = None
+    elif kind == "pullback":
+        rows = _filter_wide_pullback(wide, params)
+        ma_p = int(params.get("ma") or 20)
+    else:
         return None
-    rows = _enrich_preset_rows(preset.get("results") or [], params)
+    rows = _enrich_wide_rows(rows, params)
     if not params.get("no_quotes"):
         try:
             rows, qmeta = attach_quotes(rows)
@@ -14116,43 +14287,56 @@ def _load_screen_preset(kind, params):
             qmeta = {}
     else:
         qmeta = {}
-    out = dict(preset)
-    out["results"] = rows
-    out["quote"] = qmeta
-    if kind == "screen":
+    n = 150 if str(params.get("universe")) == "150" else 300
+    out = {
+        "status": "done",
+        "results": rows,
+        "data_date": wide.get("data_date"),
+        "scanned": wide.get("scanned") or len(wide.get("rows") or []),
+        "universe": n,
+        "price_basis": wide.get("price_basis") or "adjusted_close",
+        "eps_label": wide.get("eps_label") or "",
+        "rev_ym": wide.get("rev_ym") or "",
+        "quote": qmeta,
+        "from_wide_cache": True,
+    }
+    if kind == "pullback":
+        out["ma"] = ma_p
+    else:
         out["structure_filter"] = params.get("structure_filter") or ""
     _stamp_name_en_tree(out.get("results") or [])
     return out
 
 
-def _serve_screen_preset(kind, params):
-    hit = _load_screen_preset(kind, params)
+def _serve_screen_wide(kind, params):
+    hit = _load_screen_wide(kind, params)
     if not hit:
         return None
-    jid = "preset-cache-%s-%s" % (kind, uuid.uuid4().hex[:8])
+    jid = "wide-cache-%s-%s" % (kind, uuid.uuid4().hex[:8])
     JOBS[jid] = hit
     return jsonify(job_id=jid)
 
 
 def _build_home_screen():
-    """跑一次預設篩選，把「幾檔＋前幾名」存進快取供首頁讀取。
+    """從篩選寬表過濾預設條件，把「幾檔＋前幾名」存進快取供首頁讀取。
 
-    ⚠️ **只能在收盤後的預抓流程裡呼叫。**
-       篩選本身在快取熱的時候只要 0.2 秒，但 `get_price_history()`
-       遇到缺漏的日期會**連網去抓**——首頁每個訪客都跑會出事。
-       所以首頁只讀 `home_screen_v2.json`，絕不自己算。
+    ⚠️ **只能在收盤後的預抓流程裡呼叫（寬表建好之後）。**
+       首頁只讀 `home_screen_v2.json`，絕不在訪客請求上算。
     """
-    # ⚠️ **job id 必須唯一**。用固定字串的話，兩個執行緒同時跑
-    #    （啟動預抓與排程預抓會重疊）會互相覆蓋 JOBS，
-    #    而且 finally 的 pop 會把對方的結果一起清掉 → 存進去變 0 檔。
-    #    跟快取暫存檔要加 uuid 是同一個道理。
-    jid = "__home_screen__%s" % uuid.uuid4().hex[:8]
-    JOBS[jid] = {}
     try:
-        run_screen(jid, dict(HOME_SCREEN_PARAMS, no_quotes=True))
-        job = JOBS[jid]
-        # run_screen 會自己接住錯誤；不能把失敗誤存成「今天 0 檔」。
-        if job.get("status") != "done" or not job.get("data_date"):
+        job = _load_screen_wide(
+            "screen", dict(HOME_SCREEN_PARAMS, no_quotes=True,
+                           structure_history=False, valuation=False))
+        if not job or job.get("status") != "done" or not job.get("data_date"):
+            # 寬表尚未就緒時退回一次現場篩選，避免首頁整天空白。
+            jid = "__home_screen__%s" % uuid.uuid4().hex[:8]
+            JOBS[jid] = {}
+            try:
+                run_screen(jid, dict(HOME_SCREEN_PARAMS, no_quotes=True))
+                job = JOBS.get(jid) or {}
+            finally:
+                JOBS.pop(jid, None)
+        if not job or job.get("status") != "done" or not job.get("data_date"):
             return False
         rows = job.get("results") or []
         data_date = str(job["data_date"]).replace("/", "-")[:10]
@@ -14162,17 +14346,14 @@ def _build_home_screen():
                      "name_en": r.get("name_en") or r.get("name")}
                     for r in rows[:6]],
             "result": job,
-            # ⚠️ 一定要存篩選實際使用的收盤日，不能存「執行當天」。
-            # 用今天日期會讓舊股價算出的清單冒充新資料。
             "date": data_date,
             "params_key": HOME_SCREEN_KEY,
             "price_basis": "adjusted_close",
+            "from_wide_cache": bool(job.get("from_wide_cache")),
         })
         return True
     except Exception:
-        return False              # 算不出來就讓首頁少一塊，不能拖垮整個預抓
-    finally:
-        JOBS.pop(jid, None)
+        return False
 
 
 def _home_screen_target_date():
@@ -14837,14 +15018,15 @@ def api_prefetch_status():
             n: time.strftime("%Y-%m-%d %H:%M",
                              time.localtime(os.path.getmtime(os.path.join(CACHE_DIR, n))))
             for n in FORCE_REFRESH_AT_CLOSE + (
-                "margin.json", MARGIN_FIVE_YEAR_CACHE, SCREEN_PRESET_CACHE)
+                "margin.json", MARGIN_FIVE_YEAR_CACHE, SCREEN_WIDE_CACHE)
             if os.path.exists(os.path.join(CACHE_DIR, n))}
-        preset = _load_cache(SCREEN_PRESET_CACHE, None) or {}
-        st["screen_presets"] = {
-            "as_of": preset.get("as_of"),
-            "built_at": preset.get("built_at"),
-            "count": len(preset.get("presets") or {}),
-            "keys": sorted((preset.get("presets") or {}).keys()),
+        wide = _load_cache(SCREEN_WIDE_CACHE, None) or {}
+        st["screen_wide"] = {
+            "as_of": wide.get("as_of"),
+            "built_at": wide.get("built_at"),
+            "rows": len(wide.get("rows") or []),
+            "universe": wide.get("universe"),
+            "data_date": wide.get("data_date"),
         }
     except Exception:
         pass
