@@ -6361,6 +6361,10 @@ try {
   #home .baro-box>summary{font:900 18px/1.35 var(--font-head);color:var(--espresso)}
   #home .brandhead .bpromise{font:500 14px/1.7 var(--font-body);color:var(--mocha)}
   .home-screen{padding:18px}.hs-n{font-size:38px;color:#24362C}
+  /* 午夜爵士：強勢股檔數不要沿用日間深綠，對照美股首頁用薄荷綠提高對比。 */
+  html[data-theme="c"] .hs-n,
+  html[data-theme="c"] #home .hs-n{color:#8fc5a5}
+  html[data-theme="c"] #home .hs-unit{color:#f5ead7}
   .home-industry{padding:18px;background:linear-gradient(180deg,var(--foam),#F6EAD6);border:0!important;border-radius:22px;box-shadow:var(--shadow)}
   .home-industry-list span{background:#FFF;border-radius:12px}
   .market-now-hero{background:linear-gradient(180deg,var(--foam),#F6EAD6)}
