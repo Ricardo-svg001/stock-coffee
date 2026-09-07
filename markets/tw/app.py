@@ -5381,7 +5381,24 @@ try {
   @media(max-width:600px){
     .screen-grid { grid-template-columns:1fr; }
     .screen-runbar { display:none; }
-    .gobtn.screen-mobile-run { display:block; position:fixed; left:12px; right:12px; bottom:72px; z-index:45; max-width:none; box-shadow:0 10px 28px rgba(51,36,26,.28); }
+    /* left+right 固定時不可再 width:100%，否則會超出右緣「跑掉」。
+       bottom 要加上 safe-area，才不會蓋住底部快捷列。 */
+    .gobtn.screen-mobile-run {
+      display:block;
+      position:fixed;
+      left:max(12px, env(safe-area-inset-left, 0px));
+      right:max(12px, env(safe-area-inset-right, 0px));
+      bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+      z-index:80;
+      width:auto;
+      max-width:none;
+      margin:0;
+      box-shadow:0 10px 28px rgba(51,36,26,.28);
+    }
+    /* 表單末端留出固定 CTA 高度，避免最後一列被擋到 */
+    #p1.show, #p3.show {
+      padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px));
+    }
     #p1:not(.show) .screen-mobile-run,
     #p3:not(.show) .screen-mobile-run { display:none; }
   }
