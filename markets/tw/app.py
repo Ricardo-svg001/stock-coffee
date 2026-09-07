@@ -4640,7 +4640,9 @@ def run_pullback(job_id, params):
             for r in results:
                 r["eps_halves"] = half.get("values", {}).get(r["code"], [])
 
-        results, qmeta = attach_quotes(results)   # 同上：篩選算完才附加
+        qmeta = {}
+        if not params.get("no_quotes"):
+            results, qmeta = attach_quotes(results)   # 同上：篩選算完才附加
 
         job["progress"] = None
         _stamp_name_en_tree(results)
@@ -12564,7 +12566,8 @@ def api_prefetch():
             cleared.append(n)
     if clear == "all":
         for n in ("margin.json", "newhigh_v2.json", "eps_v3.json",
-                  "revenue_v1.json", "home_screen_v2.json", "rs_history_v1.json"):
+                  "revenue_v1.json", "home_screen_v2.json", "rs_history_v1.json",
+                  SCREEN_PRESET_CACHE):
             _clear_cache(n)
             cleared.append(n)
 
@@ -12644,6 +12647,9 @@ def api_screen():
             jid = "home-cache-" + uuid.uuid4().hex[:8]
             JOBS[jid] = dict(result)
             return jsonify(job_id=jid)
+    cached = _serve_screen_preset("screen", params)
+    if cached is not None:
+        return cached
     return _start_job(run_screen, params)
 
 
@@ -12656,7 +12662,11 @@ def api_baro():
 @app.route("/api/pullback", methods=["POST"])
 @guard
 def api_pullback():
-    return _start_job(run_pullback, request.get_json())
+    params = request.get_json() or {}
+    cached = _serve_screen_preset("pullback", params)
+    if cached is not None:
+        return cached
+    return _start_job(run_pullback, params)
 
 
 @app.route("/api/leverage", methods=["POST"])
@@ -13893,6 +13903,15 @@ def _prefetch_stocks(force=False):
                     fn(codes)
                 except Exception:
                     pass
+
+        # 常用篩選結果預跑（8 組精簡列）。放在股價＋創新高之後，
+        # 命中時使用者不必再等均線重算與創新高掛載。
+        _stage("常用篩選結果預跑（強勢股／拉回）")
+        try:
+            _build_screen_presets()
+        except Exception:
+            pass
+
         # ⚠️ 必須排在「RS 歷史收盤（251 個交易日）」之後 ——
         #    年線要 240 天，而首頁本身只抓 130 天。順序顛倒會算不出年線。
         _stage("均線家數統計（季線／半年線／年線）")
@@ -13925,6 +13944,194 @@ HOME_SCREEN_KEY = "|".join(HOME_SCREEN_PARAMS[k]
 _HOME_REBUILD = {"at": 0.0, "running": False, "note": "—"}
 _HOME_REBUILD_LOCK = threading.Lock()
 HOME_REBUILD_MIN_MINUTES = 15.0
+
+# 第一版篩選結果預跑：強勢股「站上 × 4 均線 × 排列不限」＋拉回「4 均線 × 排列不限」。
+# 不含結構大圖；讀取時若前端要結構，再從離線種子掛摘要。
+SCREEN_PRESET_CACHE = "screen_presets_v1.json"
+SCREEN_PRESET_MAS = ("5", "10", "20", "60")
+SCREEN_PRESET_SCREEN_KEYS = ("universe", "days", "mode", "ma", "direction", "align")
+SCREEN_PRESET_PULLBACK_KEYS = ("universe", "ma", "align")
+
+
+def _screen_preset_defs():
+    """固定 8 組；不要在這裡擴充笛卡爾積。"""
+    screens = [{
+        "kind": "screen", "universe": "300", "days": "1", "mode": "any",
+        "ma": ma, "direction": "above", "align": "none",
+    } for ma in SCREEN_PRESET_MAS]
+    pullbacks = [{
+        "kind": "pullback", "universe": "300", "ma": ma, "align": "none",
+    } for ma in SCREEN_PRESET_MAS]
+    return screens + pullbacks
+
+
+def _screen_preset_key(kind, params):
+    params = params or {}
+    if kind == "screen":
+        parts = ["screen"] + [str(params.get(k) or "") for k in SCREEN_PRESET_SCREEN_KEYS]
+    elif kind == "pullback":
+        parts = ["pullback"] + [str(params.get(k) or "") for k in SCREEN_PRESET_PULLBACK_KEYS]
+    else:
+        return ""
+    return "|".join(parts)
+
+
+def _slim_screen_rows(rows):
+    """預存精簡列：拿掉結構大圖與其他可現場補的大欄位。"""
+    out = []
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        item = {k: v for k, v in row.items()
+                if k not in ("structure", "eps_halves", "chart", "markers")}
+        out.append(item)
+    return out
+
+
+def _structure_summary_from_seed(code):
+    """從離線種子掛結構摘要（不含 chart／markers／periods 內圖）。"""
+    seeded, _meta = _load_breakout_structure_seed()
+    row = seeded.get(str(code))
+    if not isinstance(row, dict):
+        return {"available": False, "matched": False,
+                "reason": "長期股價來源暫時無法使用", "chart": []}
+    slim = {}
+    for key, value in row.items():
+        if key in ("chart", "markers", "periods", "name", "industry", "rank"):
+            continue
+        slim[key] = value
+    # 列表頁不需要圖；保留空 chart 讓前端結構面板走「無圖」分支。
+    slim.setdefault("chart", [])
+    slim.setdefault("available", True)
+    return slim
+
+
+def _attach_structure_summaries(rows, structure_filter=""):
+    """讀取預跑結果後，依需求掛結構摘要並套用結構篩選。"""
+    out = []
+    for row in rows or []:
+        item = dict(row)
+        item["structure"] = _structure_summary_from_seed(item.get("code"))
+        if structure_filter in ("matched", "near", "developing", "qualified",
+                                 "all_stages"):
+            if not breakout_structure_filter_pass(item.get("structure"),
+                                                   structure_filter):
+                continue
+        out.append(item)
+    return out
+
+
+def _enrich_preset_rows(rows, params):
+    """預跑列補上估值／結構摘要；不重算均線。"""
+    rows = [dict(r) for r in (rows or [])]
+    if params.get("structure_history") or params.get("structure_filter"):
+        rows = _attach_structure_summaries(
+            rows, str(params.get("structure_filter") or ""))
+    if params.get("valuation"):
+        try:
+            val = get_valuation() or {}
+        except Exception:
+            val = {}
+        for row in rows:
+            info = val.get(row.get("code"), {}) or {}
+            row["per"] = info.get("per")
+            row["yield"] = info.get("yield")
+    return rows
+
+
+def _build_screen_presets():
+    """收盤預抓時算好 8 組精簡結果，讓常用篩選直接命中快取。"""
+    presets = {}
+    as_of = ""
+    for spec in _screen_preset_defs():
+        kind = spec["kind"]
+        key = _screen_preset_key(kind, spec)
+        jid = "__screen_preset__%s_%s" % (kind, uuid.uuid4().hex[:8])
+        JOBS[jid] = {}
+        try:
+            if kind == "screen":
+                run_screen(jid, dict(spec, no_quotes=True,
+                                     structure_history=False, valuation=False))
+            else:
+                # 拉回預跑也不打盤中報價／結構，結果以收盤為準。
+                run_pullback(jid, dict(spec, structure_history=False,
+                                       valuation=False, no_quotes=True))
+            job = JOBS.get(jid) or {}
+            if job.get("status") != "done":
+                continue
+            rows = _slim_screen_rows(job.get("results") or [])
+            data_date = str(job.get("data_date") or "").replace("/", "-")[:10]
+            if data_date:
+                as_of = max(as_of, data_date)
+            payload = {
+                "status": "done",
+                "results": rows,
+                "data_date": job.get("data_date"),
+                "scanned": job.get("scanned"),
+                "universe": job.get("universe"),
+                "price_basis": job.get("price_basis") or "adjusted_close",
+                "eps_label": job.get("eps_label") or "",
+                "rev_ym": job.get("rev_ym") or "",
+                "quote": {},
+                "preset_key": key,
+                "from_preset_cache": True,
+            }
+            if kind == "pullback":
+                payload["ma"] = job.get("ma")
+            else:
+                payload["structure_filter"] = ""
+            presets[key] = payload
+        except Exception:
+            continue
+        finally:
+            JOBS.pop(jid, None)
+    if not presets:
+        return False
+    _save_cache(SCREEN_PRESET_CACHE, {
+        "version": 1,
+        "as_of": as_of,
+        "built_at": _tpe_now().strftime("%Y-%m-%d %H:%M"),
+        "presets": presets,
+    })
+    return True
+
+
+def _load_screen_preset(kind, params):
+    """若參數命中預跑組，回傳可直接塞進 JOBS 的結果副本。"""
+    # 半年增率序列較重，這版預跑沒存；勾了就走現場 job。
+    if params.get("eps_halves"):
+        return None
+    key = _screen_preset_key(kind, params)
+    if not key:
+        return None
+    cached = _load_cache(SCREEN_PRESET_CACHE, None) or {}
+    preset = (cached.get("presets") or {}).get(key)
+    if not isinstance(preset, dict) or preset.get("status") != "done":
+        return None
+    rows = _enrich_preset_rows(preset.get("results") or [], params)
+    if not params.get("no_quotes"):
+        try:
+            rows, qmeta = attach_quotes(rows)
+        except Exception:
+            qmeta = {}
+    else:
+        qmeta = {}
+    out = dict(preset)
+    out["results"] = rows
+    out["quote"] = qmeta
+    if kind == "screen":
+        out["structure_filter"] = params.get("structure_filter") or ""
+    _stamp_name_en_tree(out.get("results") or [])
+    return out
+
+
+def _serve_screen_preset(kind, params):
+    hit = _load_screen_preset(kind, params)
+    if not hit:
+        return None
+    jid = "preset-cache-%s-%s" % (kind, uuid.uuid4().hex[:8])
+    JOBS[jid] = hit
+    return jsonify(job_id=jid)
 
 
 def _build_home_screen():
@@ -14629,8 +14836,16 @@ def api_prefetch_status():
         st["cache_written"] = {
             n: time.strftime("%Y-%m-%d %H:%M",
                              time.localtime(os.path.getmtime(os.path.join(CACHE_DIR, n))))
-            for n in FORCE_REFRESH_AT_CLOSE + ("margin.json", MARGIN_FIVE_YEAR_CACHE)
+            for n in FORCE_REFRESH_AT_CLOSE + (
+                "margin.json", MARGIN_FIVE_YEAR_CACHE, SCREEN_PRESET_CACHE)
             if os.path.exists(os.path.join(CACHE_DIR, n))}
+        preset = _load_cache(SCREEN_PRESET_CACHE, None) or {}
+        st["screen_presets"] = {
+            "as_of": preset.get("as_of"),
+            "built_at": preset.get("built_at"),
+            "count": len(preset.get("presets") or {}),
+            "keys": sorted((preset.get("presets") or {}).keys()),
+        }
     except Exception:
         pass
     try:
