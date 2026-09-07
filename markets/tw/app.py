@@ -2829,6 +2829,7 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
     results = []
     counts = {"matched": 0, "near": 0, "developing": 0,
               "none": 0, "unavailable": 0}
+    industry_counts = {}
     for code, source in seeded.items():
         value = breakout_structure_period_result(source, period)
         state = breakout_structure_status(value)
@@ -2837,12 +2838,14 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
             continue
         if not breakout_pattern_filter_pass(value, pattern):
             continue
+        industry_name = source.get("industry") or "-"
+        industry_counts[industry_name] = industry_counts.get(industry_name, 0) + 1
         if not breakout_industry_filter_pass(source, industry):
             continue
         results.append({
             "rank": source.get("rank"), "code": code,
             "name": source.get("name") or code,
-            "industry": source.get("industry") or "-",
+            "industry": industry_name,
             "structure_status": state, "structure": value,
         })
     results.sort(key=lambda r: (
@@ -2850,9 +2853,12 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
         r["rank"] if isinstance(r.get("rank"), int) else 9999,
         r["code"],
     ))
+    industries = [{"id": name, "n": n} for name, n in sorted(
+        industry_counts.items(), key=lambda item: (-item[1], item[0]))]
     payload = {"as_of": meta.get("as_of"), "universe": meta.get("universe") or len(seeded),
             "period": period, "status_filter": status, "pattern_filter": pattern,
-            "industry_filter": industry, "status_counts": counts, "results": results}
+            "industry_filter": industry, "status_counts": counts,
+            "industries": industries, "results": results}
     return _stamp_name_en_tree(payload)
 
 
@@ -9261,21 +9267,22 @@ function setupStructureCharts(root){
 }
 
 let STRUCTURE_SCREEN_DATA=null,STRUCTURE_SCREEN_SIGNATURE='';
-function fillStructureIndustryOptions(){
+function fillStructureIndustryOptions(data){
   const sel=$('#structureIndustry');if(!sel)return;
+  if(!data||!Array.isArray(data.industries))return;
   const keep=sel.value||'';
-  if(sel.dataset.filled!=='1'){
-    const names=Object.keys(INDUSTRY_EN);
-    names.sort((a,b)=>a.localeCompare(b,'zh-Hant'));
-    names.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=industryName(n);sel.appendChild(o)});
-    sel.dataset.filled='1';
-  }else{
-    [...sel.options].forEach(o=>{if(o.value)o.textContent=industryName(o.value)});
-  }
+  const rows=data.industries.filter(row=>(Number(row.n)||0)>0);
+  const total=rows.reduce((sum,row)=>sum+(Number(row.n)||0),0);
+  const esc=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  sel.innerHTML='<option value="">'+t('flt.allInd','全部產業')+'（'+total+'）</option>'
+    +rows.map(row=>{
+      const id=row.id||'';
+      return '<option value="'+esc(id)+'">'+esc(industryName(id))+'（'+(Number(row.n)||0)+'）</option>';
+    }).join('');
   if([...sel.options].some(o=>o.value===keep))sel.value=keep;
 }
 function renderBreakoutStructureScreen(data){
-  fillStructureIndustryOptions();
+  fillStructureIndustryOptions(data);
   const box=$('#structureScreenResult'),status=$('#structureScreenStatus');if(!box)return;
   const rows=data.results||[],periodNames={"6m":LANG==='en'?'6 months':'6 個月',"1y":LANG==='en'?'1 year':'1 年',"2y":LANG==='en'?'2 years':'2 年',"5y":LANG==='en'?'5 years':'5 年'};
   const industryLabel=data.industry_filter?industryName(data.industry_filter):(LANG==='en'?'all industries':'全部產業');
@@ -9290,7 +9297,7 @@ function renderBreakoutStructureScreen(data){
   setupStructureCharts(box);
 }
 async function loadBreakoutStructureScreen(force=false){
-  fillStructureIndustryOptions();
+  fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);
   const period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'u_or_cup',industry=$('#structureIndustry')?.value||'',sig=[period,statusFilter,pattern,industry].join('|');
   if(!force&&STRUCTURE_SCREEN_DATA&&STRUCTURE_SCREEN_SIGNATURE===sig){renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);return}
   const status=$('#structureScreenStatus'),box=$('#structureScreenResult');if(!status||!box)return;
@@ -9298,7 +9305,7 @@ async function loadBreakoutStructureScreen(force=false){
   try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&industry=${encodeURIComponent(industry)}`));if(!d.ok)throw Error(d.error||'No data');STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}
   catch(e){status.textContent='';box.innerHTML=`<div class="ui-state ui-error">${LANG==='en'?'Structure data is temporarily unavailable.':'飆股結構資料暫時無法使用。'}</div>`}
 }
-if($('#structureIndustry'))fillStructureIndustryOptions();
+if($('#structureIndustry') && STRUCTURE_SCREEN_DATA)fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);
 if($('#structureRun'))$('#structureRun').onclick=()=>loadBreakoutStructureScreen(true);
 
 /* 創新高 → 豆子強度（濃/中/淡） */

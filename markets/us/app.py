@@ -2198,13 +2198,16 @@ def get_breakout_structure_screen(period="5y", status="all_stages", pattern="u_o
         sector = "all"
     results, counts = [], {"matched": 0, "near": 0, "developing": 0,
                            "none": 0, "unavailable": 0}
+    sector_counts = {}
     for symbol, source in seeded.items():
         value = breakout_structure_period_result(source, period)
         state = breakout_structure_status(value)
         counts[state] = counts.get(state, 0) + 1
-        if sector != "all" and str(source.get("sector") or "").strip() != sector:
-            continue
         if not _structure_filter_pass(value, status) or not _pattern_filter_pass(value, pattern):
+            continue
+        key = str(source.get("sector") or "").strip() or "-"
+        sector_counts[key] = sector_counts.get(key, 0) + 1
+        if sector != "all" and key != sector:
             continue
         results.append({"rank": source.get("rank"), "symbol": symbol,
                         "name": source.get("name") or symbol,
@@ -2215,6 +2218,9 @@ def get_breakout_structure_screen(period="5y", status="all_stages", pattern="u_o
     results.sort(key=lambda r: ({"matched": 0, "near": 1, "developing": 2}.get(
                                     r["structure_status"], 3),
                                 r.get("rank") or 9999, r["symbol"]))
+    for item in sectors:
+        item["n"] = sector_counts.get(item["id"], 0)
+    sectors = sorted(sectors, key=lambda item: (-item.get("n") or 0, item.get("name_zh") or item.get("id") or ""))
     return {"as_of": meta.get("as_of"), "universe": meta.get("universe") or len(seeded),
             "period": period, "status_filter": status, "pattern_filter": pattern,
             "sector_filter": sector, "sectors": sectors,
@@ -6089,10 +6095,14 @@ __SEO_HEAD__
   .structure-chart-read{min-height:18px;margin-left:42px;font:11px var(--font-num);color:var(--mocha)}
   .structure-note{font-size:10.5px;color:var(--mocha);line-height:1.55;margin-top:5px}
   .structure-reason{padding:8px 10px;border-radius:9px;background:rgba(137,107,77,.08);color:var(--mocha);font-size:12px;line-height:1.6;margin-bottom:8px}
-  .structure-screen-controls{max-width:760px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .screen-select { width:100%; max-width:360px; min-height:44px; padding:9px 12px;
+           border:1.5px solid var(--grounds); background:var(--foam); color:var(--espresso);
+           font:inherit; font-weight:700; }
+  .structure-screen-controls{max-width:980px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .structure-screen-controls label{min-width:0;padding:13px;background:var(--foam);border:1px solid var(--grounds);border-radius:14px;box-shadow:var(--shadow)}
   .structure-screen-controls label>span{display:block;margin-bottom:7px;color:var(--mocha);font-size:12px;font-weight:800}
-  .structure-screen-controls select{width:100%;box-sizing:border-box}
+  .structure-screen-controls .screen-select{max-width:none;width:100%;box-sizing:border-box}
+  @media(max-width:900px){.structure-screen-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px}}
   .structure-screen-list{max-width:920px;margin:14px auto 0;display:grid;gap:11px}
   .structure-screen-item{min-width:0;padding:13px 15px;background:var(--foam);border:1px solid var(--grounds);border-radius:15px;box-shadow:var(--shadow)}
   .structure-screen-head{display:grid;grid-template-columns:70px minmax(150px,1fr) minmax(100px,.7fr) auto;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--grounds)}
@@ -7030,10 +7040,10 @@ __FED_POLICY_PANEL__
     <div class="pgintro-b" data-i18n-html="structureScreen.intro"><p>從目前市值前 300 大美股中，回看所選的最近 6 個月、1 年、2 年或 5 年。依序尋找重要前高、高點後至少 20% 回落、至少 3 個月整理，以及重新接近或突破前高。</p><p>回到前高 80%～90% 先列為橘色「結構發展中」，90%～98% 為黃色「結構接近完成」；到達前高 98% 且近 1～3 個月動能超過 30%，才轉為綠色「結構符合」。首次確認後仍會繼續追蹤；若再創波段高點、回落至少 20%，並隔至少 20 個交易日重新確認，就記為下一輪。</p><p>同時顯示右側低點、波動收縮及 20／60 日均線方向，日期可用逐日無未來資料回放驗證。</p></div>
   </details>
   <div class="structure-screen-controls">
-    <label><span data-i18n="structureScreen.period">回測期間</span><select id="structurePeriod"><option value="6m" data-i18n="structureScreen.6m">6 個月</option><option value="1y" data-i18n="structureScreen.1y">1 年</option><option value="2y" data-i18n="structureScreen.2y">2 年</option><option value="5y" data-i18n="structureScreen.5y" selected>5 年</option></select></label>
-    <label><span data-i18n="structureScreen.status">完成程度</span><select id="structureStatus"><option value="developing" data-i18n="structureScreen.developing">結構發展中</option><option value="near" data-i18n="structureScreen.near">結構接近完成</option><option value="matched" data-i18n="structureScreen.matched">結構符合</option><option value="all_stages" data-i18n="structureScreen.allStages" selected>全部結構候選</option><option value="qualified" data-i18n="structureScreen.qualified">符合或接近完成</option></select></label>
-    <label><span data-i18n="structureScreen.pattern">型態</span><select id="structurePattern"><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" data-i18n="structureScreen.uOrCup" selected>U 型底或杯柄</option></select></label>
-    <label><span data-i18n="structureScreen.sector">產業</span><select id="structureSector"><option value="all" data-i18n="structureScreen.allSectors" selected>全部產業</option></select></label>
+    <label><span data-i18n="structureScreen.period">回測期間</span><select id="structurePeriod" class="screen-select"><option value="6m" data-i18n="structureScreen.6m">6 個月</option><option value="1y" data-i18n="structureScreen.1y">1 年</option><option value="2y" data-i18n="structureScreen.2y">2 年</option><option value="5y" data-i18n="structureScreen.5y" selected>5 年</option></select></label>
+    <label><span data-i18n="structureScreen.status">完成程度</span><select id="structureStatus" class="screen-select"><option value="developing" data-i18n="structureScreen.developing">結構發展中</option><option value="near" data-i18n="structureScreen.near">結構接近完成</option><option value="matched" data-i18n="structureScreen.matched">結構符合</option><option value="all_stages" data-i18n="structureScreen.allStages" selected>全部結構候選</option><option value="qualified" data-i18n="structureScreen.qualified">符合或接近完成</option></select></label>
+    <label><span data-i18n="structureScreen.pattern">型態</span><select id="structurePattern" class="screen-select"><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" data-i18n="structureScreen.uOrCup" selected>U 型底或杯柄</option></select></label>
+    <label><span data-i18n="structureScreen.sector">產業分類</span><select id="structureSector" class="screen-select"><option value="all" data-i18n="structureScreen.allSectors" selected>全部產業</option></select></label>
   </div>
   <button class="gobtn" id="structureRun" data-i18n="structureScreen.run">開始回測篩選</button>
   <div class="status" id="structureScreenStatus"></div>
@@ -7758,7 +7768,7 @@ const I18N = { en: {
   "structureScreen.introT": "Trace the full path from prior high through a deep base and renewed strength",
   "structureScreen.intro": "<p>Review the 300 largest US stocks over six months, one year, two years or five years.</p><p>80–90% of the prior high is Structure Developing, 90–98% is Nearly Complete, and green Match requires 98% plus over 30% momentum. Tracking continues after confirmation: a later swing high, a drawdown of at least 20%, at least 20 sessions, and renewed confirmation create another recorded cycle.</p><p>Higher lows, volatility contraction and rising 20/60-day averages are shown as early diagnostics. Milestones can be verified by point-in-time replay without future data.</p>",
   "structureScreen.period": "Backtest period", "structureScreen.status": "Completion status",
-  "structureScreen.pattern": "Pattern", "structureScreen.sector": "Sector",
+  "structureScreen.pattern": "Pattern", "structureScreen.sector": "Industry",
   "structureScreen.run": "Run structure screen",
   "structureScreen.6m": "6 months", "structureScreen.1y": "1 year",
   "structureScreen.2y": "2 years", "structureScreen.5y": "5 years",
@@ -8370,14 +8380,15 @@ function setupStructureCharts(root){if(!root)return;root.querySelectorAll(".stru
 let STRUCTURE_SCREEN_DATA=null,STRUCTURE_SCREEN_SIGNATURE="";
 function syncStructureSectorOptions(sectors){
   const sel=$("#structureSector"); if(!sel) return;
-  const list=Array.isArray(sectors)?sectors:[];
+  const list=Array.isArray(sectors)?sectors.filter(s=>(Number(s.n)||0)>0):[];
   const cur=sel.value||"all";
   const esc=v=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-  sel.innerHTML=`<option value="all">${LANG==="en"?"All sectors":"全部產業"}</option>`
+  const total=list.reduce((sum,s)=>sum+(Number(s.n)||0),0);
+  sel.innerHTML=`<option value="all">${LANG==="en"?"All sectors":"全部產業"}（${total}）</option>`
     +list.map(s=>{
       const id=s.id||s.name||"";
       const label=LANG==="en"?(s.name||id):(s.name_zh||s.name||id);
-      return `<option value="${esc(id)}">${esc(label)}</option>`;
+      return `<option value="${esc(id)}">${esc(label)}（${Number(s.n)||0}）</option>`;
     }).join("");
   sel.value=[...sel.options].some(o=>o.value===cur)?cur:"all";
 }
