@@ -188,6 +188,22 @@ class BreakoutStructureTest(unittest.TestCase):
         self.assertIn(".structure-screen-controls{max-width:980px", source)
         self.assertIn('structureScreen.sector">產業分類</span>', source)
 
+    def test_structure_screen_ui_matches_tw_chrome(self):
+        source = Path(app.__file__).read_text(encoding="utf-8")
+        page = source.split('id="pstructure"', 1)[-1].split('id="p11"', 1)[0]
+        self.assertIn('data-i18n="price.basisNote"', page)
+        self.assertIn("價格口徑", page)
+        self.assertIn("未還原配息", page)
+        self.assertIn("產業分類", page)
+        self.assertIn(".screen-summary { max-width:560px", source)
+        render = source.split("function renderBreakoutStructureScreen(data)", 1)[-1]
+        render = render.split("async function loadBreakoutStructureScreen", 1)[0]
+        self.assertIn("ui-state ui-empty", render)
+        load = source.split("async function loadBreakoutStructureScreen", 1)[-1]
+        load = load.split("function fmtHit", 1)[0]
+        self.assertIn("ui-state ui-error", load)
+        self.assertIn('"price.basisNote":', source)
+
     def test_risk_is_capped_at_five_and_rs_uses_full_universe(self):
         self.assertEqual(app.RISK_MAX, 5)
         original = app._load_cache
