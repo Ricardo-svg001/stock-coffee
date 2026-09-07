@@ -151,6 +151,38 @@ def test_runjob_api_string_is_prefixed():
     assert "runJob('/api/screen'" not in out
 
 
+def test_api_token_probe_string_is_not_rewritten():
+    """Bare '/api/' probes must stay bare so fetch wrappers still match.
+
+    Historically the blanket /api/ rewriter turned
+    ``url.indexOf('/api/')`` into ``url.indexOf('/tw/api/')``. Template-literal
+    calls like ``fetch(`/api/breakout-structure?...`)`` then skipped the
+    X-App-Token header and the structure screen showed 401 →「暫時無法使用」.
+    """
+    html = (
+        b"<html><head></head><script>"
+        b"const isApi = typeof url === 'string' && url.indexOf('/api/') !== -1;"
+        b"const also = /\\/api\\//.test(url);"
+        b"fetch(`/api/breakout-structure?period=${p}`);"
+        b"runJob('/api/screen', {});"
+        b"</script>"
+    )
+    out = _rewrite_body(html, "/tw", "https://stock-coffee.com", "").decode()
+    assert "indexOf('/api/')" in out
+    assert "indexOf('/tw/api/')" not in out
+    assert "fetch(`/tw/api/breakout-structure?period=${p}`)" in out
+    assert "fetch(`/api/breakout-structure?period=${p}`)" not in out
+    assert "runJob('/tw/api/screen'" in out
+
+
+def test_backtick_fetch_root_paths_are_prefixed():
+    html = b"<html><head></head><script>fetch(`/screener`);fetch('/pullback');</script>"
+    out = _rewrite_body(html, "/us", "https://stock-coffee.com", "").decode()
+    assert "fetch(`/us/screener`)" in out
+    assert "fetch('/us/pullback')" in out
+    assert "fetch(`/screener`)" not in out
+
+
 def test_api_fallback_uses_referer():
     seen = {}
 

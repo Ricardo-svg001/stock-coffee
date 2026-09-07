@@ -8136,7 +8136,9 @@ const APP_TOKEN = "__APP_TOKEN__";
 const _origFetch = window.fetch.bind(window);
 window.fetch = (url, opts) => {
   opts = opts || {};
-  const isApi = typeof url === 'string' && url.indexOf('/api/') !== -1;
+  /* /\/api\// 同時涵蓋 /api/、/tw/api/、/us/api/；且不會被 prefix 中介層
+     把字面 '/api/' 改寫成 '/tw/api/' 後誤判。 */
+  const isApi = typeof url === 'string' && /\/api\//.test(url);
   if (isApi) {
     opts.headers = Object.assign({}, opts.headers, {'X-App-Token': APP_TOKEN});
   }
