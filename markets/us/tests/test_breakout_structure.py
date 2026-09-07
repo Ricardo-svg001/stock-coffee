@@ -151,6 +151,14 @@ class BreakoutStructureTest(unittest.TestCase):
         self.assertTrue(result["sectors"])
         self.assertEqual(result["sector_filter"], "all")
         self.assertTrue(any(item["id"] == "Technology" for item in result["sectors"]))
+        self.assertTrue(all("n" in item for item in result["sectors"]))
+        unfiltered = app.get_breakout_structure_screen("5y", "qualified", "u_or_cup")
+        self.assertEqual(sum(item["n"] for item in unfiltered["sectors"]),
+                         len(unfiltered["results"]))
+        tech = app.get_breakout_structure_screen(
+            "5y", "qualified", "u_or_cup", sector="Technology")
+        self.assertEqual({item["id"]: item["n"] for item in tech["sectors"]},
+                         {item["id"]: item["n"] for item in unfiltered["sectors"]})
 
     def test_structure_screen_filters_by_sector(self):
         tech = app.get_breakout_structure_screen(
@@ -169,6 +177,16 @@ class BreakoutStructureTest(unittest.TestCase):
             "5y", "all_stages", "u_or_cup", sector="NotASector")
         self.assertEqual(unknown["sector_filter"], "all")
         self.assertGreaterEqual(len(unknown["results"]), len(tech["results"]))
+
+    def test_structure_sector_dropdown_js_shows_counts(self):
+        source = Path(app.__file__).read_text(encoding="utf-8")
+        fn = source.split("function syncStructureSectorOptions(sectors)", 1)[-1]
+        fn = fn.split("function renderBreakoutStructureScreen", 1)[0]
+        self.assertIn("全部產業", fn)
+        self.assertIn("（${total}）", fn)
+        self.assertIn("Number(s.n)||0", fn)
+        self.assertIn(".structure-screen-controls{max-width:980px", source)
+        self.assertIn('structureScreen.sector">產業分類</span>', source)
 
     def test_risk_is_capped_at_five_and_rs_uses_full_universe(self):
         self.assertEqual(app.RISK_MAX, 5)
