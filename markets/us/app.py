@@ -5664,6 +5664,15 @@ __SEO_HEAD__
   .pgintro-b { padding:2px 18px 16px; border-top:1px solid var(--grounds); }
   .pgintro-b p { margin:11px 0 0; font-size:14px; color:#555; line-height:1.95; }
   .pgintro-b b { color:var(--espresso); }
+  .ui-state { max-width:560px; margin:12px auto; min-height:0; padding:12px 14px; border-radius:12px; background:var(--milk); color:var(--mocha); text-align:left; }
+  .ui-state::before { display:inline-block; width:20px; }
+  .ui-state.ui-loading::before { content:"☕"; animation:uiPulse 1s ease-in-out infinite alternate; }
+  .ui-state.ui-empty::before { content:"○"; }.ui-state.ui-error { background:rgba(203,75,58,.08); color:var(--up); }
+  .ui-state.ui-error::before { content:"!"; font-weight:900; }.ui-state.ui-stale::before { content:"↻"; }
+  @keyframes uiPulse { to { opacity:.35; transform:translateY(-1px); } }
+  @media(prefers-reduced-motion:reduce){.ui-state.ui-loading::before{animation:none}}
+  .screen-summary { max-width:560px; margin:0 auto 10px; padding:10px 13px; border-radius:12px; background:var(--milk); color:var(--mocha); font-size:12.5px; line-height:1.65; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+  .screen-summary b { color:var(--espresso); }
   .card { background:var(--foam); border:1.5px solid var(--grounds); border-radius:20px;
           padding:16px 18px; margin-bottom:14px; box-shadow:var(--shadow);
           max-width:560px; margin-left:auto; margin-right:auto; }
@@ -6111,6 +6120,7 @@ __SEO_HEAD__
   .screen-select { width:100%; max-width:360px; min-height:44px; padding:9px 12px;
            border:1.5px solid var(--grounds); background:var(--foam); color:var(--espresso);
            font:inherit; font-weight:700; }
+  #pstructure>.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow)}
   .structure-screen-controls{max-width:980px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .structure-screen-controls label{min-width:0;padding:13px;background:var(--foam);border:1px solid var(--grounds);border-radius:14px;box-shadow:var(--shadow)}
   .structure-screen-controls label>span{display:block;margin-bottom:7px;color:var(--mocha);font-size:12px;font-weight:800}
@@ -6340,6 +6350,7 @@ __SEO_HEAD__
     .structure-screen-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
     #pstructure>.gobtn{max-width:360px;margin-left:auto}
     #pstructure>#structureScreenResult,#pstructure>.status{max-width:none}
+    #pstructure>.screen-summary{max-width:560px}
 
     #pind>.card{max-width:none}
     #pind>.card:first-of-type{display:grid;grid-template-columns:minmax(270px,.72fr) minmax(0,1.28fr);gap:0 22px;align-items:start}
@@ -7052,6 +7063,7 @@ __FED_POLICY_PANEL__
     <summary data-i18n="structureScreen.introT">回看前高、深度整理與重新轉強的完整路徑</summary>
     <div class="pgintro-b" data-i18n-html="structureScreen.intro"><p>從目前市值前 300 大美股中，回看所選的最近 6 個月、1 年、2 年或 5 年。依序尋找重要前高、高點後至少 20% 回落、至少 3 個月整理，以及重新接近或突破前高。</p><p>回到前高 80%～90% 先列為橘色「結構發展中」，90%～98% 為黃色「結構接近完成」；到達前高 98% 且近 1～3 個月動能超過 30%，才轉為綠色「結構符合」。首次確認後仍會繼續追蹤；若再創波段高點、回落至少 20%，並隔至少 20 個交易日重新確認，就記為下一輪。</p><p>同時顯示右側低點、波動收縮及 20／60 日均線方向，日期可用逐日無未來資料回放驗證。</p></div>
   </details>
+  <div class="screen-summary" style="display:block" data-i18n="price.basisNote">價格口徑：本頁前高、回落、整理與 20／60 日均線使用同一條已還原拆股、未還原配息的收盤價。</div>
   <div class="structure-screen-controls">
     <label><span data-i18n="structureScreen.period">回測期間</span><select id="structurePeriod" class="screen-select"><option value="6m" data-i18n="structureScreen.6m">6 個月</option><option value="1y" data-i18n="structureScreen.1y">1 年</option><option value="2y" data-i18n="structureScreen.2y">2 年</option><option value="5y" data-i18n="structureScreen.5y" selected>5 年</option></select></label>
     <label><span data-i18n="structureScreen.status">完成程度</span><select id="structureStatus" class="screen-select"><option value="developing" data-i18n="structureScreen.developing">結構發展中</option><option value="near" data-i18n="structureScreen.near">結構接近完成</option><option value="matched" data-i18n="structureScreen.matched">結構符合</option><option value="all_stages" data-i18n="structureScreen.allStages" selected>全部結構候選</option><option value="qualified" data-i18n="structureScreen.qualified">符合或接近完成</option></select></label>
@@ -7781,8 +7793,9 @@ const I18N = { en: {
   "structureScreen.introT": "Trace the full path from prior high through a deep base and renewed strength",
   "structureScreen.intro": "<p>Review the 300 largest US stocks over six months, one year, two years or five years.</p><p>80–90% of the prior high is Structure Developing, 90–98% is Nearly Complete, and green Match requires 98% plus over 30% momentum. Tracking continues after confirmation: a later swing high, a drawdown of at least 20%, at least 20 sessions, and renewed confirmation create another recorded cycle.</p><p>Higher lows, volatility contraction and rising 20/60-day averages are shown as early diagnostics. Milestones can be verified by point-in-time replay without future data.</p>",
   "structureScreen.period": "Backtest period", "structureScreen.status": "Completion status",
-  "structureScreen.pattern": "Pattern", "structureScreen.sector": "Industry",
+  "structureScreen.pattern": "Pattern", "structureScreen.sector": "Industry classification",
   "structureScreen.run": "Run structure screen",
+  "price.basisNote": "Price basis: prior highs, pullbacks, bases and 20/60-day averages on this page use the same split-adjusted, not dividend-adjusted closing-price series.",
   "structureScreen.6m": "6 months", "structureScreen.1y": "1 year",
   "structureScreen.2y": "2 years", "structureScreen.5y": "5 years",
   "structureScreen.matched": "Structure matched", "structureScreen.near": "Structure nearly complete",
@@ -8413,7 +8426,7 @@ function renderBreakoutStructureScreen(data){
     ?(LANG==="en"?"All sectors":"全部產業")
     :(LANG==="en"?data.sector_filter:((data.sectors||[]).find(s=>s.id===data.sector_filter)||{}).name_zh||data.sector_filter);
   status.textContent=LANG==="en"?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${sectorLabel} · as of ${data.as_of||"—"}`:`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${sectorLabel}・資料截至 ${data.as_of||"—"}`;
-  if(!rows.length){box.innerHTML=`<div class="concl gray">${LANG==="en"?"No candidate matches all selected filters.":"沒有同時符合目前完成程度、型態與產業的候選。"}</div>`;return}
+  if(!rows.length){box.innerHTML=`<div class="ui-state ui-empty">${LANG==="en"?"No candidate matches all selected filters.":"沒有同時符合目前完成程度、型態與產業的候選。"}</div>`;return}
   box.innerHTML=rows.map(r=>{const state=r.structure_status,label=state==="matched"?(LANG==="en"?"Structure match":"結構符合"):state==="developing"?(LANG==="en"?"Structure developing":"結構發展中"):(LANG==="en"?"Nearly complete":"結構接近完成"),name=LANG==="en"?r.name:(r.name_zh||r.name),sector=LANG==="en"?r.sector:(r.sector_zh||r.sector);return `<article class="structure-screen-item"><div class="structure-screen-head"><div><small>${LANG==="en"?"Cap rank":"市值排名"}</small><b>#${r.rank||"—"}</b></div><div class="structure-screen-company"><small>${LANG==="en"?"Company":"公司名稱"}</small><b><span>${screenEsc(r.symbol)}</span>${screenEsc(name)}</b></div><div class="structure-screen-sector"><small>${LANG==="en"?"Sector":"產業"}</small><b>${screenEsc(sector)}</b></div><span class="structure-screen-badge ${state}">${label}</span></div>${structurePanel({structure:r.structure})}</article>`}).join("");
   setupStructureCharts(box);
 }
@@ -8421,8 +8434,9 @@ async function loadBreakoutStructureScreen(force=false){
   const period=$("#structurePeriod")?.value||"5y",statusFilter=$("#structureStatus")?.value||"all_stages",pattern=$("#structurePattern")?.value||"u_or_cup",sector=$("#structureSector")?.value||"all",sig=[period,statusFilter,pattern,sector].join("|");
   if(!force&&STRUCTURE_SCREEN_DATA&&STRUCTURE_SCREEN_SIGNATURE===sig){renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);return}
   const status=$("#structureScreenStatus"),box=$("#structureScreenResult");if(!status||!box)return;status.textContent=LANG==="en"?"Reading the offline structure backtest…":"讀取離線飆股結構回測…";box.innerHTML="";
-  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&sector=${encodeURIComponent(sector)}`,{headers:{"X-App-Token":APP_TOKEN}}));if(!d.ok)throw Error(d.error||"No data");STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}catch(e){status.textContent="";box.innerHTML=`<div class="concl gray">${LANG==="en"?"Structure data is temporarily unavailable.":"飆股結構資料暫時無法使用。"}</div>`}
+  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&sector=${encodeURIComponent(sector)}`,{headers:{"X-App-Token":APP_TOKEN}}));if(!d.ok)throw Error(d.error||"No data");STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}catch(e){status.textContent="";box.innerHTML=`<div class="ui-state ui-error">${LANG==="en"?"Structure data is temporarily unavailable.":"飆股結構資料暫時無法使用。"}</div>`}
 }
+if($("#structureSector") && STRUCTURE_SCREEN_DATA)syncStructureSectorOptions(STRUCTURE_SCREEN_DATA.sectors||[]);
 if($("#structureRun"))$("#structureRun").onclick=()=>loadBreakoutStructureScreen(true);
 
 /* 符合日期：檢查多天時一併顯示「符合幾天」，否則看不出「部分符合」的差別 */
