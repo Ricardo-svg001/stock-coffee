@@ -6547,7 +6547,7 @@ try {
     }
     #mktBtn span{display:none}
     #menuBtn{
-      position:static;top:auto;left:auto;z-index:auto;order:3;display:flex!important;flex:0 0 40px;
+      position:static;top:auto;left:auto;z-index:auto;order:0;display:flex!important;flex:0 0 40px;
       width:40px;height:40px;margin:0;
       background:radial-gradient(circle at 30% 28%, #5A4030, #24362C);
       box-shadow:0 6px 14px rgba(36,54,44,.18)
@@ -6707,6 +6707,7 @@ try {
 </div>
 
 <header id="appTopbar">
+<button id="menuBtn" aria-label="選單"><span></span><span></span><span></span></button>
 <div id="topBrand" aria-label="台股咖啡館">
   <b data-i18n="brand.name">台股咖啡館</b>
   <small><span class="q-zh">點左上角看全部功能</span><span class="q-en" style="display:none">Open the menu for all tools</span></small>
@@ -6716,7 +6717,6 @@ try {
     <span class="q-zh">投資教學</span><span class="q-en" style="display:none">Articles</span>
   </a>
 </div>
-<button id="menuBtn" aria-label="選單"><span></span><span></span><span></span></button>
 </header>
 <div id="themePicker" role="dialog" aria-label="咖啡館外觀">
   <div class="theme-picker-title"><span class="q-zh">選擇咖啡館外觀</span><span class="q-en" style="display:none">Choose café theme</span></div>
