@@ -5376,7 +5376,7 @@ try {
   .gobtn.screen-mobile-run { display:none; }
   /* 從首頁進來時直接呈現預設篩選結果；側欄的 /screener 仍是完整工作台。 */
   #p1.results-only .pgintro,#p1.results-only .screen-presets,#p1.results-only .screen-grid,
-  #p1.results-only #modeCard,#p1.results-only .screen-advanced,#p1.results-only .screen-summary,
+  #p1.results-only > .card,#p1.results-only #modeCard,#p1.results-only .screen-advanced,#p1.results-only .screen-summary,
   #p1.results-only .screen-tools,#p1.results-only .screen-runbar,#p1.results-only .screen-mobile-run{display:none!important}
   @media(max-width:600px){
     .screen-grid { grid-template-columns:1fr; }
@@ -6400,32 +6400,34 @@ try {
     .market-chart-card #homeIndexChart{display:grid;grid-template-rows:auto minmax(260px,1fr);min-height:0}
     #homeIndexChart svg{height:100%;min-height:260px}
   }
-  /* 桌機資料工作區：保留文字說明的閱讀寬度，只有需要比較、篩選與看圖的頁面展開。 */
+  /* 桌機資料工作區：對齊美股對應頁（不含行情首頁）。說明維持窄欄，篩選／比較／看圖展開。 */
   @media(min-width:1024px){
-    #p1,#pind,#pstock{max-width:1180px;margin-left:auto;margin-right:auto}
-    #p1>.pgintro,#pind>.pgintro,#pstock>.pgintro{max-width:760px}
+    #p1,#p3,#pstructure,#pind,#pstock,#pmac,#p4,#pm,#pgrow,#p5,#p9,#p8,#p10,#p7,#p12,#p11{
+      max-width:1180px;margin-left:auto;margin-right:auto}
+    #p1>.pgintro,#p3>.pgintro,#pstructure>.pgintro,#pind>.pgintro,#pstock>.pgintro,#pmac>.pgintro,
+    #p8>.pgintro,#p10>.pgintro,#p7>.pgintro,#p12>.pgintro,#p11>.pgintro,#pgrow>.pgintro{max-width:760px}
 
-    # 觀察清單：四組條件並列成可掃讀的兩欄工作區，結果表格吃滿整個可用寬度。
-    # 工具列可拉寬；「查看篩選結果」維持置中主 CTA，不要被 flex-end 甩到右下角。
-    #p1>.screen-summary,#p1>.screen-presets,#p1>.screen-grid,#p1>.screen-advanced,
-    #p1>.screen-tools,#p1>.status,#p1>#result1{max-width:none}
-    #p1>.screen-summary[style]{display:block!important}
-    #p1>.screen-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-    #p1>.screen-grid>.card{max-width:none;min-height:184px}
-    #p1>#modeCard{grid-column:1/-1}
+    /* 觀察清單／拉回：條件卡兩欄並列；工具列與結果全寬；主按鈕 360px 靠右（與美股相同）。 */
+    #p1.page.show,#p3.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+    #p1>.ptitle,#p1>.pgintro,#p1>.screen-summary,#p1>.screen-presets,#p1>#modeCard,#p1>.screen-advanced,
+    #p1>.screen-tools,#p1>.screen-runbar,#p1>.screen-mobile-run,#p1>.status,#p1>#result1,
+    #p3>.ptitle,#p3>.pgintro,#p3>.screen-summary,#p3>.screen-tools,#p3>.screen-runbar,#p3>.screen-mobile-run,
+    #p3>.status,#p3>#result3{grid-column:1/-1}
+    #p1>.card,#p3>.card{max-width:none;margin:0;min-height:168px}
+    #p1>.screen-summary,#p1>.screen-presets,#p1>.screen-advanced,#p1>.screen-tools,#p1>.status,#p1>#result1,
+    #p3>.screen-summary,#p3>.screen-tools,#p3>.status,#p3>#result3{max-width:none}
+    #p1>.screen-summary[style],#p3>.screen-summary[style]{display:block!important}
     #p1>.screen-advanced .pgintro-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
     #p1>.screen-advanced .pgintro-b>div{grid-column:1/-1}
-    #p1>.screen-runbar{max-width:560px;margin-left:auto;margin-right:auto;justify-content:stretch}
-    #p1>.screen-runbar .gobtn{flex:1}
-    #p1>#result1 .resfilter{padding:0 2px}
+    #p1>.screen-runbar,#p3>.screen-runbar{max-width:360px;width:100%;margin:0;justify-self:end}
+    #p1>.screen-runbar .gobtn,#p3>.screen-runbar .gobtn{flex:1;margin:0}
+    #p1>#result1 .resfilter,#p3>#result3 .resfilter{padding:0 2px}
 
-    /* 飆股拉回：條件卡與工具列可展開；主按鈕同樣置中，避免與強勢股頁不一致。 */
-    #p3{max-width:1180px;margin-left:auto;margin-right:auto}
-    #p3>.pgintro{max-width:760px}
-    #p3>.card,#p3>.screen-tools,#p3>.status,#p3>#result3{max-width:none}
-    #p3>.screen-runbar{max-width:560px;margin-left:auto;margin-right:auto;justify-content:stretch}
-    #p3>.screen-runbar .gobtn{flex:1}
-    #p3>#result3 .resfilter{padding:0 2px}
+    /* 飆股結構：控制列四欄、主按鈕靠右、結果全寬。 */
+    #pstructure>.card,.structure-screen-controls{max-width:none}
+    .structure-screen-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #pstructure>.gobtn{max-width:360px;margin-left:auto}
+    #pstructure>#structureScreenResult,#pstructure>.status,#pstructure>.screen-summary{max-width:none}
 
     /* 產業：左側保留篩選脈絡，右側給四象限與排名充分的比較寬度。 */
     #pind>.card{max-width:none}
@@ -6465,8 +6467,7 @@ try {
     #pstock .stock-facts div{gap:18px}
 
     /* 利率與購買力：三國摘要同列、兩張殖利率圖並排；教學文字維持窄欄。 */
-    #pmac{max-width:1180px;margin-left:auto;margin-right:auto}
-    #pmac>.pgintro,#pmac>.card{max-width:760px}
+    #pmac>.card{max-width:760px}
     #macroBox{max-width:none}
     #macroBox .macro-countries .card,#macroBox .macro-yields .card{max-width:none;margin:0}
     #macroBox>.card{max-width:none}
@@ -6478,19 +6479,16 @@ try {
     .macro-yields>.yield-card{height:100%}
 
     /* 到價提醒：不必全寬。左側約 2/3 新增提醒，右側放說明、清單與測試。 */
-    #p4{max-width:1180px;margin-left:auto;margin-right:auto}
     #p4 .card,#p4 .gobtn,#p4>.status{max-width:none}
     .alert-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px 18px;align-items:start}
-    .alert-compose{display:flex;flex-direction:column;min-width:0}
+    .alert-compose{display:flex;flex-direction:column;min-width:0;grid-column:1;grid-row:1 / span 3}
     .alert-compose>.gobtn{width:100%;margin:0}
     .alert-note,.alert-test,.alert-list{min-width:0;margin:0}
     .alert-note{grid-column:2;grid-row:1}
-    .alert-compose{grid-column:1;grid-row:1 / span 3}
     .alert-list{grid-column:2;grid-row:2}
     .alert-test{grid-column:2;grid-row:3}
 
     /* 文章區：桌機改兩欄卡片，單篇正文仍走獨立頁的閱讀寬度。 */
-    #pm{max-width:1180px;margin-left:auto;margin-right:auto}
     #pm>.card{max-width:none}
     #pm .alinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     #pm .alinks li{border:1.5px solid var(--grounds);border-radius:16px;background:var(--milk);margin:0}
@@ -6499,22 +6497,24 @@ try {
 
     /* 我的績效：左欄基本設定＋逐月填寫、右欄挑戰大盤。
        用獨立 .tw-compare 兩欄（align-items:start），不要讓大盤結果跨列撐高左欄，否則逐月填寫會往下跑。 */
-    #p7{max-width:1180px;margin-left:auto;margin-right:auto}
     #p7>.card:first-of-type{max-width:760px}
     #p7 .tw-compare{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.95fr);gap:14px;align-items:start}
     #p7 .tw-compose>.card,#p7 .tw-market-card{max-width:none;margin-left:0;margin-right:0}
     #p7 .tw-compose>.gobtn{max-width:360px;margin-left:auto}
 
-    /* 長期成長股：基準卡與排名列表展開，名單兩欄掃讀。 */
-    #pgrow{max-width:1180px;margin-left:auto;margin-right:auto}
-    #pgrow>.pgintro{max-width:760px}
-    #pgrow>#resultGrow,#pgrow>#resultGrow .card{max-width:none}
+    /* 長期成長股／創新高／RS：結果與主卡展開；成長股名單兩欄掃讀。 */
+    #pgrow>#resultGrow,#p5>.card,#p9>.card{max-width:none}
+    #pgrow>#resultGrow .card{max-width:none}
     #pgrow .growlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
 
-    /* 風控管理：自選區全寬，結果卡兩欄並列。 */
-    #p8{max-width:1180px;margin-left:auto;margin-right:auto}
-    #p8>.pgintro{max-width:760px}
-    #p8>.card,#p8>#rkResult{max-width:none}
+    /* 風控／扣抵／同期比較：條件卡兩欄，主按鈕 360px 靠右；風控結果卡自動並排。
+       台股風控目前只有一張自選卡，讓它跨滿兩欄，結果區仍與美股相同。 */
+    #p8.page.show,#p10.page.show,#p12.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+    #p8>.ptitle,#p8>.pgintro,#p8>.card,#p8>#rkResult,
+    #p10>.ptitle,#p10>.pgintro,#p10>.gobtn,#p10>.status,#p10>#dedResult,#p10>.ded-warn,
+    #p12>.ptitle,#p12>.pgintro,#p12>.gobtn,#p12>.status,#p12>#cmpResult{grid-column:1/-1}
+    #p8>.card,#p10>.card,#p12>.card,#p10>.ded-warn{max-width:none;margin:0}
+    #p10>.gobtn,#p12>.gobtn{max-width:360px;justify-self:end}
     #rkResult{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
     #rkResult .rk-card{max-width:none;margin:0}
 
@@ -6991,7 +6991,6 @@ try {
   <div class="screen-summary" style="display:block" data-i18n="price.basisNote">價格口徑：目前收盤價保留證交所原始值；均線、近期報酬與 RS 使用官方公司行動因子還原後的收盤價。</div>
 
   <div class="screen-presets" id="screenPresets"><button data-preset="trend" data-i18n="screen.trend">🔥 趨勢強勢</button><button data-preset="early" data-i18n="screen.early">🌱 初步轉強</button><button data-preset="weak" data-i18n="screen.weak">🧊 弱勢觀察</button></div>
-  <div class="screen-grid">
   <div class="card"><h2><span class="stepno">01</span><span data-i18n="step.universe">股票範圍</span></h2>
     <label class="opt"><input type="radio" name="universe" value="150"><span data-i18n="opt.u150">市值前150大</span></label>
     <label class="opt"><input type="radio" name="universe" value="300" checked><span data-i18n="opt.u300">市值前300大</span></label>
@@ -7030,7 +7029,6 @@ try {
     <select id="structureFilter1" class="screen-select"><option value="">不限</option><option value="developing">結構發展中</option><option value="near">結構接近完成</option><option value="matched">結構符合</option><option value="all_stages">全部結構候選</option><option value="qualified">符合或接近完成</option></select>
     <div style="font-size:12px;color:var(--mocha);margin-top:7px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的官方因子還原收盤價圖。</div>
   </div>
-  </div>
 
   <details class="pgintro screen-advanced"><summary><span class="stepno">05</span><span data-i18n="screen.advanced">基本面與進階資料</span></summary><div class="pgintro-b">
     <label class="opt"><input type="checkbox" id="epsHalves1"><span data-i18n="screen.eps">追加近兩年 H1／H2 EPS</span></label>
@@ -7043,9 +7041,9 @@ try {
   </div></details>
 
   <div class="screen-summary"><span><span data-i18n="screen.current">目前條件：</span><b id="screenSummary">市值前300大・近一日・站上10日線・嚴格多頭</b></span><button class="screen-clear" id="screenClear" data-i18n="screen.clear">清除</button></div>
+  <div class="screen-tools" id="screenTools1"></div>
   <div class="screen-runbar"><button class="gobtn" id="go1" data-i18n="btn.screen">查看篩選結果</button></div>
   <button class="gobtn screen-mobile-run" id="go1Mobile" data-i18n="btn.screen">查看篩選結果</button>
-  <div class="screen-tools" id="screenTools1"></div>
   <div class="status" id="status1"></div>
   <div id="result1"></div>
 </div>
@@ -7090,9 +7088,9 @@ try {
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的官方因子還原收盤價圖。長期資料只在勾選後載入。</div>
   </div>
 
+  <div class="screen-tools" id="screenTools3"></div>
   <div class="screen-runbar"><button class="gobtn" id="go3" data-i18n="btn.screen">查看篩選結果</button></div>
   <button class="gobtn screen-mobile-run" id="go3Mobile" data-i18n="btn.screen">查看篩選結果</button>
-  <div class="screen-tools" id="screenTools3"></div>
   <div class="status" id="status3"></div>
   <div id="result3"></div>
 </div>
