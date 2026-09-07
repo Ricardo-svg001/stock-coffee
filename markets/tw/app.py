@@ -9302,7 +9302,7 @@ async function loadBreakoutStructureScreen(force=false){
   if(!force&&STRUCTURE_SCREEN_DATA&&STRUCTURE_SCREEN_SIGNATURE===sig){renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);return}
   const status=$('#structureScreenStatus'),box=$('#structureScreenResult');if(!status||!box)return;
   status.textContent=LANG==='en'?'Reading the offline structure backtest…':'讀取離線飆股結構回測…';box.innerHTML='';
-  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&industry=${encodeURIComponent(industry)}`));if(!d.ok)throw Error(d.error||'No data');STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}
+  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&industry=${encodeURIComponent(industry)}`,{headers:{'X-App-Token':APP_TOKEN}}));if(!d.ok)throw Error(d.error||'No data');STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}
   catch(e){status.textContent='';box.innerHTML=`<div class="ui-state ui-error">${LANG==='en'?'Structure data is temporarily unavailable.':'飆股結構資料暫時無法使用。'}</div>`}
 }
 if($('#structureIndustry') && STRUCTURE_SCREEN_DATA)fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);

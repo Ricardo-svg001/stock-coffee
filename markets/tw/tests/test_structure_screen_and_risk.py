@@ -170,6 +170,7 @@ class StructureScreenAndRiskTest(unittest.TestCase):
         self.assertIn("industryName(id)", fn)
         self.assertIn("(Number(row.n)||0)", fn)
         self.assertNotIn("INDUSTRY_EN", fn)
+        self.assertIn("X-App-Token", source)
         self.assertNotIn("dataset.filled", fn)
 
     def test_rs_scores_compare_the_same_universe(self):
