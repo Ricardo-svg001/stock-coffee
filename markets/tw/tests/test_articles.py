@@ -6,6 +6,10 @@ import types
 import unittest
 import json
 
+TW_ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(TW_ROOT) not in sys.path:
+    sys.path.insert(0, str(TW_ROOT))
+
 os.environ.setdefault("ENABLE_PREFETCH", "0")
 os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
 try:
@@ -94,6 +98,8 @@ class ArticleContentTest(unittest.TestCase):
         topbar = html[start:end]
         self.assertIn('id="topArticlesLink" href="/articles"', topbar)
         self.assertIn("投資教學", topbar)
+        self.assertLess(topbar.find('id="menuBtn"'), topbar.find('id="topBrand"'))
+        self.assertIn("#menuBtn{\n      position:static;top:auto;left:auto;z-index:auto;order:0;", html)
         self.assertNotIn('id="mktBtn"', topbar)
         self.assertNotIn('id="themeBtn"', topbar)
         self.assertNotIn('id="langBtn"', topbar)
