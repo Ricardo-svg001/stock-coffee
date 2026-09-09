@@ -99,6 +99,20 @@ class HomeMarketDashboardTest(unittest.TestCase):
             '.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center',
             app.PAGE)
 
+    def test_mobile_return_cards_match_us_layout(self):
+        """≤560 與美股同：單欄卡片、統計列維持左右；勿被 ≤760 覆寫成兩欄／直向堆疊。"""
+        self.assertIn(
+            ".market-now-grid,.market-return-grid,.breadth-grid { grid-template-columns:1fr; }"
+            ".market-return-stats{grid-template-columns:minmax(0,1fr) 108px}",
+            app.PAGE,
+        )
+        self.assertNotIn(
+            ".market-return-grid{grid-template-columns:1fr 1fr}"
+            ".market-return-stats{grid-template-columns:1fr}",
+            app.PAGE,
+        )
+        self.assertNotIn(".market-return-quartiles{display:none}", app.PAGE)
+
 
 if __name__ == "__main__":
     unittest.main()

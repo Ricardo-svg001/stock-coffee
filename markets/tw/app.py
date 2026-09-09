@@ -6208,7 +6208,6 @@ try {
   .home-dashboard .market-chart-card{order:1}.home-dashboard .home-action-panel{order:2}
   .home-dashboard .market-now-hero{order:3}.home-dashboard .market-returns-card{order:4}
   .home-dashboard .market-breadth-card{order:5}.home-dashboard #baroBox{order:6}
-  .market-return-quartiles{display:none}
   .market-now { display:grid; gap:14px; }
   .market-now-hero { background:linear-gradient(135deg,#fffdf9,#f8f0e4); border:1px solid var(--grounds); border-radius:18px; padding:22px 28px; box-shadow:var(--shadow); }
   .market-now-title { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
@@ -6646,9 +6645,8 @@ try {
     .market-chart-card{min-height:0}.market-chart-card,.market-now-hero,.market-data-card{padding:16px}
     .home-actions,.home-action-panel .home-actions{gap:12px}
     .home-shortcuts{grid-template-columns:1fr;gap:12px;margin-top:12px}.island-shortcut{min-height:0;padding:16px}
-    .market-return-grid{grid-template-columns:1fr 1fr}.market-return-stats{grid-template-columns:1fr}.market-return-med{border-left:0;border-top:1px solid var(--grounds);text-align:left}
-    .market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center;gap:4px}.market-return-stddev>b,.market-return-stddev>small{text-align:center}
-    .market-return-moments{grid-template-columns:1fr}.market-return-moment{text-align:center}
+    /* 近二十／六十日行情卡：手機布局交給上方 max-width:560px（與美股同：單欄卡片＋左右統計），
+       勿在 ≤760 覆寫成兩欄並排或把上漲家數／中位報酬改直向堆疊。 */
   }
 
   /* 首頁底部與側欄共用同一個今日菜單文案視窗。 */
