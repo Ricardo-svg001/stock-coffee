@@ -6788,6 +6788,25 @@ __SEO_HEAD__
     #sidebar.open{left:12px}
   }
   @media(max-width:560px){.home-daily-share-card{align-items:stretch;flex-direction:column;padding:16px}.home-daily-share-button{width:100%}.daily-menu-dialog{padding:12px}.daily-menu-dialog-card{max-height:calc(100dvh - 24px);padding:16px;border-radius:20px}.daily-menu-dialog-head h2{font-size:20px}.daily-menu-text{min-height:275px;font-size:13px}.daily-menu-actions{display:grid;grid-template-columns:1fr 1fr}.daily-menu-actions button{width:100%;padding:0 8px}}
+  .market-return-kurtosis{cursor:pointer}
+  .kurtosis-guide-dialog[hidden]{display:none!important}
+  .kurtosis-guide-dialog{position:fixed;z-index:340;inset:0;display:grid;place-items:center;padding:20px;background:rgba(51,36,26,.56)}
+  .kurtosis-guide-card{width:min(100%,420px);max-height:min(760px,calc(100dvh - 40px));display:flex;flex-direction:column;gap:14px;padding:20px;overflow:auto;border:1px solid var(--grounds);border-radius:24px;background:var(--foam);box-shadow:0 28px 68px rgba(51,36,26,.34)}
+  .kurtosis-guide-card h2{margin:0;color:var(--espresso);font:900 22px/1.3 var(--font-head)}
+  .kurtosis-guide-card>p{margin:0;color:var(--mocha);font:700 13px/1.5 var(--font-head)}
+  .kurtosis-guide-table{width:100%;border-collapse:collapse}
+  .kurtosis-guide-table th,.kurtosis-guide-table td{padding:10px 8px;border-top:1px solid var(--grounds);text-align:left;vertical-align:top}
+  .kurtosis-guide-table th{width:22%;color:var(--caramel-2);font:800 13px/1.35 var(--font-num);white-space:nowrap}
+  .kurtosis-guide-table td b{display:block;color:var(--espresso);font:800 13px/1.35 var(--font-head)}
+  .kurtosis-guide-table td span{display:block;margin-top:3px;color:var(--mocha);font:500 12px/1.5 var(--font-body)}
+  .kurtosis-guide-actions{display:flex;justify-content:flex-end;margin-top:4px}
+  .kurtosis-guide-actions button{appearance:none;min-height:44px;min-width:112px;padding:0 18px;border:1px solid var(--caramel);border-radius:12px;background:var(--caramel);color:#fff;cursor:pointer;font:800 14px var(--font-body)}
+  .kurtosis-guide-actions button:hover{background:var(--caramel-2);border-color:var(--caramel-2)}
+  html[data-theme="c"] .kurtosis-guide-card{background:#21343a;border-color:#466068}
+  html[data-theme="c"] .kurtosis-guide-card h2,html[data-theme="c"] .kurtosis-guide-table td b{color:#f5ead7}
+  html[data-theme="c"] .kurtosis-guide-card>p,html[data-theme="c"] .kurtosis-guide-table td span{color:#b8c7c1}
+  html[data-theme="c"] .kurtosis-guide-table th,html[data-theme="c"] .kurtosis-guide-table td{border-color:#466068}
+  @media(max-width:560px){.kurtosis-guide-dialog{padding:12px}.kurtosis-guide-card{padding:16px;border-radius:20px}.kurtosis-guide-actions button{width:100%}}
   .site-footer { max-width:1180px; margin:0 auto; padding:0 18px calc(28px + env(safe-area-inset-bottom)); text-align:center;
                  color:var(--mocha); font-size:12px; line-height:1.8; }
   .site-footer a { color:var(--caramel-2); text-decoration:none; font-weight:700; }
@@ -6869,6 +6888,54 @@ __SEO_HEAD__
 <button class="theme-choice" data-theme-choice="c"><span class="theme-swatches"><i style="background:#17252B"></i><i style="background:#21343A"></i><i style="background:#D2A65F"></i><i style="background:#F5EAD7"></i></span><span><b>C・午夜爵士</b><small>Midnight Jazz</small></span><span class="theme-check"></span></button>
 <button class="theme-choice" data-theme-choice="d"><span class="theme-swatches"><i style="background:#F5EAE5"></i><i style="background:#98574C"></i><i style="background:#7B6752"></i><i style="background:#FFF9F5"></i></span><span><b>D・玫瑰摩卡</b><small>Rose Mocha</small></span><span class="theme-check"></span></button></div>
 <div id="overlay"></div>
+
+<div class="kurtosis-guide-dialog" id="kurtosisGuideDialog" hidden role="dialog" aria-modal="true" aria-labelledby="kurtosisGuideTitle">
+  <div class="kurtosis-guide-card" role="document">
+    <h2 id="kurtosisGuideTitle">Excess Kurtosis</h2>
+    <p><span class="q-zh">判讀意義</span><span class="q-en" style="display:none">Reading guide</span></p>
+    <table class="kurtosis-guide-table">
+      <tbody>
+        <tr><th>&lt; 1</th><td><b><span class="q-zh">正常／不明顯</span><span class="q-en" style="display:none">Normal / mild</span></b><span class="q-zh">尾部沒有特別突出</span><span class="q-en" style="display:none">Tails are not especially heavy</span></td></tr>
+        <tr><th>1～3</th><td><b><span class="q-zh">偏高</span><span class="q-en" style="display:none">Elevated</span></b><span class="q-zh">開始有厚尾</span><span class="q-en" style="display:none">Fat tails beginning to appear</span></td></tr>
+        <tr><th>3～5</th><td><b><span class="q-zh">高</span><span class="q-en" style="display:none">High</span></b><span class="q-zh">厚尾明顯</span><span class="q-en" style="display:none">Fat tails are clear</span></td></tr>
+        <tr><th>5～10</th><td><b><span class="q-zh">很高</span><span class="q-en" style="display:none">Very high</span></b><span class="q-zh">極端行情明顯</span><span class="q-en" style="display:none">Extreme moves stand out</span></td></tr>
+        <tr><th>&gt;10</th><td><b><span class="q-zh">極高</span><span class="q-en" style="display:none">Extreme</span></b><span class="q-zh">極端行情非常突出</span><span class="q-en" style="display:none">Extreme moves are very pronounced</span></td></tr>
+      </tbody>
+    </table>
+    <div class="kurtosis-guide-actions">
+      <button id="kurtosisGuideOk" type="button"><span class="q-zh">確定</span><span class="q-en" style="display:none">OK</span></button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var dialog=document.getElementById('kurtosisGuideDialog');
+  var ok=document.getElementById('kurtosisGuideOk');
+  if(!dialog||!ok) return;
+  var lastOpener=null;
+  function show(opener){
+    lastOpener=opener||null;
+    dialog.hidden=false;
+    ok.focus();
+  }
+  function hide(){
+    dialog.hidden=true;
+    if(lastOpener&&typeof lastOpener.focus==='function') lastOpener.focus();
+  }
+  document.addEventListener('click', function(e){
+    var opener=e.target&&e.target.closest?e.target.closest('[data-kurtosis-guide]'):null;
+    if(opener){ e.preventDefault(); show(opener); return; }
+    if(e.target===dialog) hide();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape'&&!dialog.hidden){ hide(); return; }
+    if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.closest&&e.target.closest('[data-kurtosis-guide]')){
+      e.preventDefault(); show(e.target.closest('[data-kurtosis-guide]'));
+    }
+  });
+  ok.addEventListener('click', hide);
+})();
+</script>
 
 <div id="brewModal">
   <div class="bm-box">
@@ -12066,12 +12133,12 @@ def _home_market_dashboard_html():
                 '<b>%.2f%%</b>'
                 '<i class="market-return-tip"><span class="q-zh">IQR：中間 50%% 個股的報酬寬度（Q3−Q1），代表一般波動。</span>'
                 '<span class="q-en" style="display:none">IQR: width of the middle 50%% of stock returns (Q3−Q1); typical dispersion.</span></i></span>'
-                '<span class="market-return-moment" tabindex="0">'
+                '<span class="market-return-moment market-return-kurtosis" tabindex="0" role="button" aria-haspopup="dialog" data-kurtosis-guide="1">'
                 '<em><span class="q-zh">峰度</span><span class="q-en" style="display:none">Kurtosis</span>'
                 '<small>Kurtosis</small></em>'
                 '<b>%s%.2f</b>'
-                '<i class="market-return-tip"><span class="q-zh">峰度：極端事件出現的程度。數值越高，極端漲跌越容易出現。</span>'
-                '<span class="q-en" style="display:none">Kurtosis: how often extreme moves appear. Higher values mean fatter tails.</span></i></span>'
+                '<i class="market-return-tip"><span class="q-zh">點擊查看 Excess Kurtosis 判讀表</span>'
+                '<span class="q-en" style="display:none">Tap for the Excess Kurtosis reading guide</span></i></span>'
                 '<span class="market-return-moment" tabindex="0">'
                 '<em><span class="q-zh">偏態</span><span class="q-en" style="display:none">Skewness</span>'
                 '<small>Skewness</small></em>'

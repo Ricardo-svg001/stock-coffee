@@ -78,9 +78,10 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("8.00%", html)
         self.assertIn("峰度", html)
         self.assertIn("+2.41", html)
+        self.assertIn('data-kurtosis-guide="1"', html)
         self.assertIn("偏態", html)
         self.assertIn("偏暴漲", html)
-        self.assertIn("極端事件出現的程度", html)
+        self.assertIn("點擊查看 Excess Kurtosis 判讀表", html)
         self.assertEqual(html.count("market-return-moments"), 1)
         self.assertIn("market-return-grid", html)
         self.assertIn("market-breadth-card", html)
@@ -88,6 +89,18 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertNotIn("中長期", html)
         for label in ("季線（50MA）", "半年線（100MA）", "年線（150MA）"):
             self.assertIn(label, html)
+
+    def test_kurtosis_guide_dialog_is_wired(self):
+        self.assertIn('id="kurtosisGuideDialog"', app.PAGE)
+        self.assertIn("Excess Kurtosis", app.PAGE)
+        self.assertIn("正常／不明顯", app.PAGE)
+        self.assertIn("尾部沒有特別突出", app.PAGE)
+        self.assertIn("開始有厚尾", app.PAGE)
+        self.assertIn("厚尾明顯", app.PAGE)
+        self.assertIn("極端行情明顯", app.PAGE)
+        self.assertIn("極端行情非常突出", app.PAGE)
+        self.assertIn('id="kurtosisGuideOk"', app.PAGE)
+        self.assertIn("[data-kurtosis-guide]", app.PAGE)
 
     def test_mobile_stddev_text_is_centered(self):
         self.assertIn(
