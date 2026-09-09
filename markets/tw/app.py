@@ -6707,26 +6707,37 @@ try {
     .daily-menu-actions button { width:100%; padding:0 8px; }
   }
   .market-return-kurtosis{cursor:pointer}
+  /* 峰度判讀對話框：跟首頁行情卡（market-return-*）同一套色票，避免夜間主題硬編色蓋掉文字 */
   .kurtosis-guide-dialog[hidden]{display:none!important}
   .kurtosis-guide-dialog{position:fixed;z-index:340;inset:0;display:grid;place-items:center;padding:20px;background:rgba(51,36,26,.56)}
-  .kurtosis-guide-card{width:min(100%,420px);max-height:min(760px,calc(100dvh - 40px));display:flex;flex-direction:column;gap:14px;padding:20px;overflow:auto;border:1px solid var(--grounds);border-radius:24px;background:var(--foam);box-shadow:0 28px 68px rgba(51,36,26,.34)}
-  .kurtosis-guide-card h2{margin:0;color:var(--espresso);font:900 22px/1.3 var(--font-head)}
-  .kurtosis-guide-card>p{margin:0;color:var(--mocha);font:700 13px/1.5 var(--font-head)}
-  .kurtosis-guide-table{width:100%;border-collapse:collapse}
-  .kurtosis-guide-table th,.kurtosis-guide-table td{padding:10px 8px;border-top:1px solid var(--grounds);text-align:left;vertical-align:top}
-  .kurtosis-guide-table th{width:22%;color:var(--caramel-2);font:800 13px/1.35 var(--font-num);white-space:nowrap}
-  .kurtosis-guide-table td b{display:block;color:var(--espresso);font:800 13px/1.35 var(--font-head)}
-  .kurtosis-guide-table td span{display:block;margin-top:3px;color:var(--mocha);font:500 12px/1.5 var(--font-body)}
+  .kurtosis-guide-card{width:min(100%,420px);max-height:min(760px,calc(100dvh - 40px));display:flex;flex-direction:column;gap:12px;padding:18px;overflow:auto;border:1px solid var(--grounds);border-radius:18px;background:#FFF;color:var(--espresso);box-shadow:0 28px 68px rgba(51,36,26,.34)}
+  .kurtosis-guide-card h2{margin:0;color:var(--espresso);font:900 20px/1.3 var(--font-head)}
+  .kurtosis-guide-card>p{margin:0;color:var(--mocha);font:700 12px/1.5 var(--font-head)}
+  .kurtosis-guide-list{display:grid;gap:6px;padding:9px;border-radius:12px;background:color-mix(in srgb,var(--grounds) 10%,var(--foam))}
+  .kurtosis-guide-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:9px;background:var(--foam)}
+  .kurtosis-guide-range{margin:0;color:var(--caramel-2);font:800 13px/1.35 var(--font-num);white-space:nowrap}
+  .kurtosis-guide-copy{min-width:0}
+  .kurtosis-guide-copy>strong{display:block;color:var(--espresso);font:800 13px/1.35 var(--font-head)}
+  .kurtosis-guide-hint{display:block;margin-top:3px;color:var(--mocha);font:500 12px/1.5 var(--font-body)}
   .kurtosis-guide-actions{display:flex;justify-content:flex-end;margin-top:4px}
-  .kurtosis-guide-actions button{appearance:none;min-height:44px;min-width:112px;padding:0 18px;border:1px solid var(--caramel);border-radius:12px;background:var(--caramel);color:#fff;cursor:pointer;font:800 14px var(--font-body)}
-  .kurtosis-guide-actions button:hover{background:var(--caramel-2);border-color:var(--caramel-2)}
-  html[data-theme="c"] .kurtosis-guide-card{background:#21343a;border-color:#466068}
-  html[data-theme="c"] .kurtosis-guide-card h2,html[data-theme="c"] .kurtosis-guide-table td b{color:#f5ead7}
-  html[data-theme="c"] .kurtosis-guide-card>p,html[data-theme="c"] .kurtosis-guide-table td span{color:#b8c7c1}
-  html[data-theme="c"] .kurtosis-guide-table th,html[data-theme="c"] .kurtosis-guide-table td{border-color:#466068}
+  .kurtosis-guide-actions button{appearance:none;min-height:44px;min-width:112px;padding:0 18px;border:1px solid #24362C;border-radius:12px;background:#24362C;color:#F7F1E6;cursor:pointer;font:800 14px var(--font-body)}
+  .kurtosis-guide-actions button:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}
+  html[data-theme="c"] .kurtosis-guide-card,
+  html[data-theme="c"] .kurtosis-guide-row{
+    background:var(--foam);
+    border-color:var(--grounds);
+    color:var(--espresso);
+  }
+  html[data-theme="c"] .kurtosis-guide-list{background:color-mix(in srgb,var(--grounds) 18%,var(--foam))}
+  html[data-theme="c"] .kurtosis-guide-card h2,
+  html[data-theme="c"] .kurtosis-guide-copy>strong{color:var(--espresso)}
+  html[data-theme="c"] .kurtosis-guide-card>p,
+  html[data-theme="c"] .kurtosis-guide-hint{color:var(--mocha)}
+  html[data-theme="c"] .kurtosis-guide-range{color:var(--caramel-2)}
+  html[data-theme="c"] .kurtosis-guide-actions button{background:var(--caramel);border-color:var(--caramel);color:#fff}
   @media(max-width:560px){
     .kurtosis-guide-dialog{padding:12px}
-    .kurtosis-guide-card{padding:16px;border-radius:20px}
+    .kurtosis-guide-card{padding:16px;border-radius:16px}
     .kurtosis-guide-actions button{width:100%}
   }
 </style>
@@ -6834,15 +6845,13 @@ try {
   <div class="kurtosis-guide-card" role="document">
     <h2 id="kurtosisGuideTitle">Excess Kurtosis</h2>
     <p><span class="q-zh">判讀意義</span><span class="q-en" style="display:none">Reading guide</span></p>
-    <table class="kurtosis-guide-table">
-      <tbody>
-        <tr><th>&lt; 1</th><td><b><span class="q-zh">正常／不明顯</span><span class="q-en" style="display:none">Normal / mild</span></b><span class="q-zh">尾部沒有特別突出</span><span class="q-en" style="display:none">Tails are not especially heavy</span></td></tr>
-        <tr><th>1～3</th><td><b><span class="q-zh">偏高</span><span class="q-en" style="display:none">Elevated</span></b><span class="q-zh">開始有厚尾</span><span class="q-en" style="display:none">Fat tails beginning to appear</span></td></tr>
-        <tr><th>3～5</th><td><b><span class="q-zh">高</span><span class="q-en" style="display:none">High</span></b><span class="q-zh">厚尾明顯</span><span class="q-en" style="display:none">Fat tails are clear</span></td></tr>
-        <tr><th>5～10</th><td><b><span class="q-zh">很高</span><span class="q-en" style="display:none">Very high</span></b><span class="q-zh">極端行情明顯</span><span class="q-en" style="display:none">Extreme moves stand out</span></td></tr>
-        <tr><th>&gt;10</th><td><b><span class="q-zh">極高</span><span class="q-en" style="display:none">Extreme</span></b><span class="q-zh">極端行情非常突出</span><span class="q-en" style="display:none">Extreme moves are very pronounced</span></td></tr>
-      </tbody>
-    </table>
+    <div class="kurtosis-guide-list">
+      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">&lt; 1</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">正常／不明顯</span><span class="q-en" style="display:none">Normal / mild</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">尾部沒有特別突出</span><span class="q-en" style="display:none">Tails are not especially heavy</span></span></div></div>
+      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">1～3</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">偏高</span><span class="q-en" style="display:none">Elevated</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">開始有厚尾</span><span class="q-en" style="display:none">Fat tails beginning to appear</span></span></div></div>
+      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">3～5</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">高</span><span class="q-en" style="display:none">High</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">厚尾明顯</span><span class="q-en" style="display:none">Fat tails are clear</span></span></div></div>
+      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">5～10</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">很高</span><span class="q-en" style="display:none">Very high</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">極端行情明顯</span><span class="q-en" style="display:none">Extreme moves stand out</span></span></div></div>
+      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">&gt;10</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">極高</span><span class="q-en" style="display:none">Extreme</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">極端行情非常突出</span><span class="q-en" style="display:none">Extreme moves are very pronounced</span></span></div></div>
+    </div>
     <div class="kurtosis-guide-actions">
       <button id="kurtosisGuideOk" type="button"><span class="q-zh">確定</span><span class="q-en" style="display:none">OK</span></button>
     </div>
