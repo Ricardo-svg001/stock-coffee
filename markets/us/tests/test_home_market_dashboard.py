@@ -93,6 +93,8 @@ class HomeMarketDashboardTest(unittest.TestCase):
     def test_kurtosis_guide_dialog_is_wired(self):
         self.assertIn('id="kurtosisGuideDialog"', app.PAGE)
         self.assertIn("Excess Kurtosis", app.PAGE)
+        self.assertIn("kurtosis-guide-list", app.PAGE)
+        self.assertIn("kurtosis-guide-row", app.PAGE)
         self.assertIn("正常／不明顯", app.PAGE)
         self.assertIn("尾部沒有特別突出", app.PAGE)
         self.assertIn("開始有厚尾", app.PAGE)
@@ -101,6 +103,16 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("極端行情非常突出", app.PAGE)
         self.assertIn('id="kurtosisGuideOk"', app.PAGE)
         self.assertIn("[data-kurtosis-guide]", app.PAGE)
+        self.assertIn("background:#FFF;color:var(--espresso)", app.PAGE)
+        self.assertIn("html[data-theme=\"c\"] .kurtosis-guide-card", app.PAGE)
+        self.assertIn(
+            "html[data-theme=\"c\"] .kurtosis-guide-card,\n"
+            "  html[data-theme=\"c\"] .kurtosis-guide-row{\n"
+            "    background:var(--foam);",
+            app.PAGE,
+        )
+        self.assertNotIn("html[data-theme=\"c\"] .kurtosis-guide-card{background:#21343a", app.PAGE)
+        self.assertNotIn(".kurtosis-guide-table td span{display:block", app.PAGE)
 
     def test_mobile_stddev_text_is_centered(self):
         self.assertIn(
