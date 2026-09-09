@@ -6117,6 +6117,19 @@ __SEO_HEAD__
   .structure-chart-read{min-height:18px;margin-left:42px;font:11px var(--font-num);color:var(--mocha)}
   .structure-note{font-size:10.5px;color:var(--mocha);line-height:1.55;margin-top:5px}
   .structure-reason{padding:8px 10px;border-radius:9px;background:rgba(137,107,77,.08);color:var(--mocha);font-size:12px;line-height:1.6;margin-bottom:8px}
+  /*
+   * ╔══════════════════════════════════════════════════════════════════╗
+   * ║ ⚠ 飆股結構頁（#pstructure）UI — 高敏感區，勿隨意改動          ║
+   * ║                                                                  ║
+   * ║ 必須與台股結構頁 chrome 對齊（四欄卡片＋產業分類＋價格口徑）： ║
+   * ║ · .structure-screen-controls 預設四欄 980px（勿改回兩欄 760px） ║
+   * ║ · select 必須帶 class="screen-select"                            ║
+   * ║ · 產業標籤用「產業分類」；空／錯狀態用 ui-state                  ║
+   * ║ · fetch 必須顯式帶 X-App-Token（AdSense 可能換掉 window.fetch） ║
+   * ║ · 手機 RS：.res-wide.rs-structure-list{display:none} 規則位置勿移║
+   * ║ 改前先對照 markets/tw/app.py 同區，並跑 structure 相關測試。    ║
+   * ╚══════════════════════════════════════════════════════════════════╝
+   */
   .screen-select { width:100%; max-width:360px; min-height:44px; padding:9px 12px;
            border:1.5px solid var(--grounds); background:var(--foam); color:var(--espresso);
            font:inherit; font-weight:700; }
@@ -6143,7 +6156,9 @@ __SEO_HEAD__
   .rs-structure-company b{font-family:var(--font-head);font-size:15px}.rs-structure-company span{margin-right:7px;font-family:var(--font-num);color:var(--caramel-2)}
   .rs-structure-item>.structure-details{margin-top:10px}.rs-structure-item .structure-panel{width:100%;box-sizing:border-box;box-shadow:none}.rs-structure-item .structure-details>summary{font-size:13px;padding:6px 11px}
   @media(min-width:1000px){.rs-structure-item .structure-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}}
-  /* 640px 以下只顯示既有手機卡片；此規則必須放在 rs-structure-list 的桌機 display:grid 之後。 */
+  /* ⚠ 飆股結構／RS 手機：640px 以下只顯示既有手機卡片。
+     此規則必須放在 .rs-structure-list 的桌機 display:grid 之後；
+     若被後續規則蓋掉，桌機六欄摘要會在手機溢出。勿隨意移動或刪除。 */
   @media(max-width:640px){.res-wide.rs-structure-list{display:none}}
   @media(max-width:760px) and (min-width:641px){.rs-structure-head{grid-template-columns:62px minmax(160px,1.4fr) repeat(2,minmax(85px,.7fr))}.rs-structure-industry,.rs-structure-close{display:none}}
   @media(max-width:560px){.structure-panel{width:100%;padding:10px}.structure-metrics{grid-template-columns:1fr 1fr}.structure-title{display:block}.structure-title small{display:block;text-align:left;margin-top:3px}.structure-cycle{grid-template-columns:1fr 1fr}.structure-cycle>strong{grid-column:1/-1}.structure-cycles-head{align-items:flex-start;flex-direction:column}}
@@ -6347,6 +6362,7 @@ __SEO_HEAD__
     #p1>.gobtn,#p3>.gobtn{max-width:360px;justify-self:end}
 
     #pstructure>.card,.structure-screen-controls{max-width:none}
+    /* ⚠ 飆股結構桌機四欄；勿改回兩欄。必須與台股 #pstructure 對齊。 */
     .structure-screen-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
     #pstructure>.gobtn{max-width:360px;margin-left:auto}
     #pstructure>#structureScreenResult,#pstructure>.status{max-width:none}
@@ -6890,7 +6906,7 @@ __FED_POLICY_PANEL__
   </section></div>
   <div class="home-shortcuts">
     <a class="island-shortcut" href="/breakout-structure">
-      <b><span class="q-zh">飆股拉回找買點</span><span class="q-en" style="display:none">Breakout pullbacks</span></b>
+      <b><span class="q-zh">飆股結構</span><span class="q-en" style="display:none">Breakout structure</span></b>
       <span><span class="q-zh">前高回落後重新靠近前高；查看 U 型底與杯柄結構。</span><span class="q-en" style="display:none">After a pullback from a prior high, look for U-bottoms and cup-with-handle outlines.</span></span>
       <em><span class="q-zh">進結構頁 →</span><span class="q-en" style="display:none">Open structure →</span></em>
     </a>
@@ -7057,6 +7073,7 @@ __FED_POLICY_PANEL__
 </div>
 
 <!-- ============ 飆股結構回測 ============ -->
+<!-- ⚠ 高敏感區：必須與台股 #pstructure chrome 對齊（四欄、產業分類、價格口徑、ui-state、X-App-Token）。勿隨意改動。 -->
 <div class="page" id="pstructure">
   <h2 class="ptitle" data-i18n="structureScreen.title">飆股結構回測</h2>
   <details class="pgintro" open>
@@ -8404,6 +8421,7 @@ function initStructureChart(box){
 function setupStructureCharts(root){if(!root)return;root.querySelectorAll(".structure-details").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)d.querySelectorAll(".structure-chart").forEach(initStructureChart)}))}
 
 let STRUCTURE_SCREEN_DATA=null,STRUCTURE_SCREEN_SIGNATURE="";
+/* ⚠ 飆股結構產業下拉：只吃 API sectors 檔數；chrome 必須與台股對齊。勿隨意改動。 */
 function syncStructureSectorOptions(sectors){
   const sel=$("#structureSector"); if(!sel) return;
   const list=Array.isArray(sectors)?sectors.filter(s=>(Number(s.n)||0)>0):[];
@@ -8434,6 +8452,7 @@ async function loadBreakoutStructureScreen(force=false){
   const period=$("#structurePeriod")?.value||"5y",statusFilter=$("#structureStatus")?.value||"all_stages",pattern=$("#structurePattern")?.value||"u_or_cup",sector=$("#structureSector")?.value||"all",sig=[period,statusFilter,pattern,sector].join("|");
   if(!force&&STRUCTURE_SCREEN_DATA&&STRUCTURE_SCREEN_SIGNATURE===sig){renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);return}
   const status=$("#structureScreenStatus"),box=$("#structureScreenResult");if(!status||!box)return;status.textContent=LANG==="en"?"Reading the offline structure backtest…":"讀取離線飆股結構回測…";box.innerHTML="";
+  /* ⚠ 必須顯式帶 X-App-Token：AdSense 等腳本可能換掉 window.fetch，結構頁就會 401。 */
   try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&sector=${encodeURIComponent(sector)}`,{headers:{"X-App-Token":APP_TOKEN}}));if(!d.ok)throw Error(d.error||"No data");STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}catch(e){status.textContent="";box.innerHTML=`<div class="ui-state ui-error">${LANG==="en"?"Structure data is temporarily unavailable.":"飆股結構資料暫時無法使用。"}</div>`}
 }
 if($("#structureSector") && STRUCTURE_SCREEN_DATA)syncStructureSectorOptions(STRUCTURE_SCREEN_DATA.sectors||[]);

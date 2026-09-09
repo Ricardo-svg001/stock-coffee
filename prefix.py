@@ -142,9 +142,10 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
     text = _icon_badge_re(prefix).sub(rooted, text)
     text = _json_root_re().sub(rooted, text)
     # runJob('/api/screen') 等字串不會經過 fetch(，必須整段改寫。
-    # 只改「真正的 API 路徑」：/api/ 後面還有路徑字元。不要動
-    # indexOf('/api/') 這種探測字串，否則 token 包裝會改成只認 /tw/api/，
-    # 而尚未被改寫的 fetch(`/api/...`) 就帶不上 X-App-Token → 401。
+    # ⚠ 飆股結構高敏感：只改「真正的 API 路徑」——/api/ 後面還有路徑字元。
+    # 不要動 indexOf('/api/') 這種探測字串，否則 token 包裝會改成只認 /tw/api/，
+    # 而尚未被改寫的 fetch(`/api/...`) 就帶不上 X-App-Token → 結構頁 401。
+    # 這區常被順手改壞，勿隨意動。
     text = re.sub(
         rf"""(['"])(?!{re.escape(prefix)}/|{_MARKET_ROOT_SKIP}/)(/api/)(?=[\w?#-])""",
         rf"\1{prefix}\2",
