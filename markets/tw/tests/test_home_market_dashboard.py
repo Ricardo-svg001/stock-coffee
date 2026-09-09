@@ -29,11 +29,17 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertEqual(app._return_quartiles([1, 2, 3, 4]), (1.75, 3.25))
         self.assertEqual(app._return_quartiles([]), (None, None))
 
+    def test_stddev_uses_sample_formula(self):
+        self.assertAlmostEqual(app._return_stddev([1, 2, 3, 4]), (5 / 3) ** 0.5)
+        self.assertIsNone(app._return_stddev([1]))
+        self.assertIsNone(app._return_stddev([]))
+
     def test_dashboard_shows_quartiles_only_when_cached(self):
         app._save_cache("breadth_ma_v3.json", {
             "recent_returns": {"as_of": "2026-09-01", "rows": [
                 {"days": 20, "base": 4, "winners": 2, "win_pct": 50,
-                 "median_return": 2.5, "q1_return": -1.25, "q3_return": 6.75},
+                 "median_return": 2.5, "q1_return": -1.25, "q3_return": 6.75,
+                 "std_return": 4.25},
                 {"days": 60, "base": 4, "winners": 3, "win_pct": 75,
                  "median_return": 8.5},
             ]},
@@ -45,6 +51,10 @@ class HomeMarketDashboardTest(unittest.TestCase):
         for boundary in ("≤ -1.25%", "-1.25%～+2.50%", "+2.50%～+6.75%", "≥ +6.75%"):
             self.assertIn(boundary, html)
         self.assertEqual(html.count("market-return-quartiles"), 1)
+        self.assertIn("報酬標準差", html)
+        self.assertIn("σ 4.25%", html)
+        self.assertIn("個股報酬離散程度", html)
+        self.assertEqual(html.count("market-return-stddev"), 1)
         self.assertIn("market-return-grid", html)
         self.assertIn("market-breadth-card", html)
         for label in ("3個月", "6個月", "1年", "3年"):
@@ -55,11 +65,17 @@ class HomeMarketDashboardTest(unittest.TestCase):
             'html[data-theme="c"] #home .market-return-card,\n'
             '  html[data-theme="c"] #home .market-return-quartiles,\n'
             '  html[data-theme="c"] #home .market-return-quartile,\n'
+            '  html[data-theme="c"] #home .market-return-stddev,\n'
             '  html[data-theme="c"] #home .breadth-row'
         )
         self.assertIn(selectors, app.PAGE)
         self.assertIn("background:var(--foam);", app.PAGE[app.PAGE.index(selectors):])
         self.assertIn("深綠・黃銅・夜間風格", app.PAGE)
+
+    def test_mobile_stddev_text_is_centered(self):
+        self.assertIn(
+            '.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center',
+            app.PAGE)
 
 
 if __name__ == "__main__":
