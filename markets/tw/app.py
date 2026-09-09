@@ -75,6 +75,18 @@ def _build_badge_html():
 app = Flask(__name__)
 
 
+def _visitor_stats_mod():
+    import sys
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import visitor_stats
+    return visitor_stats
+
+
+_visitor_stats_mod().attach(app)
+
+
 @app.after_request
 def _compress_and_cache(resp):
     """① 文字類回應做 gzip（HTML 68KB → 約 18KB）
@@ -12436,6 +12448,11 @@ def api_diag():
         w("  %-14s : %s" % (k, v))
     w("  預抓進行中       : %s" % _PREFETCH_LOCK.locked())
 
+    try:
+        w(_visitor_stats_mod().format_diag_report().rstrip("\n"))
+    except Exception as e:
+        w("\n【獨立訪客】讀取失敗：%s" % e)
+
     w("\n" + "=" * 62)
     w("  把整份輸出貼給 Claude")
     w("=" * 62)
@@ -13634,7 +13651,7 @@ PRIVACY_PAGE = r"""<!DOCTYPE html>
 padding:24px;line-height:1.9;color:#222}h1{color:#0a5cb8}h2{font-size:17px;margin-top:24px}
 a{color:#0a5cb8}</style></head><body>
 <h1>隱私權政策</h1>
-<p>最後更新日期：2026 年 7 月</p>
+<p>最後更新日期：2026 年 9 月</p>
 
 <h2>一、我們蒐集的資料</h2>
 <p>本應用程式（台股策略選股器）以協助使用者進行台股資料試算為目的，
@@ -13644,12 +13661,18 @@ a{color:#0a5cb8}</style></head><body>
 <p>2. <b>推播訂閱資料</b>：若你開啟「到價推播提醒」，瀏覽器會產生一組推播訂閱識別碼，
 連同你設定的股票代號與目標價儲存於我們的伺服器，僅用於在收盤後發送你要求的到價通知。
 你可隨時在應用程式內刪除提醒，資料即一併移除。</p>
+<p>3. <b>第一方訪客統計 Cookie</b>：本站會在瀏覽器寫入一枚第一方 Cookie（名稱
+<code>sc_vid</code>），用來統計全站有多少不同的瀏覽器造訪過（台股與美股合併計算，
+不拆開）。這枚 Cookie 約保存 12 個月、僅限本站網域、設為 HttpOnly，不以廣告、
+個人化行銷或轉售為目的，也不與推播識別碼合併。伺服器只保存經過雜湊的識別值與每日
+彙總數字；本站沒有帳號，也不蒐集姓名或聯絡資料來對應這枚 Cookie。你可在瀏覽器
+設定中刪除 Cookie。</p>
 <p>本應用程式不會蒐集你的姓名、電話、電子郵件、地理位置或聯絡人等個人身分資訊，
 也不需要註冊帳號。</p>
 
 <h2>二、資料用途</h2>
-<p>蒐集的推播訂閱資料僅用於發送你主動設定的股價到價通知，不作其他用途、
-不販售、不轉讓給第三方。</p>
+<p>蒐集的推播訂閱資料僅用於發送你主動設定的股價到價通知。第一方訪客統計僅用於瞭解
+全站造訪規模，兩者都不作廣告、不販售、不轉讓給第三方。</p>
 
 <h2>三、第三方服務</h2>
 <p>股價與財報資料來源為台灣證券交易所、公開資訊觀測站、FinMind 等公開資料平台。
