@@ -17,10 +17,12 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from prefix import (
     ApiMarketFallback, HostRedirect, PrefixMiddleware, pwa_market, pwa_root_target,
 )
+import visitor_stats
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://stock-coffee.com").rstrip("/")
 DATA_ROOT = Path(os.environ.get("DATA_ROOT") or ROOT / "data")
+os.environ.setdefault("DATA_ROOT", str(DATA_ROOT))
 TW_CACHE = Path(os.environ.get("TW_CACHE_DIR") or DATA_ROOT / "tw")
 US_CACHE = Path(os.environ.get("US_CACHE_DIR") or DATA_ROOT / "us")
 TW_CACHE.mkdir(parents=True, exist_ok=True)
@@ -103,6 +105,7 @@ us_app = PrefixMiddleware(
 # shadow our versioned landing-image headers.
 gateway = Flask(__name__, static_folder=None)
 gateway.wsgi_app = ProxyFix(gateway.wsgi_app, x_for=1, x_proto=1, x_host=1)
+visitor_stats.attach(gateway)
 
 
 def _landing_asset(stem, still=False):
