@@ -4027,6 +4027,15 @@ def _return_quartiles(values):
     return pick(.25), pick(.75)
 
 
+def _return_stddev(values):
+    """回傳個股報酬樣本標準差；少於兩筆不製造數值。"""
+    ordered = [float(v) for v in values if v is not None]
+    if len(ordered) < 2:
+        return None
+    avg = sum(ordered) / len(ordered)
+    return math.sqrt(sum((x - avg) ** 2 for x in ordered) / (len(ordered) - 1))
+
+
 def _compute_ma_breadth():
     """市值前 300 大裡，各有多少家股價站上季線／半年線／年線。
 
@@ -4078,13 +4087,17 @@ def _compute_ma_breadth():
             if returns:
                 med = float(pd.Series(returns).median())
                 q1, q3 = _return_quartiles(returns)
+                std = _return_stddev(returns)
                 winners = sum(v > 0 for v in returns)
-                recent_rows.append({"days": horizon, "base": len(returns),
-                                    "winners": winners,
-                                    "win_pct": round(winners / len(returns) * 100, 1),
-                                    "median_return": round(med, 2),
-                                    "q1_return": round(q1, 2),
-                                    "q3_return": round(q3, 2)})
+                row = {"days": horizon, "base": len(returns),
+                       "winners": winners,
+                       "win_pct": round(winners / len(returns) * 100, 1),
+                       "median_return": round(med, 2),
+                       "q1_return": round(q1, 2),
+                       "q3_return": round(q3, 2)}
+                if std is not None:
+                    row["std_return"] = round(std, 2)
+                recent_rows.append(row)
 
     # 創 60 日新高的家數。⚠️ 沿用站上既有的 2% 容差（NH_TOL 的概念）——
     #    完全突破的那一天很難抓，「貼近前高」才是有用的訊號，
@@ -6143,7 +6156,7 @@ try {
   .market-now-grid { display:grid; grid-template-columns:1fr; gap:14px; }
   .market-data-card { background:var(--foam); border:1px solid var(--grounds); border-radius:16px; padding:16px; box-shadow:var(--shadow); min-width:0; }
   .market-data-card h2 { margin:0 0 12px; font:700 18px var(--font-head); }
-  .market-return-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.market-return-card{min-width:0;overflow:hidden;border:1px solid var(--grounds);border-radius:12px;background:color-mix(in srgb,var(--foam) 95%,var(--grounds))}.market-return-card>header{padding:11px 14px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800}.market-return-stats{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:stretch}.market-return-participation,.market-return-med{padding:14px}.market-return-participation small,.market-return-med small{display:block;margin-bottom:6px;color:var(--mocha);font-size:11px}.market-return-count{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:var(--font-num)}.market-return-count b{font-size:27px;color:var(--up)}.market-return-count span{font-size:13px}.market-return-rate{display:block;margin-top:5px;font:800 20px var(--font-num);color:var(--up)}.market-return-med{border-left:1px solid var(--grounds);text-align:right}.market-return-med>b{display:block;font:800 20px var(--font-num);white-space:nowrap}.market-return-quartiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 18%,var(--foam))}.market-return-quartiles>em{grid-column:1/-1;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-quartile{min-width:0;padding:6px 4px;border-radius:7px;background:var(--foam);text-align:center}.market-return-quartile b,.market-return-quartile i{display:block}.market-return-quartile b{font:800 10px var(--font-num);color:var(--caramel-2)}.market-return-quartile i{margin-top:2px;font:650 9.5px/1.3 var(--font-num);font-style:normal;color:var(--espresso);white-space:nowrap}
+  .market-return-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.market-return-card{min-width:0;overflow:hidden;border:1px solid var(--grounds);border-radius:12px;background:color-mix(in srgb,var(--foam) 95%,var(--grounds))}.market-return-card>header{padding:11px 14px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800}.market-return-stats{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:stretch}.market-return-participation,.market-return-med{padding:14px}.market-return-participation small,.market-return-med small{display:block;margin-bottom:6px;color:var(--mocha);font-size:11px}.market-return-count{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:var(--font-num)}.market-return-count b{font-size:27px;color:var(--up)}.market-return-count span{font-size:13px}.market-return-rate{display:block;margin-top:5px;font:800 20px var(--font-num);color:var(--up)}.market-return-med{border-left:1px solid var(--grounds);text-align:right}.market-return-med>b{display:block;font:800 20px var(--font-num);white-space:nowrap}.market-return-quartiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 18%,var(--foam))}.market-return-quartiles>em{grid-column:1/-1;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-quartile{min-width:0;padding:6px 4px;border-radius:7px;background:var(--foam);text-align:center}.market-return-quartile b,.market-return-quartile i{display:block}.market-return-quartile b{font:800 10px var(--font-num);color:var(--caramel-2)}.market-return-quartile i{margin-top:2px;font:650 9.5px/1.3 var(--font-num);font-style:normal;color:var(--espresso);white-space:nowrap}.market-return-stddev{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" ". hint";gap:2px 12px;align-items:center;padding:10px 12px 12px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 12%,var(--foam))}.market-return-stddev>em{grid-area:label;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-stddev>b{grid-area:value;text-align:right;font:800 18px/1.2 var(--font-num);color:var(--espresso);white-space:nowrap}.market-return-stddev>small{grid-area:hint;text-align:right;color:var(--mocha);font:500 10px/1.4 var(--font-body)}
   .breadth-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.breadth-row { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; margin:0; padding:12px; border:1px solid var(--grounds); border-radius:10px; }
   .breadth-row b { font-family:var(--font-head); }.breadth-bar { display:flex; height:12px; overflow:hidden; border-radius:4px; background:var(--grounds); }
   .breadth-above { background:var(--up); }.breadth-below { background:var(--down); }
@@ -6172,7 +6185,7 @@ try {
     .home-overview,.home-actions { grid-template-columns:1fr; }
     .home-env { padding:12px 14px; }
     .market-now-hero { padding:17px 18px; }.market-now-title h1{font-size:27px}.market-now-badge{padding:6px 13px}
-    .market-now-grid,.market-return-grid,.breadth-grid { grid-template-columns:1fr; }.market-return-stats{grid-template-columns:minmax(0,1fr) 108px}.market-return-participation,.market-return-med{padding:12px}.market-return-count b{font-size:24px}.market-return-quartiles{grid-template-columns:repeat(2,minmax(0,1fr))}.market-return-quartile i{font-size:10px}
+    .market-now-grid,.market-return-grid,.breadth-grid { grid-template-columns:1fr; }.market-return-stats{grid-template-columns:minmax(0,1fr) 108px}.market-return-participation,.market-return-med{padding:12px}.market-return-count b{font-size:24px}.market-return-quartiles{grid-template-columns:repeat(2,minmax(0,1fr))}.market-return-quartile i{font-size:10px}.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center;gap:4px}.market-return-stddev>b,.market-return-stddev>small{text-align:center}
     .market-chart-head{align-items:flex-start;flex-direction:column}.market-periods{width:100%}.market-periods button{flex:1;padding:7px 5px}
     .home-market-grid { grid-template-columns:1fr; gap:12px; }
     .home-panel { padding:12px; border-radius:18px; }
@@ -6380,6 +6393,7 @@ try {
   html[data-theme="c"] #home .market-return-card,
   html[data-theme="c"] #home .market-return-quartiles,
   html[data-theme="c"] #home .market-return-quartile,
+  html[data-theme="c"] #home .market-return-stddev,
   html[data-theme="c"] #home .breadth-row{
     background:var(--foam);
     border-color:var(--grounds);
@@ -6562,6 +6576,7 @@ try {
     .home-actions,.home-action-panel .home-actions{gap:12px}
     .home-shortcuts{grid-template-columns:1fr;gap:12px;margin-top:12px}.island-shortcut{min-height:0;padding:16px}
     .market-return-grid{grid-template-columns:1fr 1fr}.market-return-stats{grid-template-columns:1fr}.market-return-med{border-left:0;border-top:1px solid var(--grounds);text-align:left}
+    .market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center;gap:4px}.market-return-stddev>b,.market-return-stddev>small{text-align:center}
   }
 
   /* 首頁底部與側欄共用同一個今日菜單文案視窗。 */
@@ -14077,11 +14092,16 @@ def _home_market_dashboard_html():
                          '<span class="market-return-quartile"><b>Q2</b><i>%+.2f%%～%+.2f%%</i></span>'
                          '<span class="market-return-quartile"><b>Q3</b><i>%+.2f%%～%+.2f%%</i></span>'
                          '<span class="market-return-quartile"><b>Q4</b><i>≥ %+.2f%%</i></span></div>' % (q1, q1, med, med, q3, q3))
+        stddev = ""
+        if isinstance(r.get("std_return"), (int, float)):
+            std = float(r["std_return"])
+            stddev = ('<div class="market-return-stddev"><em><span class="q-zh">報酬標準差</span><span class="q-en" style="display:none">Return standard deviation</span></em>'
+                      '<b>σ %.2f%%</b><small><span class="q-zh">個股報酬離散程度</span><span class="q-en" style="display:none">Dispersion of stock returns</span></small></div>' % std)
         return ('<article class="market-return-card"><header><span class="q-zh">過去 ' + str(days) + ' 個交易日</span><span class="q-en" style="display:none">Past ' + str(days) + ' sessions</span></header>'
                 '<div class="market-return-stats"><div class="market-return-participation"><small><span class="q-zh">上漲家數</span><span class="q-en" style="display:none">Advancers</span></small><div class="market-return-count"><b>' + str(r.get("winners", 0)) + '</b><span>/ '
                 + str(r.get("base", 0)) + ' <span class="q-zh">檔</span><span class="q-en" style="display:none">stocks</span></span></div><strong class="market-return-rate">' + ('%.1f%%' % float(r.get("win_pct") or 0))
                 + '</strong></div><div class="market-return-med"><small><span class="q-zh">中位報酬</span><span class="q-en" style="display:none">Median return</span></small><b style="color:' + color + '">'
-                + sign + ('%.2f%%' % med) + '</b></div></div>' + quartiles + '</article>')
+                + sign + ('%.2f%%' % med) + '</b></div></div>' + quartiles + stddev + '</article>')
 
     breadth_rows = ""
     for r in breadth.get("rows") or []:
