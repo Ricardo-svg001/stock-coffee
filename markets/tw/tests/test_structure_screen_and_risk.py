@@ -8,6 +8,10 @@ from unittest.mock import patch
 
 import pandas as pd
 
+TW_ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(TW_ROOT) not in sys.path:
+    sys.path.insert(0, str(TW_ROOT))
+
 os.environ.setdefault("CACHE_DIR", "/tmp/stock-coffee-structure-risk-test")
 os.environ.setdefault("ENABLE_PREFETCH", "0")
 os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
@@ -139,17 +143,35 @@ class StructureScreenAndRiskTest(unittest.TestCase):
                 "1y", "all_stages", "u_or_cup", "半導體")
             finance = app.get_breakout_structure_screen(
                 "1y", "all_stages", "u_or_cup", "金融保險")["results"]
+            all_ind = app.get_breakout_structure_screen(
+                "1y", "all_stages", "u_or_cup")
         self.assertEqual([r["code"] for r in u_rows], ["1111"])
         self.assertEqual([r["code"] for r in cup_rows], ["2222"])
         self.assertEqual([r["code"] for r in semi["results"]], ["1111"])
         self.assertEqual(semi["industry_filter"], "半導體")
         self.assertEqual(semi["status_counts"]["matched"], 1)
         self.assertEqual(semi["status_counts"]["near"], 1)
+        self.assertEqual({row["id"]: row["n"] for row in semi["industries"]},
+                         {"半導體": 1, "金融保險": 1})
+        self.assertEqual(sum(row["n"] for row in all_ind["industries"]),
+                         len(all_ind["results"]))
         self.assertEqual([r["code"] for r in finance], ["2222"])
         self.assertTrue(app.breakout_industry_filter_pass(
             {"industry": "半導體"}, ""))
         self.assertFalse(app.breakout_industry_filter_pass(
             {"industry": "半導體"}, "金融保險"))
+
+    def test_structure_industry_dropdown_js_shows_counts(self):
+        source = pathlib.Path(app.__file__).read_text(encoding="utf-8")
+        fn = source.split("function fillStructureIndustryOptions(data)", 1)[-1]
+        fn = fn.split("function renderBreakoutStructureScreen", 1)[0]
+        self.assertIn("t('flt.allInd','全部產業')", fn)
+        self.assertIn("（'+total+'）", fn)
+        self.assertIn("industryName(id)", fn)
+        self.assertIn("(Number(row.n)||0)", fn)
+        self.assertNotIn("INDUSTRY_EN", fn)
+        self.assertIn("X-App-Token", source)
+        self.assertNotIn("dataset.filled", fn)
 
     def test_rs_scores_compare_the_same_universe(self):
         dates = pd.date_range("2026-01-01", periods=130, freq="B")

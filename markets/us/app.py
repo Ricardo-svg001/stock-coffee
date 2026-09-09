@@ -2198,13 +2198,16 @@ def get_breakout_structure_screen(period="5y", status="all_stages", pattern="u_o
         sector = "all"
     results, counts = [], {"matched": 0, "near": 0, "developing": 0,
                            "none": 0, "unavailable": 0}
+    sector_counts = {}
     for symbol, source in seeded.items():
         value = breakout_structure_period_result(source, period)
         state = breakout_structure_status(value)
         counts[state] = counts.get(state, 0) + 1
-        if sector != "all" and str(source.get("sector") or "").strip() != sector:
-            continue
         if not _structure_filter_pass(value, status) or not _pattern_filter_pass(value, pattern):
+            continue
+        key = str(source.get("sector") or "").strip() or "-"
+        sector_counts[key] = sector_counts.get(key, 0) + 1
+        if sector != "all" and key != sector:
             continue
         results.append({"rank": source.get("rank"), "symbol": symbol,
                         "name": source.get("name") or symbol,
@@ -2215,6 +2218,9 @@ def get_breakout_structure_screen(period="5y", status="all_stages", pattern="u_o
     results.sort(key=lambda r: ({"matched": 0, "near": 1, "developing": 2}.get(
                                     r["structure_status"], 3),
                                 r.get("rank") or 9999, r["symbol"]))
+    for item in sectors:
+        item["n"] = sector_counts.get(item["id"], 0)
+    sectors = sorted(sectors, key=lambda item: (-item.get("n") or 0, item.get("name_zh") or item.get("id") or ""))
     return {"as_of": meta.get("as_of"), "universe": meta.get("universe") or len(seeded),
             "period": period, "status_filter": status, "pattern_filter": pattern,
             "sector_filter": sector, "sectors": sectors,
@@ -5658,6 +5664,15 @@ __SEO_HEAD__
   .pgintro-b { padding:2px 18px 16px; border-top:1px solid var(--grounds); }
   .pgintro-b p { margin:11px 0 0; font-size:14px; color:#555; line-height:1.95; }
   .pgintro-b b { color:var(--espresso); }
+  .ui-state { max-width:560px; margin:12px auto; min-height:0; padding:12px 14px; border-radius:12px; background:var(--milk); color:var(--mocha); text-align:left; }
+  .ui-state::before { display:inline-block; width:20px; }
+  .ui-state.ui-loading::before { content:"☕"; animation:uiPulse 1s ease-in-out infinite alternate; }
+  .ui-state.ui-empty::before { content:"○"; }.ui-state.ui-error { background:rgba(203,75,58,.08); color:var(--up); }
+  .ui-state.ui-error::before { content:"!"; font-weight:900; }.ui-state.ui-stale::before { content:"↻"; }
+  @keyframes uiPulse { to { opacity:.35; transform:translateY(-1px); } }
+  @media(prefers-reduced-motion:reduce){.ui-state.ui-loading::before{animation:none}}
+  .screen-summary { max-width:560px; margin:0 auto 10px; padding:10px 13px; border-radius:12px; background:var(--milk); color:var(--mocha); font-size:12.5px; line-height:1.65; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+  .screen-summary b { color:var(--espresso); }
   .card { background:var(--foam); border:1.5px solid var(--grounds); border-radius:20px;
           padding:16px 18px; margin-bottom:14px; box-shadow:var(--shadow);
           max-width:560px; margin-left:auto; margin-right:auto; }
@@ -6102,10 +6117,28 @@ __SEO_HEAD__
   .structure-chart-read{min-height:18px;margin-left:42px;font:11px var(--font-num);color:var(--mocha)}
   .structure-note{font-size:10.5px;color:var(--mocha);line-height:1.55;margin-top:5px}
   .structure-reason{padding:8px 10px;border-radius:9px;background:rgba(137,107,77,.08);color:var(--mocha);font-size:12px;line-height:1.6;margin-bottom:8px}
-  .structure-screen-controls{max-width:760px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  /*
+   * ╔══════════════════════════════════════════════════════════════════╗
+   * ║ ⚠ 飆股結構頁（#pstructure）UI — 高敏感區，勿隨意改動          ║
+   * ║                                                                  ║
+   * ║ 必須與台股結構頁 chrome 對齊（四欄卡片＋產業分類＋價格口徑）： ║
+   * ║ · .structure-screen-controls 預設四欄 980px（勿改回兩欄 760px） ║
+   * ║ · select 必須帶 class="screen-select"                            ║
+   * ║ · 產業標籤用「產業分類」；空／錯狀態用 ui-state                  ║
+   * ║ · fetch 必須顯式帶 X-App-Token（AdSense 可能換掉 window.fetch） ║
+   * ║ · 手機 RS：.res-wide.rs-structure-list{display:none} 規則位置勿移║
+   * ║ 改前先對照 markets/tw/app.py 同區，並跑 structure 相關測試。    ║
+   * ╚══════════════════════════════════════════════════════════════════╝
+   */
+  .screen-select { width:100%; max-width:360px; min-height:44px; padding:9px 12px;
+           border:1.5px solid var(--grounds); background:var(--foam); color:var(--espresso);
+           font:inherit; font-weight:700; }
+  #pstructure>.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow)}
+  .structure-screen-controls{max-width:980px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .structure-screen-controls label{min-width:0;padding:13px;background:var(--foam);border:1px solid var(--grounds);border-radius:14px;box-shadow:var(--shadow)}
   .structure-screen-controls label>span{display:block;margin-bottom:7px;color:var(--mocha);font-size:12px;font-weight:800}
-  .structure-screen-controls select{width:100%;box-sizing:border-box}
+  .structure-screen-controls .screen-select{max-width:none;width:100%;box-sizing:border-box}
+  @media(max-width:900px){.structure-screen-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px}}
   .structure-screen-list{max-width:920px;margin:14px auto 0;display:grid;gap:11px}
   .structure-screen-item{min-width:0;padding:13px 15px;background:var(--foam);border:1px solid var(--grounds);border-radius:15px;box-shadow:var(--shadow)}
   .structure-screen-head{display:grid;grid-template-columns:70px minmax(150px,1fr) minmax(100px,.7fr) auto;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--grounds)}
@@ -6123,7 +6156,9 @@ __SEO_HEAD__
   .rs-structure-company b{font-family:var(--font-head);font-size:15px}.rs-structure-company span{margin-right:7px;font-family:var(--font-num);color:var(--caramel-2)}
   .rs-structure-item>.structure-details{margin-top:10px}.rs-structure-item .structure-panel{width:100%;box-sizing:border-box;box-shadow:none}.rs-structure-item .structure-details>summary{font-size:13px;padding:6px 11px}
   @media(min-width:1000px){.rs-structure-item .structure-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}}
-  /* 640px 以下只顯示既有手機卡片；此規則必須放在 rs-structure-list 的桌機 display:grid 之後。 */
+  /* ⚠ 飆股結構／RS 手機：640px 以下只顯示既有手機卡片。
+     此規則必須放在 .rs-structure-list 的桌機 display:grid 之後；
+     若被後續規則蓋掉，桌機六欄摘要會在手機溢出。勿隨意移動或刪除。 */
   @media(max-width:640px){.res-wide.rs-structure-list{display:none}}
   @media(max-width:760px) and (min-width:641px){.rs-structure-head{grid-template-columns:62px minmax(160px,1.4fr) repeat(2,minmax(85px,.7fr))}.rs-structure-industry,.rs-structure-close{display:none}}
   @media(max-width:560px){.structure-panel{width:100%;padding:10px}.structure-metrics{grid-template-columns:1fr 1fr}.structure-title{display:block}.structure-title small{display:block;text-align:left;margin-top:3px}.structure-cycle{grid-template-columns:1fr 1fr}.structure-cycle>strong{grid-column:1/-1}.structure-cycles-head{align-items:flex-start;flex-direction:column}}
@@ -6327,9 +6362,11 @@ __SEO_HEAD__
     #p1>.gobtn,#p3>.gobtn{max-width:360px;justify-self:end}
 
     #pstructure>.card,.structure-screen-controls{max-width:none}
+    /* ⚠ 飆股結構桌機四欄；勿改回兩欄。必須與台股 #pstructure 對齊。 */
     .structure-screen-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
     #pstructure>.gobtn{max-width:360px;margin-left:auto}
     #pstructure>#structureScreenResult,#pstructure>.status{max-width:none}
+    #pstructure>.screen-summary{max-width:560px}
 
     #pind>.card{max-width:none}
     #pind>.card:first-of-type{display:grid;grid-template-columns:minmax(270px,.72fr) minmax(0,1.28fr);gap:0 22px;align-items:start}
@@ -6869,7 +6906,7 @@ __FED_POLICY_PANEL__
   </section></div>
   <div class="home-shortcuts">
     <a class="island-shortcut" href="/breakout-structure">
-      <b><span class="q-zh">飆股拉回找買點</span><span class="q-en" style="display:none">Breakout pullbacks</span></b>
+      <b><span class="q-zh">飆股結構</span><span class="q-en" style="display:none">Breakout structure</span></b>
       <span><span class="q-zh">前高回落後重新靠近前高；查看 U 型底與杯柄結構。</span><span class="q-en" style="display:none">After a pullback from a prior high, look for U-bottoms and cup-with-handle outlines.</span></span>
       <em><span class="q-zh">進結構頁 →</span><span class="q-en" style="display:none">Open structure →</span></em>
     </a>
@@ -7036,17 +7073,19 @@ __FED_POLICY_PANEL__
 </div>
 
 <!-- ============ 飆股結構回測 ============ -->
+<!-- ⚠ 高敏感區：必須與台股 #pstructure chrome 對齊（四欄、產業分類、價格口徑、ui-state、X-App-Token）。勿隨意改動。 -->
 <div class="page" id="pstructure">
   <h2 class="ptitle" data-i18n="structureScreen.title">飆股結構回測</h2>
   <details class="pgintro" open>
     <summary data-i18n="structureScreen.introT">回看前高、深度整理與重新轉強的完整路徑</summary>
     <div class="pgintro-b" data-i18n-html="structureScreen.intro"><p>從目前市值前 300 大美股中，回看所選的最近 6 個月、1 年、2 年或 5 年。依序尋找重要前高、高點後至少 20% 回落、至少 3 個月整理，以及重新接近或突破前高。</p><p>回到前高 80%～90% 先列為橘色「結構發展中」，90%～98% 為黃色「結構接近完成」；到達前高 98% 且近 1～3 個月動能超過 30%，才轉為綠色「結構符合」。首次確認後仍會繼續追蹤；若再創波段高點、回落至少 20%，並隔至少 20 個交易日重新確認，就記為下一輪。</p><p>同時顯示右側低點、波動收縮及 20／60 日均線方向，日期可用逐日無未來資料回放驗證。</p></div>
   </details>
+  <div class="screen-summary" style="display:block" data-i18n="price.basisNote">價格口徑：本頁前高、回落、整理與 20／60 日均線使用同一條已還原拆股、未還原配息的收盤價。</div>
   <div class="structure-screen-controls">
-    <label><span data-i18n="structureScreen.period">回測期間</span><select id="structurePeriod"><option value="6m" data-i18n="structureScreen.6m">6 個月</option><option value="1y" data-i18n="structureScreen.1y">1 年</option><option value="2y" data-i18n="structureScreen.2y">2 年</option><option value="5y" data-i18n="structureScreen.5y" selected>5 年</option></select></label>
-    <label><span data-i18n="structureScreen.status">完成程度</span><select id="structureStatus"><option value="developing" data-i18n="structureScreen.developing">結構發展中</option><option value="near" data-i18n="structureScreen.near">結構接近完成</option><option value="matched" data-i18n="structureScreen.matched">結構符合</option><option value="all_stages" data-i18n="structureScreen.allStages" selected>全部結構候選</option><option value="qualified" data-i18n="structureScreen.qualified">符合或接近完成</option></select></label>
-    <label><span data-i18n="structureScreen.pattern">型態</span><select id="structurePattern"><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" data-i18n="structureScreen.uOrCup" selected>U 型底或杯柄</option></select></label>
-    <label><span data-i18n="structureScreen.sector">產業</span><select id="structureSector"><option value="all" data-i18n="structureScreen.allSectors" selected>全部產業</option></select></label>
+    <label><span data-i18n="structureScreen.period">回測期間</span><select id="structurePeriod" class="screen-select"><option value="6m" data-i18n="structureScreen.6m">6 個月</option><option value="1y" data-i18n="structureScreen.1y">1 年</option><option value="2y" data-i18n="structureScreen.2y">2 年</option><option value="5y" data-i18n="structureScreen.5y" selected>5 年</option></select></label>
+    <label><span data-i18n="structureScreen.status">完成程度</span><select id="structureStatus" class="screen-select"><option value="developing" data-i18n="structureScreen.developing">結構發展中</option><option value="near" data-i18n="structureScreen.near">結構接近完成</option><option value="matched" data-i18n="structureScreen.matched">結構符合</option><option value="all_stages" data-i18n="structureScreen.allStages" selected>全部結構候選</option><option value="qualified" data-i18n="structureScreen.qualified">符合或接近完成</option></select></label>
+    <label><span data-i18n="structureScreen.pattern">型態</span><select id="structurePattern" class="screen-select"><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" data-i18n="structureScreen.uOrCup" selected>U 型底或杯柄</option></select></label>
+    <label><span data-i18n="structureScreen.sector">產業分類</span><select id="structureSector" class="screen-select"><option value="all" data-i18n="structureScreen.allSectors" selected>全部產業</option></select></label>
   </div>
   <button class="gobtn" id="structureRun" data-i18n="structureScreen.run">開始回測篩選</button>
   <div class="status" id="structureScreenStatus"></div>
@@ -7771,8 +7810,9 @@ const I18N = { en: {
   "structureScreen.introT": "Trace the full path from prior high through a deep base and renewed strength",
   "structureScreen.intro": "<p>Review the 300 largest US stocks over six months, one year, two years or five years.</p><p>80–90% of the prior high is Structure Developing, 90–98% is Nearly Complete, and green Match requires 98% plus over 30% momentum. Tracking continues after confirmation: a later swing high, a drawdown of at least 20%, at least 20 sessions, and renewed confirmation create another recorded cycle.</p><p>Higher lows, volatility contraction and rising 20/60-day averages are shown as early diagnostics. Milestones can be verified by point-in-time replay without future data.</p>",
   "structureScreen.period": "Backtest period", "structureScreen.status": "Completion status",
-  "structureScreen.pattern": "Pattern", "structureScreen.sector": "Sector",
+  "structureScreen.pattern": "Pattern", "structureScreen.sector": "Industry classification",
   "structureScreen.run": "Run structure screen",
+  "price.basisNote": "Price basis: prior highs, pullbacks, bases and 20/60-day averages on this page use the same split-adjusted, not dividend-adjusted closing-price series.",
   "structureScreen.6m": "6 months", "structureScreen.1y": "1 year",
   "structureScreen.2y": "2 years", "structureScreen.5y": "5 years",
   "structureScreen.matched": "Structure matched", "structureScreen.near": "Structure nearly complete",
@@ -8381,16 +8421,18 @@ function initStructureChart(box){
 function setupStructureCharts(root){if(!root)return;root.querySelectorAll(".structure-details").forEach(d=>d.addEventListener("toggle",()=>{if(d.open)d.querySelectorAll(".structure-chart").forEach(initStructureChart)}))}
 
 let STRUCTURE_SCREEN_DATA=null,STRUCTURE_SCREEN_SIGNATURE="";
+/* ⚠ 飆股結構產業下拉：只吃 API sectors 檔數；chrome 必須與台股對齊。勿隨意改動。 */
 function syncStructureSectorOptions(sectors){
   const sel=$("#structureSector"); if(!sel) return;
-  const list=Array.isArray(sectors)?sectors:[];
+  const list=Array.isArray(sectors)?sectors.filter(s=>(Number(s.n)||0)>0):[];
   const cur=sel.value||"all";
   const esc=v=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-  sel.innerHTML=`<option value="all">${LANG==="en"?"All sectors":"全部產業"}</option>`
+  const total=list.reduce((sum,s)=>sum+(Number(s.n)||0),0);
+  sel.innerHTML=`<option value="all">${LANG==="en"?"All sectors":"全部產業"}（${total}）</option>`
     +list.map(s=>{
       const id=s.id||s.name||"";
       const label=LANG==="en"?(s.name||id):(s.name_zh||s.name||id);
-      return `<option value="${esc(id)}">${esc(label)}</option>`;
+      return `<option value="${esc(id)}">${esc(label)}（${Number(s.n)||0}）</option>`;
     }).join("");
   sel.value=[...sel.options].some(o=>o.value===cur)?cur:"all";
 }
@@ -8402,7 +8444,7 @@ function renderBreakoutStructureScreen(data){
     ?(LANG==="en"?"All sectors":"全部產業")
     :(LANG==="en"?data.sector_filter:((data.sectors||[]).find(s=>s.id===data.sector_filter)||{}).name_zh||data.sector_filter);
   status.textContent=LANG==="en"?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${sectorLabel} · as of ${data.as_of||"—"}`:`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${sectorLabel}・資料截至 ${data.as_of||"—"}`;
-  if(!rows.length){box.innerHTML=`<div class="concl gray">${LANG==="en"?"No candidate matches all selected filters.":"沒有同時符合目前完成程度、型態與產業的候選。"}</div>`;return}
+  if(!rows.length){box.innerHTML=`<div class="ui-state ui-empty">${LANG==="en"?"No candidate matches all selected filters.":"沒有同時符合目前完成程度、型態與產業的候選。"}</div>`;return}
   box.innerHTML=rows.map(r=>{const state=r.structure_status,label=state==="matched"?(LANG==="en"?"Structure match":"結構符合"):state==="developing"?(LANG==="en"?"Structure developing":"結構發展中"):(LANG==="en"?"Nearly complete":"結構接近完成"),name=LANG==="en"?r.name:(r.name_zh||r.name),sector=LANG==="en"?r.sector:(r.sector_zh||r.sector);return `<article class="structure-screen-item"><div class="structure-screen-head"><div><small>${LANG==="en"?"Cap rank":"市值排名"}</small><b>#${r.rank||"—"}</b></div><div class="structure-screen-company"><small>${LANG==="en"?"Company":"公司名稱"}</small><b><span>${screenEsc(r.symbol)}</span>${screenEsc(name)}</b></div><div class="structure-screen-sector"><small>${LANG==="en"?"Sector":"產業"}</small><b>${screenEsc(sector)}</b></div><span class="structure-screen-badge ${state}">${label}</span></div>${structurePanel({structure:r.structure})}</article>`}).join("");
   setupStructureCharts(box);
 }
@@ -8410,8 +8452,10 @@ async function loadBreakoutStructureScreen(force=false){
   const period=$("#structurePeriod")?.value||"5y",statusFilter=$("#structureStatus")?.value||"all_stages",pattern=$("#structurePattern")?.value||"u_or_cup",sector=$("#structureSector")?.value||"all",sig=[period,statusFilter,pattern,sector].join("|");
   if(!force&&STRUCTURE_SCREEN_DATA&&STRUCTURE_SCREEN_SIGNATURE===sig){renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);return}
   const status=$("#structureScreenStatus"),box=$("#structureScreenResult");if(!status||!box)return;status.textContent=LANG==="en"?"Reading the offline structure backtest…":"讀取離線飆股結構回測…";box.innerHTML="";
-  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&sector=${encodeURIComponent(sector)}`));if(!d.ok)throw Error(d.error||"No data");STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}catch(e){status.textContent="";box.innerHTML=`<div class="concl gray">${LANG==="en"?"Structure data is temporarily unavailable.":"飆股結構資料暫時無法使用。"}</div>`}
+  /* ⚠ 必須顯式帶 X-App-Token：AdSense 等腳本可能換掉 window.fetch，結構頁就會 401。 */
+  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&sector=${encodeURIComponent(sector)}`,{headers:{"X-App-Token":APP_TOKEN}}));if(!d.ok)throw Error(d.error||"No data");STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}catch(e){status.textContent="";box.innerHTML=`<div class="ui-state ui-error">${LANG==="en"?"Structure data is temporarily unavailable.":"飆股結構資料暫時無法使用。"}</div>`}
 }
+if($("#structureSector") && STRUCTURE_SCREEN_DATA)syncStructureSectorOptions(STRUCTURE_SCREEN_DATA.sectors||[]);
 if($("#structureRun"))$("#structureRun").onclick=()=>loadBreakoutStructureScreen(true);
 
 /* 符合日期：檢查多天時一併顯示「符合幾天」，否則看不出「部分符合」的差別 */

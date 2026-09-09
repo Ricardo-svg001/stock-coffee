@@ -2841,6 +2841,7 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
     results = []
     counts = {"matched": 0, "near": 0, "developing": 0,
               "none": 0, "unavailable": 0}
+    industry_counts = {}
     for code, source in seeded.items():
         value = breakout_structure_period_result(source, period)
         state = breakout_structure_status(value)
@@ -2849,12 +2850,14 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
             continue
         if not breakout_pattern_filter_pass(value, pattern):
             continue
+        industry_name = source.get("industry") or "-"
+        industry_counts[industry_name] = industry_counts.get(industry_name, 0) + 1
         if not breakout_industry_filter_pass(source, industry):
             continue
         results.append({
             "rank": source.get("rank"), "code": code,
             "name": source.get("name") or code,
-            "industry": source.get("industry") or "-",
+            "industry": industry_name,
             "structure_status": state, "structure": value,
         })
     results.sort(key=lambda r: (
@@ -2862,9 +2865,12 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
         r["rank"] if isinstance(r.get("rank"), int) else 9999,
         r["code"],
     ))
+    industries = [{"id": name, "n": n} for name, n in sorted(
+        industry_counts.items(), key=lambda item: (-item[1], item[0]))]
     payload = {"as_of": meta.get("as_of"), "universe": meta.get("universe") or len(seeded),
             "period": period, "status_filter": status, "pattern_filter": pattern,
-            "industry_filter": industry, "status_counts": counts, "results": results}
+            "industry_filter": industry, "status_counts": counts,
+            "industries": industries, "results": results}
     return _stamp_name_en_tree(payload)
 
 
@@ -6079,10 +6085,23 @@ try {
   .structure-chart-read{min-height:18px;margin-left:42px;font:11px var(--font-num);color:var(--mocha)}
   .structure-note{font-size:10.5px;color:var(--mocha);line-height:1.55;margin-top:5px}
   .structure-reason{padding:8px 10px;border-radius:9px;background:rgba(137,107,77,.08);color:var(--mocha);font-size:12px;line-height:1.6;margin-bottom:8px}
+  /*
+   * ╔══════════════════════════════════════════════════════════════════╗
+   * ║ ⚠ 飆股結構頁（#pstructure）UI — 高敏感區，勿隨意改動          ║
+   * ║                                                                  ║
+   * ║ 這區 CSS／HTML／JS 與 prefix token 包裝經常被「順手優化」弄壞： ║
+   * ║ · 四欄 .structure-screen-controls（≤900→2欄、≤700→1欄）         ║
+   * ║ · 手機 RS：@media(max-width:640px){.res-wide.rs-structure-list   ║
+   * ║   {display:none}} 必須在桌機 display:grid 之後                   ║
+   * ║ · fetch 必須顯式帶 X-App-Token；探測用 /\/api\// 勿改回 indexOf ║
+   * ║ · 產業下拉依 API industries/sectors 檔數，勿改回靜態 INDUSTRY_EN║
+   * ║ 美股必須對齊這套台股結構頁 chrome。改前先跑 structure 相關測試。║
+   * ╚══════════════════════════════════════════════════════════════════╝
+   */
   .structure-screen-controls{max-width:980px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .structure-screen-controls label{min-width:0;padding:13px;background:var(--foam);border:1px solid var(--grounds);border-radius:14px;box-shadow:var(--shadow)}
   .structure-screen-controls label>span{display:block;margin-bottom:7px;color:var(--mocha);font-size:12px;font-weight:800}
-  .structure-screen-controls .screen-select{max-width:none}
+  .structure-screen-controls .screen-select{max-width:none;width:100%;box-sizing:border-box}
   @media(max-width:900px){.structure-screen-controls{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px}}
   .structure-screen-list{max-width:920px;margin:14px auto 0;display:grid;gap:11px}
   .structure-screen-item{min-width:0;padding:13px 15px;background:var(--foam);border:1px solid var(--grounds);border-radius:15px;box-shadow:var(--shadow)}
@@ -6101,7 +6120,9 @@ try {
   .rs-structure-company b{font-family:var(--font-head);font-size:15px}.rs-structure-company span{margin-right:7px;font-family:var(--font-num);color:var(--caramel-2)}
   .rs-structure-item>.structure-details{margin-top:10px}.rs-structure-item .structure-panel{width:100%;box-sizing:border-box;box-shadow:none}.rs-structure-item .structure-details>summary{font-size:13px;padding:6px 11px}
   @media(min-width:1000px){.rs-structure-item .structure-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}}
-  /* 640px 以下只顯示既有手機卡片；此規則必須放在 rs-structure-list 的桌機 display:grid 之後。 */
+  /* ⚠ 飆股結構／RS 手機：640px 以下只顯示既有手機卡片。
+     此規則必須放在 .rs-structure-list 的桌機 display:grid 之後；
+     若被後續規則蓋掉，桌機六欄摘要會在手機溢出。勿隨意移動或刪除。 */
   @media(max-width:640px){.res-wide.rs-structure-list{display:none}}
   .stock-peer { display:grid; grid-template-columns:1fr auto; gap:10px; padding:9px 0; border-bottom:1px solid var(--grounds); text-decoration:none; color:inherit; }
   .stock-peer:last-child{border-bottom:0}.stock-peer span:last-child{font-family:var(--font-num)}
@@ -6421,8 +6442,8 @@ try {
   }
   /* 桌機資料工作區：保留文字說明的閱讀寬度，只有需要比較、篩選與看圖的頁面展開。 */
   @media(min-width:1024px){
-    #p1,#pind,#pstock{max-width:1180px;margin-left:auto;margin-right:auto}
-    #p1>.pgintro,#pind>.pgintro,#pstock>.pgintro{max-width:760px}
+    #p1,#pstructure,#pind,#pstock{max-width:1180px;margin-left:auto;margin-right:auto}
+    #p1>.pgintro,#pstructure>.pgintro,#pind>.pgintro,#pstock>.pgintro{max-width:760px}
 
     /* 觀察清單：四組條件並列成可掃讀的兩欄工作區，結果表格吃滿整個可用寬度。 */
     #p1>.screen-summary,#p1>.screen-presets,#p1>.screen-grid,#p1>.screen-advanced,
@@ -6436,6 +6457,13 @@ try {
     #p1>.screen-runbar{justify-content:flex-end}
     #p1>.screen-runbar .gobtn{flex:0 1 360px}
     #p1>#result1 .resfilter{padding:0 2px}
+
+    /* ⚠ 飆股結構桌機：控制列四欄、主按鈕靠右、結果全寬；價格口徑維持窄欄閱讀。勿改回窄欄。 */
+    #pstructure>.card,.structure-screen-controls{max-width:none}
+    .structure-screen-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #pstructure>.gobtn{max-width:360px;margin-left:auto}
+    #pstructure>#structureScreenResult,#pstructure>.status{max-width:none}
+    #pstructure>.screen-summary{max-width:560px}
 
     /* 產業：左側保留篩選脈絡，右側給四象限與排名充分的比較寬度。 */
     #pind>.card{max-width:none}
@@ -7108,6 +7136,7 @@ try {
 </div>
 
 <!-- ============ 飆股結構回測 ============ -->
+<!-- ⚠ 高敏感區：#pstructure 篩選列／產業下拉／token fetch 經常被弄壞，改前對照美股同區並跑測試。 -->
 <div class="page" id="pstructure">
   <h2 class="ptitle" data-i18n="structureScreen.title">飆股結構回測</h2>
   <details class="pgintro" open>
@@ -8132,11 +8161,14 @@ function toggleLang(){
 function val(name){ const el = document.querySelector(`input[name=${name}]:checked`); return el ? el.value : ''; }
 
 /* ---- API 防護：所有 /api 呼叫自動帶上 App token ---- */
+/* ⚠ 飆股結構相關：探測必須用 /\/api\//，不可改回 indexOf('/api/')（prefix 會改寫字面量導致 401）。 */
 const APP_TOKEN = "__APP_TOKEN__";
 const _origFetch = window.fetch.bind(window);
 window.fetch = (url, opts) => {
   opts = opts || {};
-  const isApi = typeof url === 'string' && url.indexOf('/api/') !== -1;
+  /* /\/api\// 同時涵蓋 /api/、/tw/api/、/us/api/；且不會被 prefix 中介層
+     把字面 '/api/' 改寫成 '/tw/api/' 後誤判。 */
+  const isApi = typeof url === 'string' && /\/api\//.test(url);
   if (isApi) {
     opts.headers = Object.assign({}, opts.headers, {'X-App-Token': APP_TOKEN});
   }
@@ -9288,21 +9320,23 @@ function setupStructureCharts(root){
 }
 
 let STRUCTURE_SCREEN_DATA=null,STRUCTURE_SCREEN_SIGNATURE='';
-function fillStructureIndustryOptions(){
+/* ⚠ 飆股結構產業下拉：只吃 API industries 檔數，勿改回 INDUSTRY_EN／dataset.filled。 */
+function fillStructureIndustryOptions(data){
   const sel=$('#structureIndustry');if(!sel)return;
+  if(!data||!Array.isArray(data.industries))return;
   const keep=sel.value||'';
-  if(sel.dataset.filled!=='1'){
-    const names=Object.keys(INDUSTRY_EN);
-    names.sort((a,b)=>a.localeCompare(b,'zh-Hant'));
-    names.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=industryName(n);sel.appendChild(o)});
-    sel.dataset.filled='1';
-  }else{
-    [...sel.options].forEach(o=>{if(o.value)o.textContent=industryName(o.value)});
-  }
+  const rows=data.industries.filter(row=>(Number(row.n)||0)>0);
+  const total=rows.reduce((sum,row)=>sum+(Number(row.n)||0),0);
+  const esc=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  sel.innerHTML='<option value="">'+t('flt.allInd','全部產業')+'（'+total+'）</option>'
+    +rows.map(row=>{
+      const id=row.id||'';
+      return '<option value="'+esc(id)+'">'+esc(industryName(id))+'（'+(Number(row.n)||0)+'）</option>';
+    }).join('');
   if([...sel.options].some(o=>o.value===keep))sel.value=keep;
 }
 function renderBreakoutStructureScreen(data){
-  fillStructureIndustryOptions();
+  fillStructureIndustryOptions(data);
   const box=$('#structureScreenResult'),status=$('#structureScreenStatus');if(!box)return;
   const rows=data.results||[],periodNames={"6m":LANG==='en'?'6 months':'6 個月',"1y":LANG==='en'?'1 year':'1 年',"2y":LANG==='en'?'2 years':'2 年',"5y":LANG==='en'?'5 years':'5 年'};
   const industryLabel=data.industry_filter?industryName(data.industry_filter):(LANG==='en'?'all industries':'全部產業');
@@ -9317,15 +9351,16 @@ function renderBreakoutStructureScreen(data){
   setupStructureCharts(box);
 }
 async function loadBreakoutStructureScreen(force=false){
-  fillStructureIndustryOptions();
+  fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);
   const period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'u_or_cup',industry=$('#structureIndustry')?.value||'',sig=[period,statusFilter,pattern,industry].join('|');
   if(!force&&STRUCTURE_SCREEN_DATA&&STRUCTURE_SCREEN_SIGNATURE===sig){renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);return}
   const status=$('#structureScreenStatus'),box=$('#structureScreenResult');if(!status||!box)return;
   status.textContent=LANG==='en'?'Reading the offline structure backtest…':'讀取離線飆股結構回測…';box.innerHTML='';
-  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&industry=${encodeURIComponent(industry)}`));if(!d.ok)throw Error(d.error||'No data');STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}
+  /* ⚠ 必須顯式帶 X-App-Token：AdSense 等腳本可能換掉 window.fetch，結構頁就會 401。 */
+  try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&industry=${encodeURIComponent(industry)}`,{headers:{'X-App-Token':APP_TOKEN}}));if(!d.ok)throw Error(d.error||'No data');STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}
   catch(e){status.textContent='';box.innerHTML=`<div class="ui-state ui-error">${LANG==='en'?'Structure data is temporarily unavailable.':'飆股結構資料暫時無法使用。'}</div>`}
 }
-if($('#structureIndustry'))fillStructureIndustryOptions();
+if($('#structureIndustry') && STRUCTURE_SCREEN_DATA)fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);
 if($('#structureRun'))$('#structureRun').onclick=()=>loadBreakoutStructureScreen(true);
 
 /* 創新高 → 豆子強度（濃/中/淡） */
