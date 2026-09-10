@@ -7713,7 +7713,7 @@ try {
         <span class="ab-sponsor-ic" aria-hidden="true">🖥️</span>
         <span class="ab-sponsor-copy">
           <b data-i18n="ab.sponsor500">贊助伺服器運轉</b>
-          <small data-i18n="ab.sponsor500sub">撐一天的電</small>
+          <small data-i18n="ab.sponsor500sub">撐一個月的電</small>
         </span>
         <span class="ab-sponsor-amt">NT$500</span>
       </button>
@@ -7942,7 +7942,7 @@ const I18N = {
     "ab.sponsor150chip": "Just a cup",
     "ab.sponsor150sub": "The usual order",
     "ab.sponsor500": "Keep the server on",
-    "ab.sponsor500sub": "A day's electricity",
+    "ab.sponsor500sub": "A month of electricity",
     "ab.sponsorNote": "The tools stay free. Tips only pay for the server.",
     "ab.sponsorSoonTitle": "Coming soon",
     "ab.sponsorSoonBody": "Thanks for wanting to tip the café. NewebPay checkout will land here once it is wired up.",

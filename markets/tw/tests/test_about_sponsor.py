@@ -24,6 +24,8 @@ class AboutSponsorTests(unittest.TestCase):
         self.assertIn("贊助罐裝咖啡", app.PAGE)
         self.assertIn("贊助精品咖啡", app.PAGE)
         self.assertIn("贊助伺服器運轉", app.PAGE)
+        self.assertIn("撐一個月的電", app.PAGE)
+        self.assertNotIn("撐一天的電", app.PAGE)
         self.assertIn("NT$50", app.PAGE)
         self.assertIn("NT$150", app.PAGE)
         self.assertIn("NT$500", app.PAGE)
@@ -43,7 +45,7 @@ class AboutSponsorTests(unittest.TestCase):
     def test_english_keys_cover_sponsor_copy(self):
         for key in (
             "ab.sponsorKicker", "ab.sponsor50", "ab.sponsor150",
-            "ab.sponsor500", "ab.sponsorNote", "ab.sponsorSoonTitle",
+            "ab.sponsor500", "ab.sponsor500sub", "ab.sponsorNote", "ab.sponsorSoonTitle",
             "ab.sponsorSoonBody", "ab.sponsorSoonOk",
         ):
             self.assertIn('"%s":' % key, app.PAGE)
