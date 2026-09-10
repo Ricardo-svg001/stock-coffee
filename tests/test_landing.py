@@ -46,7 +46,9 @@ def test_landing_html_overlay_buttons():
     assert "min(100vw" not in html
     assert "overflow: hidden" in html
     assert "clamp(8px, 0.82vw, 11px)" not in html
-    assert "clamp(15px, 15cqw, 30px)" in html
+    assert "clamp(15px, 15cqw, 30px)" not in html
+    assert "clamp(11px, 15cqw, 30px)" in html
+    assert "white-space: nowrap" in html
     assert "container-type: inline-size" in html
     assert 'class="flag"' in html
     # Default <img> must not point at the heavy GIF (that caused buttons-first flash).
