@@ -6637,6 +6637,25 @@ try {
     #rkResult{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
     #rkResult .rk-card{max-width:none;margin:0}
 
+    /* 關於我：桌機改島嶼排版（頭照約設計圖一半面積），手機維持單欄。 */
+    #p6{max-width:1100px;margin-left:auto;margin-right:auto;display:grid;
+        grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+    #p6>.ptitle{grid-column:1/-1;text-align:left;margin:0 0 2px}
+    #p6>.card{max-width:none;width:auto;margin:0;min-width:0;height:100%;box-sizing:border-box}
+    #p6>.ab-hero,#p6>.ab-disc{grid-column:1/-1}
+    #p6 .ab-hero{display:grid;grid-template-columns:152px minmax(0,1fr);
+        grid-template-areas:"avatar who" "avatar body" "sponsor sponsor";
+        column-gap:22px;row-gap:4px;align-items:start}
+    #p6 .ab-hero>.ab-avatar{grid-area:avatar;width:152px;height:152px;margin:4px 0 0;
+        border-width:3px}
+    #p6 .ab-hero>h2{grid-area:who;margin-bottom:8px}
+    #p6 .ab-hero>.ab-b{grid-area:body}
+    #p6 .ab-hero>.ab-sponsor{grid-area:sponsor;display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;align-items:stretch;margin-top:14px}
+    #p6 .ab-hero .ab-sponsor-kicker,#p6 .ab-hero .ab-sponsor-note{grid-column:1/-1;margin:0}
+    #p6 .ab-hero .ab-sponsor-btn{margin:0;width:100%;height:100%;min-width:0}
+    #p6 .card h2{font-size:18px}
+
     /* 正2 逐月績效：整頁閱讀欄置中，不要貼左吃滿 1440。 */
     #p11{max-width:720px;margin-left:auto;margin-right:auto}
     #p11>.pgintro,#p11>#resultLev,#p11 .scard,#p11>#resultLev>.card{max-width:720px;margin-left:auto;margin-right:auto}
@@ -7677,7 +7696,7 @@ try {
 <div class="page" id="p6">
   <h2 class="ptitle" data-i18n="p6.title">關於我</h2>
 
-  <div class="card">
+  <div class="card ab-hero">
     <img class="ab-avatar" src="/me.jpg?v=1" width="112" height="112"
          alt="開發者本人" loading="lazy" decoding="async">
     <h2 data-i18n="ab.who">這個工具為什麼存在</h2>
@@ -7784,7 +7803,7 @@ try {
     </div>
   </div>
 
-  <div class="card">
+  <div class="card ab-disc">
     <div class="ab-b" style="font-size:13.5px;color:var(--mocha)">
       <span data-i18n-html="ab.disc">建議依照自己的投資經驗來使用本軟體。
       本軟體提供之方法<b>不構成任何投資建議</b>。</span>
