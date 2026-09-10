@@ -5939,7 +5939,50 @@ try {
   .ab-t td:last-child { text-align:right; font-family:var(--font-num);
            color:var(--mocha); white-space:nowrap; }
   .ab-t tr.hi td { background:var(--milk); color:var(--espresso); font-weight:700; }
-  .ab-btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .ab-sponsor { margin-top:18px; padding:14px 12px 12px; border-radius:16px; background:var(--milk); }
+  .ab-sponsor-kicker { margin:0 0 12px; text-align:center; color:var(--espresso);
+           font:800 14px/1.4 var(--font-head); }
+  .ab-sponsor-btn { display:flex; align-items:center; gap:12px; width:100%; margin:0 0 8px;
+           padding:12px 14px; border:1.5px solid var(--grounds); border-radius:16px;
+           background:var(--foam); color:var(--espresso); cursor:pointer; text-align:left;
+           font:inherit; box-shadow:none; }
+  .ab-sponsor-btn:hover { border-color:var(--caramel); transform:translateY(-1px); }
+  .ab-sponsor-btn.featured { background:var(--caramel); border-color:var(--caramel); color:#fff; }
+  .ab-sponsor-btn.featured:hover { background:var(--caramel-2); border-color:var(--caramel-2); }
+  .ab-sponsor-ic { width:42px; height:42px; flex:0 0 42px; border-radius:12px;
+           display:grid; place-items:center; font-size:22px; background:rgba(198,138,62,.12); }
+  .ab-sponsor-btn.featured .ab-sponsor-ic { background:rgba(255,255,255,.18); }
+  .ab-sponsor-copy { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .ab-sponsor-copy b { display:flex; align-items:center; flex-wrap:wrap; gap:6px;
+           font:700 15px/1.3 var(--font-head); }
+  .ab-sponsor-copy small { font-size:12px; color:var(--mocha); }
+  .ab-sponsor-btn.featured .ab-sponsor-copy small { color:rgba(255,255,255,.88); }
+  .ab-sponsor-chip { display:inline-block; padding:2px 8px; border-radius:999px;
+           background:rgba(255,255,255,.22); font:800 10px/1.2 var(--font-head); }
+  .ab-sponsor-amt { flex-shrink:0; font:800 15px var(--font-num); color:var(--caramel); }
+  .ab-sponsor-btn.featured .ab-sponsor-amt { color:#fff; }
+  .ab-sponsor-note { margin:8px 4px 0; text-align:center; font-size:12.5px;
+           color:var(--mocha); line-height:1.6; }
+  .sponsor-soon-dialog[hidden]{display:none!important}
+  .sponsor-soon-dialog{position:fixed;z-index:340;inset:0;display:grid;place-items:center;
+           padding:20px;background:rgba(51,36,26,.56)}
+  .sponsor-soon-card{width:min(100%,400px);padding:20px 18px 16px;border:1px solid var(--grounds);
+           border-radius:18px;background:var(--foam);color:var(--espresso);
+           box-shadow:0 28px 68px rgba(51,36,26,.34)}
+  .sponsor-soon-card h2{margin:0 0 8px;font:900 20px/1.3 var(--font-head);color:var(--espresso)}
+  .sponsor-soon-card p{margin:0 0 16px;font:400 14px/1.7 var(--font-body);color:var(--mocha)}
+  .sponsor-soon-actions{display:flex;justify-content:flex-end}
+  .sponsor-soon-actions button{appearance:none;min-height:44px;min-width:112px;padding:0 18px;
+           border:1px solid var(--espresso);border-radius:12px;background:var(--espresso);
+           color:var(--foam);cursor:pointer;font:800 14px var(--font-body)}
+  .sponsor-soon-actions button:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}
+  html[data-theme="c"] .ab-sponsor-btn.featured{color:#fff}
+  html[data-theme="c"] .sponsor-soon-actions button{background:var(--caramel);border-color:var(--caramel);color:#fff}
+  @media(max-width:560px){
+    .sponsor-soon-dialog{padding:12px}
+    .sponsor-soon-actions button{width:100%}
+  }
+  /* 風控管理 */
   .dc-btn.ghost { background:transparent; color:var(--caramel-2);
            border:1.5px solid var(--caramel); }
   .dc-btn.ghost:hover { background:var(--milk); }
@@ -6887,6 +6930,43 @@ try {
 })();
 </script>
 
+<div class="sponsor-soon-dialog" id="sponsorSoonDialog" hidden role="dialog"
+     aria-modal="true" aria-labelledby="sponsorSoonTitle">
+  <div class="sponsor-soon-card" role="document">
+    <h2 id="sponsorSoonTitle" data-i18n="ab.sponsorSoonTitle">功能將於近期上線</h2>
+    <p data-i18n="ab.sponsorSoonBody">謝謝你願意贊助這家咖啡館。藍新金流接上之後，這裡就能直接付款。</p>
+    <div class="sponsor-soon-actions">
+      <button id="sponsorSoonOk" type="button" data-i18n="ab.sponsorSoonOk">知道了</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var dialog=document.getElementById('sponsorSoonDialog');
+  var ok=document.getElementById('sponsorSoonOk');
+  if(!dialog||!ok) return;
+  var lastOpener=null;
+  function show(opener){
+    lastOpener=opener||null;
+    dialog.hidden=false;
+    ok.focus();
+  }
+  function hide(){
+    dialog.hidden=true;
+    if(lastOpener&&typeof lastOpener.focus==='function') lastOpener.focus();
+  }
+  dialog.addEventListener('click', function(e){ if(e.target===dialog) hide(); });
+  document.addEventListener('click', function(e){
+    var btn=e.target&&e.target.closest?e.target.closest('[data-sponsor-plan]'):null;
+    if(btn){ e.preventDefault(); show(btn); }
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape'&&!dialog.hidden) hide();
+  });
+  ok.addEventListener('click', hide);
+})();
+</script>
+
 <div id="brewModal">
   <div class="bm-box">
     <div class="brewbox" style="margin:0 auto 10px">
@@ -7607,9 +7687,41 @@ try {
     <h2 data-i18n="ab.who">這個工具為什麼存在</h2>
     <div class="ab-b">
       <span data-i18n-html="ab.whoBody">這是一個做<b>動量交易</b>的人，做給自己用、也分享給同好的軟體。<br><br>
-      它把收盤後的選股流程整理成一份好讀的菜單——先看今天的市場環境，
-      再用均線與強弱找出值得研究的股票，最後算自己真實的報酬率。
-      所有設計都繞著「<b>持有數個月</b>」的節奏在思考。</span>
+      它把收盤後的選股流程整理成一份好讀的菜單——先看今天的大盤環境與產業趨勢，
+      再用均線篩選找出值得研究的股票，最後算自己真實的報酬率。
+      所有設計都繞著「<b>持有數個月</b>」的節奏在思考。<br><br>
+      經營網站實屬不易，如果可以的話歡迎小額贊助，幫忙維持伺服器與網站更新的開銷。</span>
+    </div>
+    <div class="ab-sponsor">
+      <div class="ab-sponsor-kicker" data-i18n="ab.sponsorKicker">贊助這家咖啡館</div>
+      <button type="button" class="ab-sponsor-btn" data-sponsor-plan="can">
+        <span class="ab-sponsor-ic" aria-hidden="true">🥫</span>
+        <span class="ab-sponsor-copy">
+          <b data-i18n="ab.sponsor50">贊助罐裝咖啡</b>
+          <small data-i18n="ab.sponsor50sub">隨手一罐</small>
+        </span>
+        <span class="ab-sponsor-amt">NT$50</span>
+      </button>
+      <button type="button" class="ab-sponsor-btn featured" data-sponsor-plan="specialty">
+        <span class="ab-sponsor-ic" aria-hidden="true">☕</span>
+        <span class="ab-sponsor-copy">
+          <b>
+            <span data-i18n="ab.sponsor150">贊助精品咖啡</span>
+            <span class="ab-sponsor-chip" data-i18n="ab.sponsor150chip">剛好一杯</span>
+          </b>
+          <small data-i18n="ab.sponsor150sub">最常被點的那杯</small>
+        </span>
+        <span class="ab-sponsor-amt">NT$150</span>
+      </button>
+      <button type="button" class="ab-sponsor-btn" data-sponsor-plan="server">
+        <span class="ab-sponsor-ic" aria-hidden="true">🖥️</span>
+        <span class="ab-sponsor-copy">
+          <b data-i18n="ab.sponsor500">贊助伺服器運轉</b>
+          <small data-i18n="ab.sponsor500sub">撐一天的電</small>
+        </span>
+        <span class="ab-sponsor-amt">NT$500</span>
+      </button>
+      <p class="ab-sponsor-note" data-i18n="ab.sponsorNote">功能維持免費，贊助只用來付伺服器。</p>
     </div>
   </div>
 
@@ -7842,7 +7954,19 @@ const I18N = {
     /* --- 關於我 --- */
     "p6.title": "About Me",
     "ab.who": "Why this tool exists",
-    "ab.whoBody": "This is software built by a <b>momentum trader</b> — for himself, and shared with fellow traders.<br><br>It turns the after-close routine into an easy-to-read menu: check today's market environment first, then use moving averages and relative strength to find stocks worth studying, and finally measure your real return. Everything is designed around a holding period of <b>several months</b>.",
+    "ab.whoBody": "This is software built by a <b>momentum trader</b> — for himself, and shared with fellow traders.<br><br>It turns the after-close routine into an easy-to-read menu: check today's market environment and sector trend first, then use a moving-average screen to find stocks worth studying, and finally measure your real return. Everything is designed around a holding period of <b>several months</b>.<br><br>Running a site is not cheap. A small tip, if you like, helps cover the server and keep the café updated.",
+    "ab.sponsorKicker": "Sponsor this café",
+    "ab.sponsor50": "Canned coffee",
+    "ab.sponsor50sub": "A casual can",
+    "ab.sponsor150": "Specialty coffee",
+    "ab.sponsor150chip": "Just a cup",
+    "ab.sponsor150sub": "The usual order",
+    "ab.sponsor500": "Keep the server on",
+    "ab.sponsor500sub": "A day's electricity",
+    "ab.sponsorNote": "The tools stay free. Tips only pay for the server.",
+    "ab.sponsorSoonTitle": "Coming soon",
+    "ab.sponsorSoonBody": "Thanks for wanting to tip the café. NewebPay checkout will land here once it is wired up.",
+    "ab.sponsorSoonOk": "Got it",
     "ab.ratio": "Let's be clear: most people don't invest this way",
     "ab.ratioIntro": "Roughly how investors split (rough estimates):",
     "ab.r1": "Long-term buy & hold (ETFs, retirement)",
@@ -14793,6 +14917,63 @@ def healthz():
 @app.route("/api/version")
 def api_version():
     return jsonify(_build_info())
+
+
+# 藍新金流（NewebPay）贊助：目前只公開方案與預留接口，尚未建立 MPG 訂單。
+# 接上時用環境變數 NEWEBPAY_MERCHANT_ID / NEWEBPAY_HASH_KEY / NEWEBPAY_HASH_IV。
+SPONSOR_PLANS = (
+    {"id": "can", "amount": 50, "currency": "TWD", "label_zh": "贊助罐裝咖啡"},
+    {"id": "specialty", "amount": 150, "currency": "TWD", "label_zh": "贊助精品咖啡"},
+    {"id": "server", "amount": 500, "currency": "TWD", "label_zh": "贊助伺服器運轉"},
+)
+_SPONSOR_SOON = {
+    "ok": False,
+    "status": "coming_soon",
+    "provider": "newebpay",
+    "message": "功能將於近期上線",
+}
+
+
+def _sponsor_plan(plan_id=None, amount=None):
+    for plan in SPONSOR_PLANS:
+        if plan_id and plan["id"] == plan_id:
+            return plan
+        if amount is not None and plan["amount"] == amount:
+            return plan
+    return None
+
+
+@app.route("/api/sponsor/plans")
+def api_sponsor_plans():
+    """回傳可贊助金額。藍新下單接上前，status 固定 coming_soon。"""
+    return jsonify(ok=True, status="coming_soon", provider="newebpay",
+                   plans=list(SPONSOR_PLANS))
+
+
+@app.route("/api/sponsor/newebpay", methods=["POST"])
+def api_sponsor_newebpay_checkout():
+    """藍新 MPG 下單入口。接上金流後在此組 TradeInfo 並回傳付款表單／網址。"""
+    payload = request.get_json(silent=True) or {}
+    plan = _sponsor_plan(payload.get("plan"), payload.get("amount"))
+    body = dict(_SPONSOR_SOON)
+    if plan:
+        body["plan"] = plan
+    elif payload.get("plan") or payload.get("amount") not in (None, ""):
+        body["error"] = "unknown_plan"
+        return jsonify(body), 400
+    return jsonify(body), 503
+
+
+@app.route("/api/sponsor/newebpay/notify", methods=["POST"])
+def api_sponsor_newebpay_notify():
+    """藍新背景通知 NotifyURL。接上後需驗簽並回 SUCCESS。"""
+    return jsonify(_SPONSOR_SOON), 503
+
+
+@app.route("/api/sponsor/newebpay/return", methods=["GET", "POST"])
+def api_sponsor_newebpay_return():
+    """藍新前景 ReturnURL。接上後導回關於頁並顯示付款結果。"""
+    return jsonify(_SPONSOR_SOON), 503
 
 
 @app.route("/api/prefetch-status")

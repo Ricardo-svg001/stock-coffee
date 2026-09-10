@@ -1,0 +1,85 @@
+import json
+import os
+import sys
+import types
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+os.environ.setdefault("ENABLE_PREFETCH", "0")
+os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
+try:
+    import holidays  # noqa: F401
+except ModuleNotFoundError:
+    sys.modules["holidays"] = types.SimpleNamespace(
+        country_holidays=lambda *args, **kwargs: {})
+
+import app
+
+
+class AboutSponsorTests(unittest.TestCase):
+    def test_who_body_and_three_island_buttons(self):
+        self.assertIn("大盤環境與產業趨勢", app.PAGE)
+        self.assertIn("歡迎小額贊助", app.PAGE)
+        self.assertIn('class="ab-sponsor"', app.PAGE)
+        self.assertIn("贊助罐裝咖啡", app.PAGE)
+        self.assertIn("贊助精品咖啡", app.PAGE)
+        self.assertIn("贊助伺服器運轉", app.PAGE)
+        self.assertIn("NT$50", app.PAGE)
+        self.assertIn("NT$150", app.PAGE)
+        self.assertIn("NT$500", app.PAGE)
+        self.assertIn('data-sponsor-plan="can"', app.PAGE)
+        self.assertIn('data-sponsor-plan="specialty"', app.PAGE)
+        self.assertIn('data-sponsor-plan="server"', app.PAGE)
+        self.assertIn("ab-sponsor-btn featured", app.PAGE)
+        self.assertIn("剛好一杯", app.PAGE)
+        self.assertIn("功能維持免費，贊助只用來付伺服器。", app.PAGE)
+
+    def test_coming_soon_dialog_is_wired(self):
+        self.assertIn('id="sponsorSoonDialog"', app.PAGE)
+        self.assertIn("功能將於近期上線", app.PAGE)
+        self.assertIn("[data-sponsor-plan]", app.PAGE)
+        self.assertIn('id="sponsorSoonOk"', app.PAGE)
+
+    def test_english_keys_cover_sponsor_copy(self):
+        for key in (
+            "ab.sponsorKicker", "ab.sponsor50", "ab.sponsor150",
+            "ab.sponsor500", "ab.sponsorNote", "ab.sponsorSoonTitle",
+            "ab.sponsorSoonBody", "ab.sponsorSoonOk",
+        ):
+            self.assertIn('"%s":' % key, app.PAGE)
+
+    def test_newebpay_stub_routes(self):
+        client = app.app.test_client()
+        plans = client.get("/api/sponsor/plans")
+        self.assertEqual(plans.status_code, 200)
+        body = plans.get_json()
+        self.assertEqual(body["provider"], "newebpay")
+        self.assertEqual(body["status"], "coming_soon")
+        self.assertEqual([p["amount"] for p in body["plans"]], [50, 150, 500])
+
+        checkout = client.post(
+            "/api/sponsor/newebpay",
+            data=json.dumps({"plan": "specialty"}),
+            content_type="application/json",
+        )
+        self.assertEqual(checkout.status_code, 503)
+        pay = checkout.get_json()
+        self.assertEqual(pay["status"], "coming_soon")
+        self.assertEqual(pay["plan"]["amount"], 150)
+        self.assertEqual(pay["message"], "功能將於近期上線")
+
+        bad = client.post(
+            "/api/sponsor/newebpay",
+            data=json.dumps({"plan": "gold"}),
+            content_type="application/json",
+        )
+        self.assertEqual(bad.status_code, 400)
+
+        notify = client.post("/api/sponsor/newebpay/notify")
+        self.assertEqual(notify.status_code, 503)
+        ret = client.post("/api/sponsor/newebpay/return")
+        self.assertEqual(ret.status_code, 503)
+
+
+if __name__ == "__main__":
+    unittest.main()
