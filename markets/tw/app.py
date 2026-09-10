@@ -5939,10 +5939,6 @@ try {
   .ab-t td:last-child { text-align:right; font-family:var(--font-num);
            color:var(--mocha); white-space:nowrap; }
   .ab-t tr.hi td { background:var(--milk); color:var(--espresso); font-weight:700; }
-  .ab-btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
-  .dc-btn.ghost { background:transparent; color:var(--caramel-2);
-           border:1.5px solid var(--caramel); }
-  .dc-btn.ghost:hover { background:var(--milk); }
   /* 風控管理 */
   .rk-row { display:flex; gap:8px; align-items:flex-start; }
   .rk-add { flex-shrink:0; width:auto; padding:0 20px; height:44px; margin:0; }
@@ -7677,22 +7673,6 @@ try {
   </div>
 
   <div class="card">
-    <h2 data-i18n="ab.scope">它服務誰、不服務誰</h2>
-    <div class="ab-b">
-      <span data-i18n-html="ab.scopeBody">目前<b>沒辦法</b>服務當沖與隔日沖的朋友——那需要盤中即時資料。
-      也不太適合<b>長期價值投資者</b>，那需要更深入的財報與產業研究。<br><br>
-      這不是能力問題，是取捨。<b>把一件事做好，比每件事都做一半有用。</b><br><br>
-      文章區整理了各項功能的使用情境、限制與風控方式，適合在實際篩選前後交叉查閱。</span>
-    </div>
-    <div class="ab-btns">
-      <a class="dc-btn" href="/member" data-i18n="help.toMember">前往文章區 →</a>
-      <a class="dc-btn ghost" id="fbLink"
-         href="mailto:seer51000@gmail.com?subject=%E5%8F%B0%E8%82%A1%E9%81%B8%E8%82%A1%E5%99%A8%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B"
-         data-i18n="ab.fb">寫信給我 ✉️</a>
-    </div>
-  </div>
-
-  <div class="card">
     <div class="ab-b" style="font-size:13.5px;color:var(--mocha)">
       <span data-i18n-html="ab.disc">建議依照自己的投資經驗來使用本軟體。
       本軟體提供之方法<b>不構成任何投資建議</b>。</span>
@@ -7867,9 +7847,6 @@ const I18N = {
     "ab.f1": "<b>Buying the top</b> → <b>market filter</b>. Check whether the index is still trending up, and read money flow, sentiment and leverage before deciding how aggressive to be. That's what \"Today's Market\" on the home page does.",
     "ab.f2": "<b>The theme dies mid-hold</b> → <b>theme rotation</b>. Track strong sectors like AI and semiconductors, not just a single stock.",
     "ab.f3": "<b>All-in, then wrong</b> → <b>enter in thirds</b>. Split capital into three parts so a wrong call still leaves room to adjust.",
-    "ab.scope": "Who it serves, and who it doesn't",
-    "ab.scopeBody": "It currently <b>cannot</b> serve day traders or overnight scalpers — that needs real-time intraday data. It's also a poor fit for <b>long-term value investors</b>, which needs deeper fundamental and industry research.<br><br>That's not a limitation of ability — it's a choice. <b>Doing one thing well beats doing everything halfway.</b><br><br>The Articles section explains each feature's use cases, limitations and risk controls for reference before and after screening.",
-    "ab.fb": "Email me ✉️",
     "ab.disc": "Please use this software according to your own investing experience. Nothing here <b>constitutes investment advice</b>.",
 
     /* --- 首頁 --- */
@@ -8094,7 +8071,6 @@ const I18N = {
     /* --- 說明頁 --- */
     "p6.title": "About", "help.about": "About this tool",
     "help.privacy": "Privacy Policy", "help.privacyLink": "Open privacy policy →",
-    "help.toMember": "Go to Articles →",
     "help.body": "This is a tool built by someone who loves swing trading — for himself, and shared with fellow traders. It turns the after-close screening routine into an easy-to-read menu: find strong stocks with moving averages, check the market environment, spot pullback entries, and measure your real return. Everything is designed around a holding period of several months. Because of that, it does not yet serve day traders or overnight scalpers (which need real-time intraday data), nor is it well suited to long-term value investors (which needs deeper fundamental and industry research). That is not a limitation of ability — it is a choice. Doing one thing well beats doing everything halfway. The Articles section explains the features, use cases, limitations and risk controls. Please use this software according to your own investing experience. Nothing here constitutes investment advice.",
     /* --- 文章區 --- */
     "pm.title": "Articles",
