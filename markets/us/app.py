@@ -6455,10 +6455,22 @@ __SEO_HEAD__
     #p7 .tw-compose>.card,#p7 .tw-market-card{max-width:none;margin-left:0;margin-right:0}
     #p7 .tw-compose>.gobtn{max-width:360px;margin-left:auto}
 
-    /* 正2 逐月績效：整頁閱讀欄置中，不要貼左吃滿 1440。 */
-    #p11{max-width:720px;margin-left:auto;margin-right:auto}
-    #p11>.pgintro,#p11>#resultLev,#p11 .scard,#p11>#resultLev>.card{max-width:720px;margin-left:auto;margin-right:auto}
-    #p11 .pgintro-b p{text-align:center}
+    /* 正2 逐月績效：桌機用左右閱讀欄，年度卡並列，不要鎖在 720px 直欄。 */
+    #p11{max-width:1180px;margin-left:auto;margin-right:auto}
+    #p11>.ptitle{text-align:left}
+    #p11>.pgintro,#p11>#statusLev,#p11>#resultLev{max-width:none;margin-left:0;margin-right:0}
+    #p11 .pgintro-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px}
+    #p11 .pgintro-b p{text-align:left}
+    #p11 .pgintro-b p:last-child{grid-column:1/-1;margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--milk)}
+    #p11>.gobtn{max-width:360px;margin-left:0}
+    #p11>#resultLev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+    #p11 #resultLev>.scard,#p11 #resultLev>.card{max-width:none;margin:0}
+    #p11 #resultLev>.card,#p11 #resultLev>.status{grid-column:1/-1}
+    #p11 .scard{border-radius:22px}
+    #p11 .scard-body{text-align:left;justify-items:stretch}
+    #p11 .scard-body .kv{flex-direction:row;justify-content:space-between;gap:8px}
+    #p11 .scard-body th,#p11 .scard-body td{text-align:right}
+    #p11 .scard-body th:first-child,#p11 .scard-body td:first-child{text-align:left}
 
     #p8.page.show,#p10.page.show,#p12.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
     #p8>.ptitle,#p8>.pgintro,#p8>.gobtn,#p8>.status,#p8>#rkResult,

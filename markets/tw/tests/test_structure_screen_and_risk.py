@@ -201,14 +201,16 @@ class StructureScreenAndRiskTest(unittest.TestCase):
         self.assertTrue(all({"rs20", "rs60", "rs120", "structure"} <= set(row)
                             for row in rows))
 
-    def test_desktop_widens_twr_growth_risk_and_centers_leverage(self):
+    def test_desktop_widens_twr_growth_risk_and_leverage(self):
         client = app.app.test_client()
         home = client.get("/").get_data(as_text=True)
         self.assertIn("#p7 .tw-compare{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.95fr);gap:14px;align-items:start}", home)
         self.assertIn("#pgrow .growlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", home)
         self.assertIn("#rkResult{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr))", home)
-        self.assertIn("#p11{max-width:720px;margin-left:auto;margin-right:auto}", home)
-        self.assertIn("#p11 .pgintro-b p{text-align:center}", home)
+        self.assertIn("#p11{max-width:1180px;margin-left:auto;margin-right:auto}", home)
+        self.assertIn("#p11>#resultLev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", home)
+        self.assertIn("#p11 .pgintro-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)", home)
+        self.assertIn("#p11 .pgintro-b p{text-align:left}", home)
         self.assertIn("#p11 .scard-body th,#p11 .scard-body td { text-align:center; }", home)
         twr = client.get("/twr").get_data(as_text=True)
         self.assertIn('class="tw-savebar"', twr)
