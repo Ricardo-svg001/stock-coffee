@@ -7710,33 +7710,30 @@ try {
     <div class="ab-sponsor">
       <div class="ab-sponsor-kicker" data-i18n="ab.sponsorKicker">贊助這家咖啡館</div>
       <button type="button" class="ab-sponsor-btn" data-sponsor-plan="can">
-        <span class="ab-sponsor-ic" aria-hidden="true">🥫</span>
+        <span class="ab-sponsor-ic" aria-hidden="true">☕</span>
         <span class="ab-sponsor-copy">
-          <b data-i18n="ab.sponsor50">贊助罐裝咖啡</b>
-          <small data-i18n="ab.sponsor50sub">隨手一罐</small>
+          <b data-i18n="ab.sponsor50">小額支持</b>
+          <small data-i18n="ab.sponsor50sub">一起維護網站</small>
         </span>
         <span class="ab-sponsor-amt">NT$50</span>
       </button>
       <button type="button" class="ab-sponsor-btn featured" data-sponsor-plan="specialty">
         <span class="ab-sponsor-ic" aria-hidden="true">☕</span>
         <span class="ab-sponsor-copy">
-          <b>
-            <span data-i18n="ab.sponsor150">贊助精品咖啡</span>
-            <span class="ab-sponsor-chip" data-i18n="ab.sponsor150chip">剛好一杯</span>
-          </b>
-          <small data-i18n="ab.sponsor150sub">最常被點的那杯</small>
+          <b data-i18n="ab.sponsor150">支持網站</b>
+          <small data-i18n="ab.sponsor150sub">協助分攤營運成本</small>
         </span>
         <span class="ab-sponsor-amt">NT$150</span>
       </button>
       <button type="button" class="ab-sponsor-btn" data-sponsor-plan="server">
         <span class="ab-sponsor-ic" aria-hidden="true">🖥️</span>
         <span class="ab-sponsor-copy">
-          <b data-i18n="ab.sponsor500">贊助伺服器運轉</b>
-          <small data-i18n="ab.sponsor500sub">撐一個月的電</small>
+          <b data-i18n="ab.sponsor500">支持伺服器</b>
+          <small data-i18n="ab.sponsor500sub">協助分攤主機與資料成本</small>
         </span>
         <span class="ab-sponsor-amt">NT$500</span>
       </button>
-      <p class="ab-sponsor-note" data-i18n="ab.sponsorNote">功能維持免費，贊助只用來付伺服器。</p>
+      <p class="ab-sponsor-note" data-i18n="ab.sponsorNote">所有功能維持免費。贊助為自願支持，不會取得額外功能或投資服務。</p>
     </div>
   </div>
 
@@ -7955,14 +7952,13 @@ const I18N = {
     "ab.who": "Why this tool exists",
     "ab.whoBody": "This is software built by a <b>momentum trader</b> — for himself, and shared with fellow traders.<br><br>It turns the after-close routine into an easy-to-read menu: check today's market environment and sector trend first, then use a moving-average screen to find stocks worth studying, and finally measure your real return. Everything is designed around a holding period of <b>several months</b>.<br><br>Running a site is not cheap. A small tip, if you like, helps cover the server and keep the café updated.",
     "ab.sponsorKicker": "Sponsor this café",
-    "ab.sponsor50": "Canned coffee",
-    "ab.sponsor50sub": "A casual can",
-    "ab.sponsor150": "Specialty coffee",
-    "ab.sponsor150chip": "Just a cup",
-    "ab.sponsor150sub": "The usual order",
-    "ab.sponsor500": "Keep the server on",
-    "ab.sponsor500sub": "A month of electricity",
-    "ab.sponsorNote": "The tools stay free. Tips only pay for the server.",
+    "ab.sponsor50": "A small tip",
+    "ab.sponsor50sub": "Help keep the site going",
+    "ab.sponsor150": "Support the site",
+    "ab.sponsor150sub": "Help cover running costs",
+    "ab.sponsor500": "Support the server",
+    "ab.sponsor500sub": "Help cover hosting and data costs",
+    "ab.sponsorNote": "All features stay free. Tips are voluntary and do not unlock extra features or investment advice.",
     "ab.sponsorSoonTitle": "Coming soon",
     "ab.sponsorSoonBody": "Thanks for wanting to tip the café. NewebPay checkout will land here once it is wired up.",
     "ab.sponsorSoonOk": "Got it",
@@ -14917,9 +14913,9 @@ def api_version():
 # 藍新金流（NewebPay）贊助：目前只公開方案與預留接口，尚未建立 MPG 訂單。
 # 接上時用環境變數 NEWEBPAY_MERCHANT_ID / NEWEBPAY_HASH_KEY / NEWEBPAY_HASH_IV。
 SPONSOR_PLANS = (
-    {"id": "can", "amount": 50, "currency": "TWD", "label_zh": "贊助罐裝咖啡"},
-    {"id": "specialty", "amount": 150, "currency": "TWD", "label_zh": "贊助精品咖啡"},
-    {"id": "server", "amount": 500, "currency": "TWD", "label_zh": "贊助伺服器運轉"},
+    {"id": "can", "amount": 50, "currency": "TWD", "label_zh": "小額支持"},
+    {"id": "specialty", "amount": 150, "currency": "TWD", "label_zh": "支持網站"},
+    {"id": "server", "amount": 500, "currency": "TWD", "label_zh": "支持伺服器"},
 )
 _SPONSOR_SOON = {
     "ok": False,

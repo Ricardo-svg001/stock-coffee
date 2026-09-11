@@ -21,11 +21,15 @@ class AboutSponsorTests(unittest.TestCase):
         self.assertIn("大盤環境與產業趨勢", app.PAGE)
         self.assertIn("歡迎小額贊助", app.PAGE)
         self.assertIn('class="ab-sponsor"', app.PAGE)
-        self.assertIn("贊助罐裝咖啡", app.PAGE)
-        self.assertIn("贊助精品咖啡", app.PAGE)
-        self.assertIn("贊助伺服器運轉", app.PAGE)
-        self.assertIn("撐一個月的電", app.PAGE)
-        self.assertNotIn("撐一天的電", app.PAGE)
+        self.assertIn("小額支持", app.PAGE)
+        self.assertIn("一起維護網站", app.PAGE)
+        self.assertIn("支持網站", app.PAGE)
+        self.assertIn("協助分攤營運成本", app.PAGE)
+        self.assertIn("支持伺服器", app.PAGE)
+        self.assertIn("協助分攤主機與資料成本", app.PAGE)
+        self.assertNotIn("贊助罐裝咖啡", app.PAGE)
+        self.assertNotIn("剛好一杯", app.PAGE)
+        self.assertNotIn("撐一個月的電", app.PAGE)
         self.assertIn("NT$50", app.PAGE)
         self.assertIn("NT$150", app.PAGE)
         self.assertIn("NT$500", app.PAGE)
@@ -33,8 +37,10 @@ class AboutSponsorTests(unittest.TestCase):
         self.assertIn('data-sponsor-plan="specialty"', app.PAGE)
         self.assertIn('data-sponsor-plan="server"', app.PAGE)
         self.assertIn("ab-sponsor-btn featured", app.PAGE)
-        self.assertIn("剛好一杯", app.PAGE)
-        self.assertIn("功能維持免費，贊助只用來付伺服器。", app.PAGE)
+        self.assertIn("所有功能維持免費。贊助為自願支持，不會取得額外功能或投資服務。", app.PAGE)
+        self.assertEqual(app.SPONSOR_PLANS[0]["label_zh"], "小額支持")
+        self.assertEqual(app.SPONSOR_PLANS[1]["label_zh"], "支持網站")
+        self.assertEqual(app.SPONSOR_PLANS[2]["label_zh"], "支持伺服器")
 
     def test_coming_soon_dialog_is_wired(self):
         self.assertIn('id="sponsorSoonDialog"', app.PAGE)
@@ -44,8 +50,9 @@ class AboutSponsorTests(unittest.TestCase):
 
     def test_english_keys_cover_sponsor_copy(self):
         for key in (
-            "ab.sponsorKicker", "ab.sponsor50", "ab.sponsor150",
-            "ab.sponsor500", "ab.sponsor500sub", "ab.sponsorNote", "ab.sponsorSoonTitle",
+            "ab.sponsorKicker", "ab.sponsor50", "ab.sponsor50sub", "ab.sponsor150",
+            "ab.sponsor150sub", "ab.sponsor500", "ab.sponsor500sub", "ab.sponsorNote",
+            "ab.sponsorSoonTitle",
             "ab.sponsorSoonBody", "ab.sponsorSoonOk",
         ):
             self.assertIn('"%s":' % key, app.PAGE)
