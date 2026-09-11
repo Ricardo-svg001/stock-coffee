@@ -211,6 +211,8 @@ class StructureScreenAndRiskTest(unittest.TestCase):
         self.assertIn("#p11>#resultLev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", home)
         self.assertIn("#p11 .pgintro-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)", home)
         self.assertIn("#p11 .pgintro-b p{text-align:left}", home)
+        self.assertIn("#p11>#statusLev{text-align:left}", home)
+        self.assertIn("i<2?", home)
         self.assertIn("#p11 .scard-body th,#p11 .scard-body td { text-align:center; }", home)
         twr = client.get("/twr").get_data(as_text=True)
         self.assertIn('class="tw-savebar"', twr)

@@ -121,6 +121,7 @@ class BrandBarAndDesktopZoomTests(unittest.TestCase):
         self.assertIn("#rkResult{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr))", self.html)
         self.assertIn("#p11{max-width:1180px;margin-left:auto;margin-right:auto}", self.html)
         self.assertIn("#p11>#resultLev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", self.html)
+        self.assertIn("#p11>#statusLev{text-align:left}", self.html)
         self.assertIn("#p11 .pgintro-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)", self.html)
         self.assertIn("#p11 .scard-body th,#p11 .scard-body td { text-align:center; }", self.html)
         twr = self.client.get("/twr").get_data(as_text=True)

@@ -6664,6 +6664,7 @@ try {
     #p11 .pgintro-b p{text-align:left}
     #p11 .pgintro-b p:last-child{grid-column:1/-1;margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--milk)}
     #p11>.gobtn{max-width:360px;margin-left:0}
+    #p11>#statusLev{text-align:left}
     #p11>#resultLev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
     #p11 #resultLev>.scard,#p11 #resultLev>.card{max-width:none;margin:0}
     #p11 #resultLev>.card,#p11 #resultLev>.status{grid-column:1/-1}
@@ -10131,8 +10132,8 @@ $('#go3') && ($('#go3').onclick = () => {
           const tag = s.partial ? ` <span class="badge">${LANG==='en'?'partial':'未完月'}</span>` : '';
           trs += `<tr><td>${s.m.slice(5)}${LANG==='en'?'':'月'}${tag}</td><td ${col(s.etf)}>${pct(s.etf)}</td><td ${col(s.idx)}>${pct(s.idx)}</td><td>${mult(s.ratio)}</td></tr>`;
         }
-        /* 每年一張卡（2025、2024…）。內文預設置中，見 #p11 .scard-body。 */
-        html += `<details class="scard"${i===0?' open':''}><summary><span class="sc-l"><b>${yr.y}</b>${ytag}</span>`+
+        /* 每年一張卡。最新兩年預設展開，桌機才能左右對照月份。 */
+        html += `<details class="scard"${i<2?' open':''}><summary><span class="sc-l"><b>${yr.y}</b>${ytag}</span>`+
           `<span class="sc-r" ${col(yr.etf)}>${pct(yr.etf)}</span></summary><div class="scard-body">`+
           `<div class="kv"><span>${LANG==='en'?'Index':'加權指數'}</span><b>${pct(yr.idx)}</b></div>`+
           `<div class="kv"><span>${LANG==='en'?'Realised multiple':'實際倍數'}</span><b>${mult(yr.ratio)}</b></div>`+
