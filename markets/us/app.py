@@ -3682,6 +3682,75 @@ def _yield_analysis(treasury):
     return history, findings[:6]
 
 
+def _us_jp_spread_history(us_history, jp_history, max_lag_days=5):
+    """美債減日債；以美債日期對齊，日債休市時沿用最近一次（最多 5 日）。"""
+    if not us_history or not jp_history:
+        return []
+    jp_sorted = sorted(
+        (row for row in jp_history if row.get("date")),
+        key=lambda row: row["date"],
+    )
+    if not jp_sorted:
+        return []
+    out = []
+    j = 0
+    n_jp = len(jp_sorted)
+    for us in us_history:
+        d = us.get("date")
+        if not d:
+            continue
+        while j + 1 < n_jp and jp_sorted[j + 1]["date"] <= d:
+            j += 1
+        jp = jp_sorted[j]
+        if jp["date"] > d:
+            continue
+        try:
+            lag = (datetime.strptime(d[:10], "%Y-%m-%d")
+                   - datetime.strptime(jp["date"][:10], "%Y-%m-%d")).days
+        except ValueError:
+            continue
+        if lag < 0 or lag > max_lag_days:
+            continue
+        row = {"date": d}
+        ok = False
+        for tenor in ("2y", "10y", "30y"):
+            try:
+                us_v = float(us["us" + tenor])
+                jp_v = float(jp["jp" + tenor])
+            except (TypeError, ValueError, KeyError):
+                continue
+            row["sp" + tenor] = round(us_v - jp_v, 3)
+            ok = True
+        if ok:
+            out.append(row)
+    return out
+
+
+def _us_jp_spread_items(spread_history):
+    """最新美日利差摘要，附前一筆變動。"""
+    if not spread_history:
+        return []
+    last = spread_history[-1]
+    prev = spread_history[-2] if len(spread_history) > 1 else None
+    items = []
+    for src, key, label in (("sp2y", "usjp2y", "美日 2Y 利差"),
+                            ("sp10y", "usjp10y", "美日 10Y 利差"),
+                            ("sp30y", "usjp30y", "美日 30Y 利差")):
+        try:
+            value = float(last[src])
+        except (TypeError, ValueError, KeyError):
+            continue
+        item = {"key": key, "label": label, "unit": "%",
+                "value": round(value, 2), "date": last["date"]}
+        if prev is not None:
+            try:
+                item["chg"] = round(value - float(prev[src]), 2)
+            except (TypeError, ValueError, KeyError):
+                pass
+        items.append(item)
+    return items
+
+
 def _bls_cpi_series():
     """BLS 經季節調整全城市 CPI（CUSR0000SA0），涵蓋至少最近十年。"""
     year = datetime.utcnow().year
@@ -3832,7 +3901,15 @@ def _us_rate_inflation_data(force=False):
         old_jp = previous_data.get("jp_yield_history", [])
         if old_jp and (not jp_history or jp_history[-1].get("date", "") < old_jp[-1].get("date", "")):
             jp_history = old_jp
+    spread_history = _us_jp_spread_history(history, jp_history)
+    spread_items = _us_jp_spread_items(spread_history)
+    if spread_items:
+        items = [it for it in items if not str(it.get("key", "")).startswith("usjp")]
+        items.extend(spread_items)
+    elif previous_data:
+        spread_history = previous_data.get("spread_history") or spread_history
     data = {"items": items, "yield_history": history, "jp_yield_history": jp_history,
+            "spread_history": spread_history,
             "yield_conclusions": conclusions,
             "updated": now.strftime("%Y-%m-%d"),
             "fetched_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC")}
@@ -6431,6 +6508,7 @@ __SEO_HEAD__
     .macro-countries .macro-grid{grid-template-columns:1fr}
     .macro-yields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
     .macro-yields>.yield-card{height:100%}
+    .macro-yields>.yield-card[data-yield-card="sp"]{grid-column:1/-1}
 
     #p4 .card,#p4 .gobtn,#p4>.status{max-width:none}
     .alert-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px 18px;align-items:start}
@@ -7265,15 +7343,18 @@ __FED_POLICY_PANEL__
       <h3>2Y：市場看 Fed 接下來要怎麼做</h3><p>2 年期對未來幾次升降息與通膨預期特別敏感。快速上升常代表市場把利率「更高、更久」重新計價；快速下降則常代表降息預期升溫或經濟風險增加。</p>
       <h3>10Y：全球金融市場的重要定價基準</h3><p>10 年期是全球重要的長期折現率。股票估值、公司融資、房貸與信用市場都會受到它影響，因此突破或跌破長期區間往往不只是債市事件。</p>
       <h3>30Y：美國長期信用、財政與無風險資產回報</h3><p>30 年期反映長期通膨、財政赤字、債券供給與期限風險。30Y 突然上升，可能表示市場要求更高的長期補償；快速下降，則可能反映避險需求或長期成長預期轉弱。應和 2Y、10Y 及整條殖利率曲線一起判讀。</p>
+      <h3>美日利差：套息交易與資金流向的觀察指標</h3><p>同一天期的美債減日債，就是美日利差。利差擴大，通常代表持有美元資產相對日圓資金更有利；利差收窄，則可能讓套息交易平倉、日圓與風險資產一起波動。這是觀察項，不是買賣訊號。</p>
     </div>
   </div>
   <div class="card">
     <h2 data-i18n="pmac.src">資料來源與算法</h2>
     <div style="font-size:13px;color:#555;line-height:1.85" data-i18n-html="pmac.source">
       美國 2 年期、10 年期與 30 年期使用美國財政部 Daily Treasury Par Yield Curve Rates；三年圖關鍵區間以期間內第 20／80 百分位估算。CPI 使用美國勞工統計局經季節調整的全城市消費者物價指數 CUSR0000SA0。<br><br>
+      日本 2 年期、10 年期與 30 年期取自日本財務省固定天期公債殖利率。美日利差＝同一天期美債殖利率 − 日債殖利率；日期以美債為準，日債休市時沿用最近一次報價（最多 5 日）。<br><br>
       本年度累積 CPI＝最新指數 ÷ 去年 12 月指數 − 1；近五年／近十年累積 CPI＝最新指數 ÷ 五年／十年前同月指數 − 1。皆為期間累積漲幅，不是年化值。<br><br>
-      Source: U.S. Department of the Treasury and U.S. Bureau of Labor Statistics
+      Source: U.S. Department of the Treasury, Japan Ministry of Finance, and U.S. Bureau of Labor Statistics
       （<a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates" target="_blank" rel="noopener" style="color:var(--primary)">U.S. Treasury</a>；
+      <a href="https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.html" target="_blank" rel="noopener" style="color:var(--primary)">MoF Japan</a>；
       <a href="https://www.bls.gov/cpi/" target="_blank" rel="noopener" style="color:var(--primary)">BLS CPI</a>）。
     </div>
   </div>
@@ -7877,8 +7958,8 @@ const I18N = { en: {
   "pmac.disc": "Yields are annualized; CPI figures are cumulative period changes, not annualized rates. Data is the latest available, not real-time, and is not investment advice.",
   "pmac.src": "Sources & Methodology",
   "pmac.loading": "Loading US rates and CPI…", "pmac.none": "Data is temporarily unavailable. Please try again later.",
-  "pmac.bonds": "US Treasury Yields", "pmac.cpi": "Cumulative Price Increase",
-  "pmac.source": "US 2-year and 10-year yields use the U.S. Treasury's Daily Treasury Par Yield Curve Rates. CPI uses the Bureau of Labor Statistics seasonally adjusted all-urban consumer price index, CUSR0000SA0.<br><br>YTD cumulative CPI = latest index ÷ prior December index − 1. Ten-year cumulative CPI = latest index ÷ the same month ten years earlier − 1.<br><br>Source: <a href=\"https://home.treasury.gov/resource-center/data-chart-center/interest-rates\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--primary)\">U.S. Treasury</a> and <a href=\"https://www.bls.gov/cpi/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--primary)\">U.S. Bureau of Labor Statistics</a>.",
+  "pmac.bonds": "US Treasury Yields", "pmac.spread": "US−Japan Yield Spread", "pmac.cpi": "Cumulative Price Increase",
+  "pmac.source": "US 2-year, 10-year and 30-year yields use the U.S. Treasury's Daily Treasury Par Yield Curve Rates. CPI uses the Bureau of Labor Statistics seasonally adjusted all-urban consumer price index, CUSR0000SA0.<br><br>Japan 2Y, 10Y and 30Y constant-maturity yields come from Japan's Ministry of Finance. The US−Japan spread is the same-maturity US yield minus the JGB yield, aligned to US dates and carrying forward the latest JGB print for up to five days when Japan is closed.<br><br>YTD cumulative CPI = latest index ÷ prior December index − 1. Ten-year cumulative CPI = latest index ÷ the same month ten years earlier − 1.<br><br>Source: <a href=\"https://home.treasury.gov/resource-center/data-chart-center/interest-rates\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--primary)\">U.S. Treasury</a>, <a href=\"https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.html\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--primary)\">Ministry of Finance Japan</a> and <a href=\"https://www.bls.gov/cpi/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--primary)\">U.S. Bureau of Labor Statistics</a>.",
   "twr.basic": "Basic settings", "twr.year": "Year",
   "twr.start": "Starting portfolio value (cash + holdings)",
   "twr.monthly": "Monthly entries",
@@ -10285,6 +10366,7 @@ document.addEventListener("click",e=>{
 const MACRO_EN = {
   us2y:"US 2Y Treasury", us10y:"US 10Y Treasury", us30y:"US 30Y Treasury",
   jp2y:"Japan 2Y Government Bond", jp10y:"Japan 10Y Government Bond", jp30y:"Japan 30Y Government Bond",
+  usjp2y:"US−Japan 2Y spread", usjp10y:"US−Japan 10Y spread", usjp30y:"US−Japan 30Y spread",
   "br.snapTitle":"Today's Market Breadth",
   "br.snapIntro":"An index can be held up by a few heavyweights. This shows how many individual stocks are actually in trend — when the index and breadth diverge, breadth usually tells the truth first.",
   "br.above":"Above",
@@ -10308,21 +10390,55 @@ function macroTile(it){
   return `<div class="mstat"><div class="ml">${name}</div><div class="mv">${it.value}${unit}</div><div class="msub">${sub}</div></div>`;
 }
 let US_YIELD_DAYS=756;
+function spreadHistory(usRows,jpRows){
+  if(!usRows||!jpRows||!usRows.length||!jpRows.length) return [];
+  const jp=[...jpRows].filter(r=>r&&r.date).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  if(!jp.length) return [];
+  const out=[]; let j=0;
+  usRows.forEach(us=>{
+    const d=us&&us.date; if(!d) return;
+    while(j+1<jp.length && jp[j+1].date<=d) j++;
+    const row=jp[j]; if(!row||row.date>d) return;
+    const lag=(Date.parse(d.slice(0,10)+"T00:00:00Z")-Date.parse(row.date.slice(0,10)+"T00:00:00Z"))/86400000;
+    if(!Number.isFinite(lag)||lag<0||lag>5) return;
+    const item={date:d}; let ok=false;
+    ["2y","10y","30y"].forEach(t=>{
+      const u=Number(us["us"+t]), v=Number(row["jp"+t]);
+      if(Number.isFinite(u)&&Number.isFinite(v)){ item["sp"+t]=+(u-v).toFixed(3); ok=true; }
+    });
+    if(ok) out.push(item);
+  });
+  return out;
+}
+function spreadItems(rows){
+  if(!rows||!rows.length) return [];
+  const last=rows[rows.length-1], prev=rows.length>1?rows[rows.length-2]:null;
+  return ["2y","10y","30y"].map(t=>{
+    const v=Number(last["sp"+t]);
+    if(!Number.isFinite(v)) return null;
+    const it={key:"usjp"+t, label:(LANG==="en"?("US−Japan "+t.toUpperCase()+" spread"):("美日 "+t.toUpperCase()+" 利差")), unit:"%", value:v.toFixed(2), date:last.date};
+    if(prev && Number.isFinite(Number(prev["sp"+t]))) it.chg=+(v-Number(prev["sp"+t])).toFixed(2);
+    return it;
+  }).filter(Boolean);
+}
 function yieldChart(rows,market="us",days=756){
   if (!rows || rows.length < 2) return "";
-  rows=market==="us"?rows.slice(-Math.min(rows.length,Number(days)||756)):rows;
+  rows=(market==="us"||market==="sp")?rows.slice(-Math.min(rows.length,Number(days)||756)):rows;
   const W=900,H=330,L=52,R=18,T=18,B=38,keys=[market+"2y",market+"10y",market+"30y"];
   const colors={[keys[0]]:"#c87533",[keys[1]]:"#3f718c",[keys[2]]:"#7a5b9e"};
   const vals=rows.flatMap(r=>keys.map(k=>Number(r[k])).filter(Number.isFinite));
+  if(!vals.length) return "";
   let min=Math.floor((Math.min(...vals)-.15)*2)/2,max=Math.ceil((Math.max(...vals)+.15)*2)/2;if(max<=min)max=min+1;
   const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(max-v)*(H-T-B)/(max-min);
   let grid="";for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,yy=y(v);grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="var(--grounds)"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="var(--mocha)" font-size="11">${v.toFixed(1)}%</text>`;}
+  if(min<0&&max>0){const zz=y(0);grid+=`<line class="yield-zero" x1="${L}" y1="${zz}" x2="${W-R}" y2="${zz}" stroke="var(--espresso)" stroke-width="1.3" opacity=".4"/>`;}
   const paths=keys.map(k=>{let d="";rows.forEach((r,i)=>{if(Number.isFinite(Number(r[k])))d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(Number(r[k])).toFixed(1)+" ";});return `<path d="${d}" fill="none" stroke="${colors[k]}" stroke-width="2.2"/>`;}).join("");
   const ticks=[0,Math.floor((rows.length-1)/2),rows.length-1].map(i=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="var(--mocha)" font-size="11">${rows[i].date.slice(0,7)}</text>`).join("");
   const period=Number(days)===63?(LANG==="en"?"3 months":"三個月"):(Number(days)===252?(LANG==="en"?"1 year":"一年"):(LANG==="en"?"3 years":"三年"));
-  const title=market==="jp"?(LANG==="en"?"Japan government bond yields — 3 years":"日圓利率｜日債 2Y／10Y／30Y 三年走勢"):(LANG==="en"?`US Treasury yields — ${period}`:`美債 2Y／10Y／30Y ${period}走勢`);
-  const controls=market==="us"?`<div class="yield-periods" role="group" aria-label="${LANG==="en"?"Chart period":"圖表週期"}">${[[63,LANG==="en"?"3M":"3個月"],[252,LANG==="en"?"1Y":"1年"],[756,LANG==="en"?"3Y":"3年"]].map(([value,label])=>`<button type="button" class="${Number(days)===value?"on":""}" data-yield-days="${value}">${label}</button>`).join("")}</div>`:"";
-  return `<div class="card yield-card" data-yield-card="${market}"><div class="yield-chart-head"><h2>${title}</h2>${controls}</div><div class="yield-legend"><span><i style="background:${colors[keys[0]]}"></i>2Y</span><span><i style="background:${colors[keys[1]]}"></i>10Y</span><span><i style="background:${colors[keys[2]]}"></i>30Y</span></div><svg class="yield-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${market==='jp'?'Japan government bond':'US Treasury'} yield chart" data-market="${market}" data-min="${min}" data-max="${max}">${grid}${paths}${ticks}<g class="yield-hover" visibility="hidden" pointer-events="none"><line class="yield-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>${keys.map(k=>`<circle data-key="${k}" r="5" fill="${colors[k]}" stroke="white" stroke-width="2"/>`).join("")}<g class="yield-tip"><rect width="240" height="136" rx="12" fill="var(--espresso)" stroke="var(--grounds)" stroke-width="2" opacity=".96"/><text x="16" y="29" fill="white" font-size="20" font-weight="700"></text><text data-key="${keys[0]}" x="16" y="60" fill="white" font-size="20"></text><text data-key="${keys[1]}" x="16" y="90" fill="white" font-size="20"></text><text data-key="${keys[2]}" x="16" y="120" fill="white" font-size="20"></text></g></g><rect class="yield-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg><div class="status">${LANG==="en"?"Hover or drag to inspect daily yields.":"將滑鼠移到圖上，或用手指拖曳，可查看每日利率。"}</div></div>`;
+  const title=market==="jp"?(LANG==="en"?"Japan government bond yields — 3 years":"日圓利率｜日債 2Y／10Y／30Y 三年走勢"):market==="sp"?(LANG==="en"?`US−Japan yield spread — ${period}`:`美日公債利差 2Y／10Y／30Y ${period}走勢`):(LANG==="en"?`US Treasury yields — ${period}`:`美債 2Y／10Y／30Y ${period}走勢`);
+  const hint=market==="sp"?(LANG==="en"?"Hover or drag to inspect the daily US minus JP yield.":"將滑鼠移到圖上，或用手指拖曳，可查看每日美債減日債利差。"):(LANG==="en"?"Hover or drag to inspect daily yields.":"將滑鼠移到圖上，或用手指拖曳，可查看每日利率。");
+  const controls=(market==="us"||market==="sp")?`<div class="yield-periods" role="group" aria-label="${LANG==="en"?"Chart period":"圖表週期"}">${[[63,LANG==="en"?"3M":"3個月"],[252,LANG==="en"?"1Y":"1年"],[756,LANG==="en"?"3Y":"3年"]].map(([value,label])=>`<button type="button" class="${Number(days)===value?"on":""}" data-yield-days="${value}">${label}</button>`).join("")}</div>`:"";
+  return `<div class="card yield-card" data-yield-card="${market}"><div class="yield-chart-head"><h2>${title}</h2>${controls}</div><div class="yield-legend"><span><i style="background:${colors[keys[0]]}"></i>2Y</span><span><i style="background:${colors[keys[1]]}"></i>10Y</span><span><i style="background:${colors[keys[2]]}"></i>30Y</span></div><svg class="yield-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${market==='jp'?'Japan government bond':market==='sp'?'US minus Japan yield spread':'US Treasury'} yield chart" data-market="${market}" data-min="${min}" data-max="${max}">${grid}${paths}${ticks}<g class="yield-hover" visibility="hidden" pointer-events="none"><line class="yield-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>${keys.map(k=>`<circle data-key="${k}" r="5" fill="${colors[k]}" stroke="white" stroke-width="2"/>`).join("")}<g class="yield-tip"><rect width="240" height="136" rx="12" fill="var(--espresso)" stroke="var(--grounds)" stroke-width="2" opacity=".96"/><text x="16" y="29" fill="white" font-size="20" font-weight="700"></text><text data-key="${keys[0]}" x="16" y="60" fill="white" font-size="20"></text><text data-key="${keys[1]}" x="16" y="90" fill="white" font-size="20"></text><text data-key="${keys[2]}" x="16" y="120" fill="white" font-size="20"></text></g></g><rect class="yield-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg><div class="status">${hint}</div></div>`;
 }
 function setupYieldHover(svg,rows){
   if(!svg||!rows||rows.length<2)return;
@@ -10351,18 +10467,21 @@ async function loadMacro(cachedData=null){
     MACRO_CACHE=data;
     const byKey = {};
     (data.items || []).forEach(it => byKey[it.key] = it);
+    const spreads = (data.spread_history && data.spread_history.length >= 2) ? data.spread_history : spreadHistory(data.yield_history, data.jp_yield_history);
+    spreadItems(spreads).forEach(it => { if(!byKey[it.key]) byKey[it.key] = it; });
     const groups = [
       [t("pmac.bonds", "美國公債殖利率"), ["us2y", "us10y", "us30y"]],
       [LANG==="en"?"Japan government bonds":"日本公債（日圓利率）", ["jp2y", "jp10y", "jp30y"]],
+      [t("pmac.spread", "美日公債利差"), ["usjp2y", "usjp10y", "usjp30y"]],
       [t("pmac.cpi", "累積物價漲幅"), ["cpi_ytd", "cpi_5y", "cpi_10y"]]
     ];
     const card = group => {
       const tiles = group[1].filter(k => byKey[k]).map(k => macroTile(byKey[k])).join("");
       return tiles ? `<div class="card"><h2>${group[0]}</h2><div class="macro-grid">${tiles}</div></div>` : "";
     };
-    let html = `<div class="macro-countries">${groups.slice(0,2).map(card).join("")}</div>`;
-    html += card(groups[2]);
-    html += `<div class="macro-yields">${yieldChart(data.yield_history,"us",US_YIELD_DAYS)}${yieldChart(data.jp_yield_history,"jp")}</div>`;
+    let html = `<div class="macro-countries">${groups.slice(0,3).map(card).join("")}</div>`;
+    html += card(groups[3]);
+    html += `<div class="macro-yields">${yieldChart(data.yield_history,"us",US_YIELD_DAYS)}${yieldChart(data.jp_yield_history,"jp")}${yieldChart(spreads,"sp",US_YIELD_DAYS)}</div>`;
     if (data.yield_conclusions && data.yield_conclusions.length){
       html += `<div class="card"><h2>${LANG==="en"?"Yield curve reading":"殖利率判讀卡"}</h2><div class="reading-card"><div class="reading-row"><b>${LANG==="en"?"Data":"數據"}</b><span>${LANG==="en"?`Checked ${data.updated||"—"}; latest available closing yields.`:`資料檢查日 ${data.updated||"—"}；顯示最近可用收盤殖利率。`}</span></div><div class="reading-row"><b>${LANG==="en"?"Reading":"解讀"}</b><ul class="yield-findings">${data.yield_conclusions.map(c=>`<li class="${c.level||""}">${c.text}</li>`).join("")}</ul></div><div class="reading-row"><b>${LANG==="en"?"Limit":"限制"}</b><span>${LANG==="en"?"Rule-based review of past reversals, percentiles and curve spreads; it cannot predict the next rate move.":"依過去反轉、百分位與曲線利差整理，不能據此預測下一次利率方向。"}</span></div></div></div>`;
     }
@@ -10371,6 +10490,7 @@ async function loadMacro(cachedData=null){
     box.innerHTML = html;
     setupYieldHover(box.querySelector('.yield-chart[data-market="us"]'),data.yield_history.slice(-Math.min(data.yield_history.length,US_YIELD_DAYS)));
     setupYieldHover(box.querySelector('.yield-chart[data-market="jp"]'),data.jp_yield_history);
+    setupYieldHover(box.querySelector('.yield-chart[data-market="sp"]'),spreads.slice(-Math.min(spreads.length,US_YIELD_DAYS)));
     box.querySelectorAll('[data-yield-days]').forEach(button=>button.addEventListener('click',()=>{
       US_YIELD_DAYS=Number(button.dataset.yieldDays)||756;
       loadMacro(MACRO_CACHE);
