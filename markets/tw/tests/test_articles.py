@@ -123,6 +123,7 @@ class ArticleContentTest(unittest.TestCase):
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("macro-countries", html)
         self.assertIn("macro-yields", html)
+        self.assertIn('.macro-yields>.yield-card[data-yield-card="sp"]{grid-column:1/-1}', html)
         self.assertIn("alert-layout", html)
         self.assertIn("alert-compose", html)
         self.assertIn("grid-template-columns:minmax(0,2fr) minmax(280px,1fr)", html)

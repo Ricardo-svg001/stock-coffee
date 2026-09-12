@@ -110,6 +110,7 @@ class BrandBarAndDesktopZoomTests(unittest.TestCase):
         self.assertIn("#pind>.card:first-of-type{display:grid", self.html)
         self.assertIn(".macro-countries{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}", self.html)
         self.assertIn(".macro-yields{grid-template-columns:repeat(2,minmax(0,1fr))", self.html)
+        self.assertIn('.macro-yields>.yield-card[data-yield-card="sp"]{grid-column:1/-1}', self.html)
         self.assertIn(".alert-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr)", self.html)
         self.assertIn("#pm .alinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", self.html)
         self.assertIn("alert-compose", self.html)
