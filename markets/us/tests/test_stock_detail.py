@@ -92,6 +92,7 @@ class UsStockDetailTests(unittest.TestCase):
         self.assertEqual(set(d["mas"]), {"10", "20", "50", "150"})
         self.assertEqual(d["trend"], "strict_bull")
         self.assertEqual(d["fundamentals"]["per"], 28.5)
+        self.assertEqual(d["fundamentals"]["yield"], 0.5)
         self.assertEqual(d["fundamentals"]["rev_yoy"], 8.1)
         self.assertEqual(d["industry_stats"]["above50_pct"], 64.0)
         self.assertEqual([p["symbol"] for p in d["peers"]], ["MSFT"])
@@ -102,6 +103,33 @@ class UsStockDetailTests(unittest.TestCase):
     def test_short_history_is_rejected(self):
         app._save_cache("hist_AAPL.json", _hist(40, 100, 0.2))
         self.assertIsNone(app.get_stock_detail("AAPL"))
+
+    def test_missing_valuation_cache_leaves_pe_and_yield_blank(self):
+        os.remove(os.path.join(app.CACHE_DIR, "valuation_v2_AAPL.json"))
+        with mock.patch.object(app, "get_valuation", side_effect=AssertionError("must stay cache-only")):
+            d = app.get_stock_detail("AAPL")
+        self.assertIsNone(d["fundamentals"]["per"])
+        self.assertIsNone(d["fundamentals"]["yield"])
+        self.assertEqual(d["fundamentals"]["rev_yoy"], 8.1)
+
+    def test_prefetch_writes_valuations_for_stock_pages(self):
+        uni = [_uni("AAPL", "Apple Inc", "Technology", "Computer Manufacturing")]
+        with mock.patch.object(app, "get_nasdaq_index"), \
+             mock.patch.object(app, "get_universe", return_value=uni), \
+             mock.patch.object(app, "load_histories", return_value={"AAPL": _hist()}), \
+             mock.patch.object(app, "build_rs_cache"), \
+             mock.patch.object(app, "load_fundamentals"), \
+             mock.patch.object(app, "load_valuations") as load_vals, \
+             mock.patch.object(app, "build_breadth"), \
+             mock.patch.object(app, "build_ma_breadth_snapshot"), \
+             mock.patch.object(app, "build_market_count_history"), \
+             mock.patch.object(app, "build_industry_analysis"), \
+             mock.patch.object(app, "build_home_screen"):
+            app._prefetch_impl(300, force=True)
+        load_vals.assert_called_once()
+        args, kwargs = load_vals.call_args
+        self.assertEqual(list(args[0]), ["AAPL"])
+        self.assertTrue(kwargs.get("force"))
 
     def test_api_requires_token_and_returns_payload(self):
         client = app.app.test_client()
@@ -130,6 +158,8 @@ class UsStockDetailTests(unittest.TestCase):
         self.assertIn('class="stock-price-chart"', stock)
         self.assertIn("stock-tip-date", stock)
         self.assertIn("/api/stock-detail?symbol=", stock)
+        self.assertIn('t("stock.per","本益比")', stock)
+        self.assertIn('t("stock.yield","殖利率")', stock)
         screener = client.get("/screener").get_data(as_text=True)
         self.assertIn('href="/stock?symbol=', screener)
         industries = client.get("/industries").get_data(as_text=True)

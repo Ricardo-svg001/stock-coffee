@@ -848,7 +848,11 @@ def load_fundamentals(symbols, status_cb=None, workers=8, force=False):
 
 
 def get_valuation(symbol, max_age_hours=24):
-    """Nasdaq 個股摘要中的本益比與殖利率；只供進階欄位勾選後使用。"""
+    """Nasdaq 個股摘要中的本益比與殖利率。
+
+    預抓寫入 `valuation_v2_{SYM}.json`，個股頁只讀這份快取。
+    篩選器勾選「顯示本益比與殖利率」時也走這裡。
+    """
     symbol = symbol.upper()
     key = "valuation_v2_%s.json" % symbol
     cached = _load_cache(key, max_age_hours)
@@ -884,12 +888,16 @@ def get_valuation(symbol, max_age_hours=24):
     return _fetch_once(key, fetch, lambda: _load_cache(key, max_age_hours))
 
 
-def load_valuations(symbols, status_cb=None, workers=8):
+def load_valuations(symbols, status_cb=None, workers=8, force=False):
+    """並行抓本益比與殖利率。個股頁只讀這批快取，預抓時必須先寫好。
+
+    ⚠️ force=True 繞過 24 小時 TTL，理由同 load_histories。
+    """
     out, done = {}, [0]
     lock = threading.Lock()
 
     def work(sym):
-        value = get_valuation(sym)
+        value = get_valuation(sym, max_age_hours=0 if force else 24)
         with lock:
             out[sym] = value
             done[0] += 1
@@ -898,6 +906,8 @@ def load_valuations(symbols, status_cb=None, workers=8):
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         list(ex.map(work, symbols))
+    if status_cb:
+        status_cb(len(symbols), len(symbols))
     return out
 
 
@@ -5438,7 +5448,17 @@ def _prefetch_impl(universe_n=300, force=False):
 
     def cb2(i, total):
         PREFETCH_STATE["stage"] = "讀取基本面資料 %d / %d" % (i, total)
-    load_fundamentals(syms, status_cb=cb2, force=force)   # 預抓時不算本益比，篩選時才用當下價格重算
+    load_fundamentals(syms, status_cb=cb2, force=force)
+    # 個股頁的本益比／殖利率只讀 valuation_v2_*.json。以前預抓故意跳過，
+    # 只在篩選勾選「顯示本益比」時才抓，結果個股頁永遠是「—」。
+    PREFETCH_STATE["stage"] = "讀取本益比與殖利率"
+
+    def cb3(i, total):
+        PREFETCH_STATE["stage"] = "讀取本益比與殖利率 %d / %d" % (i, total)
+    try:
+        load_valuations(syms, status_cb=cb3, force=force)
+    except Exception:
+        pass
     # ⚠️ 市場階段要用的兩份資料，都在這裡算好存檔 —— 首頁只讀快取、絕不自己算
     PREFETCH_STATE["stage"] = "計算市場寬度"
     try:
@@ -14206,6 +14226,7 @@ def api_prefetch_status():
         files = os.listdir(CACHE_DIR)
         st["cached_symbols"] = len([f for f in files if f.startswith("hist_")])
         st["cached_fundamentals"] = len([f for f in files if f.startswith("fund_")])
+        st["cached_valuations"] = len([f for f in files if f.startswith("valuation_v2_")])
         st["cache_mb"] = round(sum(
             os.path.getsize(os.path.join(CACHE_DIR, f)) for f in files) / 1e6, 1)
     except Exception:
