@@ -4427,6 +4427,32 @@ def get_industry_analysis():
     return _load_cache(INDUSTRY_CACHE, 24) or {}
 
 
+STOCK_CHART_MAX_SESSIONS = 260
+STOCK_CHART_WINDOWS = {"6m": 130, "1y": 252}
+
+
+def _stock_chart_rows(series, max_sessions=STOCK_CHART_MAX_SESSIONS):
+    """個股收盤走勢：最多約一年日資料，前端再切半年／一年。"""
+    if series is None or len(series) < 2:
+        return []
+    window = series.tail(max_sessions)
+    return [[d.strftime("%Y-%m-%d"), round(float(v), 2)] for d, v in window.items()]
+
+
+def _stock_window_return(rows):
+    """可見窗口第一筆到最後一筆的累積漲幅（%）。"""
+    if not rows or len(rows) < 2:
+        return None
+    try:
+        start = float(rows[0][1])
+        end = float(rows[-1][1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    if start == 0:
+        return None
+    return round((end / start - 1) * 100, 2)
+
+
 def get_stock_detail(code):
     """以現有 day_*.json 組裝個股頁；使用者請求期間不連外。"""
     requested_code = str(code or "").strip()
@@ -4489,7 +4515,7 @@ def get_stock_detail(code):
     eps = _load_cache("eps_v3.json", None) or {}
     industry = next((r for r in (get_industry_analysis().get("industries") or [])
                      if r["name"] == meta["industry"]), None)
-    chart = [[d.strftime("%Y-%m-%d"), round(float(v), 2)] for d, v in s.tail(130).items()]
+    chart = _stock_chart_rows(s)
     return {"code": requested_code, **meta, "as_of": s.index[-1].strftime("%Y-%m-%d"),
             "close": round(float(s.iloc[-1]), 2), "returns": returns, "rs": rs,
             "mas": mas, "trend": trend, "volatility": vol, "chart": chart,
@@ -6137,7 +6163,10 @@ try {
   .stock-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .stock-metric { background:var(--milk); border-radius:12px; padding:11px; text-align:center; }
   .stock-metric b { display:block; font:700 20px var(--font-num); margin:4px 0; }
-  .stock-metric small { color:var(--mocha); }.stock-chart svg{width:100%;height:auto;display:block}
+  .stock-metric small { color:var(--mocha); }.stock-chart svg{width:100%;height:auto;display:block;overflow:visible}
+  .stock-cum { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:2px 0 8px; color:var(--mocha); font-size:13px; }
+  .stock-cum b { font:800 22px var(--font-num); }
+  .stock-cum small { font-family:var(--font-num); }
   .structure-details { min-width:112px; text-align:left; }
   .structure-details > summary { display:inline-flex; align-items:center; gap:5px; cursor:pointer;
     list-style:none; white-space:nowrap; border:1px solid var(--grounds); border-radius:999px;
@@ -8119,7 +8148,10 @@ const I18N = {
     "stock.needCode": "Pick a stock from the screener results.",
     "stock.rank": "Cap rank", "stock.asof": "As of", "stock.close": "Close",
     "stock.strength": "Price strength", "stock.retDay": "-day return",
-    "stock.chart": "Six-month close", "stock.trendVol": "Trend and volatility",
+    "stock.chart": "Closing price", "stock.chart6m": "Six-month close", "stock.chart1y": "One-year close",
+    "stock.cum": "Cumulative return", "stock.chartHint": "Hover or drag to inspect the daily close.",
+    "stock.period6m": "6M", "stock.period1y": "1Y",
+    "stock.trendVol": "Trend and volatility",
     "stock.align": "MA alignment", "stock.vol": "Half-year annualised volatility",
     "stock.sectorPos": "Industry position", "stock.industry": "Industry",
     "stock.ind20": "Industry 20-day median", "stock.ind60": "Industry 60-day median",
@@ -9177,11 +9209,70 @@ if(homeActionPanel&&window.ResizeObserver){
 }
 
 function stockPct(v){return v==null?'—':`<span class="${Number(v)>=0?'pos':'neg'}">${Number(v)>0?'+':''}${Number(v).toFixed(2)}%</span>`;}
+let STOCK_DETAIL=null, STOCK_CHART_DAYS=130;
+function stockWindow(rows, days){
+  if(!rows||!rows.length) return [];
+  const n=Math.min(rows.length, Number(days)||130);
+  return rows.slice(-n);
+}
+function stockCumPct(rows){
+  if(!rows||rows.length<2) return null;
+  const a=Number(rows[0][1]), b=Number(rows[rows.length-1][1]);
+  if(!Number.isFinite(a)||!Number.isFinite(b)||a===0) return null;
+  return (b/a-1)*100;
+}
 function stockChart(rows){
-  if(!rows||rows.length<2)return '';
-  const W=560,H=190,L=42,R=8,T=10,B=22,vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
-  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B),pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r[1]).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 ${W} ${H}" aria-label="近半年收盤走勢"><text x="${L-5}" y="15" text-anchor="end" font-size="9" fill="#888">${hi.toFixed(0)}</text><text x="${L-5}" y="${H-B}" text-anchor="end" font-size="9" fill="#888">${lo.toFixed(0)}</text><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#d9c9b3"/><polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><text x="${L}" y="${H-5}" font-size="9" fill="#888">${rows[0][0]}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#888">${rows.at(-1)[0]}</text></svg>`;
+  if(!rows||rows.length<2) return '';
+  const W=900,H=330,L=58,R=18,T=18,B=38;
+  const vals=rows.map(x=>Number(x[1])).filter(Number.isFinite);
+  if(!vals.length) return '';
+  let lo=Math.min(...vals), hi=Math.max(...vals), pad=Math.max(.01,(hi-lo)*0.06);
+  lo-=pad; hi+=pad;
+  const x=i=>L+i*(W-L-R)/(rows.length-1), y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  let grid=''; for(let i=0;i<=4;i++){ const v=lo+(hi-lo)*i/4, yy=y(v); grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="var(--grounds)"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="var(--mocha)" font-size="11">${v>=100?v.toFixed(0):v.toFixed(1)}</text>`; }
+  let d=''; rows.forEach((r,i)=>{const v=Number(r[1]); if(Number.isFinite(v)) d+=(d?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' ';});
+  const ticks=[0,Math.floor((rows.length-1)/2),rows.length-1].map(i=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="var(--mocha)" font-size="11">${String(rows[i][0]).slice(0,7)}</text>`).join('');
+  const aria=STOCK_CHART_DAYS===252?(LANG==='en'?'One-year closing price chart':'近一年收盤走勢'):(LANG==='en'?'Six-month closing price chart':'近半年收盤走勢');
+  return `<svg class="stock-price-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}" data-min="${lo}" data-max="${hi}">${grid}<path d="${d}" fill="none" stroke="var(--caramel-2)" stroke-width="2.2"/><circle cx="${x(rows.length-1).toFixed(1)}" cy="${y(Number(rows[rows.length-1][1])).toFixed(1)}" r="3.5" fill="var(--caramel-2)"/>${ticks}<g class="stock-hover" visibility="hidden" pointer-events="none"><line class="stock-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/><circle r="5" fill="var(--caramel-2)" stroke="white" stroke-width="2"/><g class="stock-tip"><rect width="188" height="78" rx="10" fill="var(--espresso)" opacity=".96"/><text class="stock-tip-date" x="14" y="28" fill="white" font-size="16" font-weight="700"></text><text class="stock-tip-close" x="14" y="56" fill="white" font-size="16"></text></g></g><rect class="stock-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg>`;
+}
+function setupStockChartHover(svg, rows){
+  if(!svg||!rows||rows.length<2) return;
+  const W=900,H=330,L=58,R=18,T=18,B=38,lo=Number(svg.dataset.min),hi=Number(svg.dataset.max);
+  const hover=svg.querySelector('.stock-hover'), cross=svg.querySelector('.stock-cross'), tip=svg.querySelector('.stock-tip');
+  const x=i=>L+i*(W-L-R)/(rows.length-1), y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  function show(ev){
+    const rect=svg.getBoundingClientRect(), px=(ev.clientX-rect.left)*W/rect.width;
+    const i=Math.max(0,Math.min(rows.length-1,Math.round((px-L)*(rows.length-1)/(W-L-R)))), row=rows[i], xx=x(i), v=Number(row[1]);
+    hover.setAttribute('visibility','visible'); cross.setAttribute('x1',xx); cross.setAttribute('x2',xx);
+    const c=hover.querySelector('circle'); c.setAttribute('cx',xx); c.setAttribute('cy',y(v));
+    hover.querySelector('.stock-tip-date').textContent=row[0];
+    hover.querySelector('.stock-tip-close').textContent=(LANG==='en'?'Close ':'收盤 ')+(Number.isFinite(v)?v.toFixed(2):'—');
+    tip.setAttribute('transform',`translate(${xx>W-210?xx-198:xx+10} ${T+8})`);
+  }
+  svg.addEventListener('pointermove',show); svg.addEventListener('pointerdown',show);
+  svg.addEventListener('pointerleave',()=>hover.setAttribute('visibility','hidden'));
+}
+function stockChartCard(d){
+  const rows=stockWindow(d.chart, STOCK_CHART_DAYS);
+  const pct=stockCumPct(rows);
+  const isYear=Number(STOCK_CHART_DAYS)===252;
+  const title=isYear?t('stock.chart1y','近一年收盤走勢'):t('stock.chart6m','近半年收盤走勢');
+  const cum=pct==null?'—':((pct>0?'+':'')+pct.toFixed(2)+'%');
+  const cumCls=pct==null?'':(pct>=0?'pos':'neg');
+  const range=rows.length>=2?(rows[0][0]+' → '+rows[rows.length-1][0]):'';
+  const controls=`<div class="yield-periods" role="group" aria-label="${LANG==='en'?'Chart period':'圖表週期'}">${[[130,t('stock.period6m','半年')],[252,t('stock.period1y','一年')]].map(([value,label])=>`<button type="button" class="${Number(STOCK_CHART_DAYS)===value?'on':''}" data-stock-days="${value}">${label}</button>`).join('')}</div>`;
+  return `<div class="card stock-chart"><div class="yield-chart-head"><h2>${title}</h2>${controls}</div><div class="stock-cum">${t('stock.cum','這段期間累積漲幅')} <b class="${cumCls}">${cum}</b>${range?`<small>${range}</small>`:''}</div>${stockChart(rows)}<div class="status">${t('stock.chartHint','將滑鼠移到圖上，或用手指拖曳，可查看每日收盤價。')}</div></div>`;
+}
+function bindStockChart(d){
+  const box=$('#stockDetail'); if(!box) return;
+  setupStockChartHover(box.querySelector('.stock-price-chart'), stockWindow(d.chart, STOCK_CHART_DAYS));
+  box.querySelectorAll('[data-stock-days]').forEach(btn=>btn.addEventListener('click',()=>{
+    STOCK_CHART_DAYS=Number(btn.dataset.stockDays)||130;
+    const card=box.querySelector('.stock-chart');
+    if(!card) return;
+    card.outerHTML=stockChartCard(d);
+    bindStockChart(d);
+  }));
 }
 async function loadStockDetail(){
   const box=$('#stockDetail'),st=$('#stockStatus');if(!box)return;
@@ -9189,16 +9280,18 @@ async function loadStockDetail(){
   if(!/^\d{4}$/.test(code)){st.textContent=t('stock.needCode','請從選股結果選擇一檔股票。');return;}
   try{
     const d=await readJson(await fetch('/api/stock-detail?code='+encodeURIComponent(code)));if(!d.ok)throw Error(d.error||'無資料');
+    STOCK_DETAIL=d;
     rememberStocks([d].concat(d.peers||[]));
     st.textContent=staleNote(d.as_of).replace(' · ','');if(st.textContent)st.classList.add('ui-state','ui-stale');const f=d.fundamentals||{},ind=d.industry_stats||{};
     const metric=p=>`<div class="stock-metric"><small>${p}${t('stock.retDay','日報酬')}</small><b>${stockPct(d.returns[p])}</b><small>RS ${d.rs[p]??'—'}</small></div>`;
     box.innerHTML=`<div class="card"><div class="stock-hero"><div><h2>${d.code} ${stockName(d)}</h2><small>${t('stock.rank','市值排名')} ${d.rank} · ${industryName(d.industry)} · ${t('stock.asof','資料截至')} ${d.as_of}</small></div><div class="stock-price">${d.close}<small style="display:block">${t('stock.close','收盤價')}</small></div></div></div>
       <div class="card"><h2>${t('stock.strength','價格強弱')}</h2><div class="stock-metrics">${['20','60','120','250'].map(metric).join('')}</div></div>
-      <div class="card stock-chart"><h2>${t('stock.chart','近半年收盤走勢')}</h2>${stockChart(d.chart)}</div>
+      ${stockChartCard(d)}
       <div class="card stock-trend-card"><h2>${t('stock.trendVol','目前趨勢與波動')}</h2><div class="stock-facts"><div><span>${t('stock.align','均線排列')}</span><b>${alignName(d.trend)}</b></div><div><span>${t('stock.vol','近半年年化波動率')}</span><b>${d.volatility==null?'—':d.volatility+'%'}</b></div>${Object.entries(d.mas||{}).map(([p,v])=>`<div><span>${p}MA</span><b>${v}</b></div>`).join('')}</div></div>
       <div class="card stock-industry-card"><h2>${t('stock.sectorPos','所屬產業位置')}</h2><div class="stock-facts"><div><span>${t('stock.industry','產業')}</span><b>${industryName(d.industry)}</b></div><div><span>${t('stock.ind20','產業 20 日中位')}</span><b>${stockPct(ind.median20)}</b></div><div><span>${t('stock.ind60','產業 60 日中位')}</span><b>${stockPct(ind.median60)}</b></div><div><span>${t('stock.above60','站上季線比例')}</span><b>${ind.above60_pct==null?'—':ind.above60_pct+'%'}</b></div></div></div>
       <div class="card stock-fundamentals-card"><h2>${t('stock.fund','基本面摘要')}</h2><div class="stock-facts"><div><span>${t('stock.per','本益比')}</span><b>${f.per??'—'}</b></div><div><span>${t('stock.yield','殖利率')}</span><b>${f.yield==null?'—':f.yield+'%'}</b></div><div><span>${t('stock.revM','月營收年增')}</span><b>${stockPct(f.revenue_m)}</b></div><div><span>${t('stock.revAcc','累計營收年增')}</span><b>${stockPct(f.revenue_acc)}</b></div><div><span>${f.eps_label||'最近半年'} ${t('stock.epsYoY','EPS 年增')}</span><b>${stockPct(f.eps_half)}</b></div></div></div>
       <div class="card stock-peers-card"><h2>${t('stock.peers','同產業 60 日比較')}</h2>${(d.peers||[]).map(p=>`<a class="stock-peer" href="/stock?code=${p.code}"><span><b>${p.code}</b> ${stockName(p)}</span><span>${stockPct(p.ret60)}</span></a>`).join('')||'<div class="status">'+t('stock.noPeers','同產業樣本不足')+'</div>'}</div>`;
+    bindStockChart(d);
   }catch(e){st.textContent=e.message||t('stock.fail','個股資料讀取失敗');}
 }
 
