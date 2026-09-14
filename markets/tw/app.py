@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.05.2"
+APP_VERSION = "2026.09.14.1"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -55,7 +55,8 @@ CORPORATE_ACTIONS_FILE = os.path.join(
 _CORPORATE_ACTIONS_MEMO = {"mtime": None, "events": {}, "meta": {}}
 BREAKOUT_STRUCTURE_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "breakout_structure_seed.json")
-_BREAKOUT_STRUCTURE_MEMO = {"mtime": None, "rows": {}, "meta": {}}
+BREAKOUT_STRUCTURE_CACHE = "breakout_structure_seed_v4.json"
+_BREAKOUT_STRUCTURE_MEMO = {"mtime": None, "path": None, "rows": {}, "meta": {}}
 INDUSTRY_TAXONOMY_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "industry_taxonomy_seed.json")
 _INDUSTRY_TAXONOMY_MEMO = {"mtime": None, "data": {}}
@@ -2908,7 +2909,7 @@ def breakout_industry_filter_pass(source, industry):
 
 def get_breakout_structure_screen(period="5y", status="all_stages",
                                   pattern="u_or_cup", industry=""):
-    """獨立飆股結構回測頁；純讀離線種子，不在 HTTP 請求中批次抓價。"""
+    """獨立飆股結構回測頁；純讀種子（部署檔或每日預抓重算），不在 HTTP 請求中批次抓價。"""
     period = period if period in STRUCTURE_PERIODS else "5y"
     status = status if status in ("matched", "near", "developing", "qualified",
                                   "all_stages") else "all_stages"
@@ -2951,29 +2952,233 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
     return _stamp_name_en_tree(payload)
 
 
-def _load_breakout_structure_seed():
-    """讀取離線回測產生的前 300 大結構結果；網站請求期間不批次抓 300 檔。"""
-    try:
-        mtime = os.path.getmtime(BREAKOUT_STRUCTURE_FILE)
-    except OSError:
-        return {}, {}
-    if _BREAKOUT_STRUCTURE_MEMO["mtime"] == mtime:
-        return (_BREAKOUT_STRUCTURE_MEMO["rows"],
-                _BREAKOUT_STRUCTURE_MEMO["meta"])
-    try:
-        with open(BREAKOUT_STRUCTURE_FILE, "r", encoding="utf-8") as f:
-            payload = json.load(f)
-        if int(payload.get("version", 0)) != STRUCTURE_VERSION:
-            raise ValueError("unsupported breakout-structure seed")
-        rows = {str(k): v for k, v in (payload.get("rows") or {}).items()
-                if isinstance(v, dict)}
-        meta = {k: payload.get(k) for k in
-                ("version", "generated_at", "as_of", "universe", "source",
-                 "period_sessions")}
-    except Exception:
-        return {}, {}
-    _BREAKOUT_STRUCTURE_MEMO.update(mtime=mtime, rows=rows, meta=meta)
+def _breakout_structure_seed_paths():
+    """每日預抓寫入快取目錄；部署內建種子當後備。"""
+    return (os.path.join(CACHE_DIR, BREAKOUT_STRUCTURE_CACHE),
+            BREAKOUT_STRUCTURE_FILE)
+
+
+def _invalidate_breakout_structure_memo():
+    _BREAKOUT_STRUCTURE_MEMO.update(mtime=None, path=None, rows={}, meta={})
+
+
+def _read_breakout_structure_file(path):
+    with open(path, "r", encoding="utf-8") as f:
+        payload = json.load(f)
+    if int(payload.get("version", 0)) != STRUCTURE_VERSION:
+        raise ValueError("unsupported breakout-structure seed")
+    rows = {str(k): v for k, v in (payload.get("rows") or {}).items()
+            if isinstance(v, dict)}
+    if not rows:
+        raise ValueError("empty breakout-structure seed")
+    meta = {k: payload.get(k) for k in
+            ("version", "generated_at", "as_of", "universe", "source",
+             "period_sessions")}
     return rows, meta
+
+
+def _load_breakout_structure_seed():
+    """讀取前 300 大結構結果；優先用每日預抓快取，網站請求期間不批次抓價。"""
+    for path in _breakout_structure_seed_paths():
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            continue
+        if (_BREAKOUT_STRUCTURE_MEMO.get("path") == path and
+                _BREAKOUT_STRUCTURE_MEMO.get("mtime") == mtime):
+            return (_BREAKOUT_STRUCTURE_MEMO["rows"],
+                    _BREAKOUT_STRUCTURE_MEMO["meta"])
+        try:
+            rows, meta = _read_breakout_structure_file(path)
+        except Exception:
+            continue
+        _BREAKOUT_STRUCTURE_MEMO.update(mtime=mtime, path=path, rows=rows,
+                                        meta=meta)
+        return rows, meta
+    return {}, {}
+
+
+def _structure_session_as_of():
+    """結構回測應對齊的最後交易日：先看加權指數，再看已落地的逐日收盤。"""
+    last = str(_cache_last_date("taiex.json") or "")[:10]
+    if last:
+        return last
+    newest = ""
+    try:
+        for fn in os.listdir(CACHE_DIR):
+            if not (fn.startswith("day_") and fn.endswith(".json")
+                    and len(fn) == 17):
+                continue
+            ymd = fn[4:12]
+            if not ymd.isdigit():
+                continue
+            iso = "%s-%s-%s" % (ymd[:4], ymd[4:6], ymd[6:8])
+            if iso <= newest:
+                continue
+            cached = _load_cache(fn, None) or {}
+            if cached.get("closes"):
+                newest = iso
+    except OSError:
+        pass
+    return newest
+
+
+def _long_close_raw_from_disk(code):
+    """只讀已落地的長期收盤，不打 FinMind。"""
+    cached = _load_cache("long_close_%s_v2.json" % code, None)
+    if isinstance(cached, dict) and len(cached.get("rows") or []) >= 60:
+        try:
+            return _raw_close_series(pd.Series(
+                {pd.Timestamp(row[0]): float(row[1])
+                 for row in cached["rows"] if len(row) > 1}))
+        except (TypeError, ValueError, IndexError):
+            pass
+    old = _load_cache("long_close_%s_v1.json" % code, None)
+    if isinstance(old, dict) and len(old.get("rows") or []) >= 60:
+        try:
+            return _raw_close_series(pd.Series(
+                {pd.Timestamp(d): float(v) for d, v in old["rows"]}))
+        except (TypeError, ValueError):
+            pass
+    return pd.Series(dtype=float)
+
+
+def _overlay_cached_day_closes(code, raw):
+    """用已快取的官方逐日收盤補上 FinMind 長期檔可能落後的最近交易日。"""
+    series = raw.copy() if len(raw) else pd.Series(dtype=float)
+    dt = _tpe_now()
+    for _ in range(21):
+        if dt.weekday() < 5:
+            cached = _load_cache("day_%s.json" % dt.strftime("%Y%m%d"), None)
+            closes = cached.get("closes") if isinstance(cached, dict) else None
+            if closes and code in closes:
+                try:
+                    series.loc[pd.Timestamp(dt.date())] = float(closes[code])
+                except (TypeError, ValueError):
+                    pass
+        dt -= timedelta(days=1)
+    if not len(series):
+        return series
+    return _raw_close_series(series.sort_index())
+
+
+def _structure_payload_row(series, rank, name, industry):
+    """四個回測期間都用同一份還原收盤；頂層與 5 年結果對齊。"""
+    periods = {}
+    for key, sessions in STRUCTURE_PERIODS.items():
+        result = analyze_breakout_structure(series, lookback_sessions=sessions)
+        result["status"] = breakout_structure_status(result)
+        periods[key] = result
+    row = dict(periods.get("5y") or next(iter(periods.values()), {}))
+    row.update(rank=rank, name=name, industry=industry or "-",
+               periods=periods, status=breakout_structure_status(row))
+    return row
+
+
+def _unavailable_structure_row(rank, name, industry, reason="長期股價快取不足"):
+    empty = {"available": False, "matched": False, "reason": reason,
+             "chart": [], "status": "unavailable"}
+    periods = {key: dict(empty) for key in STRUCTURE_PERIODS}
+    row = dict(empty)
+    row.update(rank=rank, name=name, industry=industry or "-", periods=periods)
+    return row
+
+
+def _jsonable_structure(obj):
+    if isinstance(obj, dict):
+        return {k: _jsonable_structure(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_jsonable_structure(v) for v in obj]
+    if isinstance(obj, (np.bool_,)):
+        return bool(obj)
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, (np.floating,)):
+        return float(obj)
+    return obj
+
+
+def _write_breakout_structure_cache(payload):
+    name = BREAKOUT_STRUCTURE_CACHE
+    path = os.path.join(CACHE_DIR, name)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(_jsonable_structure(payload), f, ensure_ascii=False)
+    os.replace(tmp, path)
+    _invalidate_breakout_structure_memo()
+
+
+def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
+    """用已快取的長期收盤重算飆股結構種子。不連網；失敗則保留上一份。"""
+    target = _structure_session_as_of()
+    prev_rows, prev_meta = _load_breakout_structure_seed()
+    if (not force and target and prev_meta.get("as_of") == target and
+            int(prev_meta.get("version") or 0) == STRUCTURE_VERSION
+            and prev_rows):
+        return {"as_of": target, "rebuilt": False, "universe": len(prev_rows),
+                "missing": prev_meta.get("missing") or []}
+    try:
+        stocks = list(stocks if stocks is not None else get_top_stocks(300))
+    except Exception:
+        stocks = []
+    if not stocks:
+        return {"as_of": prev_meta.get("as_of"), "rebuilt": False,
+                "universe": len(prev_rows), "missing": []}
+    rows, missing, rebuilt_n = {}, [], 0
+    total = len(stocks)
+    for i, row in enumerate(stocks):
+        code, name, _cap, industry, _en = _stock_parts(row)
+        code = str(code)
+        if status_cb:
+            status_cb("重算飆股結構... %d/%d" % (i + 1, total),
+                      int((i + 1) / total * 100) if total else None)
+        raw = _overlay_cached_day_closes(code, _long_close_raw_from_disk(code))
+        if len(raw) < 60:
+            missing.append(code)
+            rows[code] = (dict(prev_rows[code], rank=i + 1, name=name,
+                               industry=industry or "-")
+                          if code in prev_rows else
+                          _unavailable_structure_row(i + 1, name, industry))
+            continue
+        try:
+            series = adjust_close_series(raw, code)
+            rows[code] = _structure_payload_row(series, i + 1, name, industry)
+            rebuilt_n += 1
+        except Exception:
+            missing.append(code)
+            rows[code] = (dict(prev_rows[code], rank=i + 1, name=name,
+                               industry=industry or "-")
+                          if code in prev_rows else
+                          _unavailable_structure_row(i + 1, name, industry,
+                                                     "結構重算失敗"))
+    if rebuilt_n < max(1, int(total * 0.2)):
+        return {"as_of": prev_meta.get("as_of"), "rebuilt": False,
+                "universe": len(prev_rows), "missing": missing,
+                "reason": "long-close cache too thin to rebuild"}
+    counts = {"matched": 0, "near": 0, "developing": 0,
+              "none": 0, "unavailable": 0}
+    for source in rows.values():
+        state = breakout_structure_status(
+            breakout_structure_period_result(source, "5y"))
+        counts[state] = counts.get(state, 0) + 1
+    as_of = target or max(
+        (str(v.get("as_of") or "").replace("/", "-")[:10] for v in rows.values()),
+        default="")
+    payload = {
+        "version": STRUCTURE_VERSION,
+        "generated_at": _tpe_now().strftime("%Y-%m-%dT%H:%M:%S+08:00"),
+        "as_of": as_of,
+        "universe": len(rows),
+        "source": ("cached long close + official TWSE day overlay"
+                   " + corporate-action factors"),
+        "period_sessions": dict(STRUCTURE_PERIODS),
+        "missing": missing,
+        "counts": counts,
+        "rows": rows,
+    }
+    _write_breakout_structure_cache(payload)
+    return {"as_of": as_of, "rebuilt": True, "universe": len(rows),
+            "missing": missing, "counts": counts}
 
 
 def get_breakout_structures(codes, status_cb=None):
@@ -14429,6 +14634,16 @@ def _prefetch_stocks(force=False):
                     fn(codes)
                 except Exception:
                     pass
+            # 必須在創新高之後：那一步會寫入 long_close_*_v2.json。
+            # 必須在均線／產業之前：產業頁要讀同一份結構種子的 as_of。
+            # HTTP 請求路徑仍然只讀檔，不在這裡連網重抓 300 檔。
+            _stage("飆股結構回測（依最新收盤重算）")
+            try:
+                _prefetch_breakout_structure(
+                    stocks=stocks,
+                    status_cb=lambda msg, pct=None: _stage(msg))
+            except Exception:
+                pass
         # ⚠️ 必須排在「RS 歷史收盤（251 個交易日）」之後 ——
         #    年線要 240 天，而首頁本身只抓 130 天。順序顛倒會算不出年線。
         _stage("均線家數統計（季線／半年線／年線）")
@@ -15254,6 +15469,17 @@ def api_prefetch_status():
         data_dates["rs_history"] = rs.get("newest")
     except Exception:
         st["rs_history"] = {"ready": False, "target": RS_HISTORY_SESSIONS}
+    try:
+        _seed_rows, seed_meta = _load_breakout_structure_seed()
+        data_dates["breakout_structure"] = seed_meta.get("as_of")
+        st["breakout_structure"] = {
+            "as_of": seed_meta.get("as_of"),
+            "universe": seed_meta.get("universe"),
+            "source": seed_meta.get("source"),
+            "generated_at": seed_meta.get("generated_at"),
+        }
+    except Exception:
+        pass
     st["data_dates"] = data_dates
     try:
         st["cache_written"] = {
