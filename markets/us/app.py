@@ -4615,6 +4615,161 @@ def get_industry_analysis():
     return _load_cache(INDUSTRY_CACHE, 24) or {}
 
 
+STOCK_CHART_MAX_SESSIONS = 260
+STOCK_CHART_WINDOWS = {"6m": 130, "1y": 252}
+STOCK_TICKER_RE = re.compile(r"^[A-Z]{1,5}$")
+
+
+def _hist_pairs(rows):
+    """[(YYYY-MM-DD, close), …]，略過缺值與非正價。"""
+    out = []
+    for row in rows or []:
+        if not row or len(row) < 2 or row[1] is None:
+            continue
+        try:
+            close = float(row[1])
+        except (TypeError, ValueError):
+            continue
+        if close <= 0:
+            continue
+        day = str(row[0])[:10]
+        if len(day) == 10:
+            out.append((day, close))
+    return out
+
+
+def _stock_chart_rows(rows, max_sessions=STOCK_CHART_MAX_SESSIONS):
+    """個股收盤走勢：最多約一年日資料，前端再切半年／一年。"""
+    pairs = _hist_pairs(rows)
+    if len(pairs) < 2:
+        return []
+    return [[d, round(c, 2)] for d, c in pairs[-max_sessions:]]
+
+
+def _stock_window_return(rows):
+    """可見窗口第一筆到最後一筆的累積漲幅（%）。"""
+    if not rows or len(rows) < 2:
+        return None
+    try:
+        start = float(rows[0][1])
+        end = float(rows[-1][1])
+    except (TypeError, ValueError, IndexError):
+        return None
+    if start == 0:
+        return None
+    return round((end / start - 1) * 100, 2)
+
+
+def _period_return(closes, period):
+    if len(closes) <= period or closes[-period - 1] <= 0:
+        return None
+    return round((closes[-1] / closes[-period - 1] - 1) * 100, 2)
+
+
+def _rs_score(gains, symbol):
+    if symbol not in gains:
+        return None
+    ordered = sorted(gains, key=lambda s: (gains[s], s))
+    total = len(ordered)
+    index = ordered.index(symbol)
+    return int(round(99 if total == 1 else 1 + index / max(1, total - 1) * 98))
+
+
+def get_stock_detail(symbol):
+    """以現有 hist_*.json 組裝個股頁；使用者請求期間不連外。"""
+    requested = str(symbol or "").strip().upper()
+    if not STOCK_TICKER_RE.match(requested):
+        return None
+    universe = (_load_cache("universe.json", None) or [])[:300]
+    info = {}
+    for i, row in enumerate(universe):
+        sym = str(row.get("symbol") or "").strip().upper()
+        if not sym:
+            continue
+        sector = str(row.get("sector") or "").strip() or "—"
+        info[sym] = {
+            "rank": i + 1,
+            "name": row.get("name") or sym,
+            "name_zh": zh_company(sym, row.get("name") or sym),
+            "sector": sector,
+            "sector_zh": zh_sector(sector) if sector != "—" else "—",
+            "industry": str(row.get("industry") or "").strip() or "—",
+        }
+    if requested not in info:
+        return None
+
+    hist = {}
+    for sym in info:
+        pairs = _hist_pairs(_load_cache("hist_%s.json" % sym, None) or [])
+        if pairs:
+            hist[sym] = pairs
+    series = hist.get(requested)
+    if series is None or len(series) < 61:
+        return None
+
+    closes = [c for _d, c in series]
+    periods = (20, 60, 120, 250)
+    returns, rs = {}, {}
+    for p in periods:
+        ret = _period_return(closes, p)
+        if ret is not None:
+            returns[str(p)] = ret
+        gains = {}
+        for sym, pairs in hist.items():
+            vals = [c for _d, c in pairs]
+            if len(vals) > p and vals[-p - 1] > 0:
+                gains[sym] = vals[-1] / vals[-p - 1] - 1
+        score = _rs_score(gains, requested)
+        if score is not None:
+            rs[str(p)] = score
+
+    mas, ma_vals = {}, {}
+    for p in MA_SET:
+        v = _sma(closes, p)
+        if v is not None:
+            mas[str(p)] = round(v, 2)
+            ma_vals[p] = v
+    trend = align_label(ma_vals) if len(ma_vals) == len(MA_SET) else "none"
+    vol = _annual_vol(closes)
+    if vol is not None:
+        vol = round(vol, 1)
+
+    meta = info[requested]
+    peers = []
+    sector = meta["sector"]
+    for sym, pairs in hist.items():
+        if (sym == requested or info[sym]["sector"] != sector
+                or sector in ("", "—") or len(pairs) <= 60):
+            continue
+        vals = [c for _d, c in pairs]
+        if vals[-61] <= 0:
+            continue
+        r60 = (vals[-1] / vals[-61] - 1) * 100
+        peers.append({"symbol": sym, "name": info[sym]["name"],
+                      "name_zh": info[sym]["name_zh"], "ret60": round(r60, 2)})
+    peers.sort(key=lambda x: -x["ret60"])
+
+    valuation = _load_cache("valuation_v2_%s.json" % requested, None) or {}
+    fundamentals = _load_cache("fund_v2_%s.json" % requested, None) or {}
+    industry = next((r for r in (_load_cache(INDUSTRY_CACHE, None) or {}).get("industries") or []
+                     if r.get("name") == sector), None)
+    return {
+        "symbol": requested, "code": requested, **meta,
+        "as_of": series[-1][0], "close": round(float(closes[-1]), 2),
+        "returns": returns, "rs": rs, "mas": mas, "trend": trend,
+        "volatility": vol, "chart": _stock_chart_rows(series),
+        "price_basis": "split_adjusted", "industry_stats": industry,
+        "peers": peers[:8],
+        "fundamentals": {
+            "per": valuation.get("per"), "yield": valuation.get("yield"),
+            "rev_yoy": fundamentals.get("rev_yoy"),
+            "eps_yoy": fundamentals.get("eps_yoy"),
+            "period": fundamentals.get("period"),
+            "eps": fundamentals.get("eps"), "rev": fundamentals.get("rev"),
+        },
+    }
+
+
 # ---------------------------------------------------------------- 本日推薦
 #
 # 首頁的「本日推薦」＝ 市值前 300 大 ＋ 均線嚴格多頭 ＋ 站上 10 日線。
@@ -6288,7 +6443,23 @@ __SEO_HEAD__
   .data-quality-strip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.data-quality-chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 10px;border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);font-size:12px;font-weight:700;line-height:1.4}.data-quality-chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mocha)}.data-quality-chip.dq-ok::before{background:#278153}.data-quality-chip.dq-pending::before{background:#b8872e}.data-quality-chip.dq-warn::before{background:#d2782c}.data-quality-chip.dq-danger{border-color:#c84335;background:rgba(200,67,53,.13);color:#9b3026;font-weight:900}.data-quality-chip.dq-danger::before{background:#c84335;box-shadow:0 0 0 4px rgba(200,67,53,.14)}
   .page>.data-quality-strip{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--grounds)}
   .reading-card{display:grid;gap:0;margin-top:14px;border:1px solid var(--grounds);border-radius:13px;overflow:hidden;background:var(--foam)}.reading-row{display:grid;grid-template-columns:68px 1fr;gap:12px;padding:10px 12px;font-size:13px;line-height:1.65;color:var(--mocha)}.reading-row+.reading-row{border-top:1px solid var(--grounds)}.reading-row b{color:var(--espresso);font-family:var(--font-head)}
-  .ind-change-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ind-change{padding:9px;border:1px solid var(--grounds);border-radius:10px;background:var(--milk);font-size:12px}.ind-change b{display:block;margin-top:3px;font-family:var(--font-num)}.ind-stock-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}.ind-stock{display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:8px 9px;border:1px solid var(--grounds);border-radius:9px;color:inherit;text-decoration:none;font-size:12px;background:var(--foam)}
+  .ind-change-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ind-change{padding:9px;border:1px solid var(--grounds);border-radius:10px;background:var(--milk);font-size:12px}.ind-change b{display:block;margin-top:3px;font-family:var(--font-num)}.ind-stock-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}.ind-stock{display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:8px 9px;border:1px solid var(--grounds);border-radius:9px;color:inherit;text-decoration:none;font-size:12px;background:var(--foam)}.ind-stock:hover{border-color:var(--caramel)}
+  .stock-hero { display:flex; justify-content:space-between; gap:14px; align-items:flex-end; }
+  .stock-hero h2 { margin:0; font-size:25px; }.stock-hero small{color:var(--mocha)}
+  .stock-price { font:700 30px var(--font-num); color:var(--espresso); text-align:right; }
+  .stock-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .stock-metric { background:var(--milk); border-radius:12px; padding:11px; text-align:center; }
+  .stock-metric b { display:block; font:700 20px var(--font-num); margin:4px 0; }
+  .stock-metric small { color:var(--mocha); }.stock-chart svg{width:100%;height:auto;display:block;overflow:visible}
+  .stock-cum { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:2px 0 8px; color:var(--mocha); font-size:13px; }
+  .stock-cum b { font:800 22px var(--font-num); }
+  .stock-cum small { font-family:var(--font-num); }
+  .stock-peer { display:grid; grid-template-columns:1fr auto; gap:10px; padding:9px 0; border-bottom:1px solid var(--grounds); text-decoration:none; color:inherit; }
+  .stock-peer:last-child{border-bottom:0}.stock-peer span:last-child{font-family:var(--font-num)}
+  .stock-peer:hover{color:var(--caramel-2)}
+  .stock-facts { display:grid; grid-template-columns:1fr 1fr; gap:8px 18px; }
+  .stock-facts div { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--grounds); }
+  .res-wide a,.sc-l a,.growsym a{color:inherit}
   .ind-stock-main{min-width:0}.ind-stock-reason{grid-column:1/-1;padding-top:5px;border-top:1px solid var(--grounds);color:var(--mocha);font-size:11px;line-height:1.55}.ind-overlaps{margin:12px 0;padding:10px 12px;border:1px solid var(--grounds);border-radius:10px;background:var(--milk)}.ind-overlaps>b{display:block;margin-bottom:7px;font-size:12px}.ind-overlap-list{display:flex;flex-wrap:wrap;gap:6px}.ind-overlap-chip{appearance:none;border:1px solid var(--grounds);border-radius:999px;padding:5px 9px;background:var(--foam);color:var(--espresso);font:700 11px var(--font-num);cursor:pointer}.ind-overlap-chip:hover{border-color:var(--caramel)}.ind-overlap-chip small{color:var(--mocha);font-weight:500}.ind-structure-badge,.ind-relevance-badge{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:700;vertical-align:1px}.ind-relevance-badge{background:rgba(180,103,42,.12);color:var(--mocha)}.ind-structure-badge.matched{background:rgba(61,139,103,.14);color:#2f7657}.ind-structure-badge.near{background:rgba(211,154,44,.17);color:#8a6200}.ind-structure-badge.developing{background:rgba(180,103,42,.13);color:#9a5524}.ind-structure-empty{padding:18px;text-align:center;color:var(--mocha)}
   html[data-theme="c"] .data-quality-chip.dq-danger{color:#ffb0a6;background:rgba(200,67,53,.23)}
   .qhead { display:flex; align-items:center; gap:12px; max-width:560px;
@@ -6389,9 +6560,9 @@ __SEO_HEAD__
     .market-return-quartile i{font-size:11px;line-height:1.45}
 
     /* 桌機資料工作區：說明維持窄欄，篩選／比較／看圖的頁面展開。 */
-    #p1,#p3,#pstructure,#pind,#pmac,#p4,#pm,#pgrow,#p5,#p9,#p8,#p10,#p7,#p12,#p11{
+    #p1,#p3,#pstructure,#pind,#pstock,#pmac,#p4,#pm,#pgrow,#p5,#p9,#p8,#p10,#p7,#p12,#p11{
       max-width:1180px;margin-left:auto;margin-right:auto}
-    #p1>.pgintro,#p3>.pgintro,#pstructure>.pgintro,#pind>.pgintro,#pmac>.pgintro,
+    #p1>.pgintro,#p3>.pgintro,#pstructure>.pgintro,#pind>.pgintro,#pstock>.pgintro,#pmac>.pgintro,
     #p8>.pgintro,#p10>.pgintro,#p7>.pgintro,#p12>.pgintro,#p11>.pgintro,#pgrow>.pgintro{max-width:760px}
 
     #p1.page.show,#p3.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
@@ -6420,6 +6591,26 @@ __SEO_HEAD__
     #pind>.card:nth-of-type(2) .ind-filter-tools{grid-column:1;grid-row:2;position:sticky;top:86px;align-self:start}
     #pind>.card:nth-of-type(2)>#indStatus{grid-column:2;grid-row:1;align-self:end;margin:0 0 12px;text-align:left}
     #pind>.card:nth-of-type(2)>#indRank{grid-column:2;grid-row:2;min-width:0}
+
+    #pstock>#stockStatus{max-width:1180px}
+    #stockDetail{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(320px,.92fr);grid-template-areas:
+      "hero hero"
+      "metrics metrics"
+      "chart trend"
+      "chart industry"
+      "chart fundamentals"
+      "peers peers";gap:14px}
+    #stockDetail>.card{max-width:none;min-width:0;margin:0}
+    #stockDetail>.card:first-child{grid-area:hero}
+    #stockDetail>.card:nth-child(2){grid-area:metrics}
+    #stockDetail>.stock-chart{grid-area:chart;display:flex;flex-direction:column;min-height:540px}
+    #stockDetail>.stock-chart svg{flex:1;min-height:0;height:100%}
+    #stockDetail>.stock-trend-card{grid-area:trend}
+    #stockDetail>.stock-industry-card{grid-area:industry}
+    #stockDetail>.stock-fundamentals-card{grid-area:fundamentals}
+    #stockDetail>.stock-peers-card{grid-area:peers}
+    #pstock .stock-facts{grid-template-columns:1fr}
+    #pstock .stock-facts div{gap:18px}
 
     #pmac>.card{max-width:760px}
     #macroBox{max-width:none}
@@ -6537,7 +6728,7 @@ __SEO_HEAD__
     .island-shortcut>b,.hs-head b,.home-industry-head h2,.market-data-card h2,.fed-policy-head h2{font-size:22px;font-weight:800;line-height:1.25}
     .market-now-title h1{font-size:30px}
   }
-  @media(max-width:560px){.reading-row{grid-template-columns:54px 1fr}.ind-change-grid,.ind-stock-list{grid-template-columns:1fr}}
+  @media(max-width:560px){.reading-row{grid-template-columns:54px 1fr}.ind-change-grid,.ind-stock-list{grid-template-columns:1fr}.stock-metrics{grid-template-columns:1fr 1fr}.stock-hero{align-items:flex-start}.stock-facts{grid-template-columns:1fr}}
   @media(max-width:560px){.market-now-grid,.market-return-grid,.breadth-grid{grid-template-columns:1fr}.market-now-hero{padding:17px 18px}.market-now-title h1{font-size:30px}.market-now-badge{padding:6px 13px}.market-return-stats{grid-template-columns:minmax(0,1fr) 108px}.market-return-participation,.market-return-med{padding:12px}.market-return-count b{font-size:24px}.market-return-quartiles{grid-template-columns:repeat(2,minmax(0,1fr))}.market-return-quartile i{font-size:10px}.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center;gap:4px}.market-return-stddev>b,.market-return-stddev>small{text-align:center}.market-return-moments{grid-template-columns:1fr;justify-items:stretch}.market-return-moment{text-align:center}.market-chart-head{align-items:flex-start;flex-direction:column}.market-periods,.liquidity-periods{width:100%}.market-periods button,.liquidity-periods button{flex:1;padding:7px 5px}}
   /* 今日市場：市場階段（可展開看說明） */
   /* 到價提醒的股票選擇器（自台股版移植） */
@@ -7035,6 +7226,13 @@ __FED_POLICY_PANEL__
 
   __HOME_DAILY_MENU_SHARE__
 
+</div>
+
+<!-- ============ 個股分析 ============ -->
+<div class="page" id="pstock">
+  <h2 class="ptitle" data-i18n="stock.title">個股分析</h2>
+  <details class="pgintro"><summary data-i18n="stock.introT">把價格、趨勢、產業與基本面放在同一頁</summary><div class="pgintro-b" data-i18n-html="stock.intro"><p>所有內容都來自已發生的收盤資料（拆股還原、不含息），用來理解個股目前的位置，不構成買賣建議，也不預測未來。均線是美股慣用的 10／20／50／150 日；基本面是季報，不是台股那種月營收。</p></div></details>
+  <div class="status" id="stockStatus" data-i18n="stock.loading">讀取個股資料…</div><div id="stockDetail"></div>
 </div>
 
 <!-- ============ 找強勢股 ============ -->
@@ -7818,6 +8016,26 @@ const I18N = { en: {
   "industry.loading": "Loading…", "industry.m20": "20D Momentum",
   "industry.m60": "60D Trend", "industry.win": "Advancer Share",
   "industry.above": "Above 50MA", "industry.high": "60D Highs",
+  "stock.title": "Stock Analysis", "stock.introT": "Price, trend, sector and fundamentals on one page",
+  "stock.intro": "<p>Everything here comes from completed, split-adjusted (not dividend-adjusted) closing data. Moving averages are the US 10/20/50/150-day set. Fundamentals are quarterly, not monthly Taiwan-style revenue. This explains the stock's current position; it is not investment advice and does not predict the future.</p>",
+  "stock.loading": "Loading stock data…",
+  "stock.needCode": "Pick a stock from the screener results.",
+  "stock.rank": "Cap rank", "stock.asof": "As of", "stock.close": "Close",
+  "stock.strength": "Price strength", "stock.retDay": "-day return",
+  "stock.chart": "Closing price", "stock.chart6m": "Six-month close", "stock.chart1y": "One-year close",
+  "stock.cum": "Cumulative return", "stock.chartHint": "Hover or drag to inspect the daily close.",
+  "stock.period6m": "6M", "stock.period1y": "1Y",
+  "stock.trendVol": "Trend and volatility",
+  "stock.align": "MA alignment", "stock.vol": "Half-year annualised volatility",
+  "stock.sectorPos": "Sector position", "stock.industry": "Sector",
+  "stock.subindustry": "Nasdaq industry",
+  "stock.ind20": "Sector 20-day median", "stock.ind60": "Sector 60-day median",
+  "stock.above50": "Share above 50MA", "stock.fund": "Fundamentals snapshot",
+  "stock.per": "P/E", "stock.yield": "Dividend yield",
+  "stock.revQ": "Quarterly revenue YoY", "stock.epsYoY": "Quarterly EPS YoY",
+  "stock.peers": "Same-sector 60-day comparison",
+  "stock.noPeers": "Not enough same-sector names",
+  "stock.fail": "Could not load this stock",
   "risk.introT": "Work out what you can lose before what you can make",
   "risk.intro": "<p>This page lays out four things about the stocks you hold: <b>how much it typically moves in a day (ATR)</b>, <b>how choppy it is overall (volatility)</b>, <b>whether the trend is still intact (MA alignment)</b>, and <b>how tightly it tracks the market (Beta)</b>.</p><p>Enter your entry price and it computes an <b>initial stop</b> and a <b>trailing stop</b> from ATR. The value isn't in the precision of that number — it's in <b>forcing you to write down the exit before you buy</b>. Decide a stop after you're underwater and you usually won't take it.</p><p><b>Why ATR instead of a fixed percentage</b>: 5% is a distant stop for a utility that moves 1% a day, and a same-day stop-out for a name that moves 6%. ATR is \"how much this stock normally moves in a day\", so using it as the unit makes the stop distance adapt to the character of the stock.</p><p><b>Everything stays in this browser</b> — nothing is uploaded and there is no account system. Changing device or clearing site data loses it, which is worth saying plainly rather than pretending there is sync.</p>",
   "risk.pick": "Pick your holdings (up to 5)",
@@ -8584,8 +8802,8 @@ function fmtHit(s){
 function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructure=false, showEpsYoy=false, showRevYoy=false){
   return rows.map((s,i) =>
     "<tr data-i='"+i+"' data-sector=\"" + sectorKey(s) + "\">"
-    + "<td>" + s.rank + "</td><td><b>" + s.symbol + "</b></td>"
-    + "<td class='coname' title=\"" + s.name + "\">" + coName(s) + epsHalfPanel(s,showHalves) + "</td>"
+    + "<td>" + s.rank + "</td><td><a href=\"/stock?symbol=" + encodeURIComponent(s.symbol) + "\"><b>" + s.symbol + "</b></a></td>"
+    + "<td class='coname' title=\"" + s.name + "\"><a href=\"/stock?symbol=" + encodeURIComponent(s.symbol) + "\">" + coName(s) + "</a>" + epsHalfPanel(s,showHalves) + "</td>"
     + (showStructure ? "<td>" + structurePanel(s) + "</td>" : "")
     + "<td class='sector' title=\"" + s.sector + "\">" + coSector(s) + "</td>"
     + "<td>" + s.price.toFixed(2) + "</td>"
@@ -8611,7 +8829,7 @@ function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation,
   return "<div class='res-cards'>" + rows.map((s, i) =>
     "<details class='scard' data-i='" + i + "'>"
     /* 卡片標題列優先顯示現價（手機上只看得到這一行，要放最新的那個數字） */
-    + "<summary><span class='sc-l'><b>" + s.symbol + "</b> " + coName(s) + "</span>"
+    + "<summary><span class='sc-l'><a href=\"/stock?symbol=" + encodeURIComponent(s.symbol) + "\"><b>" + s.symbol + "</b> " + coName(s) + "</a></span>"
     + "<span class='sc-r'>" + (showQ && s.last != null ? fmtLast(s) : s.price.toFixed(2)) + "</span></summary>"
     + "<div class='scard-body'>"
     + "<div class='kv'><span>" + t("th.close","收盤") + "</span><b>" + s.price.toFixed(2) + "</b></div>"
@@ -9338,8 +9556,8 @@ function renderProHigh(j){
   const filters=`<div class="resfilter"><span class="rflabel">${t("flt.sector","產業")}</span><select data-pro-filter="sector" onchange="proHighFilter()">${so}</select>`
     + `<span class="rflabel">${t("flt.nh","新高程度")}</span><select data-pro-filter="high" onchange="proHighFilter()">${ho}</select><span class="rflabel" data-pro-count>${LANG==="en"?"Filtered: ":"篩選後："}${rows.length}</span></div>`;
   let trs="", cards=""; rows.forEach(s=>{const name=coName(s),sector=coSector(s),high=nhName(s.new_high);
-    trs+=`<tr data-pro-row data-sector="${s.sector}" data-high="${s.new_high}"><td>${s.rank}</td><td><b>${s.symbol}</b></td><td>${name}</td><td>${sector}</td><td><b>${high}</b></td><td>${s.hit_date}</td></tr>`;
-    cards+=`<details class="scard" data-pro-row data-sector="${s.sector}" data-high="${s.new_high}"><summary><span class="sc-l"><b>${s.symbol}</b> ${name}</span><span class="sc-r">${high}</span></summary><div class="scard-body">${proKv(t("th.rank","市值排名"),s.rank)}${proKv(t("th.sector","產業"),sector)}${proKv(t("th.nh","創新高"),high)}${proKv(LANG==="en"?"Matched on":"符合日期",s.hit_date)}</div></details>`;
+    trs+=`<tr data-pro-row data-sector="${s.sector}" data-high="${s.new_high}"><td>${s.rank}</td><td><a href="/stock?symbol=${encodeURIComponent(s.symbol)}"><b>${s.symbol}</b></a></td><td><a href="/stock?symbol=${encodeURIComponent(s.symbol)}">${name}</a></td><td>${sector}</td><td><b>${high}</b></td><td>${s.hit_date}</td></tr>`;
+    cards+=`<details class="scard" data-pro-row data-sector="${s.sector}" data-high="${s.new_high}"><summary><span class="sc-l"><a href="/stock?symbol=${encodeURIComponent(s.symbol)}"><b>${s.symbol}</b> ${name}</a></span><span class="sc-r">${high}</span></summary><div class="scard-body">${proKv(t("th.rank","市值排名"),s.rank)}${proKv(t("th.sector","產業"),sector)}${proKv(t("th.nh","創新高"),high)}${proKv(LANG==="en"?"Matched on":"符合日期",s.hit_date)}</div></details>`;
   });
   $("#proHighResult").innerHTML=filters+`<div class="res-wide"><table><tr><th>${t("th.rank","排名")}</th><th>${t("th.sym","代號")}</th><th>${t("th.name","公司")}</th><th>${t("th.sector","產業")}</th><th>${t("th.nh","創新高")}</th><th>${LANG==="en"?"Matched on":"符合日期"}</th></tr>${trs}</table></div><div class="res-cards">${cards}</div>`;
 }
@@ -9356,7 +9574,7 @@ function renderProRs(j){
   let trs="",structureRows="",cards="";rows.forEach((s,i)=>{const name=coName(s),sector=coSector(s),gain=proPct(s.gain);
     const match=s.structure&&s.structure.available?(s.structure.matched?2:s.structure.prior_high!=null?1:0):-1;
     const near=s.structure&&s.structure.available?(s.structure.matched?1:s.structure.prior_high!=null?2:0):-1;
-    trs+=`<tr data-rs-row data-rs-i="${i}" data-sector="${s.sector}"><td>${s.rank}</td><td><b>${s.symbol}</b></td><td>${name}</td><td>${sector}</td><td>${s.close}</td><td>${gain}</td><td><span class="rs-score">${s.rs}</span></td></tr>`;
+    trs+=`<tr data-rs-row data-rs-i="${i}" data-sector="${s.sector}"><td>${s.rank}</td><td><a href="/stock?symbol=${encodeURIComponent(s.symbol)}"><b>${s.symbol}</b></a></td><td><a href="/stock?symbol=${encodeURIComponent(s.symbol)}">${name}</a></td><td>${sector}</td><td>${s.close}</td><td>${gain}</td><td><span class="rs-score">${s.rs}</span></td></tr>`;
     if(showStructureRs)structureRows+=`<article class="rs-structure-item" data-rs-row data-rs-i="${i}" data-structurematch="${match}" data-structurenear="${near}" data-sector="${s.sector}"><div class="rs-structure-head">`
       +`<div class="rs-structure-cell"><small>${t("th.rank","市值排名")}</small><b>#${s.rank}</b></div>`
       +`<div class="rs-structure-cell rs-structure-company"><small>${t("th.name","公司名稱")}</small><b><span>${s.symbol}</span>${name}</b></div>`
@@ -9364,7 +9582,7 @@ function renderProRs(j){
       +`<div class="rs-structure-cell rs-structure-close"><small>${t("th.close","收盤")}</small><b>${s.close}</b></div>`
       +`<div class="rs-structure-cell"><small>${j.period}${LANG==="en"?"-day gain":" 日漲幅"}</small><b>${gain}</b></div>`
       +`<div class="rs-structure-cell"><small>RS</small><b><span class="rs-score">${s.rs}</span></b></div></div>${structurePanel(s)}</article>`;
-    cards+=`<details class="scard" data-rs-row data-rs-i="${i}" data-structurematch="${match}" data-structurenear="${near}" data-sector="${s.sector}"><summary><span class="sc-l"><b>${s.symbol}</b> ${name}</span><span class="sc-r"><span class="rs-score">${s.rs}</span></span></summary><div class="scard-body">${proKv(t("th.rank","市值排名"),s.rank)}${proKv(t("th.sector","產業"),sector)}${proKv(t("th.close","收盤"),s.close)}${proKv(`${j.period}${LANG==="en"?"-day gain":" 日漲幅"}`,gain)}${proKv("RS",s.rs)}${showStructureRs?structurePanel(s):""}</div></details>`;
+    cards+=`<details class="scard" data-rs-row data-rs-i="${i}" data-structurematch="${match}" data-structurenear="${near}" data-sector="${s.sector}"><summary><span class="sc-l"><a href="/stock?symbol=${encodeURIComponent(s.symbol)}"><b>${s.symbol}</b> ${name}</a></span><span class="sc-r"><span class="rs-score">${s.rs}</span></span></summary><div class="scard-body">${proKv(t("th.rank","市值排名"),s.rank)}${proKv(t("th.sector","產業"),sector)}${proKv(t("th.close","收盤"),s.close)}${proKv(`${j.period}${LANG==="en"?"-day gain":" 日漲幅"}`,gain)}${proKv("RS",s.rs)}${showStructureRs?structurePanel(s):""}</div></details>`;
   });
   const sorting=showStructureRs?`<span class="rflabel">${LANG==="en"?"Sort":"排序"}</span><select data-rs-sort onchange="sortProRs(this.value)"><option value="default">${LANG==="en"?"Default":"預設排序"}</option><option value="structurematch_desc">${LANG==="en"?"Structure match first":"結構符合優先"}</option><option value="structurenear_desc">${LANG==="en"?"Nearly complete first":"結構接近完成優先"}</option></select>`:"";
   const filters=`<div class="resfilter"><span class="rflabel">${t("flt.sector","產業")}</span><select data-rs-sector onchange="filterProRs(this.value)">${opts}</select>${sorting}</div>`;
@@ -10369,7 +10587,7 @@ async function loadMacro(cachedData=null){
 
 /* ---- 全站資料品質提示：外觀切換不改變這個固定資訊層級。 ---- */
 let DATA_HEALTH=null;
-const PAGE_DATA_SOURCES={home:['market_returns','market_breadth','nasdaq_index','fed_policy','treasury_actions'],pind:['market_breadth'],pmac:['us_yields','jp_yields'],p1:['market_returns'],p3:['market_returns'],pstructure:['market_returns'],pgrow:['market_returns'],p11:['nasdaq_index'],p7:['nasdaq_index'],p8:['market_returns'],p12:['market_returns'],p10:['nasdaq_index'],p4:['market_returns'],p5:['market_returns'],p9:['market_returns']};
+const PAGE_DATA_SOURCES={home:['market_returns','market_breadth','nasdaq_index','fed_policy','treasury_actions'],pind:['market_breadth'],pmac:['us_yields','jp_yields'],p1:['market_returns'],p3:['market_returns'],pstructure:['market_returns'],pgrow:['market_returns'],p11:['nasdaq_index'],p7:['nasdaq_index'],p8:['market_returns'],p12:['market_returns'],p10:['nasdaq_index'],p4:['market_returns'],p5:['market_returns'],p9:['market_returns'],pstock:['market_returns']};
 function qualityChip(item){const cls={ok:'dq-ok',pending:'dq-pending',warn:'dq-warn',danger:'dq-danger'}[item.severity]||'dq-danger';const zh=`${item.label_zh||'資料'}：${item.status_zh||'更新失敗，沿用舊資料'}`;const en=`${item.label_en||'Data'}: ${item.status_en||'Update failed; using older data'}`;return `<span class="data-quality-chip ${cls}" title="${item.actual||''}"><span class="q-zh"${LANG==='zh'?'':' style="display:none"'}>${zh}</span><span class="q-en"${LANG==='en'?'':' style="display:none"'}>${en}</span></span>`}
 function renderDataQuality(){if(!DATA_HEALTH)return;Object.entries(PAGE_DATA_SOURCES).forEach(([pid,keys])=>{const page=document.getElementById(pid);if(!page)return;let strip=page.querySelector(':scope > .data-quality-strip');if(!strip){strip=document.createElement('div');strip.className='data-quality-strip'}page.append(strip);strip.innerHTML=keys.map(k=>qualityChip(DATA_HEALTH.items[k]||{})).join('')})}
 async function loadDataQuality(){try{DATA_HEALTH=await readJson(await fetch('/api/data-health'));renderDataQuality()}catch(e){DATA_HEALTH={items:{market_returns:{severity:'danger',status_zh:'更新失敗，沿用舊資料',status_en:'Update failed; using older data',label_zh:'資料',label_en:'Data'}}};Object.keys(PAGE_DATA_SOURCES).forEach(k=>PAGE_DATA_SOURCES[k]=['market_returns']);renderDataQuality()}}
@@ -10414,7 +10632,7 @@ function renderIndustries(){
     <span class="ind-num"><small>50MA</small><br>${r.above50_pct}%</span></summary>
     <div class="ind-change-grid"><div class="ind-change">${LANG==="en"?"20D vs prior 20D":"20 日較前 20 日"}<b>${indDelta(r.change20)}</b></div><div class="ind-change">${LANG==="en"?"60D vs prior 60D":"60 日較前 60 日"}<b>${indDelta(r.change60)}</b></div><div class="ind-change">${LANG==="en"?"Advance distribution":"漲勢分布"}<b>${concentrated?(LANG==="en"?"Concentrated":"偏集中"):(LANG==="en"?"Broad":"較分散")}</b><div class="ind-concentration"><div class="ind-concentration-track"><div class="ind-concentration-fill ${concentrated?"high":""}" style="width:${Math.min(100,concentration)}%"></div></div><small><span>${LANG==="en"?"Top 3":"前三檔"}</span><span>${concentration.toFixed(1)}%</span></small></div></div></div>
     <div class="reading-card"><div class="reading-row"><b>${LANG==="en"?"Data":"數據"}</b><span>${LANG==="en"?`20D median ${r.median20}%, 60D median ${r.median60}%, ${r.win20_pct}% advanced.`:`20 日中位報酬 ${r.median20}%，60 日中位報酬 ${r.median60}%，上漲家數比例 ${r.win20_pct}%。`}</span></div><div class="reading-row"><b>${LANG==="en"?"Reading":"解讀"}</b><span>${insight.reading}</span></div><div class="reading-row"><b>${LANG==="en"?"Limit":"限制"}</b><span>${LANG==="en"?"This is a current top-300, backward-looking sample and cannot predict whether group strength will continue.":"這是目前前 300 大的回顧樣本，不能據此預測群組強勢是否延續。"}</span></div></div>${overlapHtml}
-    <div class="ind-leaders"><b>${LANG==="en"?"Group stock list":"群組股票清單"}</b><div class="ind-stock-list">${allStocks.map(stock=>`<div class="ind-stock"><span class="ind-stock-main"><b>${cmpEsc(stock.symbol)}</b> ${cmpEsc(LANG==="zh"?(stock.name_zh||stock.name):stock.name)}${industryRelevanceBadge(stock.relevance)}${industryStructureBadge(stock.structure_status)}</span><span>${indPct(stock.ret20)}</span>${industryReason(stock)}</div>`).join("")}</div></div></details>`}).join(""):`<div class="ind-structure-empty">${LANG==="en"?"No group contains stocks matching these filters.":"目前沒有群組含有符合篩選條件的個股。"}</div>`;
+    <div class="ind-leaders"><b>${LANG==="en"?"Group stock list (click a stock)":"群組股票清單（點擊查看個股）"}</b><div class="ind-stock-list">${allStocks.map(stock=>`<a class="ind-stock" href="/stock?symbol=${encodeURIComponent(stock.symbol)}"><span class="ind-stock-main"><b>${cmpEsc(stock.symbol)}</b> ${cmpEsc(LANG==="zh"?(stock.name_zh||stock.name):stock.name)}${industryRelevanceBadge(stock.relevance)}${industryStructureBadge(stock.structure_status)}</span><span>${indPct(stock.ret20)}</span>${industryReason(stock)}</a>`).join("")}</div></div></details>`}).join(""):`<div class="ind-structure-empty">${LANG==="en"?"No group contains stocks matching these filters.":"目前沒有群組含有符合篩選條件的個股。"}</div>`;
   const qs=LANG==="en"
     ?{strong:["Persistently Strong","Both 20D and 60D median returns are positive"],recovery:["Early Recovery","60D remains weak; 20D has turned positive"],cooling:["Cooling From Strength","60D remains positive; 20D has turned negative"],weak:["Persistently Weak","Both 20D and 60D median returns are negative"]}
     :{strong:["持續強勢","20日、60日中位報酬皆為正"],recovery:["低檔轉強","60日仍弱，20日已轉正"],cooling:["高檔降溫","60日仍強，20日轉負"],weak:["持續偏弱","20日、60日中位報酬皆為負"]};
@@ -10485,7 +10703,7 @@ function growTable(){
       : `${t("grow.total", "累計")} ${growNum(r.total_pct, 1)}`;
     h += `<div class="growrow${i < 3 ? " top" : ""}">`
        + `<div class="growrk">${i + 1}</div>`
-       + `<div class="growmid"><div class="growsym">${r.symbol}${spinMark}</div>`
+       + `<div class="growmid"><div class="growsym"><a href="/stock?symbol=${encodeURIComponent(r.symbol)}">${r.symbol}</a>${spinMark}</div>`
        + `<div class="growname">${r.name || ""}</div></div>`
        + `<div class="growval"><div class="growtot">${main}</div>`
        + `<div class="growsub">${sub} · ${r.years.toFixed(1)}${t("grow.yr", "年")}${shortMark}</div>`
@@ -10542,6 +10760,102 @@ async function loadGrowth(){
   }
 }
 
+function stockPct(v){return v==null?"—":`<span class="${Number(v)>=0?"pos":"neg"}">${Number(v)>0?"+":""}${Number(v).toFixed(2)}%</span>`;}
+function stockDisplay(s){
+  if(!s) return "";
+  return LANG==="zh" ? (s.name_zh||s.name||s.symbol||"") : (s.name||s.symbol||"");
+}
+let STOCK_DETAIL=null, STOCK_CHART_DAYS=130;
+function stockWindow(rows, days){
+  if(!rows||!rows.length) return [];
+  const n=Math.min(rows.length, Number(days)||130);
+  return rows.slice(-n);
+}
+function stockCumPct(rows){
+  if(!rows||rows.length<2) return null;
+  const a=Number(rows[0][1]), b=Number(rows[rows.length-1][1]);
+  if(!Number.isFinite(a)||!Number.isFinite(b)||a===0) return null;
+  return (b/a-1)*100;
+}
+function stockChart(rows){
+  if(!rows||rows.length<2) return "";
+  const W=900,H=330,L=58,R=18,T=18,B=38;
+  const vals=rows.map(x=>Number(x[1])).filter(Number.isFinite);
+  if(!vals.length) return "";
+  let lo=Math.min(...vals), hi=Math.max(...vals), pad=Math.max(.01,(hi-lo)*0.06);
+  lo-=pad; hi+=pad;
+  const x=i=>L+i*(W-L-R)/(rows.length-1), y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  let grid=""; for(let i=0;i<=4;i++){ const v=lo+(hi-lo)*i/4, yy=y(v); grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="var(--grounds)"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="var(--mocha)" font-size="11">${v>=100?v.toFixed(0):v.toFixed(1)}</text>`; }
+  let d=""; rows.forEach((r,i)=>{const v=Number(r[1]); if(Number.isFinite(v)) d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)+" ";});
+  const ticks=[0,Math.floor((rows.length-1)/2),rows.length-1].map(i=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="var(--mocha)" font-size="11">${String(rows[i][0]).slice(0,7)}</text>`).join("");
+  const aria=STOCK_CHART_DAYS===252?(LANG==="en"?"One-year closing price chart":"近一年收盤走勢"):(LANG==="en"?"Six-month closing price chart":"近半年收盤走勢");
+  return `<svg class="stock-price-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}" data-min="${lo}" data-max="${hi}">${grid}<path d="${d}" fill="none" stroke="var(--caramel-2)" stroke-width="2.2"/><circle cx="${x(rows.length-1).toFixed(1)}" cy="${y(Number(rows[rows.length-1][1])).toFixed(1)}" r="3.5" fill="var(--caramel-2)"/>${ticks}<g class="stock-hover" visibility="hidden" pointer-events="none"><line class="stock-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/><circle r="5" fill="var(--caramel-2)" stroke="white" stroke-width="2"/><g class="stock-tip"><rect width="188" height="78" rx="10" fill="var(--espresso)" opacity=".96"/><text class="stock-tip-date" x="14" y="28" fill="white" font-size="16" font-weight="700"></text><text class="stock-tip-close" x="14" y="56" fill="white" font-size="16"></text></g></g><rect class="stock-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg>`;
+}
+function setupStockChartHover(svg, rows){
+  if(!svg||!rows||rows.length<2) return;
+  const W=900,H=330,L=58,R=18,T=18,B=38,lo=Number(svg.dataset.min),hi=Number(svg.dataset.max);
+  const hover=svg.querySelector(".stock-hover"), cross=svg.querySelector(".stock-cross"), tip=svg.querySelector(".stock-tip");
+  const x=i=>L+i*(W-L-R)/(rows.length-1), y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  function show(ev){
+    const rect=svg.getBoundingClientRect(), px=(ev.clientX-rect.left)*W/rect.width;
+    const i=Math.max(0,Math.min(rows.length-1,Math.round((px-L)*(rows.length-1)/(W-L-R)))), row=rows[i], xx=x(i), v=Number(row[1]);
+    hover.setAttribute("visibility","visible"); cross.setAttribute("x1",xx); cross.setAttribute("x2",xx);
+    const c=hover.querySelector("circle"); c.setAttribute("cx",xx); c.setAttribute("cy",y(v));
+    hover.querySelector(".stock-tip-date").textContent=row[0];
+    hover.querySelector(".stock-tip-close").textContent=(LANG==="en"?"Close ":"收盤 ")+(Number.isFinite(v)?v.toFixed(2):"—");
+    tip.setAttribute("transform",`translate(${xx>W-210?xx-198:xx+10} ${T+8})`);
+  }
+  svg.addEventListener("pointermove",show); svg.addEventListener("pointerdown",show);
+  svg.addEventListener("pointerleave",()=>hover.setAttribute("visibility","hidden"));
+}
+function stockChartCard(d){
+  const rows=stockWindow(d.chart, STOCK_CHART_DAYS);
+  const pct=stockCumPct(rows);
+  const isYear=Number(STOCK_CHART_DAYS)===252;
+  const title=isYear?t("stock.chart1y","近一年收盤走勢"):t("stock.chart6m","近半年收盤走勢");
+  const cum=pct==null?"—":((pct>0?"+":"")+pct.toFixed(2)+"%");
+  const cumCls=pct==null?"":(pct>=0?"pos":"neg");
+  const range=rows.length>=2?(rows[0][0]+" → "+rows[rows.length-1][0]):"";
+  const controls=`<div class="yield-periods" role="group" aria-label="${LANG==="en"?"Chart period":"圖表週期"}">${[[130,t("stock.period6m","半年")],[252,t("stock.period1y","一年")]].map(([value,label])=>`<button type="button" class="${Number(STOCK_CHART_DAYS)===value?"on":""}" data-stock-days="${value}">${label}</button>`).join("")}</div>`;
+  return `<div class="card stock-chart"><div class="yield-chart-head"><h2>${title}</h2>${controls}</div><div class="stock-cum">${t("stock.cum","這段期間累積漲幅")} <b class="${cumCls}">${cum}</b>${range?`<small>${range}</small>`:""}</div>${stockChart(rows)}<div class="status">${t("stock.chartHint","將滑鼠移到圖上，或用手指拖曳，可查看每日收盤價。")}</div></div>`;
+}
+function bindStockChart(d){
+  const box=$("#stockDetail"); if(!box) return;
+  setupStockChartHover(box.querySelector(".stock-price-chart"), stockWindow(d.chart, STOCK_CHART_DAYS));
+  box.querySelectorAll("[data-stock-days]").forEach(btn=>btn.addEventListener("click",()=>{
+    STOCK_CHART_DAYS=Number(btn.dataset.stockDays)||130;
+    const card=box.querySelector(".stock-chart");
+    if(!card) return;
+    card.outerHTML=stockChartCard(d);
+    bindStockChart(d);
+  }));
+}
+async function loadStockDetail(){
+  const box=$("#stockDetail"),st=$("#stockStatus");if(!box)return;
+  const q=new URLSearchParams(location.search);
+  const symbol=String(q.get("symbol")||q.get("code")||"").trim().toUpperCase();
+  if(!/^[A-Z]{1,5}$/.test(symbol)){st.textContent=t("stock.needCode","請從選股結果選擇一檔股票。");return;}
+  try{
+    const d=await readJson(await fetch("/api/stock-detail?symbol="+encodeURIComponent(symbol),{headers:{"X-App-Token":APP_TOKEN}}));
+    if(!d.ok)throw Error(d.error||(LANG==="en"?"No data":"無資料"));
+    STOCK_DETAIL=d;
+    st.textContent=staleNote(d.as_of).replace(" · ","");if(st.textContent)st.classList.add("ui-state","ui-stale");
+    const f=d.fundamentals||{},ind=d.industry_stats||{};
+    const sectorName=LANG==="zh"?(d.sector_zh||d.sector||"—"):(d.sector||"—");
+    const industryName=d.industry&&d.industry!=="—"?d.industry:"—";
+    const period=f.period?` ${f.period}`:"";
+    const metric=p=>`<div class="stock-metric"><small>${p}${t("stock.retDay","日報酬")}</small><b>${stockPct(d.returns[p])}</b><small>RS ${d.rs[p]??"—"}</small></div>`;
+    box.innerHTML=`<div class="card"><div class="stock-hero"><div><h2>${cmpEsc(d.symbol)} ${cmpEsc(stockDisplay(d))}</h2><small>${t("stock.rank","市值排名")} ${d.rank} · ${cmpEsc(sectorName)} · ${t("stock.asof","資料截至")} ${d.as_of}</small></div><div class="stock-price">${d.close}<small style="display:block">${t("stock.close","收盤價")}</small></div></div></div>
+      <div class="card"><h2>${t("stock.strength","價格強弱")}</h2><div class="stock-metrics">${["20","60","120","250"].map(metric).join("")}</div></div>
+      ${stockChartCard(d)}
+      <div class="card stock-trend-card"><h2>${t("stock.trendVol","目前趨勢與波動")}</h2><div class="stock-facts"><div><span>${t("stock.align","均線排列")}</span><b>${alignName(d.trend)}</b></div><div><span>${t("stock.vol","近半年年化波動率")}</span><b>${d.volatility==null?"—":d.volatility+"%"}</b></div>${Object.entries(d.mas||{}).map(([p,v])=>`<div><span>${p}MA</span><b>${v}</b></div>`).join("")}</div></div>
+      <div class="card stock-industry-card"><h2>${t("stock.sectorPos","所屬產業位置")}</h2><div class="stock-facts"><div><span>${t("stock.industry","產業")}</span><b>${cmpEsc(sectorName)}</b></div><div><span>${t("stock.subindustry","Nasdaq 細產業")}</span><b>${cmpEsc(industryName)}</b></div><div><span>${t("stock.ind20","產業 20 日中位")}</span><b>${stockPct(ind.median20)}</b></div><div><span>${t("stock.ind60","產業 60 日中位")}</span><b>${stockPct(ind.median60)}</b></div><div><span>${t("stock.above50","站上 50 日線比例")}</span><b>${ind.above50_pct==null?"—":ind.above50_pct+"%"}</b></div></div></div>
+      <div class="card stock-fundamentals-card"><h2>${t("stock.fund","基本面摘要")}</h2><div class="stock-facts"><div><span>${t("stock.per","本益比")}</span><b>${f.per??"—"}</b></div><div><span>${t("stock.yield","殖利率")}</span><b>${f.yield==null?"—":f.yield+"%"}</b></div><div><span>${t("stock.revQ","季營收年增")}${period}</span><b>${stockPct(f.rev_yoy)}</b></div><div><span>${t("stock.epsYoY","季 EPS 年增")}${period}</span><b>${stockPct(f.eps_yoy)}</b></div></div></div>
+      <div class="card stock-peers-card"><h2>${t("stock.peers","同產業 60 日比較")}</h2>${(d.peers||[]).map(p=>`<a class="stock-peer" href="/stock?symbol=${encodeURIComponent(p.symbol)}"><span><b>${cmpEsc(p.symbol)}</b> ${cmpEsc(stockDisplay(p))}</span><span>${stockPct(p.ret60)}</span></a>`).join("")||'<div class="status">'+t("stock.noPeers","同產業樣本不足")+"</div>"}</div>`;
+    bindStockChart(d);
+  }catch(e){st.textContent=e.message||t("stock.fail","個股資料讀取失敗");}
+}
+
 /* ---- 依網址開對應分頁 ---- */
 if (START_PAGE && $("#" + START_PAGE)){
   document.querySelectorAll(".page").forEach(p => p.classList.remove("show"));
@@ -10562,6 +10876,7 @@ if (START_PAGE === "pmac") loadMacro();
 if (START_PAGE === "pgrow") loadGrowth();
 if (START_PAGE === "pind") loadIndustries();
 if (START_PAGE === "pstructure") loadBreakoutStructureScreen();
+if (START_PAGE === "pstock") loadStockDetail();
 loadHomeIndustryBrief();
 applyCafeTheme(document.documentElement.dataset.theme||'b');
 const themePicker=$("#themePicker");if(themePicker){themePicker.onclick=e=>e.stopPropagation();document.querySelectorAll('[data-theme-choice]').forEach(el=>el.onclick=()=>{applyCafeTheme(el.dataset.themeChoice);closeThemePicker()});document.addEventListener('click',closeThemePicker);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeThemePicker()})}
@@ -10647,6 +10962,13 @@ TW_URL = os.environ.get("TW_URL", "/tw/").strip()
 #    被收錄只會拉低整站的品質評價 —— 但網址仍然存在、可以直接連、可以分享。
 #    功能做完之後把 index 改成 True 即可，不必改別的地方。
 PAGE_ROUTES = {
+    "stock": {
+        "page": "pstock", "index": False,
+        "zh": ("美股個股分析｜趨勢、RS、產業與基本面",
+               "整合個股近期報酬、RS、均線趨勢、Sector 位置與季報基本面資料。"),
+        "en": ("US Stock Analysis｜Trend, RS, Sector and Fundamentals",
+               "Review realised returns, relative strength, MA trend, sector position and quarterly fundamentals."),
+    },
     "industries": {
         "page": "pind", "index": True,
         "zh": ("美股產業強弱分析｜20／60日動能、50MA寬度與領先股",
@@ -11069,6 +11391,7 @@ ARTICLE_TOOL_LABELS = {
     "/pullback": ("拉回找買點", "Pullbacks"),
     "/breakout-structure": ("飆股結構", "Breakout structure"),
     "/industries": ("產業分析", "Sectors"),
+    "/stock": ("個股分析", "Stock page"),
     "/macro": ("利率與購買力", "Rates & purchasing power"),
     "/alerts": ("到價提醒", "Price alerts"),
     "/risk": ("風控管理", "Risk"),
@@ -13616,6 +13939,17 @@ def api_industries():
     data = get_industry_analysis()
     if not data.get("industries"):
         return jsonify(ok=False, error="產業分析正在背景建立中"), 503
+    return jsonify(ok=True, **data)
+
+
+@app.route("/api/stock-detail")
+def api_stock_detail():
+    """個股頁：只讀已預抓的 hist／估值／季報快取，請求期間不連外。"""
+    if not _valid_app_token(request.headers.get("X-App-Token")):
+        return jsonify(error="連線憑證已過期，請重新整理頁面"), 403
+    data = get_stock_detail(request.args.get("symbol") or request.args.get("code"))
+    if not data:
+        return jsonify(ok=False, error="找不到個股，或歷史價格不足"), 404
     return jsonify(ok=True, **data)
 
 
