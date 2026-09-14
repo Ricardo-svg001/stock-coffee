@@ -53,8 +53,12 @@ def pwa_root_target(filename: str, market: str) -> str:
 
 
 def _rooted_url_re(prefix: str) -> re.Pattern:
+    # Optional backslash covers JS string concatenation inside <script>:
+    #   "<a href=\"/stock?symbol=" + encodeURIComponent(s.symbol) + "\">"
+    # A bare href="/…" regex misses those, so US screener rows stayed on
+    # /stock and the apex legacy route sent them to the Taiwan café.
     return re.compile(
-        rf"""(?P<pre>\b(?:href|src|action|poster)=(?P<q>['"]))/(?!/|{_MARKET_ROOT_SKIP}(?:/|(?P=q)))""",
+        rf"""(?P<pre>\b(?:href|src|action|poster)=\\?(?P<q>['"]))/(?!/|{_MARKET_ROOT_SKIP}(?:/|(?P=q)))""",
         re.I,
     )
 
@@ -188,6 +192,11 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
         "var ps=history.pushState.bind(history),rs=history.replaceState.bind(history);"
         "history.pushState=function(s,t,u){return ps(s,t,u==null?u:fix(u));};"
         "history.replaceState=function(s,t,u){return rs(s,t,u==null?u:fix(u));};"
+        "document.addEventListener('click',function(e){"
+        "var a=e.target&&e.target.closest?e.target.closest('a'):null;"
+        "if(!a)return;var h=a.getAttribute('href');if(!h)return;"
+        "var f=fix(h);if(f!==h)a.setAttribute('href',f);"
+        "},true);"
         "})();</script>\n"
     )
     inject = paint + shim + extra_head

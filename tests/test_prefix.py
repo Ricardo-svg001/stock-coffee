@@ -175,6 +175,23 @@ def test_api_token_probe_string_is_not_rewritten():
     assert "runJob('/tw/api/screen'" in out
 
 
+def test_escaped_js_href_stock_links_are_prefixed():
+    """US screener rows concatenate href=\\\"/stock?symbol= inside <script>."""
+    html = (
+        b"<html><head></head><script>"
+        b'rows = "<a href=\\"/stock?symbol=" + encodeURIComponent(s.symbol) + "\\">";'
+        b'also = `<a href="/stock?symbol=${s.symbol}">`;'
+        b'keep = "<a href=\\"/us/stock?symbol=AAPL\\">";'
+        b"</script>"
+    )
+    out = _rewrite_body(html, "/us", "https://stock-coffee.com", "").decode()
+    assert 'href=\\"/us/stock?symbol=" + encodeURIComponent' in out
+    assert 'href=\\"/stock?symbol=" + encodeURIComponent' not in out
+    assert 'href="/us/stock?symbol=${s.symbol}"' in out
+    assert 'href=\\"/us/stock?symbol=AAPL\\"' in out
+    assert 'href=\\"/us/us/stock' not in out
+
+
 def test_backtick_fetch_root_paths_are_prefixed():
     html = b"<html><head></head><script>fetch(`/screener`);fetch('/pullback');</script>"
     out = _rewrite_body(html, "/us", "https://stock-coffee.com", "").decode()
@@ -220,6 +237,8 @@ def test_middleware_injects_shim():
     text = body.decode()
     assert captured["status"] == "200 OK"
     assert "var P='/us'" in text or 'var P="/us"' in text
+    assert "closest('a')" in text
+    assert "addEventListener('click'" in text
     assert "href='/us/api/screen'" in text or 'href="/us/api/screen"' in text
     # Cream must paint before the path shim, or the WebView stays white.
     assert 'style="background:#F1EAD9"' in text

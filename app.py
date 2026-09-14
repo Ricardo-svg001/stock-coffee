@@ -310,8 +310,27 @@ def _legacy_redirects(app):
         return _go
 
     for slug in slugs:
+        if slug == "stock":
+            continue
         endpoint = "legacy_" + slug.replace("/", "_").replace("<path:aid>", "aid")
         app.add_url_rule("/" + slug, endpoint, make(slug))
+
+    def legacy_stock():
+        """Apex /stock is ambiguous now that both cafés have a stock page.
+
+        US screener rows were built as JS `href=\"/stock?symbol=…\"`, which
+        the HTML rewriter used to miss, so the browser hit this route and a
+        blanket 301 sent Apple etc. to /tw/stock. Route by query: `symbol`
+        is US, `code` (or neither) stays Taiwan. 302 so a cached 301 to TW
+        can be replaced after the link fix.
+        """
+        qs = request.query_string.decode("utf-8", "ignore")
+        suffix = ("?" + qs) if qs else ""
+        if request.args.get("symbol"):
+            return redirect("/us/stock" + suffix, code=302)
+        return redirect("/tw/stock" + suffix, code=302)
+
+    app.add_url_rule("/stock", "legacy_stock", legacy_stock)
 
 
 

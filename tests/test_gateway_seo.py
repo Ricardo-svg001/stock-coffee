@@ -56,6 +56,20 @@ def test_legacy_screener_still_redirects_to_tw():
     assert resp.headers["Location"].endswith("/tw/screener")
 
 
+def test_legacy_stock_routes_us_symbol_and_tw_code():
+    us = _client().get("/stock?symbol=AAPL", follow_redirects=False)
+    assert us.status_code == 302
+    assert us.headers["Location"].endswith("/us/stock?symbol=AAPL")
+
+    tw = _client().get("/stock?code=2330", follow_redirects=False)
+    assert tw.status_code == 302
+    assert tw.headers["Location"].endswith("/tw/stock?code=2330")
+
+    bare = _client().get("/stock", follow_redirects=False)
+    assert bare.status_code == 302
+    assert bare.headers["Location"].endswith("/tw/stock")
+
+
 def _us_html(path="/us/", headers=None):
     return _client().get(path, headers=headers or {}).get_data(as_text=True)
 
@@ -84,6 +98,19 @@ def test_us_feature_links_stay_under_us_not_tw():
     assert "嚴格多頭（10&gt;20&gt;50&gt;150）" in screen
     assert "5MA＞10MA＞月線＞季線" not in screen
     assert "上市與上櫃普通股" not in screen
+    # JS concatenation inside <script> used to keep a bare /stock href;
+    # apex then 301'd it to Taiwan. The rewriter must prefix those too.
+    assert 'href=\\"/us/stock?symbol=" + encodeURIComponent(s.symbol)' in screen
+    assert 'href=\\"/stock?symbol=" + encodeURIComponent(s.symbol)' not in screen
+
+
+def test_tw_stock_page_has_six_month_and_one_year_chart():
+    html = _client().get("/tw/stock").get_data(as_text=True)
+    assert "function stockChartCard(" in html
+    assert "data-stock-days" in html
+    assert "這段期間累積漲幅" in html
+    assert "近半年收盤走勢" in html
+    assert "近一年收盤走勢" in html
 
 
 def test_us_gzip_html_still_rewrites_feature_links():
