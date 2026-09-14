@@ -86,6 +86,9 @@ class SharedDataContractTest(unittest.TestCase):
                           "development_lead_days", "signal_lead_days", "early_signal_score"])
         self.assertTrue(structure["lifecycle"]["point_in_time_replay"])
         self.assertTrue(structure["industry_filter_keeps_full_sample_statistics"])
+        self.assertEqual(
+            structure["daily_rebuild"],
+            "prefetch_from_cached_long_close_and_official_day_overlay")
         self.assertEqual(risk["maximum_stocks"], 5)
         self.assertEqual(risk["rs_periods"], [20, 60, 120])
         self.assertTrue(risk["stock_analysis_default_collapsed"])
