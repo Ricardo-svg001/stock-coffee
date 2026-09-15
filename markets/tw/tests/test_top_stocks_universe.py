@@ -135,6 +135,101 @@ class TopStocksUniverseTest(unittest.TestCase):
         self.assertIn("6488", hist)
         self.assertGreaterEqual(len(hist["6488"]), 65)
 
+    def test_otc_backfill_keeps_official_as_of(self):
+        dates = pd.bdate_range("2026-01-02", periods=80)
+        as_of = pd.Timestamp(dates[-1]).normalize()
+        listed = pd.Series(range(100, 180), index=dates)
+        otc_long = pd.Series(range(200, 279), index=dates[:-1])
+
+        def fake_day(dt):
+            key = pd.Timestamp(dt.date()).normalize()
+            if key == as_of:
+                return {"2330": float(listed.loc[key]), "6488": 999.0}
+            if key in listed.index:
+                return {"2330": float(listed.loc[key])}
+            return None
+
+        with mock.patch.object(app, "_get_day_closes", side_effect=fake_day), \
+             mock.patch.object(app, "_stock_market",
+                               side_effect=lambda c: "otc" if c == "6488" else "tse"), \
+             mock.patch.object(app, "_long_close_raw_from_disk",
+                               side_effect=lambda c: otc_long if c == "6488"
+                               else pd.Series(dtype=float)), \
+             mock.patch.object(app, "adjust_close_series",
+                               side_effect=lambda s, code: s), \
+             mock.patch.object(app, "_tpe_now",
+                               return_value=datetime(as_of.year, as_of.month,
+                                                    as_of.day, 16, 0)):
+            hist = app.get_price_history(["2330", "6488"], sessions=80)
+        self.assertEqual(pd.Timestamp(hist["2330"].index[-1]).normalize(), as_of)
+        self.assertEqual(pd.Timestamp(hist["6488"].index[-1]).normalize(), as_of)
+        self.assertEqual(float(hist["6488"].loc[as_of]), 999.0)
+
+    def test_ma_breadth_return_base_includes_otc(self):
+        as_of = pd.Timestamp("2026-09-15")
+        idx = pd.bdate_range(end=as_of, periods=80)
+        stocks = [
+            ("2330", "台積電", 1, "半導體", "TSMC", "tse"),
+            ("6488", "環球晶", 1, "半導體", "GWC", "otc"),
+            ("1101", "台泥", 1, "水泥", "TCC", "tse"),
+        ]
+        hist = {code: pd.Series([100.0 + i + n for n in range(80)], index=idx)
+                for i, (code, *_rest) in enumerate(stocks)}
+        with mock.patch.object(app, "get_top_stocks", return_value=stocks), \
+             mock.patch.object(app, "get_price_history", return_value=hist), \
+             mock.patch.object(app, "_stitch_latest_otc_closes",
+                               side_effect=lambda h, codes=None: h), \
+             mock.patch.object(app, "_compute_industry_analysis"), \
+             mock.patch.object(app, "_save_cache"):
+            data = app._compute_ma_breadth()
+        rows = {int(r["days"]): r for r in data["recent_returns"]["rows"]}
+        self.assertEqual(data["universe"], 3)
+        self.assertEqual(data["recent_returns"]["as_of"], "2026-09-15")
+        self.assertEqual(rows[20]["base"], 3)
+        self.assertEqual(rows[60]["base"], 3)
+
+    def test_tpex_keeps_otc_when_markets_map_is_listed_only(self):
+        closes = {"6488": 900.0, "2330": 1200.0, "8299": 500.0}
+        with mock.patch.object(app, "_load_cache", return_value={"2330": "tse"}):
+            kept = app._tpex_keep_otc_closes(closes)
+        self.assertEqual(kept["6488"], 900.0)
+        self.assertEqual(kept["8299"], 500.0)
+        self.assertNotIn("2330", kept)
+
+    def test_tpex_iso_date_passthrough(self):
+        self.assertEqual(app._tpex_roc_to_iso("1150915"), "2026-09-15")
+        self.assertEqual(app._tpex_roc_to_iso("2026-09-15"), "2026-09-15")
+
+    def test_tpex_refetches_when_cached_date_behind_session(self):
+        stale = {"date": "2026-09-14", "closes": {"6488": 880.0}}
+        rows = [{"Date": "1150915", "SecuritiesCompanyCode": "6488",
+                 "Close": "900"}]
+        app._TPEX_FETCH_MEMO.update(expected=None, tried=False)
+        with mock.patch.object(app, "_load_cache", return_value=stale), \
+             mock.patch.object(app, "_expected_last_session",
+                               return_value="2026-09-15"), \
+             mock.patch.object(app, "_get_json", return_value=rows), \
+             mock.patch.object(app, "_tpex_keep_otc_closes",
+                               side_effect=lambda c: c), \
+             mock.patch.object(app, "_save_cache") as save:
+            date, closes = app._tpex_latest_equity_closes()
+        self.assertEqual(date, "2026-09-15")
+        self.assertEqual(closes["6488"], 900.0)
+        save.assert_called()
+
+    def test_stitch_otc_as_of_onto_hist(self):
+        as_of = pd.Timestamp("2026-09-15")
+        idx = pd.bdate_range(end=as_of - pd.Timedelta(days=3), periods=80)
+        hist = {"6488": pd.Series([200.0 + n for n in range(80)], index=idx),
+                "2330": pd.Series([100.0 + n for n in range(80)], index=idx)}
+        with mock.patch.object(app, "_tpex_latest_equity_closes",
+                               return_value=("2026-09-15", {"6488": 999.0})), \
+             mock.patch.object(app, "_persist_otc_into_day_file"):
+            out = app._stitch_latest_otc_closes(hist, codes=["2330", "6488"])
+        self.assertEqual(pd.Timestamp(out["6488"].index[-1]).normalize(), as_of)
+        self.assertEqual(float(out["6488"].loc[as_of]), 999.0)
+        self.assertNotIn(as_of, out["2330"].index)
+
 
 if __name__ == "__main__":
     unittest.main()

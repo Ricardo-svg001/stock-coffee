@@ -140,32 +140,86 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertNotIn(".kurtosis-guide-table td span{display:block", app.PAGE)
 
 
-    def test_sample_copy_uses_complete_close_count_not_hardcoded_300(self):
+    def test_sample_copy_uses_listed_plus_otc_top_300_not_incomplete_closes(self):
         app._save_cache("breadth_ma_v3.json", {
             "recent_returns": {"as_of": "2026-09-01", "rows": [
-                {"days": 20, "base": 249, "winners": 120, "win_pct": 48.2,
+                {"days": 20, "base": 300, "winners": 125, "win_pct": 41.7,
                  "median_return": -1.1},
-                {"days": 60, "base": 249, "winners": 130, "win_pct": 52.2,
+                {"days": 60, "base": 300, "winners": 104, "win_pct": 34.7,
                  "median_return": 2.0},
             ]},
         })
         html = app._home_market_dashboard_html()
-        self.assertIn("市值前 300 大裡，目前有完整 20／60 日收盤的 249 檔", html)
-        self.assertNotIn("市值前 300 檔中位報酬", html)
+        self.assertIn("上市＋上櫃合併後的市值前 300", html)
+        self.assertIn("上漲家數分母就是這個 300", html)
+        self.assertIn("市值前 300 檔中位報酬", html)
+        self.assertNotIn("完整 20／60 日收盤", html)
         self.assertIn("market-return-sample", html)
-        zh, en = app._complete_close_sample_copy(249, 249)
-        self.assertEqual(zh, "市值前 300 大裡，目前有完整 20／60 日收盤的 249 檔")
-        self.assertIn("249 names", en)
-        zh2, _en2 = app._complete_close_sample_copy(249, 240)
-        self.assertIn("完整 20 日收盤的 249 檔", zh2)
-        self.assertIn("完整 60 日收盤的 240 檔", zh2)
+        self.assertIn("展開市場狀態", app.PAGE)
+        self.assertIn("/article/recent-stock-selection-market-guide", html)
+        zh, en = app._complete_close_sample_copy(300, 300)
+        self.assertEqual(zh, "股票池是上市＋上櫃合併後的市值前 300；上漲家數分母就是這個 300")
+        self.assertIn("listed plus OTC top 300", en)
+        zh2, _en2 = app._complete_close_sample_copy(249, 249)
+        self.assertIn("上漲家數分母目前為 249", zh2)
+        self.assertIn("新上市、停牌或歷史不足", zh2)
+        zh3, _en3 = app._complete_close_sample_copy(249, 240)
+        self.assertIn("20 日分母 249", zh3)
+        self.assertIn("60 日分母 240", zh3)
+        self.assertNotIn("完整 20 日收盤", zh3)
+
+
+    def test_first_fold_hides_deeper_stats_until_expanded(self):
+        page = app.PAGE
+        self.assertIn(
+            "#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #baroBox{display:none!important}",
+            page,
+        )
+        self.assertNotIn(
+            "#home:not(.market-data-view) .market-now-hero,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) #baroBox{display:none!important}",
+            page,
+        )
+        self.assertIn('id="marketViewBtn"', page)
+        self.assertIn('data-i18n="nav.sec.picks">選股</div>', page)
+        self.assertIn('data-i18n="nav.sec.learn">教學</div>', page)
+        self.assertIn('class="nav-more"', page)
+        self.assertIn('data-i18n="nav.tab.picks">選股</span>', page)
+        self.assertIn('data-i18n="nav.tab.learn">教學</span>', page)
+        self.assertIn("market-now-read", page)
+        self.assertNotIn("#home:not(.market-data-view) .home-action-panel .home-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}", page)
+        self.assertLess(page.find("home-action-panel"), page.find('id="marketViewBtn"'))
+        self.assertLess(page.find('id="marketViewBtn"'), page.find('class="card home-industry"'))
+
+
+    def test_winsorized_kurtosis_names_outliers(self):
+        values = [1.0] * 97 + [80.0, 90.0, 100.0]
+        clipped, lo, hi = app._winsorize_bounds(values)
+        self.assertIsNotNone(clipped)
+        self.assertLess(hi, 100)
+        _skew, raw = app._return_skew_kurt(values)
+        _sw, winsor = app._return_skew_kurt(clipped)
+        self.assertGreater(raw, winsor)
+        n_out, top = app._named_return_outliers(
+            [("2330", 1.0)] * 97 + [("6488", 80.0), ("2454", 90.0), ("6669", 100.0)],
+            {"6488": "環球晶", "2454": "聯發科", "6669": "緯穎"}, lo, hi)
+        self.assertGreaterEqual(n_out, 1)
+        self.assertEqual(top[0]["code"], "6669")
+        html = app._kurtosis_moment_html({
+            "kurt_return": 42.0,
+            "kurt_winsor_return": 3.2,
+            "kurt_outlier_n": 3,
+            "kurt_outliers": [{"code": "6669", "name": "緯穎", "ret": 100.0}],
+        })
+        self.assertIn("截尾峰度", html)
+        self.assertIn("緯穎", html)
+        self.assertIn("+3.20", html)
 
 
     def test_screener_titles_toolbar_and_empty_structure_column(self):
         page = app.PAGE
         self.assertIn('data-i18n="p1.title">強勢股篩選</h2>', page)
         self.assertIn('data-i18n="nav.screen">強勢股篩選</b>', page)
-        self.assertIn('data-i18n="nav.screen">強勢股篩選</span>', page)
+        self.assertIn('data-i18n="nav.tab.picks">選股</span>', page)
         self.assertNotIn("觀察清單策略", page)
         self.assertNotIn(">找強勢股<", page)
         self.assertIn("function rfGroup(", page)

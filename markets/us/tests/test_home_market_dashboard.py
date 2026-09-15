@@ -114,12 +114,12 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertNotIn("html[data-theme=\"c\"] .kurtosis-guide-card{background:#21343a", app.PAGE)
         self.assertNotIn(".kurtosis-guide-table td span{display:block", app.PAGE)
 
-    def test_sample_copy_uses_complete_close_count_not_hardcoded_300(self):
+    def test_sample_copy_uses_top_300_universe_not_incomplete_closes(self):
         app._save_cache(app.MARKET_COUNT_CACHE, {
             "recent_returns": {"as_of": "2026-09-01", "rows": [
-                {"days": 20, "base": 298, "winners": 150, "win_pct": 50.3,
+                {"days": 20, "base": 300, "winners": 150, "win_pct": 50.0,
                  "median_return": 1.2},
-                {"days": 60, "base": 298, "winners": 160, "win_pct": 53.7,
+                {"days": 60, "base": 300, "winners": 160, "win_pct": 53.3,
                  "median_return": 3.1},
             ]},
         })
@@ -130,12 +130,18 @@ class HomeMarketDashboardTest(unittest.TestCase):
         ]}
         with mock.patch.object(app, "get_ma_breadth_snapshot", return_value=breadth):
             html = app._home_market_dashboard_html()
-        self.assertIn("市值前 300 大裡，目前有完整 20／60 日收盤的 298 檔", html)
-        self.assertNotIn("市值前 300 檔中位報酬", html)
+        self.assertIn("股票池是美股市值前 300", html)
+        self.assertIn("上漲家數分母就是這個 300", html)
+        self.assertIn("市值前 300 檔中位報酬", html)
+        self.assertNotIn("完整 20／60 日收盤", html)
         self.assertIn("market-return-sample", html)
-        zh, en = app._complete_close_sample_copy(298, 298)
-        self.assertEqual(zh, "市值前 300 大裡，目前有完整 20／60 日收盤的 298 檔")
-        self.assertIn("298 names", en)
+        self.assertIn("/article/us-recent-stock-selection-market-guide", html)
+        zh, en = app._complete_close_sample_copy(300, 300)
+        self.assertEqual(zh, "股票池是美股市值前 300；上漲家數分母就是這個 300")
+        self.assertIn("U.S. top 300", en)
+        zh2, _en2 = app._complete_close_sample_copy(298, 298)
+        self.assertIn("上漲家數分母目前為 298", zh2)
+        self.assertIn("停牌或歷史不足", zh2)
 
     def test_industry_rank_label_is_neutral_when_return_not_positive(self):
         self.assertEqual(app._industry_rank_label(0, 1.2, "zh"), "近期最強")
@@ -149,7 +155,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
         page = app.PAGE
         self.assertIn('data-i18n="p1.title">強勢股篩選</h2>', page)
         self.assertIn('data-i18n="p1.title">強勢股篩選</b>', page)
-        self.assertIn('data-i18n="p1.title">強勢股篩選</span>', page)
+        self.assertIn('data-i18n="nav.tab.picks">選股</span>', page)
         self.assertNotIn(">找強勢股<", page)
         self.assertIn("function rfGroup(", page)
         self.assertIn(".resfilter .rfgroup", page)
@@ -196,6 +202,15 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("bpromise", html)
         self.assertIn('href="/pro/rs"', html)
         self.assertIn('data-page="p7"', html)
+        self.assertIn('id="marketViewBtn"', html)
+        self.assertIn("展開市場狀態", html)
+        self.assertIn("market-now-read", html)
+        self.assertIn("#home:not(.market-data-view) .market-chart-card", html)
+        self.assertIn("#home:not(.market-data-view) .home-industry", html)
+        self.assertIn("#home:not(.market-data-view) .fed-policy-panel", html)
+        self.assertIn("class=\"nav-more\"", html)
+        self.assertLess(html.find("home-action-panel"), html.find('id="marketViewBtn"'))
+        self.assertLess(html.find('id="marketViewBtn"'), html.find('class="card home-industry"'))
 
 
 if __name__ == "__main__":

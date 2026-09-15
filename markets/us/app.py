@@ -41,7 +41,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.01.10"
+APP_VERSION = "2026.09.15.6"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -4254,6 +4254,101 @@ def _skew_reading(skew):
             ("Clearly downside-skewed" if strong else "Downside-skewed"))
 
 
+def _winsorize_bounds(values, lo_q=0.01, hi_q=0.99):
+    """Clip to the 1%/99% range; fewer than 8 stays unavailable."""
+    ordered = sorted(float(v) for v in values if v is not None)
+    if len(ordered) < 8:
+        return None, None, None
+
+    def pick(fraction):
+        pos = (len(ordered) - 1) * fraction
+        lo, hi = int(pos), min(int(pos) + 1, len(ordered) - 1)
+        return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
+
+    lo, hi = pick(lo_q), pick(hi_q)
+    clipped = [min(hi, max(lo, float(v))) for v in values if v is not None]
+    return clipped, lo, hi
+
+
+def _named_return_outliers(pairs, name_by_code, lo, hi, limit=3):
+    """pairs: (code, return). Count and name the largest absolute outliers."""
+    outliers = []
+    for code, ret in pairs:
+        if ret < lo or ret > hi:
+            outliers.append({
+                "code": code,
+                "name": name_by_code.get(code) or code,
+                "ret": round(float(ret), 2),
+            })
+    outliers.sort(key=lambda row: abs(row["ret"]), reverse=True)
+    return len(outliers), outliers[:limit]
+
+
+def _attach_kurtosis_meta(row, pairs, name_by_code, returns):
+    """Store winsorized kurtosis and named outliers while returns are in memory."""
+    clipped, lo, hi = _winsorize_bounds(returns)
+    if clipped is None or lo is None:
+        return row
+    _skew_w, kurt_w = _return_skew_kurt(clipped)
+    if kurt_w is None:
+        return row
+    n_out, top = _named_return_outliers(pairs, name_by_code, lo, hi)
+    row["kurt_winsor_return"] = round(kurt_w, 2)
+    row["kurt_outlier_n"] = n_out
+    row["kurt_outliers"] = top
+    return row
+
+
+def _kurtosis_moment_html(r):
+    """Homepage kurtosis cell: prefer winsorized value and named outliers."""
+    import html as _h
+    kurt = float(r["kurt_return"])
+    kurt_w = r.get("kurt_winsor_return")
+    try:
+        n_out = int(r.get("kurt_outlier_n") or 0)
+    except (TypeError, ValueError):
+        n_out = 0
+    outliers = r.get("kurt_outliers") if isinstance(r.get("kurt_outliers"), list) else []
+    use_w = isinstance(kurt_w, (int, float)) and (n_out > 0 or abs(kurt) >= 10)
+    shown = float(kurt_w) if use_w else kurt
+    sign = "+" if shown >= 0 else ""
+    label_zh = "截尾峰度" if use_w else "峰度"
+    label_en = "Winsorized kurtosis" if use_w else "Kurtosis"
+    names_zh = "、".join(
+        "%s（%+.1f%%）" % (_h.escape(str(item.get("name") or item.get("code") or "")),
+                          float(item.get("ret") or 0))
+        for item in outliers[:3] if isinstance(item, dict))
+    names_en = ", ".join(
+        "%s (%+.1f%%)" % (_h.escape(str(item.get("code") or item.get("name") or "")),
+                          float(item.get("ret") or 0))
+        for item in outliers[:3] if isinstance(item, dict))
+    if use_w:
+        extra_zh = "截尾後 %s%.2f（原始 %+.2f）。" % (sign, shown, kurt)
+        extra_en = "Winsorized %s%.2f (raw %+.2f). " % (sign, shown, kurt)
+        if names_zh:
+            extra_zh += "極端股：" + names_zh + "。"
+            extra_en += "Outliers: " + names_en + "."
+        elif n_out:
+            extra_zh += "共 %d 檔超出 1%%／99%%。" % n_out
+            extra_en += "%d names outside the 1%%/99%% range." % n_out
+    elif abs(kurt) >= 10:
+        extra_zh = "此值可能被少數極端股拉高。點擊查看 Excess Kurtosis 判讀表"
+        extra_en = "A few extreme names may dominate this reading. Tap for the guide"
+    else:
+        extra_zh = "點擊查看 Excess Kurtosis 判讀表"
+        extra_en = "Tap for the Excess Kurtosis reading guide"
+    return (
+        '<span class="market-return-moment market-return-kurtosis" tabindex="0" '
+        'role="button" aria-haspopup="dialog" data-kurtosis-guide="1">'
+        '<em><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span>'
+        '<small>%s</small></em><b>%s%.2f</b>'
+        '<i class="market-return-tip"><span class="q-zh">%s</span>'
+        '<span class="q-en" style="display:none">%s</span></i></span>'
+        % (label_zh, label_en, "截尾" if use_w else "Kurtosis",
+           sign, shown, extra_zh, extra_en)
+    )
+
+
 def build_market_count_history(universe=None, histories=None):
     """建立首頁三張「大盤家數」三年折線圖快取。
 
@@ -4314,8 +4409,9 @@ def build_market_count_history(universe=None, histories=None):
     # 上漲，以及全體個股報酬中位數。不把廣度寫成未來預測。
     recent_rows = []
     as_of = days[-1]
+    name_by_code = {u["symbol"]: (u.get("name") or u["symbol"]) for u in universe}
     for horizon in (20, 60):
-        returns = []
+        pairs = []
         for u in universe:
             clean = [(r[0], float(r[1])) for r in (histories.get(u["symbol"]) or [])
                      if r and len(r) >= 2 and r[0] and r[1] is not None and r[0] <= as_of]
@@ -4323,8 +4419,9 @@ def build_market_count_history(universe=None, histories=None):
                 continue
             start, last = clean[-horizon - 1][1], clean[-1][1]
             if start > 0:
-                returns.append((last / start - 1) * 100)
-        if returns:
+                pairs.append((u["symbol"], (last / start - 1) * 100))
+        if pairs:
+            returns = [ret for _code, ret in pairs]
             ordered = sorted(returns)
             n = len(ordered)
             median = (ordered[n // 2] if n % 2 else
@@ -4345,6 +4442,7 @@ def build_market_count_history(universe=None, histories=None):
                 row["iqr_return"] = round(float(q3) - float(q1), 2)
                 row["skew_return"] = round(skew, 2)
                 row["kurt_return"] = round(kurt, 2)
+                _attach_kurtosis_meta(row, pairs, name_by_code, returns)
             recent_rows.append(row)
 
     out = {
@@ -6321,15 +6419,24 @@ __SEO_HEAD__
   .market-view-toggle{margin:-6px 0 14px 54px}
   .market-view-toggle button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:6px 12px;cursor:pointer;font:700 12px var(--font-body);box-shadow:var(--shadow)}
   .home-dashboard{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,.9fr);gap:14px;align-items:stretch}
-  .home-dashboard .market-chart-card{grid-column:1;grid-row:1}
-  .home-dashboard .home-action-panel{grid-column:2;grid-row:1}
+  .home-dashboard .market-now-hero{grid-column:1/-1;grid-row:1;order:1}
+  .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
+  .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
+  .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
   .home-dashboard .market-now-hero,
   .home-dashboard .market-returns-card,
   .home-dashboard .market-breadth-card,
+  .home-dashboard .market-chart-card,
   .home-dashboard .fed-policy-panel{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin-left:0;margin-right:0}
   .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
-  #home:not(.market-data-view) .market-now-hero,
-  #home:not(.market-data-view) .market-breadth-card{display:none!important}
+  #home:not(.market-data-view) .market-returns-card,
+  #home:not(.market-data-view) .market-breadth-card,
+  #home:not(.market-data-view) .market-chart-card,
+  #home:not(.market-data-view) .home-industry,
+  #home:not(.market-data-view) .fed-policy-panel{display:none!important}
+  .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
+  .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
+  .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
   .market-now-hero,.market-data-card,.fed-policy-panel,.hs-box,.home-industry,.island-shortcut{background:var(--foam);border:0;border-radius:22px;box-shadow:var(--shadow);color:var(--espresso)}
   .market-chart-card,.market-now-hero,.market-data-card,.fed-policy-panel{padding:16px;margin:0;max-width:none}
   .market-chart-card{min-height:300px}
@@ -6395,7 +6502,7 @@ __SEO_HEAD__
   .policy-indicator-board{padding:0 14px 16px}.indicator-section{padding:20px 0}.indicator-section+.indicator-section{border-top:1px solid var(--grounds)}.indicator-section-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}.indicator-section-no{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:var(--espresso);color:var(--foam);font:800 12px var(--font-num)}.indicator-section-head h3{margin:0;font-size:22px;line-height:1.25}.indicator-section-head p{margin:4px 0 0;color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:11px 13px;border-radius:10px;background:color-mix(in srgb,var(--caramel) 11%,var(--foam));color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary>b{flex:0 0 auto;color:var(--caramel-2)}.indicator-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.indicator-card{min-width:0;padding:17px 18px;border:1px solid var(--grounds);border-radius:14px;background:var(--foam);box-shadow:0 3px 12px rgba(73,49,31,.04)}.indicator-card-wide{grid-column:1/-1}.indicator-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.indicator-card h4{margin:0;font-size:16px;line-height:1.35}.indicator-card header p{margin:3px 0 0;color:var(--mocha);font-size:11px;line-height:1.45}.indicator-model-badge{flex:0 0 auto;padding:4px 7px;border:1px solid color-mix(in srgb,var(--caramel-2) 45%,var(--grounds));border-radius:999px;color:var(--caramel-2);font-size:9px;font-weight:800}.indicator-value{margin:15px 0 2px;font:850 27px/1.15 var(--font-num);white-space:nowrap;color:var(--espresso);overflow-x:auto;scrollbar-width:none}.indicator-value::-webkit-scrollbar{display:none}.indicator-change{margin-top:6px;color:var(--mocha);font:650 11px/1.45 var(--font-num)}.indicator-direction{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 9px;border:1px solid var(--grounds);border-radius:999px;font-size:11px;font-weight:800}.indicator-direction>b{font-size:15px;line-height:1}.indicator-direction.positive{color:#2f7a53;background:color-mix(in srgb,#2f7a53 8%,var(--foam));border-color:color-mix(in srgb,#2f7a53 38%,var(--grounds))}.indicator-direction.negative{color:#b64034;background:color-mix(in srgb,#b64034 8%,var(--foam));border-color:color-mix(in srgb,#b64034 38%,var(--grounds))}.indicator-direction.neutral{color:#8a6514;background:color-mix(in srgb,#b98216 10%,var(--foam));border-color:color-mix(in srgb,#8a6514 35%,var(--grounds))}.indicator-explain{margin:12px 0 0;color:var(--mocha);font-size:12px;line-height:1.65}.indicator-detail-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.indicator-detail-rows>div{padding:9px 10px;border-radius:9px;background:color-mix(in srgb,var(--grounds) 25%,var(--foam))}.indicator-detail-rows span{display:block;color:var(--mocha);font-size:10px}.indicator-detail-rows b{display:block;margin-top:2px;font:800 15px var(--font-num);white-space:nowrap}.indicator-more{margin-top:12px;border-top:1px dashed var(--grounds);padding-top:9px}.indicator-more>summary{cursor:pointer;list-style:none;color:var(--caramel-2);font-size:11px;font-weight:800}.indicator-more>summary::-webkit-details-marker{display:none}.indicator-more>summary:after{content:' ＋';font-family:var(--font-num)}.indicator-more[open]>summary:after{content:' −'}.indicator-more>div{padding-top:9px;color:var(--mocha);font-size:10.5px;line-height:1.65}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}.liquidity-periods{display:flex;justify-content:flex-end;margin:0 0 8px}.liquidity-periods button{border:1px solid var(--grounds);border-right:0;background:var(--foam);padding:6px 12px;cursor:pointer;color:var(--mocha);font:700 10px var(--font-num)}.liquidity-periods button:first-child{border-radius:8px 0 0 8px}.liquidity-periods button:last-child{border-right:1px solid var(--grounds);border-radius:0 8px 8px 0}.liquidity-periods button.on{background:var(--espresso);color:var(--foam)}
   .policy-board{margin:0;padding:0;list-style:none;border-top:1px solid var(--grounds)}.policy-board li{display:grid;grid-template-columns:130px minmax(0,.9fr) minmax(0,1.3fr);align-items:center;gap:14px;padding:12px 2px;border-bottom:1px dashed var(--grounds)}.policy-board li.policy-board-section{display:block;padding:15px 2px 7px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800;color:var(--caramel-2)}.policy-board-section small{margin-left:8px;font-family:var(--font-num);font-weight:500;color:var(--mocha)}.policy-board-label{font-weight:800;color:var(--espresso)}.policy-board-label small{display:block;margin-top:2px;font-size:10px;font-weight:500;color:var(--mocha)}.policy-board-data{font:700 13px/1.55 var(--font-num);color:var(--espresso)}.policy-board-read{font-size:12px;line-height:1.6;color:var(--mocha)}.policy-board-read b{color:var(--caramel-2)}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}
   @media(max-width:900px){.liquidity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.liquidity-metric:last-child{grid-column:1/-1}.liquidity-chart-head{align-items:flex-start;flex-direction:column}.liquidity-tabs{justify-content:flex-start}}
-  @media(max-width:560px){.fed-policy-panel{padding:16px}.fed-policy-head{display:block}.fed-policy-head h2{font:800 22px/1.25 var(--font-head);color:var(--espresso)}.fed-policy-head p{color:var(--mocha);font:400 13px/1.6 var(--font-body)}.fed-policy-status{justify-content:flex-start;margin-top:10px}.fed-policy-grid{grid-template-columns:1fr}.policy-kpis{grid-template-columns:1fr 1fr}.fed-policy-fold{background:color-mix(in srgb,var(--foam) 92%,var(--grounds));border-color:var(--grounds)}.fed-policy-fold>summary{padding:13px 12px;color:var(--espresso);font-family:var(--font-head)}.fed-policy-fold>summary small{display:block;margin:3px 0 0;color:var(--mocha)}.liquidity-dashboard{padding:0 0 11px}.liquidity-hero{align-items:flex-start;flex-direction:column;padding:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--caramel) 22%,var(--foam)),color-mix(in srgb,var(--up) 10%,var(--foam)));border-color:color-mix(in srgb,var(--caramel) 45%,var(--grounds))}.liquidity-hero h3{font:850 24px var(--font-num);color:var(--espresso)}.liquidity-metrics{grid-template-columns:1fr 1fr}.liquidity-metric{padding:10px;background:var(--foam);border-color:var(--grounds);color:var(--espresso)}.liquidity-metric:last-child{grid-column:1/-1}.liquidity-tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.liquidity-tabs button{padding:7px 4px;background:var(--foam);color:var(--mocha);border-color:var(--grounds)}.liquidity-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}#liquidityChart{min-height:0;background:var(--foam);border-color:var(--grounds)}.policy-indicator-board{padding:0 0 12px}.indicator-section{padding:18px 0}.indicator-section-head{gap:9px}.indicator-section-no{flex-basis:34px;height:34px;background:var(--espresso);color:var(--foam)}.indicator-section-head h3{font-size:19px;color:var(--espresso)}.indicator-summary{display:block;padding:10px 12px;background:color-mix(in srgb,var(--caramel) 11%,var(--foam));color:var(--mocha)}.indicator-summary>b{display:block;margin-bottom:3px;color:var(--caramel-2)}.indicator-card-grid{grid-template-columns:1fr;gap:10px}.indicator-card,.indicator-card-wide{grid-column:auto;padding:16px;background:var(--foam);border-color:var(--grounds);color:var(--espresso)}.indicator-card h4{font-size:15px;color:var(--espresso)}.indicator-value{font-size:24px;color:var(--espresso)}.indicator-explain{font-size:12px;line-height:1.6;color:var(--mocha)}.indicator-detail-rows{grid-template-columns:1fr 1fr}.indicator-direction{max-width:100%;box-sizing:border-box}.policy-board li{grid-template-columns:1fr;gap:3px;padding:12px 0}.policy-board-label{color:var(--caramel-2)}.policy-board-data{font-size:13px;color:var(--espresso)}.policy-board-read{font-size:11.5px;color:var(--mocha)}}
+  @media(max-width:560px){.fed-policy-panel{padding:16px}.fed-policy-head{display:block}.fed-policy-head h2{font:800 22px/1.25 var(--font-head);color:var(--espresso)}.fed-policy-head p{color:var(--mocha);font:400 13px/1.6 var(--font-body)}.fed-policy-status{justify-content:flex-start;margin-top:10px}.fed-policy-grid{grid-template-columns:1fr}.policy-kpis{grid-template-columns:1fr 1fr}.fed-policy-fold{background:color-mix(in srgb,var(--foam) 92%,var(--grounds));border-color:var(--grounds)}.fed-policy-fold>summary{padding:13px 12px;color:var(--espresso);font-family:var(--font-head)}.fed-policy-fold>summary small{display:block;margin:3px 0 0;color:var(--mocha)}.liquidity-dashboard{padding:0 0 11px}.liquidity-hero{align-items:flex-start;flex-direction:column;padding:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--caramel) 22%,var(--foam)),color-mix(in srgb,var(--up) 10%,var(--foam)));border-color:color-mix(in srgb,var(--caramel) 45%,var(--grounds))}.liquidity-hero h3{font:850 24px var(--font-num);color:var(--espresso)}.liquidity-metrics{grid-template-columns:1fr 1fr}.liquidity-metric{padding:10px;background:var(--foam);border-color:var(--grounds);color:var(--espresso)}.liquidity-metric:last-child{grid-column:1/-1}.liquidity-tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.liquidity-tabs button{padding:7px 4px;background:var(--foam);color:var(--mocha);border-color:var(--grounds)}.liquidity-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}#liquidityChart{min-height:0}#liquidityChart{background:var(--foam);border-color:var(--grounds)}.policy-indicator-board{padding:0 0 12px}.indicator-section{padding:18px 0}.indicator-section-head{gap:9px}.indicator-section-no{flex-basis:34px;height:34px;background:var(--espresso);color:var(--foam)}.indicator-section-head h3{font-size:19px;color:var(--espresso)}.indicator-summary{display:block;padding:10px 12px;background:color-mix(in srgb,var(--caramel) 11%,var(--foam));color:var(--mocha)}.indicator-summary>b{display:block;margin-bottom:3px;color:var(--caramel-2)}.indicator-card-grid{grid-template-columns:1fr;gap:10px}.indicator-card,.indicator-card-wide{grid-column:auto;padding:16px;background:var(--foam);border-color:var(--grounds);color:var(--espresso)}.indicator-card h4{font-size:15px;color:var(--espresso)}.indicator-value{font-size:24px;color:var(--espresso)}.indicator-explain{font-size:12px;line-height:1.6;color:var(--mocha)}.indicator-detail-rows{grid-template-columns:1fr 1fr}.indicator-direction{max-width:100%;box-sizing:border-box}.policy-board li{grid-template-columns:1fr;gap:3px;padding:12px 0}.policy-board-label{color:var(--caramel-2)}.policy-board-data{font-size:13px;color:var(--espresso)}.policy-board-read{font-size:11.5px;color:var(--mocha)}}
   @media(min-width:1024px){
     /* 桌機 100% 直接呈現原本瀏覽器 120% 的閱讀比例；平板與手機不套用。
        基準值改成 120%：瀏覽器縮放顯示 100% 時，畫面等同過去的 120%。 */
@@ -6534,21 +6641,25 @@ __SEO_HEAD__
     /* 預留與頂欄等高的空間，內容從欄位下方開始，滑動時不會鑽進／重疊頂欄。 */
     .wrap{padding-top:calc(var(--brand-bar-h) + env(safe-area-inset-top) + 12px)}
     .bpromise,.market-view-toggle{margin-left:0}
-    /* 手機首頁固定順序：納斯達克大盤 → 強勢股篩選／產業速報 → 近期選股環境 → 聯準會 */
+    /* 手機首頁固定順序：今日市場 → 強勢股篩選 → 展開市場狀態 → 產業 → 選股環境 → 寬度 → 大盤 → 聯準會 */
     .home-dashboard{display:flex;flex-direction:column;gap:15px}
     .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
     .home-dashboard .market-chart-card,
     .home-dashboard .home-action-panel,
     .home-dashboard .market-now-hero,
+    .home-dashboard .market-view-toggle,
+    .home-dashboard .home-industry,
     .home-dashboard .market-returns-card,
     .home-dashboard .market-breadth-card,
     .home-dashboard .fed-policy-panel{grid-column:auto;grid-row:auto;width:100%}
-    .home-dashboard .market-now-hero{order:0}
-    .home-dashboard .market-chart-card{order:1}
+    .home-dashboard .market-now-hero{order:1}
     .home-dashboard .home-action-panel{order:2}
-    .home-dashboard .market-returns-card{order:3}
-    .home-dashboard .market-breadth-card{order:4}
-    .home-dashboard .fed-policy-panel{order:5}
+    .home-dashboard .market-view-toggle{order:3}
+    .home-dashboard .home-industry{order:4}
+    .home-dashboard .market-returns-card{order:5}
+    .home-dashboard .market-breadth-card{order:6}
+    .home-dashboard .market-chart-card{order:7}
+    .home-dashboard .fed-policy-panel{order:8}
     .home-action-panel .home-actions{gap:15px}
     .home-shortcuts{grid-template-columns:1fr;gap:15px;margin-top:15px}
     .island-shortcut>b,.hs-head b,.home-industry-head h2,.market-data-card h2,.fed-policy-head h2{font-size:22px;font-weight:800;line-height:1.25}
@@ -6772,6 +6883,10 @@ __SEO_HEAD__
   .menu-head p{margin:6px 0 0;color:var(--mocha);font:500 12px/1.5 var(--font-body)}
   #menuCloseBtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--milk);color:var(--espresso);font-size:20px;cursor:pointer}
   .nav-section{padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em;text-transform:none}
+  .nav-more{margin:4px 0 0;padding:0;border:0;background:transparent}
+  .nav-more>summary{list-style:none;cursor:pointer;padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
+  .nav-more>summary::-webkit-details-marker{display:none}
+  .nav-more>summary::after{content:" ▾"}
   .navitem,.menu-action{display:block;width:100%;padding:10px 8px;border:0;border-left:0;border-radius:12px;background:transparent;color:var(--espresso);text-align:left;text-decoration:none;font:inherit}
   .navitem:hover,.menu-action:hover{background:#F4EAD8}
   html[data-theme="c"] .navitem:hover,html[data-theme="c"] .menu-action:hover{background:#2b4249;color:#f5ead7}
@@ -6978,33 +7093,34 @@ __SEO_HEAD__
 
 <nav id="sidebar">
   <header class="menu-head"><div><div class="sbTitle"><span class="q-zh">本日菜單</span><span class="q-en" style="display:none">Today's Menu</span></div><p><span class="q-zh">全部功能從這裡進出。首頁只是開胃菜。</span><span class="q-en" style="display:none">All tools live here. The home page is the daily starter.</span></p></div><button id="menuCloseBtn" type="button" aria-label="關閉選單">×</button></header>
-  <div class="nav-section"><span class="q-zh">今日營業</span><span class="q-en" style="display:none">Today</span></div>
+  <div class="nav-section"><span class="q-zh">今天</span><span class="q-en" style="display:none">Today</span></div>
   <div class="nav-home-row">
     <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.home">今日市場</b><small data-i18n="nav.home.sub">今天適合出手嗎</small></a>
     <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
+  <div class="nav-section"><span class="q-zh">選股</span><span class="q-en" style="display:none">Picks</span></div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="p1.title">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">動能擴散・產業領先股</small></a>
-  <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="p4.title">到價提醒</b><small data-i18n="nav.alert.sub">收盤到價提醒（測試中）</small></a>
-  <div class="nav-section"><span class="q-zh">找買點</span><span class="q-en" style="display:none">Entries</span></div>
   <a class="navitem" data-page="pstructure" href="/breakout-structure"><i>🏗️</i><b data-i18n="nav.structure">飆股結構</b><small data-i18n="nav.structure.sub">6個月～5年・U型底與杯柄</small></a>
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="p3.title">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
+  <a class="navitem" data-page="p5" href="/pro"><i>🚀</i><b data-i18n="nav.proHigh">創新高</b><small data-i18n="nav.proHigh.sub">近期強勢突破股票</small></a>
+  <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
+  <div class="nav-section"><span class="q-zh">教學</span><span class="q-en" style="display:none">Learn</span></div>
+  <a class="navitem" data-page="pm" href="/articles"><i>📚</i><b data-i18n="pm.title">文章區</b><small data-i18n="pm.sub">美股大盤與動量交易教學</small></a>
+  <details class="nav-more">
+  <summary><span class="q-zh">更多</span><span class="q-en" style="display:none">More</span></summary>
+  <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="p4.title">到價提醒</b><small data-i18n="nav.alert.sub">收盤到價提醒（測試中）</small></a>
   <a class="navitem" data-page="p10" href="/deduction"><i>📐</i><b data-i18n="nav.deduct">均線扣抵法</b><small data-i18n="nav.deduct.sub">50／100／150MA 何時追上</small></a>
-  <div class="nav-section"><span class="q-zh">盤勢與錢</span><span class="q-en" style="display:none">Markets & money</span></div>
   <a class="navitem" data-page="pmac" href="/macro"><i>🏦</i><b data-i18n="pmac.title">利率與購買力</b><small data-i18n="nav.macro.sub">美債 2Y・10Y・CPI</small></a>
   <a class="navitem" data-page="p11" href="/consolidation"><i>🧭</i><b data-i18n="lev.title">正 2 逐月績效</b><small data-i18n="nav.lev.sub">QLD・實際倍數</small></a>
   <a class="navitem" data-page="p8" href="/risk"><i>🛡️</i><b data-i18n="p8.title">風控管理</b><small data-i18n="nav.risk.sub">ATR・波動率・趨勢・Beta</small></a>
   <a class="navitem" data-page="pgrow" href="/growth"><i>🌱</i><b data-i18n="grow.title">長期成長股</b><small data-i18n="nav.grow.sub">十年累計・年化報酬</small></a>
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="p7.title">我的績效</b><small data-i18n="nav.twr.sub">TWR 報酬率試算</small></a>
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="p12.title">同期比較</b><small data-i18n="nav.compare.sub">如果當初買了別檔</small></a>
-  <div class="nav-section"><span class="q-zh">專業工具</span><span class="q-en" style="display:none">Pro tools</span></div>
-  <a class="navitem" data-page="p5" href="/pro"><i>🚀</i><b data-i18n="nav.proHigh">創新高</b><small data-i18n="nav.proHigh.sub">近期強勢突破股票</small></a>
-  <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
-  <div class="nav-section"><span class="q-zh">外場</span><span class="q-en" style="display:none">More</span></div>
   <a class="navitem" href="__TW_URL__"><i>🇹🇼</i><b><span class="q-zh">台股咖啡館</span><span class="q-en" style="display:none">Taiwan Stock Café</span></b><small><span class="q-zh">同一套菜單的另一間店</span><span class="q-en" style="display:none">The Taiwan-market sister café</span></small></a>
-  <a class="navitem" data-page="pm" href="/articles"><i>📚</i><b data-i18n="pm.title">文章區</b><small data-i18n="pm.sub">美股大盤與動量交易教學</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b><span class="q-zh">外觀</span><span class="q-en" style="display:none">Theme</span></b><small><span class="q-zh">切換店面配色</span><span class="q-en" style="display:none">Change the café palette</span></small></button>
   <button class="navitem menu-action" id="menuLangBtn" type="button"><i>EN</i><b>Language</b><small><span class="q-zh">中文 / English</span><span class="q-en" style="display:none">English / 中文</span></small></button>
+  </details>
 </nav>
 
 <div class="wrap">
@@ -7021,22 +7137,25 @@ __SEO_HEAD__
     </div>
   </div>
   <p class="bpromise"><span class="q-zh">不是告訴你買哪一檔，而是告訴你今天該怎麼打這場仗。</span><span class="q-en" style="display:none">Not which stock to buy — how to fight today’s battle.</span></p>
-  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
 
   <div class="home-dashboard">
 __HOME_MARKET_DASHBOARD__
 
-__FED_POLICY_PANEL__
-
   <section class="home-action-panel">
   <div class="home-actions">
     __HOME_SCREEN__
+  </div>
+  </section>
+
+  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
+
     <a class="card home-industry" href="/industries">
       <div class="home-industry-head"><h2><span class="q-zh">產業速報</span><span class="q-en" style="display:none">Sector brief</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
       <div id="homeIndustryBrief" class="home-industry-list">__HOME_INDUSTRY_BRIEF__</div>
     </a>
+
+__FED_POLICY_PANEL__
   </div>
-  </section></div>
   <div class="home-shortcuts">
     <a class="island-shortcut" href="/breakout-structure">
       <b><span class="q-zh">飆股結構</span><span class="q-en" style="display:none">Breakout structure</span></b>
@@ -7659,9 +7778,9 @@ __FED_POLICY_PANEL__
 </footer>
 
 <nav class="app-tabs" aria-label="App 快捷列">
-  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">主頁面</span></a>
-  <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="p1.title">強勢股篩選</span></a>
-  <a class="app-tab" data-tab="structure" href="/breakout-structure"><i>🏗️</i><span data-i18n="nav.tab.structure">飆股結構</span></a>
+  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">今天</span></a>
+  <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.tab.picks">選股</span></a>
+  <a class="app-tab" data-tab="learn" href="/articles"><i>📚</i><span data-i18n="nav.tab.learn">教學</span></a>
   <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
 </nav>
 
@@ -7696,7 +7815,7 @@ const I18N = { en: {
   "brew.title": "Brewing, please wait", "brew.wait": "Getting ready…",
   "brand.name": "US Stock Coffee",
   "nav.home": "Menu", "nav.home.sub": "Is today a good day to act?",
-  "nav.tab.home": "Home", "nav.tab.structure": "Structure", "nav.more": "More",
+  "nav.tab.home": "Today", "nav.tab.picks": "Picks", "nav.tab.learn": "Learn", "nav.more": "More",
   "nav.group": "Stock Screeners",
   "nav.group.sub": "Leaders · Pullbacks · Rates",
   "nav.screen.sub": "Top 300 · bullish stack · above 10MA",
@@ -8895,7 +9014,7 @@ let liquidityKey='net_liquidity', liquidityDays=1096;
 function drawLiquidityChart(key=liquidityKey,days=liquidityDays){
   const box=$("#liquidityChart");if(!box)return;let all={};try{all=JSON.parse(box.dataset.series||"{}")}catch(e){}
   const source=all[key]||[],end=source.length?new Date(source.at(-1)[0]+'T00:00:00Z'):null,cutoff=end?new Date(end.getTime()-days*86400000):null;
-  const rows=cutoff?source.filter(r=>new Date(r[0]+'T00:00:00Z')>=cutoff):source, names={net_liquidity:['淨流動性','Net liquidity'],securities:['Fed 持有證券','Fed securities'],total_assets:['Fed 總資產','Fed total assets'],tga:['財政部現金 TGA','Treasury cash TGA'],on_rrp:['隔夜逆回購 RRP','Overnight RRP'],bank_reserves:['銀行準備金','Bank reserves']};
+  const rows=cutoff?source.filter(r=>new Date(r[0]+'T00:00:00Z')>=cutoff):source, names={net_liquidity:['淨流動性','Net liquidity'],securities:['Fed 持有證券','Fed securities'],total_assets:['Fed 總資產','Fed total assets'],tga:['財政部現金','Treasury cash'],on_rrp:['隔夜逆回購','Overnight reverse repo'],bank_reserves:['銀行準備金','Bank reserves']};
   if(rows.length<2){box.innerHTML=`<div class="status">${LANG==='en'?'History is being prepared':'歷史資料正在整理'}</div>`;return}
   /* SVG 維持桌機與手機相同的 900×220 資料比例，避免手機把波動過度放大。
      手機端僅由 CSS 取消外層最小高度，讓容器跟著縮放後的 SVG 自然收合。 */
@@ -10591,8 +10710,10 @@ if (START_PAGE && $("#" + START_PAGE)){
   if (activeNav && activeNav.closest("details")) activeNav.closest("details").open = true;
 }
 const activeTab = START_PAGE === "home" ? "market"
-                : START_PAGE === "p1" ? "screen"
-                : START_PAGE === "pstructure" ? "structure" : "more";
+                : (START_PAGE === "p1" || START_PAGE === "pind"
+                   || START_PAGE === "pstructure" || START_PAGE === "p3"
+                   || START_PAGE === "p5" || START_PAGE === "p9") ? "screen"
+                : START_PAGE === "pm" ? "learn" : "more";
 document.querySelectorAll(".app-tab").forEach(el =>
   el.classList.toggle("active", el.dataset.tab === activeTab));
 if (START_PAGE === "p7") buildTwTable();
@@ -11505,9 +11626,9 @@ def _fed_policy_panel_html():
     policy_read_en = ("The effective fed funds rate remains inside the target range." if within else
                       "The effective fed funds rate versus the target range needs attention.")
     rrp_change = rrp.get("change_20")
-    liquid_zh = ("ON RRP近20期下降，聯準會吸收的隔夜閒置現金減少。" if isinstance(rrp_change, (int, float)) and rrp_change < 0 else
-                 "ON RRP近20期增加，停放在聯準會的隔夜現金增加。" if isinstance(rrp_change, (int, float)) and rrp_change > 0 else
-                 "ON RRP近20期變化有限。")
+    liquid_zh = ("隔夜逆回購近20期下降，聯準會吸收的隔夜閒置現金減少。" if isinstance(rrp_change, (int, float)) and rrp_change < 0 else
+                 "隔夜逆回購近20期增加，停放在聯準會的隔夜現金增加。" if isinstance(rrp_change, (int, float)) and rrp_change > 0 else
+                 "隔夜逆回購近20期變化有限。")
     liquid_en = ("ON RRP has declined over 20 observations, so less overnight cash is being absorbed." if isinstance(rrp_change, (int, float)) and rrp_change < 0 else
                  "ON RRP has risen over 20 observations, so more overnight cash is parked at the Fed." if isinstance(rrp_change, (int, float)) and rrp_change > 0 else
                  "ON RRP has changed little over 20 observations.")
@@ -11521,9 +11642,9 @@ def _fed_policy_panel_html():
     else:
         balance_zh, balance_en = "公債與MBS持有量近4週大致持平。", "Treasury and MBS holdings were broadly stable over four weeks."
     tga_change = tga.get("change_4w")
-    tga_zh = ("TGA近4週回補，通常會暫時從市場吸收現金。" if isinstance(tga_change, (int, float)) and tga_change > 0 else
-              "TGA近4週下降，財政支出通常會把現金釋回市場。" if isinstance(tga_change, (int, float)) and tga_change < 0 else
-              "TGA近4週變化有限。")
+    tga_zh = ("財政部現金近4週回補，通常會暫時從市場吸收現金。" if isinstance(tga_change, (int, float)) and tga_change > 0 else
+              "財政部現金近4週下降，財政支出通常會把現金釋回市場。" if isinstance(tga_change, (int, float)) and tga_change < 0 else
+              "財政部現金近4週變化有限。")
     tga_en = ("TGA rose over four weeks, which usually absorbs cash from markets." if isinstance(tga_change, (int, float)) and tga_change > 0 else
               "TGA fell over four weeks; Treasury outlays usually return cash to markets." if isinstance(tga_change, (int, float)) and tga_change < 0 else
               "TGA changed little over four weeks.")
@@ -11709,11 +11830,11 @@ def _fed_policy_panel_html():
     rrp_compare_en = ("20 obs " + signed(rrp_change, 1, "B")
                       if numeric(rrp_change) is not None else "20-observation comparison unavailable")
     rrp_card = indicator_card(
-        "隔夜逆回購（ON RRP）", "Overnight reverse repo (ON RRP)",
+        "隔夜逆回購", "Overnight reverse repo",
         "暫存在聯準會的市場資金", "Market cash temporarily parked at the Fed",
         rrp_main_zh, rrp_main_en, rrp_compare_zh, rrp_compare_en,
         rrp_kind, rrp_dir_zh, rrp_dir_en,
-        "ON RRP是貨幣市場基金等機構暫存現金的工具。餘額下降通常表示資金離開Fed；上升則表示更多資金被吸收。",
+        "隔夜逆回購是貨幣市場基金等機構暫存現金的工具。餘額下降通常表示資金離開聯準會；上升則表示更多資金被吸收。",
         "ON RRP lets money funds and others park cash at the Fed. A falling balance usually releases cash; a rise means more cash is being absorbed.",
         "低位判定：目前餘額不高於現有三年序列最高值的10%。若已處低位，即使單期下降也標示需要觀察，因為剩餘緩衝已有限。Repo：" + (zh_usd_millions(numeric(repo.get("value")) * 1000) if numeric(repo.get("value")) is not None else "資料尚未取得") + "；資料日：" + _h.escape(str(rrp.get("date") or "資料尚未取得")) + "。",
         "Low level means the current balance is no more than 10% of the maximum in the available three-year history. A low balance stays on watch even when falling because little buffer remains. Repo: " + ("$" + number(repo, 1, "B") if numeric(repo.get("value")) is not None else "unavailable") + "; data date: " + _h.escape(str(rrp.get("date") or "unavailable")) + ".")
@@ -11724,12 +11845,12 @@ def _fed_policy_panel_html():
     tga_compare_en = ("4w " + signed(tga_change, 1000, "B")
                       if numeric(tga_change) is not None else "4-week comparison unavailable")
     tga_card = indicator_card(
-        "財政部一般帳戶（TGA）", "Treasury General Account (TGA)",
+        "財政部現金", "Treasury General Account (TGA)",
         "美國政府存放在聯準會的現金", "U.S. government cash held at the Fed",
         zh_usd_millions(tga.get("value")) if numeric(tga.get("value")) is not None else "資料尚未取得",
         "$" + number(tga, 1e6, "T") if numeric(tga.get("value")) is not None else "Data unavailable",
         tga_compare_zh, tga_compare_en, tga_kind, tga_dir_zh, tga_dir_en,
-        "TGA可理解為美國政府的銀行帳戶。TGA下降通常表示錢花回民間；上升通常表示從市場收回現金。",
+        "財政部現金可理解為美國政府的銀行帳戶。餘額下降通常表示錢花回民間；上升通常表示從市場收回現金。",
         "TGA is effectively the U.S. government's bank account. A decline usually spends cash back into the economy; a rise usually withdraws cash from markets.",
         tga_zh + " 比較期間為4週；資料日：" + _h.escape(str(tga.get("date") or "資料尚未取得")) + "。",
         tga_en + " Comparison period: four weeks; data date: " + _h.escape(str(tga.get("date") or "unavailable")) + ".")
@@ -11743,7 +11864,7 @@ def _fed_policy_panel_html():
         securities_kind, securities_dir_zh, securities_dir_en,
         "這是聯準會持有的國債、Agency debt及Agency MBS合計。持續下降通常代表QT；增加可能來自QE、再投資或其他操作。",
         "This combines Treasuries, agency debt and agency MBS. Persistent declines usually indicate QT; increases may reflect QE, reinvestment or other operations.",
-        "主卡只顯示WSHOSHO合計，不把合計誤寫成MBS。現有快取可另讀國債" + zh_usd_millions(treas.get("value")) + "與Agency MBS " + zh_usd_millions(mbs.get("value")) + "；Agency debt未獨立儲存。Fed總資產：" + zh_usd_millions(assets.get("value")) + "；資料日：" + _h.escape(str(securities.get("date") or "資料尚未取得")) + "。",
+        "主卡只顯示Fed持有證券合計，不把合計誤寫成MBS。現有快取可另讀國債" + zh_usd_millions(treas.get("value")) + "與Agency MBS " + zh_usd_millions(mbs.get("value")) + "；Agency debt未獨立儲存。Fed總資產：" + zh_usd_millions(assets.get("value")) + "；資料日：" + _h.escape(str(securities.get("date") or "資料尚未取得")) + "。",
         "The main card shows only the WSHOSHO total. The cache separately holds Treasuries " + ("$" + number(treas, 1e6, "T")) + " and agency MBS " + ("$" + number(mbs, 1e6, "T")) + "; agency debt is not stored separately. Total Fed assets: $" + number(assets, 1e6, "T") + "; data date: " + _h.escape(str(securities.get("date") or "unavailable")) + ".",
         wide=True)
 
@@ -11890,13 +12011,13 @@ def _fed_policy_panel_html():
         "Data quarter: " + gdp_date + ". Nominal GDP uses FRED/BEA quarterly GDP data; this is a long-run fiscal ratio, not annualized real-GDP growth or a short-term trading signal.",
         extra_html=debt_gdp_aux)
 
-    liquidity_summary_zh = (("TGA下降正在釋放資金" if numeric(tga_change) is not None and tga_change < 0 else
-                             "TGA上升正在吸收資金" if numeric(tga_change) is not None and tga_change > 0 else
-                             "TGA近4週方向不明") + "；" +
-                            ("ON RRP已處低位，未來緩衝能力有限。" if rrp_low else
-                             "ON RRP下降正釋放緩衝。" if numeric(rrp_change) is not None and rrp_change < 0 else
-                             "ON RRP上升正吸收更多現金。" if numeric(rrp_change) is not None and rrp_change > 0 else
-                             "ON RRP方向需要觀察。"))
+    liquidity_summary_zh = (("財政部現金下降正在釋放資金" if numeric(tga_change) is not None and tga_change < 0 else
+                             "財政部現金上升正在吸收資金" if numeric(tga_change) is not None and tga_change > 0 else
+                             "財政部現金近4週方向不明") + "；" +
+                            ("隔夜逆回購已處低位，未來緩衝能力有限。" if rrp_low else
+                             "隔夜逆回購下降正釋放緩衝。" if numeric(rrp_change) is not None and rrp_change < 0 else
+                             "隔夜逆回購上升正吸收更多現金。" if numeric(rrp_change) is not None and rrp_change > 0 else
+                             "隔夜逆回購方向需要觀察。"))
     liquidity_summary_en = (("TGA is releasing cash" if numeric(tga_change) is not None and tga_change < 0 else
                              "TGA is absorbing cash" if numeric(tga_change) is not None and tga_change > 0 else
                              "TGA direction is unclear") + "; " +
@@ -11979,9 +12100,9 @@ def _fed_policy_panel_html():
         + metric_card("tga", 2, "財政部現金 TGA", "Treasury cash TGA", "WDTGAL", tga,
                       tga.get("change_4w"), "TGA 上升通常從市場吸錢；下降通常向市場放錢。",
                       "A rising TGA usually drains cash; a falling TGA usually releases it.")
-        + metric_card("on_rrp", 3, "隔夜逆回購 RRP", "Overnight RRP", "RRPONTSYD", rrp,
-                      rrp.get("change_20"), "RRP 下降通常釋放緩衝；上升代表更多現金停放 Fed。",
-                      "A falling RRP usually releases a buffer; a rise parks more cash at the Fed.", "billion")
+        + metric_card("on_rrp", 3, "隔夜逆回購", "Overnight reverse repo", "RRPONTSYD", rrp,
+                      rrp.get("change_20"), "隔夜逆回購下降通常釋放緩衝；上升代表更多現金停放聯準會。",
+                      "A falling reverse repo usually releases a buffer; a rise parks more cash at the Fed.", "billion")
         + metric_card("securities", 4, "Fed 持有證券", "Fed securities", "WSHOSHO", securities,
                       securities.get("change_4w"), "國債、MBS 與 Agency securities 合計；直接判斷 QT 本身。",
                       "Treasuries, MBS and agency securities combined; the direct QT gauge.")
@@ -11995,8 +12116,9 @@ def _fed_policy_panel_html():
              "Liquidity trend<small>Net liquidity · tap to expand</small>")
         + '</summary><div class="liquidity-chart-wrap"><div class="liquidity-chart-head"><div><h3>'
         + bi("流動性走勢", "Liquidity trend")
-        + ' <span class="liquidity-chart-formula">' + bi("（淨流動性＝Fed 總資產（WALCL）− TGA（WDTGAL）− ON RRP（RRPONTSYD））",
-                                                            "(Net liquidity = Fed total assets (WALCL) − TGA (WDTGAL) − ON RRP (RRPONTSYD))") + '</span>'
+        + ' <span class="liquidity-chart-formula">' + bi("（淨流動性＝Fed 總資產 − 財政部現金 − 隔夜逆回購）",
+                                                            "(Net liquidity = Fed total assets − Treasury cash − overnight reverse repo)") + '</span>'
+        + ' <small class="liquidity-fred-codes"><code>WALCL</code> − <code>WDTGAL</code> − <code>RRPONTSYD</code></small>'
         + '</h3><p>' + bi("只畫淨流動性；期間可切 3 個月～3 年，縱軸為兆／億美元", "Net liquidity only; switch 3 months to 3 years; y-axis uses USD")
         + '</p></div></div><div class="liquidity-periods">'
         + '<button data-liquidity-days="92">' + bi("3個月", "3M") + '</button>'
@@ -12123,7 +12245,7 @@ def _phase_banner_html():
 
 
 def _complete_close_sample_copy(base20, base60):
-    """Homepage copy: top-300 universe vs names with complete 20/60-day closes."""
+    """Homepage universe copy: U.S. top 300 is the advancer denominator."""
     try:
         n20 = int(base20 or 0)
     except (TypeError, ValueError):
@@ -12133,15 +12255,22 @@ def _complete_close_sample_copy(base20, base60):
     except (TypeError, ValueError):
         n60 = 0
     n = n20 or n60
+    pool_zh = "股票池是美股市值前 300"
+    pool_en = "The pool is the U.S. top 300 by market cap"
+    miss_zh = "停牌或歷史不足才會少於 300"
+    miss_en = "halts or short history can leave N slightly under 300"
     if n20 and n60 and n20 != n60:
-        zh = ("市值前 300 大裡，目前有完整 20 日收盤的 %d 檔、完整 60 日收盤的 %d 檔"
-              % (n20, n60))
-        en = ("Among the current top 300 by market cap, %d names have complete "
-              "20-session closes and %d have complete 60-session closes" % (n20, n60))
+        zh = ("%s；20 日分母 %d、60 日分母 %d（%s）"
+              % (pool_zh, n20, n60, miss_zh))
+        en = ("%s; the 20-session denominator is %d and the 60-session "
+              "denominator is %d (%s)" % (pool_en, n20, n60, miss_en))
+    elif n and n < 300:
+        zh = "%s；上漲家數分母目前為 %d（%s）" % (pool_zh, n, miss_zh)
+        en = ("%s; the advancer denominator is currently %d (%s)"
+              % (pool_en, n, miss_en))
     else:
-        zh = "市值前 300 大裡，目前有完整 20／60 日收盤的 %d 檔" % n
-        en = ("Among the current top 300 by market cap, %d names currently have "
-              "complete 20/60-session closes" % n)
+        zh = pool_zh + "；上漲家數分母就是這個 300"
+        en = pool_en + "; the advancer denominator is this 300"
     return zh, en
 
 
@@ -12167,8 +12296,9 @@ def _home_market_dashboard_html():
         zh_badge = "20日中位報酬為正" if med20 >= 0 else "20日中位報酬為負"
         en_badge = "20-session median is positive" if med20 >= 0 else "20-session median is negative"
         sample_zh, sample_en = _complete_close_sample_copy(r20.get("base"), r60.get("base"))
-        zh = "過去 20 個交易日，%s，中位報酬 %+.2f%%，上漲家數 %.1f%%。" % (sample_zh, med20, win20)
-        en = "Over the past 20 sessions, %s. The median return was %+.2f%% and %.1f%% advanced." % (sample_en, med20, win20)
+        zh = "過去 20 個交易日，市值前 300 檔中位報酬 %+.2f%%，上漲家數 %.1f%%。" % (med20, win20)
+        en = ("Over the past 20 sessions, the top-300 median return was "
+              "%+.2f%% and %.1f%% advanced." % (med20, win20))
 
     def ret_row(days):
         r = by_day.get(days)
@@ -12194,31 +12324,25 @@ def _home_market_dashboard_html():
                 and isinstance(r.get("kurt_return"), (int, float))):
             iqr = float(r["iqr_return"])
             skew = float(r["skew_return"])
-            kurt = float(r["kurt_return"])
             skew_zh, skew_en = _skew_reading(skew)
             skew_sign = "+" if skew >= 0 else ""
-            kurt_sign = "+" if kurt >= 0 else ""
             moments = (
-                '<div class="market-return-moments">'
-                '<span class="market-return-moment" tabindex="0">'
-                '<em><span class="q-zh">IQR</span><span class="q-en" style="display:none">IQR</span>'
-                '<small><span class="q-zh">一般波動</span><span class="q-en" style="display:none">Typical range</span></small></em>'
-                '<b>%.2f%%</b>'
-                '<i class="market-return-tip"><span class="q-zh">IQR：中間 50%% 個股的報酬寬度（Q3−Q1），代表一般波動。</span>'
-                '<span class="q-en" style="display:none">IQR: width of the middle 50%% of stock returns (Q3−Q1); typical dispersion.</span></i></span>'
-                '<span class="market-return-moment market-return-kurtosis" tabindex="0" role="button" aria-haspopup="dialog" data-kurtosis-guide="1">'
-                '<em><span class="q-zh">峰度</span><span class="q-en" style="display:none">Kurtosis</span>'
-                '<small>Kurtosis</small></em>'
-                '<b>%s%.2f</b>'
-                '<i class="market-return-tip"><span class="q-zh">點擊查看 Excess Kurtosis 判讀表</span>'
-                '<span class="q-en" style="display:none">Tap for the Excess Kurtosis reading guide</span></i></span>'
-                '<span class="market-return-moment" tabindex="0">'
-                '<em><span class="q-zh">偏態</span><span class="q-en" style="display:none">Skewness</span>'
-                '<small>Skewness</small></em>'
-                '<b>%s%.2f</b><u><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span></u>'
-                '<i class="market-return-tip"><span class="q-zh">偏態：極端行情比較偏向暴漲還是暴跌？</span>'
-                '<span class="q-en" style="display:none">Skewness: do extremes lean toward sharp rallies or sharp selloffs?</span></i></span>'
-                '</div>' % (iqr, kurt_sign, kurt, skew_sign, skew, skew_zh, skew_en)
+                ('<div class="market-return-moments">'
+                 '<span class="market-return-moment" tabindex="0">'
+                 '<em><span class="q-zh">IQR</span><span class="q-en" style="display:none">IQR</span>'
+                 '<small><span class="q-zh">一般波動</span><span class="q-en" style="display:none">Typical range</span></small></em>'
+                 '<b>%.2f%%</b>'
+                 '<i class="market-return-tip"><span class="q-zh">IQR：中間 50%% 個股的報酬寬度（Q3−Q1），代表一般波動。</span>'
+                 '<span class="q-en" style="display:none">IQR: width of the middle 50%% of stock returns (Q3−Q1); typical dispersion.</span></i></span>'
+                 % iqr)
+                + _kurtosis_moment_html(r)
+                + ('<span class="market-return-moment" tabindex="0">'
+                   '<em><span class="q-zh">偏態</span><span class="q-en" style="display:none">Skewness</span>'
+                   '<small>Skewness</small></em>'
+                   '<b>%s%.2f</b><u><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span></u>'
+                   '<i class="market-return-tip"><span class="q-zh">偏態：極端行情比較偏向暴漲還是暴跌？</span>'
+                   '<span class="q-en" style="display:none">Skewness: do extremes lean toward sharp rallies or sharp selloffs?</span></i></span>'
+                   '</div>' % (skew_sign, skew, skew_zh, skew_en))
             )
         return ('<article class="market-return-card"><header><span class="q-zh">過去 %d 個交易日</span><span class="q-en" style="display:none">Past %d sessions</span></header>' % (days, days)
                 + '<div class="market-return-stats"><div class="market-return-participation"><small><span class="q-zh">上漲家數</span><span class="q-en" style="display:none">Advancers</span></small><div class="market-return-count"><b>%s</b><span>/ %s <span class="q-zh">檔</span><span class="q-en" style="display:none">stocks</span></span></div><strong class="market-return-rate">%.1f%%</strong></div>' % (r.get("winners",0),r.get("base",0),float(r.get("win_pct") or 0))
@@ -12237,9 +12361,9 @@ def _home_market_dashboard_html():
     as_of = (counts.get("recent_returns") or {}).get("as_of") or snap.get("date") or "—"
     return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title"><h1><span class="q-zh">納斯達克</span><span class="q-en" style="display:none">Nasdaq</span></h1>'
             '<span class="market-now-badge"><span class="q-zh">'+zh_badge+'</span><span class="q-en" style="display:none">'+en_badge+'</span></span></div>'
-            '<div class="reading-card"><div class="reading-row"><b><span class="q-zh">數據</span><span class="q-en" style="display:none">Data</span></b><span><span class="q-zh">過去 20 日中位報酬 '+('%+.2f%%' % med20)+'、上漲家數 '+('%.1f%%' % win20)+'；60 日中位報酬 '+('%+.2f%%' % med60)+'。資料截至 '+_h.escape(str(as_of))+'。</span><span class="q-en" style="display:none">20-session median '+('%+.2f%%' % med20)+', advancers '+('%.1f%%' % win20)+'; 60-session median '+('%+.2f%%' % med60)+'. Data as of '+_h.escape(str(as_of))+'.</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">解讀</span><span class="q-en" style="display:none">Reading</span></b><span><span class="q-zh">'+zh+'</span><span class="q-en" style="display:none">'+en+'</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">限制</span><span class="q-en" style="display:none">Limit</span></b><span><span class="q-zh">'+ (sample_zh + '；數字只描述已實現報酬，不能據此預測下一段行情。' if sample_zh else '目前市值前 300 大的已實現收盤報酬，只描述過去選股環境，不能據此預測下一段行情。') +'</span><span class="q-en" style="display:none">'+ (sample_en + '. Realised closing returns only; this cannot forecast the next market move.' if sample_en else 'Current top 300 and realised closing returns only. This describes the past selection environment and cannot forecast the next market move.') +'</span></span></div></div></div>'
+            '<p class="market-now-read"><span class="q-zh">'+zh+'資料截至 '+_h.escape(str(as_of))+'。</span>'
+            '<span class="q-en" style="display:none">'+en+' Data as of '+_h.escape(str(as_of))+'.</span></p>'
+            '<p class="market-home-links"><a class="market-guide-link" href="/article/us-recent-stock-selection-market-guide"><span class="q-zh">怎麼讀這些數字</span><span class="q-en" style="display:none">How to read these numbers</span></a></p></div>'
             '<div class="market-now-grid"><div class="market-data-card market-returns-card"><h2><span class="q-zh">近期選股環境（回顧）</span><span class="q-en" style="display:none">Recent selection environment</span></h2><div class="market-return-grid">'+ret_row(20)+ret_row(60)+'</div>'
             + (('<p class="market-return-sample"><span class="q-zh">'+sample_zh+'。</span><span class="q-en" style="display:none">'+sample_en+'.</span></p>') if sample_zh else '')
             + '</div>'
@@ -13084,7 +13208,7 @@ self.addEventListener('notificationclick', e => {
             .replace("__SW_ICON__", _market_href("/icon.png")))
     resp = app.response_class(js, mimetype="application/javascript")
     resp.headers["Cache-Control"] = "no-store"
-    resp.headers["Service-Worker-Allowed"] = "/"  # 全站 PWA scope；與 manifest.scope 一致
+    resp.headers["Service-Worker-Allowed"] = _market_href("/")  # 與 SITE_URL 前綴／manifest.scope 一致
     return resp
 
 

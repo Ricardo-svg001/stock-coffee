@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.05.2"
+APP_VERSION = "2026.09.15.6"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -2050,6 +2050,16 @@ def _raw_close_series(series):
     raw.attrs["price_basis"] = "raw_close"
     return raw
 
+
+def _naive_session_index(index):
+    """收盤序列日期一律落到台北日曆日，避免上櫃長期檔與上市日檔比對失敗。"""
+    idx = pd.to_datetime(index)
+    tz = getattr(idx, "tz", None)
+    if tz is not None:
+        idx = idx.tz_convert("Asia/Taipei").tz_localize(None)
+    return idx.normalize()
+
+
 def _twse_day_closes(date_str):
     url = ("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
            f"?date={date_str}&type=ALLBUT0999&response=json")
@@ -2076,6 +2086,8 @@ def _twse_day_closes(date_str):
 
 def _tpex_roc_to_iso(s):
     s = str(s or "").strip()
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return s[:10]
     if len(s) == 7 and s.isdigit():
         return "%04d-%02d-%02d" % (int(s[:3]) + 1911, int(s[3:5]), int(s[5:7]))
     if len(s) == 8 and s.isdigit():
@@ -2083,11 +2095,41 @@ def _tpex_roc_to_iso(s):
     return ""
 
 
-def _tpex_latest_equity_closes():
-    """上櫃最新交易日普通股收盤。官方快照沒有歷史日期參數。"""
-    cached = _load_cache("tpex_latest_closes_v1.json", 12)
-    if isinstance(cached, dict) and cached.get("closes"):
+def _tpex_keep_otc_closes(closes):
+    """TPEX 主板已是上櫃。只排除已知上市代號；市場對照缺檔時不能整批丟掉。"""
+    out = dict(closes or {})
+    markets = _load_cache("stock_markets_v1.json", None) or {}
+    if not markets:
+        return out
+    return {code: price for code, price in out.items()
+            if markets.get(code) != "tse"}
+
+
+def _tpex_cache_covers_session(payload, expected=None):
+    expected = expected or _expected_last_session()
+    return bool(isinstance(payload, dict) and payload.get("closes")
+                and str(payload.get("date") or "") >= expected)
+
+
+_TPEX_FETCH_MEMO = {"expected": None, "tried": False}
+
+
+def _tpex_latest_equity_closes(force=False):
+    """上櫃最新交易日普通股收盤。官方快照沒有歷史日期參數。
+
+    ⚠️ 不能用 12 小時 mtime。盤前寫入的快照日期還是上一交易日，
+       收盤後 overlay 對不上今天的 ``day_*.json``，上漲家數分母就只剩上市。
+    """
+    cached = _load_cache("tpex_latest_closes_v1.json", None)
+    expected = _expected_last_session()
+    if not force and _tpex_cache_covers_session(cached, expected):
         return cached.get("date") or "", cached["closes"]
+    if not force and _TPEX_FETCH_MEMO["tried"] and _TPEX_FETCH_MEMO["expected"] == expected:
+        if isinstance(cached, dict) and cached.get("closes"):
+            return cached.get("date") or "", cached["closes"]
+        return "", {}
+    _TPEX_FETCH_MEMO["expected"] = expected
+    _TPEX_FETCH_MEMO["tried"] = True
     rows = None
     for url in ("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes",
                 "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"):
@@ -2097,17 +2139,35 @@ def _tpex_latest_equity_closes():
                 break
         except Exception:
             continue
-    if not rows:
-        return "", {}
-    date = _tpex_roc_to_iso((rows[0] or {}).get("Date"))
-    closes = _otc_close_map(rows)
-    markets = _load_cache("stock_markets_v1.json", None) or {}
-    if markets:
-        closes = {code: price for code, price in closes.items()
-                  if markets.get(code) == "otc"}
-    if closes:
-        _save_cache("tpex_latest_closes_v1.json", {"date": date, "closes": closes})
-    return date, closes
+    if rows:
+        date = _tpex_roc_to_iso((rows[0] or {}).get("Date"))
+        closes = _tpex_keep_otc_closes(_otc_close_map(rows))
+        if closes:
+            _save_cache("tpex_latest_closes_v1.json",
+                        {"date": date, "closes": closes})
+            return date, closes
+    if isinstance(cached, dict) and cached.get("closes"):
+        return cached.get("date") or "", cached["closes"]
+    return "", {}
+
+
+def _persist_otc_into_day_file(date_iso, extra):
+    """把上櫃收盤寫進當天 day 檔，之後讀歷史不再依賴最新快照。"""
+    if not date_iso or not extra:
+        return
+    name = "day_%s.json" % str(date_iso).replace("-", "")
+    cached = _load_cache(name, None)
+    closes = dict((cached or {}).get("closes") or {})
+    before = len(closes)
+    for code, price in extra.items():
+        try:
+            px = float(price)
+        except (TypeError, ValueError):
+            continue
+        if px > 0:
+            closes[str(code)] = px
+    if len(closes) > before:
+        _save_cache(name, {"closes": closes})
 
 
 def _overlay_otc_closes(dt, listed_closes):
@@ -2120,6 +2180,10 @@ def _overlay_otc_closes(dt, listed_closes):
         return merged
     if snap and snap_date == iso:
         merged.update(snap)
+        try:
+            _persist_otc_into_day_file(iso, snap)
+        except Exception:
+            pass
     return merged
 
 
@@ -2182,12 +2246,124 @@ def _get_day_closes(dt):
     return closes
 
 
+def _long_close_raw_from_disk(code):
+    """只讀已落地的長期收盤，不打 FinMind。"""
+    cached = _load_cache("long_close_%s_v2.json" % code, None)
+    if isinstance(cached, dict) and len(cached.get("rows") or []) >= 60:
+        try:
+            return _raw_close_series(pd.Series(
+                {pd.Timestamp(row[0]): float(row[1])
+                 for row in cached["rows"] if len(row) > 1}))
+        except (TypeError, ValueError, IndexError):
+            pass
+    old = _load_cache("long_close_%s_v1.json" % code, None)
+    if isinstance(old, dict) and len(old.get("rows") or []) >= 60:
+        try:
+            return _raw_close_series(pd.Series(
+                {pd.Timestamp(d): float(v) for d, v in old["rows"]}))
+        except (TypeError, ValueError):
+            pass
+    return pd.Series(dtype=float)
+
+
+def _overlay_cached_day_closes(code, raw):
+    """用已快取的官方逐日收盤補上 FinMind 長期檔可能落後的最近交易日。"""
+    series = raw.copy() if len(raw) else pd.Series(dtype=float)
+    dt = _tpe_now()
+    for _ in range(21):
+        if dt.weekday() < 5:
+            cached = _load_cache("day_%s.json" % dt.strftime("%Y%m%d"), None)
+            closes = cached.get("closes") if isinstance(cached, dict) else None
+            if closes and code in closes:
+                try:
+                    series.loc[pd.Timestamp(dt.date())] = float(closes[code])
+                except (TypeError, ValueError):
+                    pass
+        dt -= timedelta(days=1)
+    if not len(series):
+        return series
+    return _raw_close_series(series.sort_index())
+
+
+def _price_history_backfill(code, sessions, adjusted, day_points=None):
+    """上櫃（及日檔不足的上市）用長期收盤補歷史，再用官方逐日收盤對齊最新交易日。
+
+    ``day_*.json`` 主檔是上市；上櫃多半只有「當天 overlay」那一點。
+    若直接改用 FinMind 長期檔、不把官方日收盤併回去，最後一天會對不齊，
+    首頁上漲家數分母就只剩上市（約 250／300）。
+    """
+    raw = _long_close_raw_from_disk(code)
+    fetched = False
+    if len(raw) < 60:
+        try:
+            long_s, from_cache = _stock_long_close_cached(code, adjusted=False)
+        except Exception:
+            long_s, from_cache = None, True
+        if long_s is not None and len(long_s) >= 60:
+            raw = _raw_close_series(long_s)
+            fetched = not from_cache
+    raw = _overlay_cached_day_closes(code, raw)
+    if day_points:
+        extra = _raw_close_series(pd.Series(day_points).sort_index())
+        if len(extra):
+            raw = extra.combine_first(raw) if len(raw) else extra
+            raw = _raw_close_series(raw)
+    if len(raw) < 65:
+        return None, fetched
+    if len(raw):
+        raw = raw.copy()
+        raw.index = _naive_session_index(raw.index)
+        raw = raw[~raw.index.duplicated(keep="last")].sort_index()
+    s = adjust_close_series(raw, code) if adjusted else raw
+    return s.sort_index().tail(sessions), fetched
+
+
+def _stitch_latest_otc_closes(hist, codes=None):
+    """把上櫃最新收盤縫進既有序列，讓 as_of 當天有上櫃，而不是只數上市。"""
+    hist = dict(hist or {})
+    try:
+        snap_date, snap = _tpex_latest_equity_closes()
+    except Exception:
+        return hist
+    if not snap or not snap_date:
+        return hist
+    ts = pd.Timestamp(snap_date).normalize()
+    targets = set(hist) | {str(c) for c in (codes or [])}
+    for code in targets:
+        price = snap.get(code)
+        if price is None:
+            continue
+        try:
+            px = float(price)
+        except (TypeError, ValueError):
+            continue
+        s = hist.get(code)
+        if s is None or not len(s):
+            filled, _fetched = _price_history_backfill(
+                code, 80, True, day_points={ts: px})
+            if filled is not None:
+                hist[code] = filled
+            continue
+        s = s.copy()
+        s.index = _naive_session_index(s.index)
+        s.loc[ts] = px
+        hist[code] = s[~s.index.duplicated(keep="last")].sort_index()
+    try:
+        _persist_otc_into_day_file(snap_date, snap)
+    except Exception:
+        pass
+    return hist
+
+
 def get_price_history(codes, status_cb=None, sessions=130, adjusted=True):
     """近 sessions 個交易日收盤價 ``{code: pd.Series}``。
 
     ``day_*.json`` 永遠保存官方原始收盤；預設在讀取時套用公司行動因子，
     回傳 ``close_adj`` 給均線、報酬、RS 與型態分析。只有交易參考流程才應明確
     傳入 ``adjusted=False`` 取得 ``close_raw``。
+
+    市值前 300 是上市＋上櫃合併。上櫃不走「日檔湊滿 65 天才算有資料」這條路，
+    否則首頁上漲家數會只剩上市約 250 檔。
     """
     sessions = max(65, min(int(sessions), 260))
     codes = set(codes)
@@ -2208,23 +2384,20 @@ def get_price_history(codes, status_cb=None, sessions=130, adjusted=True):
         dt -= timedelta(days=1)
         scanned += 1
     out = {}
-    missing = []
+    backfill = []
     for c, d in series.items():
-        raw = _raw_close_series(pd.Series(d).sort_index())
-        s = adjust_close_series(raw, c) if adjusted else raw
-        if len(s) >= 65:
+        raw = _raw_close_series(pd.Series(d).sort_index()) if d else pd.Series(dtype=float)
+        s = adjust_close_series(raw, c) if adjusted and len(raw) else raw
+        if _stock_market(c) == "otc" or len(s) < 65:
+            backfill.append(c)
+        elif len(s) >= 65:
             out[c] = s
-        elif _stock_market(c) == "otc":
-            missing.append(c)
-    for i, c in enumerate(missing):
-        try:
-            long_s, _hit = _stock_long_close_cached(c, adjusted=adjusted)
-        except Exception:
-            continue
-        if long_s is None or len(long_s) < 65:
-            continue
-        out[c] = long_s.sort_index().tail(sessions)
-        if i + 1 < len(missing):
+    for i, c in enumerate(backfill):
+        filled, fetched = _price_history_backfill(
+            c, sessions, adjusted, day_points=series.get(c))
+        if filled is not None:
+            out[c] = filled
+        if fetched and i + 1 < len(backfill):
             time.sleep(0.25)
     return out
 
@@ -4077,6 +4250,101 @@ def _skew_reading(skew):
             ("Clearly downside-skewed" if strong else "Downside-skewed"))
 
 
+def _winsorize_bounds(values, lo_q=0.01, hi_q=0.99):
+    """1%／99% 截尾；少於 8 筆不製造數值。"""
+    ordered = sorted(float(v) for v in values if v is not None)
+    if len(ordered) < 8:
+        return None, None, None
+
+    def pick(fraction):
+        pos = (len(ordered) - 1) * fraction
+        lo, hi = int(pos), min(int(pos) + 1, len(ordered) - 1)
+        return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
+
+    lo, hi = pick(lo_q), pick(hi_q)
+    clipped = [min(hi, max(lo, float(v))) for v in values if v is not None]
+    return clipped, lo, hi
+
+
+def _named_return_outliers(pairs, name_by_code, lo, hi, limit=3):
+    """pairs: (code, return). 回傳超出截尾界的檔數與絕對報酬最大的幾檔。"""
+    outliers = []
+    for code, ret in pairs:
+        if ret < lo or ret > hi:
+            outliers.append({
+                "code": code,
+                "name": name_by_code.get(code) or code,
+                "ret": round(float(ret), 2),
+            })
+    outliers.sort(key=lambda row: abs(row["ret"]), reverse=True)
+    return len(outliers), outliers[:limit]
+
+
+def _attach_kurtosis_meta(row, pairs, name_by_code, returns):
+    """在報酬列寫入截尾峰度與極端股名單（資料已在記憶體）。"""
+    clipped, lo, hi = _winsorize_bounds(returns)
+    if clipped is None or lo is None:
+        return row
+    _skew_w, kurt_w = _return_skew_kurt(clipped)
+    if kurt_w is None:
+        return row
+    n_out, top = _named_return_outliers(pairs, name_by_code, lo, hi)
+    row["kurt_winsor_return"] = round(kurt_w, 2)
+    row["kurt_outlier_n"] = n_out
+    row["kurt_outliers"] = top
+    return row
+
+
+def _kurtosis_moment_html(r):
+    """首頁峰度格：有極端股時改顯示截尾峰度並點名。"""
+    import html as _h
+    kurt = float(r["kurt_return"])
+    kurt_w = r.get("kurt_winsor_return")
+    try:
+        n_out = int(r.get("kurt_outlier_n") or 0)
+    except (TypeError, ValueError):
+        n_out = 0
+    outliers = r.get("kurt_outliers") if isinstance(r.get("kurt_outliers"), list) else []
+    use_w = isinstance(kurt_w, (int, float)) and (n_out > 0 or abs(kurt) >= 10)
+    shown = float(kurt_w) if use_w else kurt
+    sign = "+" if shown >= 0 else ""
+    label_zh = "截尾峰度" if use_w else "峰度"
+    label_en = "Winsorized kurtosis" if use_w else "Kurtosis"
+    names_zh = "、".join(
+        "%s（%+.1f%%）" % (_h.escape(str(item.get("name") or item.get("code") or "")),
+                          float(item.get("ret") or 0))
+        for item in outliers[:3] if isinstance(item, dict))
+    names_en = ", ".join(
+        "%s (%+.1f%%)" % (_h.escape(str(item.get("code") or item.get("name") or "")),
+                          float(item.get("ret") or 0))
+        for item in outliers[:3] if isinstance(item, dict))
+    if use_w:
+        extra_zh = "截尾後 %s%.2f（原始 %+.2f）。" % (sign, shown, kurt)
+        extra_en = "Winsorized %s%.2f (raw %+.2f). " % (sign, shown, kurt)
+        if names_zh:
+            extra_zh += "極端股：" + names_zh + "。"
+            extra_en += "Outliers: " + names_en + "."
+        elif n_out:
+            extra_zh += "共 %d 檔超出 1%%／99%%。" % n_out
+            extra_en += "%d names outside the 1%%/99%% range." % n_out
+    elif abs(kurt) >= 10:
+        extra_zh = "此值可能被少數極端股拉高。點擊查看 Excess Kurtosis 判讀表"
+        extra_en = "A few extreme names may dominate this reading. Tap for the guide"
+    else:
+        extra_zh = "點擊查看 Excess Kurtosis 判讀表"
+        extra_en = "Tap for the Excess Kurtosis reading guide"
+    return (
+        '<span class="market-return-moment market-return-kurtosis" tabindex="0" '
+        'role="button" aria-haspopup="dialog" data-kurtosis-guide="1">'
+        '<em><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span>'
+        '<small>%s</small></em><b>%s%.2f</b>'
+        '<i class="market-return-tip"><span class="q-zh">%s</span>'
+        '<span class="q-en" style="display:none">%s</span></i></span>'
+        % (label_zh, label_en, "截尾" if use_w else "Kurtosis",
+           sign, shown, extra_zh, extra_en)
+    )
+
+
 def _compute_ma_breadth():
     """市值前 300 大裡，各有多少家股價站上季線／半年線／年線。
 
@@ -4091,11 +4359,15 @@ def _compute_ma_breadth():
     ⚠️⚠️ **每條均線的分母不一樣，不可以都用 300。**
     新上市的股票根本湊不滿 240 天，把它們算進年線的分母會系統性低估比例。
     所以每條線各自回報「有足夠資料的家數」當分母。
+
+    上漲家數的股票池是**上市＋上櫃合併後的市值前 300**。上櫃歷史走長期收盤，
+    再與官方日檔對齊 ``as_of``，不能只數 ``day_*.json`` 裡的上市股。
     """
     stocks = get_top_stocks(300)
     codes = [row[0] for row in stocks]
     need = max(p for p, _ in BREADTH_MAS) + 1
     hist = get_price_history(codes, sessions=need)
+    hist = _stitch_latest_otc_closes(hist, codes)
     out, last_date = [], None
 
     # 只用至少 80% 股票都已有收盤價的最新日期，避免盤後部分快取
@@ -4107,25 +4379,32 @@ def _compute_ma_breadth():
         for d in s.dropna().index:
             key = pd.Timestamp(d).strftime("%Y-%m-%d")
             coverage[key] = coverage.get(key, 0) + 1
-    min_coverage = max(60, int(len(codes) * 0.8))
+    min_coverage = max(min(60, len(codes)), int(len(codes) * 0.8)) if codes else 0
     complete_days = [d for d, n in coverage.items() if n >= min_coverage]
     as_of = max(complete_days) if complete_days else None
 
     recent_rows = []
+    name_by_code = {row[0]: row[1] for row in stocks}
     if as_of:
-        cutoff = pd.Timestamp(as_of)
+        cutoff = pd.Timestamp(as_of).normalize()
         for horizon in (20, 60):
-            returns = []
-            for s in hist.values():
+            pairs = []
+            for code, s in hist.items():
                 if s is None:
                     continue
-                clean = s.dropna().loc[:cutoff]
+                clean = s.dropna()
+                if not len(clean):
+                    continue
+                clean = clean.copy()
+                clean.index = _naive_session_index(clean.index)
+                clean = clean.loc[:cutoff]
                 if len(clean) <= horizon or clean.index[-1] != cutoff:
                     continue
                 start, last = float(clean.iloc[-horizon - 1]), float(clean.iloc[-1])
                 if start > 0:
-                    returns.append((last / start - 1) * 100)
-            if returns:
+                    pairs.append((code, (last / start - 1) * 100))
+            if pairs:
+                returns = [ret for _code, ret in pairs]
                 med = float(pd.Series(returns).median())
                 q1, q3 = _return_quartiles(returns)
                 std = _return_stddev(returns)
@@ -4145,6 +4424,7 @@ def _compute_ma_breadth():
                     row["iqr_return"] = round(float(q3) - float(q1), 2)
                     row["skew_return"] = round(skew, 2)
                     row["kurt_return"] = round(kurt, 2)
+                    _attach_kurtosis_meta(row, pairs, name_by_code, returns)
                 recent_rows.append(row)
 
     # 創 60 日新高的家數。⚠️ 沿用站上既有的 2% 容差（NH_TOL 的概念）——
@@ -4356,11 +4636,11 @@ def _compute_industry_analysis(stocks=None, hist=None):
             key = pd.Timestamp(d).strftime("%Y-%m-%d")
             coverage[key] = coverage.get(key, 0) + 1
     complete = [d for d, n in coverage.items()
-                if n >= max(60, int(len(codes) * 0.8))]
+                if n >= max(min(60, len(codes)), int(len(codes) * 0.8))]
     if not complete:
         return None
     as_of = max(complete)
-    cutoff = pd.Timestamp(as_of)
+    cutoff = pd.Timestamp(as_of).normalize()
     info = {r[0]: {"rank": i + 1, "code": r[0], "name": _stock_parts(r)[1],
                     "name_en": _stock_parts(r)[4],
                     "industry": r[3] if len(r) > 3 else "-"}
@@ -4370,7 +4650,12 @@ def _compute_industry_analysis(stocks=None, hist=None):
         s = hist.get(code)
         if s is None:
             continue
-        clean = s.dropna().loc[:cutoff]
+        clean = s.dropna()
+        if not len(clean):
+            continue
+        clean = clean.copy()
+        clean.index = _naive_session_index(clean.index)
+        clean = clean.loc[:cutoff]
         if len(clean) < 61 or clean.index[-1] != cutoff:
             continue
         last = float(clean.iloc[-1])
@@ -6243,11 +6528,12 @@ try {
   #home .brandhead .cup { font-size:28px; }
   #home .brandhead .btitle { font-size:30px; margin:5px 0 1px; }
   .home-dashboard { display:grid; gap:16px; }
-  /* 首頁閱讀順序：指數位置 → 今日觀察 → 市場狀態 → 回顧 → 寬度。 */
+  /* 首頁閱讀順序：今日市場 → 強勢股 → 展開 → 產業 →（展開後）回顧 → 寬度 → 指數 → 融資。 */
   .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
-  .home-dashboard .market-chart-card{order:1}.home-dashboard .home-action-panel{order:2}
-  .home-dashboard .market-now-hero{order:3}.home-dashboard .market-returns-card{order:4}
-  .home-dashboard .market-breadth-card{order:5}.home-dashboard #baroBox{order:6}
+  .home-dashboard .market-now-hero{order:1}.home-dashboard .home-action-panel{order:2}
+  .home-dashboard .market-view-toggle{order:3}.home-dashboard .home-industry{order:4}
+  .home-dashboard .market-returns-card{order:5}.home-dashboard .market-breadth-card{order:6}
+  .home-dashboard .market-chart-card{order:7}.home-dashboard #baroBox{order:8}
   .market-now { display:grid; gap:14px; }
   .market-now-hero { background:linear-gradient(135deg,#fffdf9,#f8f0e4); border:1px solid var(--grounds); border-radius:18px; padding:22px 28px; box-shadow:var(--shadow); }
   .market-now-title { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
@@ -6437,6 +6723,11 @@ try {
   .menu-head p{margin:6px 0 0;color:var(--mocha);font-size:12px;line-height:1.5}
   #menuCloseBtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--milk);color:var(--espresso);font-size:20px;cursor:pointer}
   .nav-section{padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
+  .nav-more{margin:4px 0 0;padding:0;border:0;background:transparent}
+  .nav-more>summary{list-style:none;cursor:pointer;padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
+  .nav-more>summary::-webkit-details-marker{display:none}
+  .nav-more>summary::after{content:" ▾"}
+  .nav-more[open]>summary{margin-bottom:2px}
   .navitem,.menu-action{width:100%;padding:10px 8px;border:0;border-left:0;border-radius:12px;background:transparent;text-align:left;text-decoration:none;font:inherit}
   .navitem:hover{background:#F4EAD8}.navitem.active{background:#24362C;color:#F7F1E6;border-left:0}
   .navitem.active small{color:#F7F1E6;opacity:.78}
@@ -6458,10 +6749,17 @@ try {
   #home .brandhead .cup,#home .brandhead .btitle,#home .brandhead .bsub,#home .brandhead .bstatus{display:none}
   #home .brandhead .bpromise{max-width:none;margin:0 0 0 54px;padding:0;color:var(--mocha);font:500 14px/1.7 var(--font-head)}
   .home-dashboard{grid-template-columns:minmax(0,1.4fr) minmax(290px,.9fr);gap:14px;align-items:stretch}
-  .home-dashboard .market-chart-card{grid-column:1;grid-row:1;order:1}
-  .home-dashboard .home-action-panel{grid-column:2;grid-row:1;order:2}
-  .home-dashboard .market-now-hero,.home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard #baroBox{grid-column:1/-1}
-  #home:not(.market-data-view) .market-now-hero,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) #baroBox{display:none!important}
+  .home-dashboard .market-now-hero{grid-column:1/-1;grid-row:1;order:1}
+  .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
+  .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
+  .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
+  .home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard .market-chart-card,.home-dashboard .home-industry,.home-dashboard #baroBox{grid-column:1/-1}
+  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #baroBox{display:none!important}
+  .market-view-toggle{margin:0}
+  .market-view-toggle button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:6px 12px;cursor:pointer;font:700 12px var(--font-body);box-shadow:var(--shadow)}
+  .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
+  .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
+  .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
   .home-actions,.home-action-panel .home-actions{grid-template-columns:1fr;gap:14px}
   .card,.market-data-card,.market-now-hero,.home-screen,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}
   .market-chart-card,.market-now-hero,.market-data-card{padding:18px}
@@ -6518,10 +6816,10 @@ try {
     .market-return-quartile i{font-size:11px;line-height:1.45}
   }
   @media(min-width:761px){
-    /* 左側指數島嶼與右側「強勢股＋產業」整欄等高，圖表吃滿多出的空間。 */
-    .home-dashboard .market-chart-card{align-self:stretch;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
-    .market-chart-card #homeIndexChart{display:grid;grid-template-rows:auto minmax(260px,1fr);min-height:0}
-    #homeIndexChart svg{height:100%;min-height:260px}
+    /* 展開後指數圖才需要吃滿高度；預設第一屏不顯示圖表。 */
+    #home.market-data-view .home-dashboard .market-chart-card{align-self:stretch;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+    #home.market-data-view .market-chart-card #homeIndexChart{display:grid;grid-template-rows:auto minmax(260px,1fr);min-height:0}
+    #home.market-data-view #homeIndexChart svg{height:100%;min-height:260px}
   }
   /* 桌機資料工作區：保留文字說明的閱讀寬度，只有需要比較、篩選與看圖的頁面展開。 */
   @media(min-width:1024px){
@@ -6682,7 +6980,7 @@ try {
     #home .baro-box>summary{font-size:18px}
     #home .hs-meta,#home .hs-list,#home .island-shortcut>span,#home .home-industry-list{font-size:12.5px}
     .home-dashboard{grid-template-columns:1fr;gap:12px}
-    .home-dashboard .market-chart-card,.home-dashboard .home-action-panel,.home-dashboard .market-now-hero,.home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard #baroBox{grid-column:1;grid-row:auto}
+    .home-dashboard .market-chart-card,.home-dashboard .home-action-panel,.home-dashboard .market-now-hero,.home-dashboard .market-view-toggle,.home-dashboard .home-industry,.home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard #baroBox{grid-column:1;grid-row:auto}
     .market-chart-card{min-height:0}.market-chart-card,.market-now-hero,.market-data-card{padding:16px}
     .home-actions,.home-action-panel .home-actions{gap:12px}
     .home-shortcuts{grid-template-columns:1fr;gap:12px;margin-top:12px}.island-shortcut{min-height:0;padding:16px}
@@ -6979,32 +7277,34 @@ try {
 </div>
 <nav id="sidebar">
   <header class="menu-head"><div><div class="sbTitle" data-i18n="nav.menu">本日菜單</div><p data-i18n="nav.menu.sub">全部功能從這裡進出。首頁只是開胃菜。</p></div><button id="menuCloseBtn" type="button" aria-label="關閉選單" data-i18n-aria="nav.close">×</button></header>
-  <div class="nav-section" data-i18n="nav.sec.today">今日營業</div>
+  <div class="nav-section" data-i18n="nav.sec.today">今天</div>
   <div class="nav-home-row">
     <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.baro">今日市場</b><small data-i18n="nav.baro.sub">大盤、寬度、相對中位數</small></a>
     <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
+  <div class="nav-section" data-i18n="nav.sec.picks">選股</div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="nav.screen">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">輪動・擴散・領先股</small></a>
-  <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="nav.alert">到價提醒</b><small data-i18n="nav.alert.sub">收盤價提醒・測試中</small></a>
-  <div class="nav-section" data-i18n="nav.sec.entry">找買點</div>
   <a class="navitem" data-page="pstructure" href="/breakout-structure"><i>🏗️</i><b data-i18n="nav.structure">飆股結構</b><small data-i18n="nav.structure.sub">U 型底・杯柄・長期整理</small></a>
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="nav.pull">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
+  <div class="nav-section" data-i18n="nav.sec.learn">教學</div>
+  <a class="navitem" data-page="pm" href="/member"><i>💬</i><b data-i18n="nav.member">文章區</b><small data-i18n="nav.member.sub">投資教學與交流</small></a>
+  <details class="nav-more">
+  <summary data-i18n="nav.more">更多</summary>
+  <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="nav.alert">到價提醒</b><small data-i18n="nav.alert.sub">收盤價提醒・測試中</small></a>
   <a class="navitem" data-page="p10" href="/deduction"><i>📐</i><b data-i18n="nav.deduct">均線扣抵法</b><small data-i18n="nav.deduct.sub">季線與半年線何時追上</small></a>
-  <div class="nav-section" data-i18n="nav.sec.money">盤勢與錢</div>
   <a class="navitem" data-page="pmac" href="/macro"><i>🏦</i><b data-i18n="nav.macro">利率與購買力</b><small data-i18n="nav.macro.sub">台美日公債・台灣 CPI</small></a>
   <a class="navitem" data-page="p11" href="/consolidation"><i>🧭</i><b data-i18n="nav.lev">正 2 逐月績效</b><small data-i18n="nav.lev.sub">00631L・實際倍數</small></a>
   <a class="navitem" data-page="p8" href="/risk"><i>🛡️</i><b data-i18n="nav.risk">風控管理</b><small data-i18n="nav.risk.sub">ATR・波動・換手・Beta</small></a>
   <a class="navitem" data-page="pgrow" href="/growth"><i>🌱</i><b data-i18n="nav.grow">長期成長股</b><small data-i18n="nav.grow.sub">十年累計・年化報酬</small></a>
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="nav.twr">我的績效</b><small data-i18n="nav.twr.sub">年化報酬與大盤對比</small></a>
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="nav.compare">同期比較</b><small data-i18n="nav.compare.sub">同一期間比較其他標的</small></a>
-  <div class="nav-section" data-i18n="nav.sec.out">外場</div>
   <a class="navitem" href="__US_CAFE_URL__"><i>🇺🇸</i><b data-i18n="nav.us">美股咖啡館</b><small data-i18n="nav.us.sub">同一套菜單的另一間店</small></a>
-  <a class="navitem" data-page="pm" href="/member"><i>💬</i><b data-i18n="nav.member">文章區</b><small data-i18n="nav.member.sub">投資教學與交流</small></a>
   <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b data-i18n="nav.theme">外觀</b><small data-i18n="nav.theme.sub">切換店面配色</small></button>
   <button class="navitem menu-action" id="menuLangBtn" type="button"><i>EN</i><b data-i18n="nav.lang">Language</b><small data-i18n="nav.lang.sub">中文 / English</small></button>
   <button id="installPwaNav" class="navitem" type="button"><i>📲</i><b data-i18n="nav.install">安裝手機 App</b><small data-i18n="nav.install.sub">加入主畫面，像 App 一樣開啟</small></button>
+  </details>
 </nav>
 
 <div id="installModal" hidden role="dialog" aria-modal="true" aria-labelledby="installTitle">
@@ -7086,21 +7386,22 @@ try {
   </script>
 
   <!-- ============ 今日市場（原「大盤晴雨表」，2026-08 併入首頁）============
-       結論秒開、細節手動：
-         · 狀態列（__REGIME_SUMMARY__）只讀快取、零成本，一進來就看得到答案
-         · 下面的均線與危機入市要按鈕才載入，不讓每個訪客都觸發後端工作 -->
+       第一屏只放戰況＋今日強勢股；σ／IQR／峰度／寬度／指數要按鈕才展開。 -->
   <div class="home-dashboard">
   __HOME_MARKET_DASHBOARD__
 
   <section class="home-action-panel">
   <div class="home-actions">
     __HOME_SCREEN__
-    <a class="card home-industry" href="/industries">
-      <div class="home-industry-head"><h2><span class="q-zh">產業動向</span><span class="q-en" style="display:none">Industries</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
-      <div id="homeIndustryBrief" class="home-industry-list"><span>整理產業強弱與領先股中…</span></div>
-    </a>
   </div>
   </section>
+
+  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
+
+  <a class="card home-industry" href="/industries">
+    <div class="home-industry-head"><h2><span class="q-zh">產業動向</span><span class="q-en" style="display:none">Industries</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
+    <div id="homeIndustryBrief" class="home-industry-list"><span>整理產業強弱與領先股中…</span></div>
+  </a>
 
   <!-- 細節後置：只有想研究判斷依據的人才需要展開 -->
   <details class="pgintro baro-box" id="baroBox">
@@ -7809,9 +8110,9 @@ try {
 </footer>
 
 <nav class="app-tabs" aria-label="App 快捷列">
-  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">主頁面</span></a>
-  <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.screen">強勢股篩選</span></a>
-  <a class="app-tab" data-tab="structure" href="/breakout-structure"><i>🏗️</i><span data-i18n="nav.tab.structure">飆股結構</span></a>
+  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">今天</span></a>
+  <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.tab.picks">選股</span></a>
+  <a class="app-tab" data-tab="learn" href="/member"><i>📚</i><span data-i18n="nav.tab.learn">教學</span></a>
   <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
 </nav>
 
@@ -7838,10 +8139,12 @@ const I18N = {
     /* --- 側邊選單 --- */
     "nav.home": "Home", "nav.home.sub": "Is today a good day to act?",
     "nav.more": "More",
-    "nav.tab.home": "Home", "nav.tab.structure": "Structure",
     "nav.menu": "Today's Menu", "nav.menu.sub": "Every tool starts here. Home is just the appetizer.",
     "nav.close": "Close menu",
-    "nav.sec.today": "Today", "nav.sec.entry": "Find entries",
+    "nav.tab.home": "Today", "nav.tab.picks": "Picks", "nav.tab.learn": "Learn",
+    "nav.tab.structure": "Structure",
+    "nav.sec.today": "Today", "nav.sec.picks": "Picks", "nav.sec.learn": "Learn",
+    "nav.sec.entry": "Find entries",
     "nav.sec.money": "Market & money", "nav.sec.out": "Front of house",
     "nav.theme": "Theme", "nav.theme.sub": "Switch café colors",
     "nav.lang": "Language", "nav.lang.sub": "中文 / English",
@@ -8638,20 +8941,32 @@ function goPage(pageId){
    因為 goPage() 會用到 twBuilt / macroLoaded / alStocksLoaded 這些 let 變數，
    在它們宣告之前呼叫會踩到 TDZ（ReferenceError）。 */
 const START_PAGE = '__START_PAGE__';
-if (new URLSearchParams(location.search).get('view') === 'market-data') {
-  document.querySelector('#home')?.classList.add('market-data-view');
-}
+(function(){
+  const home=document.querySelector('#home'),btn=document.querySelector('#marketViewBtn');
+  if(!home)return;
+  const apply=on=>{
+    home.classList.toggle('market-data-view',on);
+    if(!btn)return;
+    const zh=btn.querySelector('.q-zh'),en=btn.querySelector('.q-en');
+    if(zh)zh.textContent=on?'收合市場狀態':'展開市場狀態';
+    if(en)en.textContent=on?'Hide market status':'Show market status';
+  };
+  apply(new URLSearchParams(location.search).get('view')==='market-data');
+  if(btn)btn.onclick=()=>apply(!home.classList.contains('market-data-view'));
+})();
 /* 首頁必須是實際 DOM 順序，不只靠 CSS order：
-   指數圖 → 今日觀察 → 市場狀態 → 回顧 → 寬度 → 融資。 */
+   今日市場 → 強勢股 → 展開 → 產業 → 回顧 → 寬度 → 指數 → 融資。 */
 function arrangeTwHomeDashboard(){
   const dash = document.querySelector('.home-dashboard');
   if (!dash) return;
   const parts = [
-    dash.querySelector('.market-chart-card'),
-    dash.querySelector('.home-action-panel'),
     dash.querySelector('.market-now-hero'),
+    dash.querySelector('.home-action-panel'),
+    dash.querySelector('.market-view-toggle'),
+    dash.querySelector('.home-industry'),
     dash.querySelector('.market-returns-card'),
     dash.querySelector('.market-breadth-card'),
+    dash.querySelector('.market-chart-card'),
     dash.querySelector('#baroBox')
   ];
   parts.forEach(part => { if (part) dash.appendChild(part); });
@@ -8671,8 +8986,9 @@ if(themePicker){
 applyLang();   /* 依上次選擇的語言與目前分頁初始化介面 */
 fetch('/api/stocklist').then(r=>r.json()).then(list=>{rememberStocks(list);if(LANG==='en'){if(typeof GROW!=='undefined'&&GROW)growRender();if(typeof IND_DATA!=='undefined'&&IND_DATA)renderIndustries();}}).catch(()=>{});
 const activeTab = START_PAGE === 'home' ? 'market'
-                : START_PAGE === 'p1' ? 'screen'
-                : START_PAGE === 'pstructure' ? 'structure' : 'more';
+                : (START_PAGE === 'p1' || START_PAGE === 'pind'
+                   || START_PAGE === 'pstructure' || START_PAGE === 'p3') ? 'screen'
+                : START_PAGE === 'pm' ? 'learn' : 'more';
 document.querySelectorAll('.app-tab').forEach(el =>
   el.classList.toggle('active', el.dataset.tab === activeTab));
 
@@ -9818,7 +10134,7 @@ function baroRecentReturnHtml(b){
   </div>`).join('');
   return `<div style="margin:4px 0 16px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.48)">
     <b>${LANG==='en'?'Recent stock-selection environment (backward-looking)':'近期選股環境（回顧）'}</b>${body}
-    <div style="font-size:11.5px;color:#999;line-height:1.6">${LANG==='en'?`Based on names in the current top 300 that have complete 20/60-session closes. This summarizes realised returns and does not predict future performance.`: `資料截至 ${q.as_of||'—'}；市值前 300 大裡，目前有完整 20／60 日收盤的樣本。只總結已實現的過去報酬，不預測未來。`}</div></div>`;
+    <div style="font-size:11.5px;color:#999;line-height:1.6">${LANG==='en'?`The pool is the combined listed plus OTC top 300 by market cap; the advancer denominator is this 300. Missing data (new listings, halts, or short history) can leave N slightly under 300. Realised returns only; this does not predict the next move.`: `資料截至 ${q.as_of||'—'}。股票池是上市＋上櫃合併後的市值前 300；上漲家數分母就是這個 300。新上市、停牌或歷史不足才會少於 300。只總結已實現的過去報酬，不預測未來。`}</div></div>`;
 }
 
 /* 觀點三：近三年加權指數。縱軸 0% 固定是這段期間的收盤中位數。 */
@@ -11121,6 +11437,9 @@ if ($('#dedBtn')){
 
 /* ---- 全部宣告都就緒後，才啟動目前這一頁 ---- */
 if (START_PAGE && $('#' + START_PAGE)) goPage(START_PAGE);
+document.querySelectorAll('#sidebar details.nav-more').forEach(d=>{
+  if(d.querySelector('.navitem.active')) d.open=true;
+});
 </script>
 </body>
 </html>
@@ -14213,8 +14532,9 @@ def _prefetch_stocks(force=False):
         _stage("均線家數統計（季線／半年線／年線）")
         try:
             _compute_ma_breadth()
-        except Exception:
-            pass
+        except Exception as e:
+            PREFETCH_STATE["breadth_error"] = str(e)[:160]
+            _stage("均線家數統計失敗：%s" % str(e)[:80])
         _stage("總體經濟")
         _prefetch_macro()
         # ⚠️ 正2 逐月績效要打 28 次證交所，只能放背景，不能掛在使用者請求上（見 _lev_fetch_months）
@@ -14334,7 +14654,7 @@ def _maybe_rebuild_home_screen():
 
 
 def _complete_close_sample_copy(base20, base60):
-    """Homepage copy: top-300 universe vs names with complete 20/60-day closes."""
+    """Homepage universe copy: listed+OTC top 300 is the advancer denominator."""
     try:
         n20 = int(base20 or 0)
     except (TypeError, ValueError):
@@ -14344,15 +14664,22 @@ def _complete_close_sample_copy(base20, base60):
     except (TypeError, ValueError):
         n60 = 0
     n = n20 or n60
+    pool_zh = "股票池是上市＋上櫃合併後的市值前 300"
+    pool_en = ("The pool is the combined listed plus OTC top 300 by market cap")
+    miss_zh = "新上市、停牌或歷史不足才會少於 300"
+    miss_en = "new listings, halts, or short history can leave N slightly under 300"
     if n20 and n60 and n20 != n60:
-        zh = ("市值前 300 大裡，目前有完整 20 日收盤的 %d 檔、完整 60 日收盤的 %d 檔"
-              % (n20, n60))
-        en = ("Among the current top 300 by market cap, %d names have complete "
-              "20-session closes and %d have complete 60-session closes" % (n20, n60))
+        zh = ("%s；20 日分母 %d、60 日分母 %d（%s）"
+              % (pool_zh, n20, n60, miss_zh))
+        en = ("%s; the 20-session denominator is %d and the 60-session "
+              "denominator is %d (%s)" % (pool_en, n20, n60, miss_en))
+    elif n and n < 300:
+        zh = "%s；上漲家數分母目前為 %d（%s）" % (pool_zh, n, miss_zh)
+        en = ("%s; the advancer denominator is currently %d (%s)"
+              % (pool_en, n, miss_en))
     else:
-        zh = "市值前 300 大裡，目前有完整 20／60 日收盤的 %d 檔" % n
-        en = ("Among the current top 300 by market cap, %d names currently have "
-              "complete 20/60-session closes" % n)
+        zh = pool_zh + "；上漲家數分母就是這個 300"
+        en = pool_en + "; the advancer denominator is this 300"
     return zh, en
 
 
@@ -14378,8 +14705,9 @@ def _home_market_dashboard_html():
         badge = "20日中位報酬為正" if med20 >= 0 else "20日中位報酬為負"
         badge_en = "20-session median return is positive" if med20 >= 0 else "20-session median return is negative"
         sample_zh, sample_en = _complete_close_sample_copy(r20.get("base"), r60.get("base"))
-        sentence = "過去 20 個交易日，%s，中位報酬 %+.2f%%，上漲家數 %.1f%%。" % (sample_zh, med20, win20)
-        sentence_en = "Over the past 20 sessions, %s. The median return was %+.2f%% and %.1f%% advanced." % (sample_en, med20, win20)
+        sentence = "過去 20 個交易日，市值前 300 檔中位報酬 %+.2f%%，上漲家數 %.1f%%。" % (med20, win20)
+        sentence_en = ("Over the past 20 sessions, the top-300 median return was "
+                       "%+.2f%% and %.1f%% advanced." % (med20, win20))
 
     def ret_row(days):
         r = recent_by_day.get(days)
@@ -14407,31 +14735,25 @@ def _home_market_dashboard_html():
                 and isinstance(r.get("kurt_return"), (int, float))):
             iqr = float(r["iqr_return"])
             skew = float(r["skew_return"])
-            kurt = float(r["kurt_return"])
             skew_zh, skew_en = _skew_reading(skew)
             skew_sign = "+" if skew >= 0 else ""
-            kurt_sign = "+" if kurt >= 0 else ""
             moments = (
-                '<div class="market-return-moments">'
-                '<span class="market-return-moment" tabindex="0">'
-                '<em><span class="q-zh">IQR</span><span class="q-en" style="display:none">IQR</span>'
-                '<small><span class="q-zh">一般波動</span><span class="q-en" style="display:none">Typical range</span></small></em>'
-                '<b>%.2f%%</b>'
-                '<i class="market-return-tip"><span class="q-zh">IQR：中間 50%% 個股的報酬寬度（Q3−Q1），代表一般波動。</span>'
-                '<span class="q-en" style="display:none">IQR: width of the middle 50%% of stock returns (Q3−Q1); typical dispersion.</span></i></span>'
-                '<span class="market-return-moment market-return-kurtosis" tabindex="0" role="button" aria-haspopup="dialog" data-kurtosis-guide="1">'
-                '<em><span class="q-zh">峰度</span><span class="q-en" style="display:none">Kurtosis</span>'
-                '<small>Kurtosis</small></em>'
-                '<b>%s%.2f</b>'
-                '<i class="market-return-tip"><span class="q-zh">點擊查看 Excess Kurtosis 判讀表</span>'
-                '<span class="q-en" style="display:none">Tap for the Excess Kurtosis reading guide</span></i></span>'
-                '<span class="market-return-moment" tabindex="0">'
-                '<em><span class="q-zh">偏態</span><span class="q-en" style="display:none">Skewness</span>'
-                '<small>Skewness</small></em>'
-                '<b>%s%.2f</b><u><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span></u>'
-                '<i class="market-return-tip"><span class="q-zh">偏態：極端行情比較偏向暴漲還是暴跌？</span>'
-                '<span class="q-en" style="display:none">Skewness: do extremes lean toward sharp rallies or sharp selloffs?</span></i></span>'
-                '</div>' % (iqr, kurt_sign, kurt, skew_sign, skew, skew_zh, skew_en)
+                ('<div class="market-return-moments">'
+                 '<span class="market-return-moment" tabindex="0">'
+                 '<em><span class="q-zh">IQR</span><span class="q-en" style="display:none">IQR</span>'
+                 '<small><span class="q-zh">一般波動</span><span class="q-en" style="display:none">Typical range</span></small></em>'
+                 '<b>%.2f%%</b>'
+                 '<i class="market-return-tip"><span class="q-zh">IQR：中間 50%% 個股的報酬寬度（Q3−Q1），代表一般波動。</span>'
+                 '<span class="q-en" style="display:none">IQR: width of the middle 50%% of stock returns (Q3−Q1); typical dispersion.</span></i></span>'
+                 % iqr)
+                + _kurtosis_moment_html(r)
+                + ('<span class="market-return-moment" tabindex="0">'
+                   '<em><span class="q-zh">偏態</span><span class="q-en" style="display:none">Skewness</span>'
+                   '<small>Skewness</small></em>'
+                   '<b>%s%.2f</b><u><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span></u>'
+                   '<i class="market-return-tip"><span class="q-zh">偏態：極端行情比較偏向暴漲還是暴跌？</span>'
+                   '<span class="q-en" style="display:none">Skewness: do extremes lean toward sharp rallies or sharp selloffs?</span></i></span>'
+                   '</div>' % (skew_sign, skew, skew_zh, skew_en))
             )
         return ('<article class="market-return-card"><header><span class="q-zh">過去 ' + str(days) + ' 個交易日</span><span class="q-en" style="display:none">Past ' + str(days) + ' sessions</span></header>'
                 '<div class="market-return-stats"><div class="market-return-participation"><small><span class="q-zh">上漲家數</span><span class="q-en" style="display:none">Advancers</span></small><div class="market-return-count"><b>' + str(r.get("winners", 0)) + '</b><span>/ '
@@ -14457,9 +14779,9 @@ def _home_market_dashboard_html():
     as_of = (breadth.get("recent_returns") or {}).get("as_of") or breadth.get("date") or "—"
     return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title">'
             '<h1><span class="q-zh">今日市場</span><span class="q-en" style="display:none">Today\'s Market</span></h1><span class="market-now-badge"><span class="q-zh">' + badge + '</span><span class="q-en" style="display:none">' + badge_en + '</span></span></div>'
-            '<div class="reading-card"><div class="reading-row"><b><span class="q-zh">數據</span><span class="q-en" style="display:none">Data</span></b><span><span class="q-zh">過去 20 日中位報酬 ' + ('%+.2f%%' % med20) + '、上漲家數 ' + ('%.1f%%' % win20) + '；60 日中位報酬 ' + ('%+.2f%%' % med60) + '。資料截至 ' + _h.escape(str(as_of)) + '。</span><span class="q-en" style="display:none">20-session median ' + ('%+.2f%%' % med20) + ', advancers ' + ('%.1f%%' % win20) + '; 60-session median ' + ('%+.2f%%' % med60) + '. Data as of ' + _h.escape(str(as_of)) + '.</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">解讀</span><span class="q-en" style="display:none">Reading</span></b><span><span class="q-zh">' + sentence + '</span><span class="q-en" style="display:none">' + sentence_en + '</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">限制</span><span class="q-en" style="display:none">Limit</span></b><span><span class="q-zh">' + (sample_zh + '；數字只描述已實現報酬，不能據此預測下一段行情。' if sample_zh else '目前市值前 300 大的已實現收盤報酬，只描述過去選股環境，不能據此預測下一段行情。') + '</span><span class="q-en" style="display:none">' + (sample_en + '. Realised closing returns only; this cannot forecast the next market move.' if sample_en else 'Current top 300 and realised closing returns only. This describes the past selection environment and cannot forecast the next market move.') + '</span></span></div></div></div>'
+            '<p class="market-now-read"><span class="q-zh">' + sentence + '資料截至 ' + _h.escape(str(as_of)) + '。</span>'
+            '<span class="q-en" style="display:none">' + sentence_en + ' Data as of ' + _h.escape(str(as_of)) + '.</span></p>'
+            '<p class="market-home-links"><a class="market-guide-link" href="/article/recent-stock-selection-market-guide"><span class="q-zh">怎麼讀這些數字</span><span class="q-en" style="display:none">How to read these numbers</span></a></p></div>'
             '<div class="market-now-grid"><div class="market-data-card market-returns-card"><h2><span class="q-zh">近期選股環境（回顧）</span><span class="q-en" style="display:none">Recent Stock-Selection Environment (Review)</span></h2><div class="market-return-grid">'
             + ret_row(20) + ret_row(60) + '</div>'
             + (('<p class="market-return-sample"><span class="q-zh">' + sample_zh + '。</span><span class="q-en" style="display:none">' + sample_en + '.</span></p>') if sample_zh else '')
@@ -15067,7 +15389,8 @@ def api_prefetch_status():
         st["cache_written"] = {
             n: time.strftime("%Y-%m-%d %H:%M",
                              time.localtime(os.path.getmtime(os.path.join(CACHE_DIR, n))))
-            for n in FORCE_REFRESH_AT_CLOSE + ("margin.json", MARGIN_FIVE_YEAR_CACHE)
+            for n in FORCE_REFRESH_AT_CLOSE + ("margin.json", MARGIN_FIVE_YEAR_CACHE,
+                                              "breadth_ma_v3.json")
             if os.path.exists(os.path.join(CACHE_DIR, n))}
     except Exception:
         pass
