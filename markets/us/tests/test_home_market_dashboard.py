@@ -114,6 +114,49 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertNotIn("html[data-theme=\"c\"] .kurtosis-guide-card{background:#21343a", app.PAGE)
         self.assertNotIn(".kurtosis-guide-table td span{display:block", app.PAGE)
 
+    def test_sample_copy_uses_complete_close_count_not_hardcoded_300(self):
+        app._save_cache(app.MARKET_COUNT_CACHE, {
+            "recent_returns": {"as_of": "2026-09-01", "rows": [
+                {"days": 20, "base": 298, "winners": 150, "win_pct": 50.3,
+                 "median_return": 1.2},
+                {"days": 60, "base": 298, "winners": 160, "win_pct": 53.7,
+                 "median_return": 3.1},
+            ]},
+        })
+        breadth = {"date": "2026-09-01", "rows": [
+            {"period": 50, "pct": 55},
+            {"period": 100, "pct": 60},
+            {"period": 150, "pct": 65},
+        ]}
+        with mock.patch.object(app, "get_ma_breadth_snapshot", return_value=breadth):
+            html = app._home_market_dashboard_html()
+        self.assertIn("市值前 300 大裡，目前有完整 20／60 日收盤的 298 檔", html)
+        self.assertNotIn("市值前 300 檔中位報酬", html)
+        self.assertIn("market-return-sample", html)
+        zh, en = app._complete_close_sample_copy(298, 298)
+        self.assertEqual(zh, "市值前 300 大裡，目前有完整 20／60 日收盤的 298 檔")
+        self.assertIn("298 names", en)
+
+    def test_industry_rank_label_is_neutral_when_return_not_positive(self):
+        self.assertEqual(app._industry_rank_label(0, 1.2, "zh"), "近期最強")
+        self.assertEqual(app._industry_rank_label(2, -0.36, "zh"), "第3")
+        self.assertEqual(app._industry_rank_label(2, 0, "zh"), "第3")
+        self.assertEqual(app._industry_rank_label(2, -0.36, "en"), "#3")
+        self.assertIn("function industryRankLabel(", app.PAGE)
+        self.assertIn('if(!positive) return "第"+rank;', app.PAGE)
+
+    def test_screener_titles_toolbar_and_empty_structure_column(self):
+        page = app.PAGE
+        self.assertIn('data-i18n="p1.title">強勢股篩選</h2>', page)
+        self.assertIn('data-i18n="p1.title">強勢股篩選</b>', page)
+        self.assertIn('data-i18n="p1.title">強勢股篩選</span>', page)
+        self.assertNotIn(">找強勢股<", page)
+        self.assertIn("function rfGroup(", page)
+        self.assertIn(".resfilter .rfgroup", page)
+        self.assertIn("function structureColumnWanted(", page)
+        self.assertIn("structureColumnWanted(lastRows, !!($(\"#structureHistory1\")", page)
+        self.assertIn(".res-wide table { width:max-content; min-width:100%; }", page)
+
     def test_mobile_stddev_text_is_centered(self):
         self.assertIn(
             '.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center',

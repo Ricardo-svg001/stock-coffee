@@ -140,5 +140,42 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertNotIn(".kurtosis-guide-table td span{display:block", app.PAGE)
 
 
+    def test_sample_copy_uses_complete_close_count_not_hardcoded_300(self):
+        app._save_cache("breadth_ma_v3.json", {
+            "recent_returns": {"as_of": "2026-09-01", "rows": [
+                {"days": 20, "base": 249, "winners": 120, "win_pct": 48.2,
+                 "median_return": -1.1},
+                {"days": 60, "base": 249, "winners": 130, "win_pct": 52.2,
+                 "median_return": 2.0},
+            ]},
+        })
+        html = app._home_market_dashboard_html()
+        self.assertIn("市值前 300 大裡，目前有完整 20／60 日收盤的 249 檔", html)
+        self.assertNotIn("市值前 300 檔中位報酬", html)
+        self.assertIn("market-return-sample", html)
+        zh, en = app._complete_close_sample_copy(249, 249)
+        self.assertEqual(zh, "市值前 300 大裡，目前有完整 20／60 日收盤的 249 檔")
+        self.assertIn("249 names", en)
+        zh2, _en2 = app._complete_close_sample_copy(249, 240)
+        self.assertIn("完整 20 日收盤的 249 檔", zh2)
+        self.assertIn("完整 60 日收盤的 240 檔", zh2)
+
+
+    def test_screener_titles_toolbar_and_empty_structure_column(self):
+        page = app.PAGE
+        self.assertIn('data-i18n="p1.title">強勢股篩選</h2>', page)
+        self.assertIn('data-i18n="nav.screen">強勢股篩選</b>', page)
+        self.assertIn('data-i18n="nav.screen">強勢股篩選</span>', page)
+        self.assertNotIn("觀察清單策略", page)
+        self.assertNotIn(">找強勢股<", page)
+        self.assertIn("function rfGroup(", page)
+        self.assertIn('.resfilter .rfgroup', page)
+        self.assertIn("function structureColumnWanted(", page)
+        self.assertIn("const showStructure = structureColumnWanted(j.results, true);", page)
+        self.assertIn("function industryRankLabel(", page)
+        self.assertIn("if(!positive) return '第'+rank;", page)
+        self.assertIn(".res-wide table { width:max-content; min-width:100%; }", page)
+
+
 if __name__ == "__main__":
     unittest.main()
