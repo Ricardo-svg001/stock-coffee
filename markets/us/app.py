@@ -41,7 +41,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.15.1"
+APP_VERSION = "2026.09.15.2"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -4349,6 +4349,186 @@ def _skew_reading(skew):
             ("Clearly downside-skewed" if strong else "Downside-skewed"))
 
 
+def _kurt_reading(kurt):
+    """Excess kurtosis reading with the same homepage guide thresholds."""
+    if kurt is None:
+        return "", ""
+    try:
+        k = float(kurt)
+    except (TypeError, ValueError):
+        return "", ""
+    if k < 1:
+        return "正常／不明顯", "Normal / mild"
+    if k < 3:
+        return "偏高", "Elevated"
+    if k < 5:
+        return "高", "High"
+    if k <= 10:
+        return "很高", "Very high"
+    return "極高", "Extreme"
+
+
+def _kurt_hint(kurt):
+    """Homepage kurtosis-guide hint for the same bucket."""
+    if kurt is None:
+        return "", ""
+    try:
+        k = float(kurt)
+    except (TypeError, ValueError):
+        return "", ""
+    if k < 1:
+        return "尾部沒有特別突出", "tails are not especially heavy"
+    if k < 3:
+        return "開始有厚尾", "fat tails are beginning to appear"
+    if k < 5:
+        return "厚尾明顯", "fat tails are clear"
+    if k <= 10:
+        return "極端行情明顯", "extreme moves stand out"
+    return "極端行情非常突出", "extreme moves are very pronounced"
+
+
+def _row_return_moments(row):
+    """Read homepage σ / IQR / kurtosis / skewness; skip the whole set if any is missing."""
+    try:
+        std = float(row["std_return"])
+        iqr = float(row["iqr_return"])
+        kurt = float(row["kurt_return"])
+        skew = float(row["skew_return"])
+    except (TypeError, ValueError, KeyError):
+        return None
+    return std, iqr, kurt, skew
+
+
+def _shape_lean(skew):
+    """Skew direction for the daily-menu note."""
+    mag = abs(float(skew))
+    if mag < 0.3:
+        return "兩邊的極端大致對稱", "the extremes are roughly balanced"
+    if skew > 0:
+        return "這些極端比較偏向大漲而不是大跌", "those extremes lean toward sharp rallies rather than selloffs"
+    return "這些極端比較偏向大跌而不是大漲", "those extremes lean toward sharp selloffs rather than rallies"
+
+
+def _shape_coda(kurt, skew):
+    """One extra sentence when kurtosis is extreme; otherwise let the numbers speak."""
+    try:
+        k, s = float(kurt), float(skew)
+    except (TypeError, ValueError):
+        return "", ""
+    if k <= 10:
+        return "", ""
+    if s <= -0.3:
+        return ("多數股票仍落在中間區間，但左尾一旦出現，會把畫面拉開。",
+                "Most names still sit in the middle, but a left-tail drop can pull the picture apart.")
+    if s >= 0.3:
+        return ("多數股票仍落在中間區間，但右尾的暴漲會把畫面拉開。",
+                "Most names still sit in the middle, but a right-tail rally can pull the picture apart.")
+    return ("多數股票仍落在中間區間，兩側極端都會把尾巴拉長。",
+            "Most names still sit in the middle, while extremes on both sides stretch the tails.")
+
+
+def _shape_mean_note(row):
+    """Mention mean vs median when the gap is large enough to show a tail pulling the average."""
+    if not (isinstance(row.get("mean_return"), (int, float))
+            and isinstance(row.get("median_return"), (int, float))):
+        return "", ""
+    mean, med = float(row["mean_return"]), float(row["median_return"])
+    if abs(mean - med) < 0.3:
+        return "", ""
+    if mean < med:
+        return ("平均報酬 %+.2f%%、中位報酬 %+.2f%%，平均被左尾往下拉。" % (mean, med),
+                "Mean return %+.2f%% versus median %+.2f%% — the left tail is pulling the average down." % (mean, med))
+    return ("平均報酬 %+.2f%%、中位報酬 %+.2f%%，平均被右尾往上拉。" % (mean, med),
+            "Mean return %+.2f%% versus median %+.2f%% — the right tail is pulling the average up." % (mean, med))
+
+
+def _return_shape_short(row, days=20):
+    """Short daily-menu line from homepage σ / IQR / kurtosis / skewness."""
+    mom = _row_return_moments(row)
+    if not mom:
+        return "", ""
+    std, iqr, kurt, skew = mom
+    kurt_zh, kurt_en = _kurt_reading(kurt)
+    hint_zh, hint_en = _kurt_hint(kurt)
+    skew_zh, skew_en = _skew_reading(skew)
+    lean_zh, lean_en = _shape_lean(skew)
+    zh = ("近%d日報酬形狀：σ %.2f%%（整體離散）、IQR %.2f%%（中間一半寬度）。"
+          "峰度 %+.2f（%s），%s；偏態 %+.2f（%s），%s。"
+          % (days, std, iqr, kurt, kurt_zh, hint_zh, skew, skew_zh, lean_zh))
+    en = ("%d-session return shape: σ %.2f%% (overall dispersion), IQR %.2f%% (middle 50%% width). "
+          "Kurtosis %+.2f (%s), %s; skewness %+.2f (%s), %s."
+          % (days, std, iqr, kurt, kurt_en, hint_en, skew, skew_en, lean_en))
+    return zh, en
+
+
+def _return_shape_full(row, days=20):
+    """Full daily-menu paragraph from the same homepage numbers."""
+    mom = _row_return_moments(row)
+    if not mom:
+        return "", ""
+    std, iqr, kurt, skew = mom
+    kurt_zh, kurt_en = _kurt_reading(kurt)
+    hint_zh, hint_en = _kurt_hint(kurt)
+    skew_zh, skew_en = _skew_reading(skew)
+    lean_zh, lean_en = _shape_lean(skew)
+    coda_zh, coda_en = _shape_coda(kurt, skew)
+    mean_zh, mean_en = _shape_mean_note(row)
+    zh = ("近%d個交易日，個股報酬的整體離散（σ）是 %.2f%%，中間一半的寬度（IQR）是 %.2f%%。"
+          "峰度來到 %+.2f（%s），%s；偏態是 %+.2f（%s），%s。"
+          "%s%s數字只描述已實現的報酬形狀，不是預測。"
+          % (days, std, iqr, kurt, kurt_zh, hint_zh, skew, skew_zh, lean_zh,
+             coda_zh, mean_zh))
+    en = ("Over the past %d sessions, overall dispersion (σ) was %.2f%% and the middle-50%% width (IQR) was %.2f%%. "
+          "Kurtosis reached %+.2f (%s), so %s; skewness is %+.2f (%s), so %s. "
+          "%s%sThese figures describe the realised return shape only — not a forecast."
+          % (days, std, iqr, kurt, kurt_en, hint_en, skew, skew_en, lean_en,
+             (coda_en + " ") if coda_en else "",
+             (mean_en + " ") if mean_en else ""))
+    return zh, en
+
+
+def _return_shape_compact(row, days=60):
+    """One-line 60-session recap for the full note."""
+    mom = _row_return_moments(row)
+    if not mom:
+        return "", ""
+    std, iqr, kurt, skew = mom
+    kurt_zh, kurt_en = _kurt_reading(kurt)
+    skew_zh, skew_en = _skew_reading(skew)
+    zh = ("近%d日：σ %.2f%%、IQR %.2f%%；峰度 %+.2f（%s）、偏態 %+.2f（%s）。"
+          % (days, std, iqr, kurt, kurt_zh, skew, skew_zh))
+    en = ("%d sessions: σ %.2f%%, IQR %.2f%%; kurtosis %+.2f (%s), skewness %+.2f (%s)."
+          % (days, std, iqr, kurt, kurt_en, skew, skew_en))
+    return zh, en
+
+
+def _daily_menu_shape_copy(r20, r60):
+    """Build daily-menu shape copy from the same cache the homepage cards use."""
+    short_zh, short_en = _return_shape_short(r20, 20)
+    if not short_zh:
+        short_zh, short_en = _return_shape_short(r60, 60)
+    full20_zh, full20_en = _return_shape_full(r20, 20)
+    line60_zh, line60_en = _return_shape_compact(r60, 60)
+    section_zh = section_en = ""
+    if full20_zh or line60_zh:
+        parts_zh = ["【報酬分布】"]
+        parts_en = ["【Return shape】"]
+        if full20_zh:
+            parts_zh.append(full20_zh)
+        if line60_zh:
+            parts_zh.append(line60_zh)
+        if full20_en:
+            parts_en.append(full20_en)
+        if line60_en:
+            parts_en.append(line60_en)
+        section_zh = "\n".join(parts_zh) + "\n"
+        section_en = "\n".join(parts_en) + "\n"
+    return {
+        "short_zh": short_zh, "short_en": short_en,
+        "section_zh": section_zh, "section_en": section_en,
+    }
+
+
 def build_market_count_history(universe=None, histories=None):
     """建立首頁三張「大盤家數」三年折線圖快取。
 
@@ -5101,31 +5281,34 @@ def _home_daily_menu_share_html():
     ma50, ma100, ma150 = (pct(ma_rows.get(50, {}).get("pct")),
                           pct(ma_rows.get(100, {}).get("pct")),
                           pct(ma_rows.get(150, {}).get("pct")))
+    shape = _daily_menu_shape_copy(r20, r60)
+    shape_short_zh = ("\n%s\n" % shape["short_zh"]) if shape["short_zh"] else "\n"
+    shape_short_en = ("\n%s\n" % shape["short_en"]) if shape["short_en"] else "\n"
     template_one = """☕ 美股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
 60日：上漲 %s、中位報酬 %s
-
+%s
 站上 50MA %s｜100MA %s｜150MA %s
 
 今日符合「市值前300・嚴格多頭・站上10日」：%s
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-%s""" % (date, win20, med20, win60, med60, ma50, ma100, ma150,
+%s""" % (date, win20, med20, win60, med60, shape_short_zh, ma50, ma100, ma150,
          screen_count_zh, sector_brief_zh, share_short)
     template_one_en = """☕ US Stock Coffee · Today’s Menu (%s)
 
 20 sessions: advancers %s, median return %s
 60 sessions: advancers %s, median return %s
-
+%s
 Above 50MA %s · 100MA %s · 150MA %s
 
 Today matching “Top 300 · strict bullish · above 10-day”: %s
 Sector tilt: %s
 
 Not a buy list — today’s market setting.
-%s""" % (date, win20, med20, win60, med60, ma50, ma100, ma150,
+%s""" % (date, win20, med20, win60, med60, shape_short_en, ma50, ma100, ma150,
          screen_count_en, sector_brief_en, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
 先講限制：以下是市值前300大美股已實現收盤資料，只描述過去選股環境，不預測下一段。
@@ -5133,7 +5316,7 @@ Not a buy list — today’s market setting.
 過去20日：上漲家數 %s（%s），中位報酬 %s
 過去60日：上漲家數 %s（%s），中位報酬 %s
 站上 50MA %s／100MA %s／150MA %s
-【今日篩選】
+%s【今日篩選】
 條件：市值前300 + 嚴格多頭排列（10＞20＞50＞150）+ 站上10日線
 結果：%s
 前幾名：%s
@@ -5143,14 +5326,15 @@ Not a buy list — today’s market setting.
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
 工具：%s""" % (
         date, count(r20), win20, med20, count(r60), win60, med60,
-        ma50, ma100, ma150, screen_count_zh, leaders, leading_sector_zh, share_full)
+        ma50, ma100, ma150, shape["section_zh"],
+        screen_count_zh, leaders, leading_sector_zh, share_full)
     template_two_en = """After the close｜Breadth & MA leaders (%s)
 Limits first: realised closes for the current US top 300 — past selection environment only, not a forecast.
 【Breadth】
 Past 20 sessions: advancers %s (%s), median return %s
 Past 60 sessions: advancers %s (%s), median return %s
 Above 50MA %s / 100MA %s / 150MA %s
-【Today’s screen】
+%s【Today’s screen】
 Rules: Top 300 + strict bullish stack (10＞20＞50＞150) + above 10-day MA
 Result: %s
 Leaders: %s
@@ -5160,7 +5344,8 @@ Moving averages describe average buyer cost over a stretch — not a golden-cros
 Many names and tight sector clustering mean crowded trends; fewer names mean the set that clears all filters is thinning.
 Tool: %s""" % (
         date, count(r20), win20, med20, count(r60), win60, med60,
-        ma50, ma100, ma150, screen_count_en, leaders_en, leading_sector_en, share_full)
+        ma50, ma100, ma150, shape["section_en"],
+        screen_count_en, leaders_en, leading_sector_en, share_full)
 
     # 特殊股名或產業名稱只能作為文字內容，不能改變 HTML attribute 結構。
     t1 = _h.escape(template_one, quote=True)

@@ -16,17 +16,22 @@ import app
 
 
 class DailyMenuShareTests(unittest.TestCase):
-    def _render_share(self):
+    def _render_share(self, with_moments=False):
+        r20 = {"days": 20, "base": 298, "winners": 169,
+               "win_pct": 56.7, "median_return": 1.15}
+        r60 = {"days": 60, "base": 298, "winners": 202,
+               "win_pct": 67.8, "median_return": 6.40}
+        if with_moments:
+            r20.update({"std_return": 10.90, "iqr_return": 9.24,
+                        "kurt_return": 75.22, "skew_return": 6.25,
+                        "mean_return": 3.40})
+            r60.update({"std_return": 18.09, "iqr_return": 18.59,
+                        "kurt_return": 10.25, "skew_return": 1.50})
         market_counts = {
             "as_of": "2026-09-03",
             "recent_returns": {
                 "as_of": "2026-09-03",
-                "rows": [
-                    {"days": 20, "base": 298, "winners": 169,
-                     "win_pct": 56.7, "median_return": 1.15},
-                    {"days": 60, "base": 298, "winners": 202,
-                     "win_pct": 67.8, "median_return": 6.40},
-                ],
+                "rows": [r20, r60],
             },
         }
         screen = {
@@ -82,6 +87,44 @@ class DailyMenuShareTests(unittest.TestCase):
         self.assertIn("root.getAttribute(en?'data-template-2-en':'data-template-2')", html)
         self.assertNotIn("root.dataset.template1", html)
         self.assertNotIn("root.dataset.template2", html)
+
+    def test_missing_moments_omit_shape_copy(self):
+        html = self._render_share()
+        self.assertNotIn("報酬分布", html)
+        self.assertNotIn("近20日報酬形狀", html)
+        self.assertNotIn("Return shape", html)
+
+    def test_live_homepage_numbers_make_a_short_essay(self):
+        r20 = {"days": 20, "std_return": 10.90, "iqr_return": 9.24,
+               "kurt_return": 75.22, "skew_return": 6.25,
+               "median_return": -2.59, "mean_return": 1.80}
+        r60 = {"days": 60, "std_return": 18.09, "iqr_return": 18.59,
+               "kurt_return": 10.25, "skew_return": 1.50}
+        self.assertEqual(app._kurt_reading(75.22)[0], "極高")
+        self.assertEqual(app._kurt_reading(10.25)[0], "極高")
+        self.assertEqual(app._kurt_reading(10.0)[0], "很高")
+        short_zh, short_en = app._return_shape_short(r20, 20)
+        full_zh, _full_en = app._return_shape_full(r20, 20)
+        self.assertIn("σ 10.90%", short_zh)
+        self.assertIn("IQR 9.24%", short_zh)
+        self.assertIn("峰度 +75.22（極高）", short_zh)
+        self.assertIn("偏態 +6.25（明顯偏暴漲）", short_zh)
+        self.assertIn("Clearly upside-skewed", short_en)
+        self.assertIn("右尾的暴漲會把畫面拉開", full_zh)
+        self.assertIn("平均被右尾往上拉", full_zh)
+        copy = app._daily_menu_shape_copy(r20, r60)
+        self.assertIn("【報酬分布】", copy["section_zh"])
+        self.assertIn("近60日：σ 18.09%、IQR 18.59%", copy["section_zh"])
+        self.assertEqual(app._daily_menu_shape_copy({}, {})["short_zh"], "")
+
+    def test_share_templates_include_shape_essay(self):
+        html = self._render_share(with_moments=True)
+        self.assertIn("近20日報酬形狀：σ 10.90%", html)
+        self.assertIn("峰度 +75.22（極高）", html)
+        self.assertIn("【報酬分布】", html)
+        self.assertIn("近60日：σ 18.09%", html)
+        self.assertIn("20-session return shape: σ 10.90%", html)
+        self.assertIn("【Return shape】", html)
 
     def test_share_urls_use_market_path_when_site_url_is_prefixed(self):
         old = app.SITE_URL
