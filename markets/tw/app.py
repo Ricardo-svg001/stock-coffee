@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.15.2"
+APP_VERSION = "2026.09.15.3"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -2128,6 +2128,16 @@ def _raw_close_series(series):
     raw.attrs["price_basis"] = "raw_close"
     return raw
 
+
+def _naive_session_index(index):
+    """收盤序列日期一律落到台北日曆日，避免上櫃長期檔與上市日檔比對失敗。"""
+    idx = pd.to_datetime(index)
+    tz = getattr(idx, "tz", None)
+    if tz is not None:
+        idx = idx.tz_convert("Asia/Taipei").tz_localize(None)
+    return idx.normalize()
+
+
 def _twse_day_closes(date_str):
     url = ("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
            f"?date={date_str}&type=ALLBUT0999&response=json")
@@ -2260,12 +2270,48 @@ def _get_day_closes(dt):
     return closes
 
 
+def _price_history_backfill(code, sessions, adjusted, day_points=None):
+    """上櫃（及日檔不足的上市）用長期收盤補歷史，再用官方逐日收盤對齊最新交易日。
+
+    ``day_*.json`` 主檔是上市；上櫃多半只有「當天 overlay」那一點。
+    若直接改用 FinMind 長期檔、不把官方日收盤併回去，最後一天會對不齊，
+    首頁上漲家數分母就只剩上市（約 250／300）。
+    """
+    raw = _long_close_raw_from_disk(code)
+    fetched = False
+    if len(raw) < 60:
+        try:
+            long_s, from_cache = _stock_long_close_cached(code, adjusted=False)
+        except Exception:
+            long_s, from_cache = None, True
+        if long_s is not None and len(long_s) >= 60:
+            raw = _raw_close_series(long_s)
+            fetched = not from_cache
+    raw = _overlay_cached_day_closes(code, raw)
+    if day_points:
+        extra = _raw_close_series(pd.Series(day_points).sort_index())
+        if len(extra):
+            raw = extra.combine_first(raw) if len(raw) else extra
+            raw = _raw_close_series(raw)
+    if len(raw) < 65:
+        return None, fetched
+    if len(raw):
+        raw = raw.copy()
+        raw.index = _naive_session_index(raw.index)
+        raw = raw[~raw.index.duplicated(keep="last")].sort_index()
+    s = adjust_close_series(raw, code) if adjusted else raw
+    return s.sort_index().tail(sessions), fetched
+
+
 def get_price_history(codes, status_cb=None, sessions=130, adjusted=True):
     """近 sessions 個交易日收盤價 ``{code: pd.Series}``。
 
     ``day_*.json`` 永遠保存官方原始收盤；預設在讀取時套用公司行動因子，
     回傳 ``close_adj`` 給均線、報酬、RS 與型態分析。只有交易參考流程才應明確
     傳入 ``adjusted=False`` 取得 ``close_raw``。
+
+    市值前 300 是上市＋上櫃合併。上櫃不走「日檔湊滿 65 天才算有資料」這條路，
+    否則首頁上漲家數會只剩上市約 250 檔。
     """
     sessions = max(65, min(int(sessions), 260))
     codes = set(codes)
@@ -2286,23 +2332,20 @@ def get_price_history(codes, status_cb=None, sessions=130, adjusted=True):
         dt -= timedelta(days=1)
         scanned += 1
     out = {}
-    missing = []
+    backfill = []
     for c, d in series.items():
-        raw = _raw_close_series(pd.Series(d).sort_index())
-        s = adjust_close_series(raw, c) if adjusted else raw
-        if len(s) >= 65:
+        raw = _raw_close_series(pd.Series(d).sort_index()) if d else pd.Series(dtype=float)
+        s = adjust_close_series(raw, c) if adjusted and len(raw) else raw
+        if _stock_market(c) == "otc" or len(s) < 65:
+            backfill.append(c)
+        elif len(s) >= 65:
             out[c] = s
-        elif _stock_market(c) == "otc":
-            missing.append(c)
-    for i, c in enumerate(missing):
-        try:
-            long_s, _hit = _stock_long_close_cached(c, adjusted=adjusted)
-        except Exception:
-            continue
-        if long_s is None or len(long_s) < 65:
-            continue
-        out[c] = long_s.sort_index().tail(sessions)
-        if i + 1 < len(missing):
+    for i, c in enumerate(backfill):
+        filled, fetched = _price_history_backfill(
+            c, sessions, adjusted, day_points=series.get(c))
+        if filled is not None:
+            out[c] = filled
+        if fetched and i + 1 < len(backfill):
             time.sleep(0.25)
     return out
 
@@ -3051,6 +3094,8 @@ def _overlay_cached_day_closes(code, raw):
         if dt.weekday() < 5:
             cached = _load_cache("day_%s.json" % dt.strftime("%Y%m%d"), None)
             closes = cached.get("closes") if isinstance(cached, dict) else None
+            if closes:
+                closes = _overlay_otc_closes(dt, closes)
             if closes and code in closes:
                 try:
                     series.loc[pd.Timestamp(dt.date())] = float(closes[code])
@@ -4561,6 +4606,9 @@ def _compute_ma_breadth():
     ⚠️⚠️ **每條均線的分母不一樣，不可以都用 300。**
     新上市的股票根本湊不滿 240 天，把它們算進年線的分母會系統性低估比例。
     所以每條線各自回報「有足夠資料的家數」當分母。
+
+    上漲家數的股票池是**上市＋上櫃合併後的市值前 300**。上櫃歷史走長期收盤，
+    再與官方日檔對齊 ``as_of``，不能只數 ``day_*.json`` 裡的上市股。
     """
     stocks = get_top_stocks(300)
     codes = [row[0] for row in stocks]
@@ -4577,19 +4625,24 @@ def _compute_ma_breadth():
         for d in s.dropna().index:
             key = pd.Timestamp(d).strftime("%Y-%m-%d")
             coverage[key] = coverage.get(key, 0) + 1
-    min_coverage = max(60, int(len(codes) * 0.8))
+    min_coverage = max(min(60, len(codes)), int(len(codes) * 0.8)) if codes else 0
     complete_days = [d for d, n in coverage.items() if n >= min_coverage]
     as_of = max(complete_days) if complete_days else None
 
     recent_rows = []
     if as_of:
-        cutoff = pd.Timestamp(as_of)
+        cutoff = pd.Timestamp(as_of).normalize()
         for horizon in (20, 60):
             returns = []
             for s in hist.values():
                 if s is None:
                     continue
-                clean = s.dropna().loc[:cutoff]
+                clean = s.dropna()
+                if not len(clean):
+                    continue
+                clean = clean.copy()
+                clean.index = _naive_session_index(clean.index)
+                clean = clean.loc[:cutoff]
                 if len(clean) <= horizon or clean.index[-1] != cutoff:
                     continue
                 start, last = float(clean.iloc[-horizon - 1]), float(clean.iloc[-1])
@@ -4829,11 +4882,11 @@ def _compute_industry_analysis(stocks=None, hist=None):
             key = pd.Timestamp(d).strftime("%Y-%m-%d")
             coverage[key] = coverage.get(key, 0) + 1
     complete = [d for d, n in coverage.items()
-                if n >= max(60, int(len(codes) * 0.8))]
+                if n >= max(min(60, len(codes)), int(len(codes) * 0.8))]
     if not complete:
         return None
     as_of = max(complete)
-    cutoff = pd.Timestamp(as_of)
+    cutoff = pd.Timestamp(as_of).normalize()
     info = {r[0]: {"rank": i + 1, "code": r[0], "name": _stock_parts(r)[1],
                     "name_en": _stock_parts(r)[4],
                     "industry": r[3] if len(r) > 3 else "-"}
@@ -4843,7 +4896,12 @@ def _compute_industry_analysis(stocks=None, hist=None):
         s = hist.get(code)
         if s is None:
             continue
-        clean = s.dropna().loc[:cutoff]
+        clean = s.dropna()
+        if not len(clean):
+            continue
+        clean = clean.copy()
+        clean.index = _naive_session_index(clean.index)
+        clean = clean.loc[:cutoff]
         if len(clean) < 61 or clean.index[-1] != cutoff:
             continue
         last = float(clean.iloc[-1])
