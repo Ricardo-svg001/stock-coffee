@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.15.7"
+APP_VERSION = "2026.09.15.8"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -6773,6 +6773,7 @@ try {
   .home-dashboard .market-view-toggle{order:3}.home-dashboard .home-industry{order:4}
   .home-dashboard .market-returns-card{order:5}.home-dashboard .market-breadth-card{order:6}
   .home-dashboard .market-chart-card{order:7}.home-dashboard #baroBox{order:8}
+  #marketDetails{display:contents}
   .market-now { display:grid; gap:14px; }
   .market-now-hero { background:linear-gradient(135deg,#fffdf9,#f8f0e4); border:1px solid var(--grounds); border-radius:18px; padding:22px 28px; box-shadow:var(--shadow); }
   .market-now-title { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
@@ -6993,7 +6994,11 @@ try {
   .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
   .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
   .home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard .market-chart-card,.home-dashboard .home-industry,.home-dashboard #baroBox{grid-column:1/-1}
-  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #baroBox{display:none!important}
+  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #marketDetails{display:none!important}
+  #home.market-data-view #baroBox{display:block;pointer-events:auto}
+  #home.market-data-view #baroBox>summary{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
+  #home.market-data-view #baroBox>summary>*{pointer-events:none}
+  #home.market-data-view #baroBox[open]>.pgintro-b{display:block}
   .market-view-toggle{margin:0}
   .market-view-toggle button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:6px 12px;cursor:pointer;font:700 12px var(--font-body);box-shadow:var(--shadow)}
   .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
@@ -7642,11 +7647,13 @@ try {
     <div id="homeIndustryBrief" class="home-industry-list"><span>整理產業強弱與領先股中…</span></div>
   </a>
 
-  <!-- 細節後置：只有想研究判斷依據的人才需要展開 -->
+  <!-- 融資 details 不能自己 display:none：收合層揭開後 native <details> 會點不開。 -->
+  <div id="marketDetails">
   <details class="pgintro baro-box" id="baroBox">
     <summary data-i18n="baro.open">大盤融資張數</summary>
     <div class="pgintro-b"><div class="status" id="status2"></div><div id="result2"></div></div>
   </details>
+  </div>
   </div>
 
   <div class="home-shortcuts">
@@ -9182,11 +9189,29 @@ function goPage(pageId){
    因為 goPage() 會用到 twBuilt / macroLoaded / alStocksLoaded 這些 let 變數，
    在它們宣告之前呼叫會踩到 TDZ（ReferenceError）。 */
 const START_PAGE = '__START_PAGE__';
+function wireHomeNestedDetails(selector){
+  document.querySelectorAll(selector).forEach(d=>{
+    const sum=d.querySelector(':scope > summary');
+    if(!sum || sum.dataset.homeNestedWired) return;
+    sum.dataset.homeNestedWired='1';
+    sum.addEventListener('click', e=>{
+      e.preventDefault();
+      d.open=!d.open;
+    });
+  });
+}
+function revealHomeMarketCharts(){
+  requestAnimationFrame(()=>{
+    const active=document.querySelector('.market-periods button.on');
+    if(typeof drawHomeIndex==='function') drawHomeIndex(Number(active&&active.dataset.days||756));
+  });
+}
 (function(){
   const home=document.querySelector('#home'),btn=document.querySelector('#marketViewBtn');
   if(!home)return;
   const apply=on=>{
     home.classList.toggle('market-data-view',on);
+    if(on) revealHomeMarketCharts();
     if(!btn)return;
     const zh=btn.querySelector('.q-zh'),en=btn.querySelector('.q-en');
     if(zh)zh.textContent=on?'收合市場狀態':'展開市場狀態';
@@ -9194,12 +9219,18 @@ const START_PAGE = '__START_PAGE__';
   };
   apply(new URLSearchParams(location.search).get('view')==='market-data');
   if(btn)btn.onclick=()=>apply(!home.classList.contains('market-data-view'));
+  wireHomeNestedDetails('#marketDetails details, #baroBox');
 })();
 /* 首頁必須是實際 DOM 順序，不只靠 CSS order：
    今日市場 → 強勢股 → 展開 → 產業 → 回顧 → 寬度 → 指數 → 融資。 */
 function arrangeTwHomeDashboard(){
   const dash = document.querySelector('.home-dashboard');
   if (!dash) return;
+  let nest = dash.querySelector('#marketDetails');
+  if (!nest) {
+    nest = document.createElement('div');
+    nest.id = 'marketDetails';
+  }
   const parts = [
     dash.querySelector('.market-now-hero'),
     dash.querySelector('.home-action-panel'),
@@ -9207,10 +9238,12 @@ function arrangeTwHomeDashboard(){
     dash.querySelector('.home-industry'),
     dash.querySelector('.market-returns-card'),
     dash.querySelector('.market-breadth-card'),
-    dash.querySelector('.market-chart-card'),
-    dash.querySelector('#baroBox')
+    dash.querySelector('.market-chart-card')
   ];
   parts.forEach(part => { if (part) dash.appendChild(part); });
+  const baro = dash.querySelector('#baroBox');
+  if (baro) nest.appendChild(baro);
+  dash.appendChild(nest);
   const oldMarket = dash.querySelector('.market-now');
   if (oldMarket && !oldMarket.children.length) oldMarket.remove();
   const oldGrid = dash.querySelector('.market-now-grid');

@@ -41,7 +41,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.15.7"
+APP_VERSION = "2026.09.15.8"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -6466,11 +6466,16 @@ __SEO_HEAD__
   .home-dashboard .market-chart-card,
   .home-dashboard .fed-policy-panel{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin-left:0;margin-right:0}
   .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
+  #marketDetails{display:contents}
   #home:not(.market-data-view) .market-returns-card,
   #home:not(.market-data-view) .market-breadth-card,
   #home:not(.market-data-view) .market-chart-card,
   #home:not(.market-data-view) .home-industry,
-  #home:not(.market-data-view) .fed-policy-panel{display:none!important}
+  #home:not(.market-data-view) #marketDetails{display:none!important}
+  #home.market-data-view .fed-policy-fold{display:block;pointer-events:auto}
+  #home.market-data-view .fed-policy-fold>summary{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
+  #home.market-data-view .fed-policy-fold>summary>*{pointer-events:none}
+  #home.market-data-view .fed-policy-fold[open]>:not(summary){display:block}
   .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
   .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
   .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
@@ -7193,7 +7198,9 @@ __HOME_MARKET_DASHBOARD__
       <div id="homeIndustryBrief" class="home-industry-list">__HOME_INDUSTRY_BRIEF__</div>
     </a>
 
+<div id="marketDetails">
 __FED_POLICY_PANEL__
+</div>
   </div>
   <div class="home-shortcuts">
     <a class="island-shortcut" href="/breakout-structure">
@@ -9087,10 +9094,42 @@ function drawHomeIndex(days=756){
   svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.classList.add('dragging');svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId)){e.preventDefault();show(e.clientX)}});const release=e=>{svg.classList.remove('dragging');if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)};svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
 }
 document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.market-periods button').forEach(x=>x.classList.toggle('on',x===b));drawHomeIndex(Number(b.dataset.days))});drawHomeIndex();
+function wireHomeNestedDetails(selector){
+  document.querySelectorAll(selector).forEach(d=>{
+    const sum=d.querySelector(":scope > summary");
+    if(!sum || sum.dataset.homeNestedWired) return;
+    sum.dataset.homeNestedWired="1";
+    sum.addEventListener("click", e=>{
+      e.preventDefault();
+      d.open=!d.open;
+    });
+  });
+}
+function revealHomeMarketCharts(){
+  requestAnimationFrame(()=>{
+    const active=document.querySelector(".market-periods button.on");
+    if(typeof drawHomeIndex==="function") drawHomeIndex(Number(active?.dataset.days||756));
+    if(typeof drawLiquidityChart==="function" && document.querySelector(".liquidity-fold")?.open) drawLiquidityChart();
+  });
+}
+function arrangeUsHomeDashboard(){
+  const dash=document.querySelector(".home-dashboard");
+  if(!dash) return;
+  let nest=dash.querySelector("#marketDetails");
+  if(!nest){
+    nest=document.createElement("div");
+    nest.id="marketDetails";
+  }
+  const panel=dash.querySelector(".fed-policy-panel");
+  if(panel) nest.appendChild(panel);
+  dash.appendChild(nest);
+}
+arrangeUsHomeDashboard();
 (function(){
   const home=$("#home"),btn=$("#marketViewBtn");if(!home)return;
   const apply=on=>{
     home.classList.toggle("market-data-view",on);
+    if(on) revealHomeMarketCharts();
     if(!btn)return;
     const zh=btn.querySelector(".q-zh"),en=btn.querySelector(".q-en");
     if(zh)zh.textContent=on?"收合市場狀態":"展開市場狀態";
@@ -9098,6 +9137,7 @@ document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{do
   };
   apply(new URLSearchParams(location.search).get("view")==="market-data");
   if(btn)btn.onclick=()=>apply(!home.classList.contains("market-data-view"));
+  wireHomeNestedDetails("#marketDetails details, .fed-policy-fold");
 })();
 
 let liquidityKey='net_liquidity', liquidityDays=1096;
