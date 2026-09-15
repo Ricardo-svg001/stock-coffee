@@ -41,7 +41,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.15.6"
+APP_VERSION = "2026.09.15.7"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -5785,7 +5785,14 @@ __SEO_HEAD__
     overflow-x:clip;
     overscroll-behavior-y:none;
     -webkit-font-smoothing:antialiased; }
-  .wrap { max-width:1440px; margin:0 auto; padding:16px; padding-top:70px;
+  /* 咖啡館紙紋：登陸門後的首頁／篩選不要跳成一片平米色。 */
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    opacity:.045; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.38  0 0 0 0 0.26  0 0 0 0 0.14  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"); }
+  html[data-theme="c"] body::before { mix-blend-mode:overlay; opacity:.08; }
+  html[data-theme="d"] body::before { opacity:.04; }
+  @media (prefers-reduced-motion:reduce){ body::before { opacity:.02; } }
+  .wrap { position:relative; z-index:1; max-width:1440px; margin:0 auto; padding:16px; padding-top:70px;
           padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
   h1, .ptitle { text-align:center; font-family:var(--font-head); font-weight:900; font-size:24px;
        color:var(--espresso); letter-spacing:.04em; margin:0 0 6px; }
@@ -5831,10 +5838,10 @@ __SEO_HEAD__
           max-width:560px; margin-left:auto; margin-right:auto; }
   .card h2 { font-family:var(--font-head); font-size:16px; font-weight:700; margin:0 0 12px;
              color:var(--espresso); border-left:4px solid var(--caramel); padding-left:10px; }
-  /* 選項＝點餐票 chip */
-  label.opt { display:inline-flex; align-items:center; gap:6px; padding:9px 14px;
-              margin:0 8px 8px 0; border-radius:12px; cursor:pointer; font-size:13.5px;
-              color:var(--mocha); background:var(--milk); border:1.5px solid var(--grounds);
+  /* 選項＝點餐票 chip（Round 3：再放大一點，比較好點） */
+  label.opt { display:inline-flex; align-items:center; gap:6px; padding:12px 18px;
+              margin:0 8px 8px 0; border-radius:999px; cursor:pointer; font-size:14.5px;
+              min-height:44px; color:var(--mocha); background:var(--milk); border:1.5px solid var(--grounds);
               transition:all .15s ease; }
   label.opt:hover { border-color:var(--caramel); }
   label.opt input[type=radio] { position:absolute; opacity:0; width:0; height:0; }
@@ -5844,6 +5851,10 @@ __SEO_HEAD__
   /* 步驟編號徽章 */
   .stepno { font-family:var(--font-num); font-weight:700; font-size:12px; color:var(--caramel);
             border:1.5px solid var(--caramel); border-radius:8px; padding:1px 7px; margin-right:9px; }
+  .screen-grid { max-width:560px; margin:0 auto 14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .screen-grid .card { margin:0; min-width:0; }
+  .screen-advanced { max-width:560px; margin:0 auto 14px; }
+  @media(max-width:600px){ .screen-grid { grid-template-columns:1fr; } }
   /* 豆子強度 */
   .beans { display:inline-flex; gap:3px; vertical-align:middle; }
   .beans i { width:7px; height:7px; border-radius:50%; background:var(--grounds); display:inline-block; }
@@ -6201,11 +6212,29 @@ __SEO_HEAD__
     .growname { font-size:11px; }
     .growtot { font-size:14px; }
   }
-  /* 結果版面：桌機用表格(窄時可橫向捲動)；手機改成可點開卡片 */
+  /* 結果版面：預設是咖啡館菜單卡，不是 10 欄試算表。窄屏改成可點開卡片。 */
   #p1 #result1, #p3 #result3 { min-width:0; max-width:100%; }
-  .res-wide { overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; min-width:0; }
-  .res-wide table { width:max-content; min-width:100%; }
+  .res-cafe { background:linear-gradient(180deg,color-mix(in srgb,var(--foam) 86%,#F6EAD6),var(--foam));
+              border:1.5px solid var(--grounds); border-radius:20px; padding:14px 14px 10px;
+              box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.55); }
+  html[data-theme="c"] .res-cafe { background:var(--foam); }
+  .res-wide { overflow-x:visible; max-width:100%; min-width:0; }
+  .res-wide table { width:100%; min-width:0; table-layout:auto; border-collapse:separate; border-spacing:0; }
   .res-wide th, .res-wide td { overflow:visible; text-overflow:clip; }
+  #p1 .res-wide th, #p3 .res-wide th {
+    background:color-mix(in srgb,var(--milk) 70%,var(--foam)); color:var(--espresso);
+    border-bottom:2px solid var(--caramel); font-size:12.5px; letter-spacing:.04em; }
+  #p1 .res-wide td, #p3 .res-wide td { background:transparent; white-space:normal; }
+  #p1 .res-wide .res-main td, #p3 .res-wide .res-main td { padding:14px 10px; border-bottom:1px solid color-mix(in srgb,var(--grounds) 55%,transparent); }
+  .res-co { display:flex; flex-direction:column; gap:2px; text-decoration:none; color:inherit; }
+  .res-co b { font-family:var(--font-num); font-size:15px; color:var(--espresso); }
+  .res-co span { font-size:13px; color:var(--mocha); font-weight:600; }
+  .res-why { font-size:12.5px; color:var(--mocha); font-weight:500; line-height:1.5; max-width:28ch; text-align:left; }
+  .res-more { margin-left:8px; border:1px solid var(--grounds); background:var(--milk); color:var(--caramel-2);
+              border-radius:999px; padding:4px 10px; font:700 11px var(--font-body); cursor:pointer; white-space:nowrap; }
+  .res-more:hover { border-color:var(--caramel); }
+  .res-detail td { text-align:left; background:var(--milk); border-bottom:1px solid var(--grounds); }
+  .res-detail .scard-body { padding:4px 2px 8px; }
   .res-cards { display:none; }
   @media (max-width:640px){
     .res-wide { display:none; }
@@ -6218,6 +6247,8 @@ __SEO_HEAD__
   .scard > summary::-webkit-details-marker { display:none; }
   .scard .sc-l b, .scard .sc-r { font-family:var(--font-num); }
   .scard .sc-r { color:var(--espresso); display:flex; align-items:center; gap:8px; }
+  .scard .sc-l { min-width:0; }
+  .scard .sc-l .res-why { display:block; max-width:none; margin-top:3px; }
   .scard .sc-r::after { content:"▸"; color:var(--caramel-2); font-size:12px; transition:transform .15s; }
   .scard[open] .sc-r::after { transform:rotate(90deg); }
   .scard[open] > summary { border-bottom:1px solid var(--grounds); }
@@ -6230,16 +6261,22 @@ __SEO_HEAD__
   #p11 .scard-body .kv { flex-direction:column; justify-content:center; gap:2px; width:100%; }
   #p11 .scard-body table { grid-column:1/-1; width:100%; }
   #p11 .scard-body th,#p11 .scard-body td { text-align:center; }
-  /* 結果產業二次篩選：label 與自己的下拉包成一組，換行時不能拆開 */
-  .resfilter { display:flex; align-items:center; gap:10px 14px; margin:0 0 12px; flex-wrap:wrap; }
+  /* 結果二次篩選：主條件用大顆 pill；進階收在「更多條件」。label 與控制仍包成 .rfgroup */
+  .resfilter { display:flex; align-items:flex-start; gap:12px 16px; margin:0 0 14px; flex-wrap:wrap; }
+  .resfilter-primary { display:flex; align-items:center; gap:12px 16px; flex-wrap:wrap; flex:1 1 auto; }
   .resfilter .rfgroup { display:flex; align-items:center; gap:8px; flex:0 1 auto; min-width:0; }
-  .resfilter .rflabel { font-size:13px; color:var(--mocha); font-weight:700; white-space:nowrap; }
-  .resfilter select { font-family:var(--font-num); font-size:14px; padding:8px 12px;
-           border:1.5px solid var(--grounds); border-radius:10px; background:var(--foam);
-           color:var(--espresso); min-width:170px; max-width:100%; }
+  .resfilter .rflabel { font-size:12px; color:var(--mocha); font-weight:800; white-space:nowrap; letter-spacing:.04em; }
+  .resfilter select { font-family:var(--font-num); font-size:15px; padding:10px 16px; min-height:44px;
+           border:1.5px solid var(--grounds); border-radius:999px; background:var(--milk);
+           color:var(--espresso); min-width:168px; max-width:100%; box-shadow:inset 0 1px 0 rgba(255,255,255,.6); }
   .resfilter select:focus { outline:none; border-color:var(--caramel); }
+  .resfilter-more { flex:1 1 100%; border:1px dashed var(--grounds); border-radius:14px; background:color-mix(in srgb,var(--foam) 70%,var(--milk)); }
+  .resfilter-more > summary { list-style:none; cursor:pointer; padding:10px 14px; font:800 13px var(--font-body); color:var(--caramel-2); }
+  .resfilter-more > summary::-webkit-details-marker { display:none; }
+  .resfilter-more > summary::after { content:" ▾"; }
+  .resfilter-more-body { display:flex; flex-wrap:wrap; gap:12px 16px; padding:0 12px 12px; }
   @media(max-width:760px){
-    .resfilter { gap:8px; }
+    .resfilter, .resfilter-primary, .resfilter-more-body { gap:10px; }
     .resfilter .rfgroup { flex:1 1 100%; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 10px; }
     .resfilter select { width:100%; min-width:0; }
   }
@@ -6325,7 +6362,7 @@ __SEO_HEAD__
   .screen-tools-status { flex-basis:100%; min-height:16px; color:var(--mocha); font-size:12px; }
   /* 首頁入口直接開啟預設強勢股結果；一般 /screener 保留條件工作台。 */
   #p1.results-only > .pgintro,#p1.results-only > .card,#p1.results-only > .screen-tools,
-  #p1.results-only > .gobtn{display:none!important}
+  #p1.results-only > .gobtn,#p1.results-only > .screen-grid,#p1.results-only > .screen-advanced{display:none!important}
   .sort-th { cursor:pointer; user-select:none; text-decoration:underline dotted; text-underline-offset:3px; }
   .momentum-badge { display:inline-flex; align-items:center; padding:3px 8px; border:1px solid currentColor;
            border-radius:999px; font-size:11px; font-weight:800; line-height:1.25; white-space:nowrap; }
@@ -6519,9 +6556,11 @@ __SEO_HEAD__
     #p8>.pgintro,#p10>.pgintro,#p7>.pgintro,#p12>.pgintro,#p11>.pgintro,#pgrow>.pgintro{max-width:760px}
 
     #p1.page.show,#p3.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
-    #p1>.ptitle,#p1>.pgintro,#p1>#modeCard,#p1>.screen-tools,#p1>.gobtn,#p1>.status,#p1>#result1,
+    #p1>.ptitle,#p1>.pgintro,#p1>#modeCard,#p1>.screen-tools,#p1>.gobtn,#p1>.status,#p1>#result1,#p1>.screen-grid,#p1>.screen-advanced,
     #p3>.ptitle,#p3>.pgintro,#p3>.screen-tools,#p3>.gobtn,#p3>.status,#p3>#result3{grid-column:1/-1}
     #p1>.card,#p3>.card{max-width:none;margin:0;min-height:168px}
+    #p1>.screen-grid{max-width:none;margin-left:0;margin-right:0}
+    #p1>.screen-grid .card{max-width:none;margin:0;min-height:168px}
     #p1>.screen-tools,#p3>.screen-tools,#p1>.status,#p3>.status,#p1>#result1,#p3>#result3{max-width:none}
     #p1>.gobtn,#p3>.gobtn{max-width:360px;justify-self:end}
 
@@ -7185,8 +7224,8 @@ __FED_POLICY_PANEL__
       <p>這個功能從市值前 150 或 300 大的美股裡，篩出符合你設定的標的：
       可以指定站上或跌破 10、20、50、150 日均線，也可以直接用<b>均線排列</b>篩選——
       嚴格多頭（10&gt;20&gt;50&gt;150）代表越晚買的人成本越高卻還願意買，通常是趨勢正在走的股票。</p>
-      <p>篩完如果檔數太多，上方的四個下拉可以繼續縮小範圍：<b>產業</b>、
-      <b>季 EPS 年增</b>、<b>均線排列</b>與<b>創新高程度</b>，四個條件是 AND 關係。
+      <p>篩完如果檔數太多，可用<b>產業</b>與<b>近期漲幅</b>等條件繼續縮小範圍；
+      季 EPS 年增、均線排列與創新高收在「更多條件」，條件是 AND 關係。
       <b>產業分布本身就是訊息</b>——如果三十檔裡有十二檔是同一個產業，
       那多半就是當下的主流題材，而族群行情的持續性遠高於單一個股。</p>
       <p><b>三種常用的組合</b>：
@@ -7204,6 +7243,7 @@ __FED_POLICY_PANEL__
     </div>
   </details>
 
+  <div class="screen-grid">
   <div class="card"><h2><span class="stepno">01</span><span data-i18n="step.universe">股票範圍</span></h2>
     <label class="opt"><input type="radio" name="universe" value="150" checked><span data-i18n="opt.u150">市值前150大</span></label>
     <label class="opt"><input type="radio" name="universe" value="300"><span data-i18n="opt.u300">市值前300大</span></label>
@@ -7212,11 +7252,6 @@ __FED_POLICY_PANEL__
   <div class="card"><h2><span class="stepno">02</span><span data-i18n="step.days">篩選日數</span></h2>
     <label class="opt"><input type="radio" name="days" value="1" checked><span data-i18n="opt.d1">近一日</span></label>
     <label class="opt"><input type="radio" name="days" value="3"><span data-i18n="opt.d3">近三日</span></label>
-  </div>
-
-  <div class="card" id="modeCard" style="display:none"><h2 data-i18n="step.mode">符合方式（近三日）</h2>
-    <label class="opt"><input type="radio" name="mode" value="any" checked><span data-i18n="opt.any">部分符合（三日內任一日符合）</span></label>
-    <label class="opt"><input type="radio" name="mode" value="all"><span data-i18n="opt.all">完全符合（三日每日都符合）</span></label>
   </div>
 
   <div class="card"><h2><span class="stepno">03</span><span data-i18n="step.ma">均線條件</span></h2>
@@ -7230,6 +7265,12 @@ __FED_POLICY_PANEL__
     <label class="opt"><input type="radio" name="direction" value="above" checked><span data-i18n="opt.above">站上</span></label>
     <label class="opt"><input type="radio" name="direction" value="below"><span data-i18n="opt.below">跌破</span></label>
   </div>
+  </div>
+
+  <div class="card" id="modeCard" style="display:none"><h2 data-i18n="step.mode">符合方式（近三日）</h2>
+    <label class="opt"><input type="radio" name="mode" value="any" checked><span data-i18n="opt.any">部分符合（三日內任一日符合）</span></label>
+    <label class="opt"><input type="radio" name="mode" value="all"><span data-i18n="opt.all">完全符合（三日每日都符合）</span></label>
+  </div>
 
   <div class="card"><h2><span class="stepno">05</span><span data-i18n="step.align">均線排列</span></h2>
     <label class="opt"><input type="radio" name="align" value="strict_bull" checked><span data-i18n="opt.sbull1">嚴格多頭（10&gt;20&gt;50&gt;150）（用於強勢股）</span></label>
@@ -7240,7 +7281,7 @@ __FED_POLICY_PANEL__
     <label class="opt"><input type="radio" name="align" value="none"><span data-i18n="opt.none">不限</span></label>
   </div>
 
-  <div class="card"><h2><span class="stepno">06</span><span data-i18n="screen.advanced">基本面與進階資料</span></h2>
+  <details class="pgintro screen-advanced"><summary><span class="stepno">06</span><span data-i18n="screen.advanced">基本面與進階資料</span></summary><div class="pgintro-b">
     <label class="opt"><input type="checkbox" id="epsHalves1"><span data-i18n="screen.eps">追加近兩年 H1／H2 EPS</span></label>
     <label class="opt"><input type="checkbox" id="valuation1"><span data-i18n="screen.valuation">顯示本益比與殖利率</span></label>
     <label class="opt"><input type="checkbox" id="showEpsYoy1"><span data-i18n="screen.epsYoy">顯示季EPS年增</span></label>
@@ -7250,7 +7291,7 @@ __FED_POLICY_PANEL__
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.valuationNote">本益比與殖利率預設不顯示；勾選後才載入並增加兩欄。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.yoyNote">季EPS年增與季營收年增預設不顯示；勾選後才在結果中增加欄位。</div>
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的長期收盤價圖。美股使用既有五年收盤快取。</div>
-  </div>
+  </div></details>
 
   <div class="screen-tools" id="screenTools1"></div>
   <button class="gobtn" id="go1" data-i18n="btn.screen">開始篩選</button>
@@ -7990,7 +8031,7 @@ const I18N = { en: {
   "rs.p250": "250 days (long term)", "rs.threshold": "Minimum RS",
   "rs.btn": "Show RS ranking",
   "p1.introT": "Find stocks that are moving right now — using moving averages",
-  "p1.intro": "<p>A moving average is the average cost of a group of buyers. Above the 50-day line, the people who bought this quarter are in profit; below the 150-day line, most buyers of the past half-year are underwater. Moving averages don't predict — they tell you where market participants stand, and that shapes what they do next.</p><p>This screener filters the top 150 or 300 US companies by market cap: crossing above or below the 10, 20, 50 or 150-day moving average, or screening directly by <b>MA alignment</b> — strict bullish (10&gt;20&gt;50&gt;150) means later buyers paid more and still bought, which usually marks a trend in progress.</p><p>If the screen returns too many names, four dropdowns narrow it further and combine with AND: <b>sector</b>, <b>quarterly EPS growth</b>, <b>MA alignment</b> and <b>new-high tier</b>. <b>The sector distribution is itself a signal</b> — when twelve of thirty results share an industry, that is where money is going, and group moves persist far better than isolated ones.</p><p><b>Three common setups</b>: (1) above the 50-day plus strict bullish alignment finds trends already established and still running; (2) above the 10-day with \"all of the last 3 days\" finds names that have just turned up and held; (3) below the 150-day plus strict bearish alignment does the reverse — useful for checking whether something you already own should be trimmed.</p><p>Each row also shows the <b>new-high tier</b> (3 months to 5 years) and <b>quarterly revenue/EPS growth</b>. The first tells you where the stock sits within its own history; the second is a rough check on whether fundamentals are keeping up — note that US companies report quarterly, so that figure may already be two or three months old.</p><p><b>When not to use this page</b>: in a headwind market it will still return dozens of \"relatively strong\" names, and that does not make them tradable. Check the market stage on the home page first.</p><p><b>Who it's for</b>: momentum traders holding for several months. This is closing data — not built for day trading. If you want an entry after a pullback rather than a list of what is strongest right now, use <b>Pullback Buy Points</b> instead.</p>",
+  "p1.intro": "<p>A moving average is the average cost of a group of buyers. Above the 50-day line, the people who bought this quarter are in profit; below the 150-day line, most buyers of the past half-year are underwater. Moving averages don't predict — they tell you where market participants stand, and that shapes what they do next.</p><p>This screener filters the top 150 or 300 US companies by market cap: crossing above or below the 10, 20, 50 or 150-day moving average, or screening directly by <b>MA alignment</b> — strict bullish (10&gt;20&gt;50&gt;150) means later buyers paid more and still bought, which usually marks a trend in progress.</p><p>If the screen returns too many names, <b>sector</b> and <b>recent return</b> chips narrow it further; quarterly EPS growth, MA alignment and new-high tier sit under More filters and combine with AND. <b>The sector distribution is itself a signal</b> — when twelve of thirty results share an industry, that is where money is going, and group moves persist far better than isolated ones.</p><p><b>Three common setups</b>: (1) above the 50-day plus strict bullish alignment finds trends already established and still running; (2) above the 10-day with \"all of the last 3 days\" finds names that have just turned up and held; (3) below the 150-day plus strict bearish alignment does the reverse — useful for checking whether something you already own should be trimmed.</p><p>Each row also shows the <b>new-high tier</b> (3 months to 5 years) and <b>quarterly revenue/EPS growth</b>. The first tells you where the stock sits within its own history; the second is a rough check on whether fundamentals are keeping up — note that US companies report quarterly, so that figure may already be two or three months old.</p><p><b>When not to use this page</b>: in a headwind market it will still return dozens of \"relatively strong\" names, and that does not make them tradable. Check the market stage on the home page first.</p><p><b>Who it's for</b>: momentum traders holding for several months. This is closing data — not built for day trading. If you want an entry after a pullback rather than a list of what is strongest right now, use <b>Pullback Buy Points</b> instead.</p>",
   "p3.introT": "Wait for a strong stock to come back, instead of chasing the high",
   "p3.intro": "<p>Leading stocks don't rise every day. After a run they consolidate, and that consolidation often stalls near a moving average — because that line is a group's average cost, which becomes psychological support.</p><p>This screen finds stocks whose <b>latest close has returned to within ±3% of the moving average you choose</b>. The point isn't to call the bottom; it's an entry with controlled risk — you're not buying the high, and if you're wrong the stop is obvious (a break of that line).</p><p>Which average to use depends on your holding period — the 20-day for shorter trades, the 50 or 150-day for swings. Combined with the <b>MA alignment</b> filter, you can look only for stocks whose trend is intact and merely resting.</p><p>Results are sorted by <b>absolute deviation</b> (how many percent the close sits from the line), so the top of the list pulled back the most precisely. A positive deviation means price is still above the line, negative means it has dipped slightly below — both can be within ±3%, but they do not mean the same thing.</p><p><b>This page uses closing prices, not intraday quotes.</b> The definition has to be stable: computed on live prices, the same stock would give different answers at 10am and 3pm and the list would churn all day. The intraday quote appears in the results table for reference only and never affects the screen.</p><p><b>Telling a healthy pullback from a failing trend</b>: if the MA alignment is still bullish when price reaches the line, it is usually just a rest. If the shorter average has already crossed below the longer one (alignment turned bearish or squeezed), that is not a pullback — the trend is changing direction. This is why pairing the alignment filter with this screen is worth the extra click.</p><p><b>What this page does not answer</b>: it tells you who is currently near a moving average, not whether a stock is worth owning. You need a candidate first and an entry second — find candidates with <b>Find Leading Stocks</b>.</p>",
   "twr.intro": "Time-weighted return (TWR) removes the effect of deposits and withdrawals, giving a clearer view of your investing performance. Enter each month's net cash flow and ending portfolio value. Data stays in this browser on this device.",
@@ -8038,6 +8079,7 @@ const I18N = { en: {
   "st.send": "Submitting…", "st.nojob": "Could not start the job",
   "st.failed": "Screen failed: ", "st.conn": "Connection failed: ",
   "st.lost": "Connection lost: ",
+  "th.company": "Company", "th.why": "Why selected",
   "th.rank": "Rank", "th.sym": "Symbol", "th.name": "Company", "th.sector": "Sector",
   "th.price": "Price", "th.ma": "MA", "th.gap": "MA Gap%",
   "th.close": "Close", "th.last": "Last", "th.lastgap": "vs Close%",
@@ -8049,6 +8091,7 @@ const I18N = { en: {
   "q.closed": "Market closed — showing last close",
   "th.eps": "Q EPS YoY", "th.rev": "Q Rev YoY", "th.nh": "New high",
   "th.align": "MA alignment", "th.hit": "Match date", "th.asof": "Data date",
+  "res.more": "Details", "why.screen": "Matches the screen",
   "screen.advanced": "Fundamentals & Advanced Data",
   "screen.eps": "Add the latest two years of H1/H2 EPS",
   "screen.epsNote": "H1 and H2 each combine two reported quarters. Results expand below the company name without adding four crowded columns.",
@@ -8082,7 +8125,7 @@ const I18N = { en: {
   "flt.sector": "Sector", "flt.allSector": "All sectors",
   "flt.eps": "Q EPS YoY", "flt.align": "MA alignment", "flt.nh": "New high",
   "flt.any": "Any", "flt.hasNH": "Made a new high",
-  "flt.momentum": "Recent return", "flt.sort": "Sort",
+  "flt.momentum": "Recent return", "flt.sort": "Sort", "flt.more": "More filters",
   "flt.bothPos": "20D & 60D both positive", "flt.ret20Pos": "20D above 0%",
   "flt.ret20Five": "20D above 5%", "flt.ret60Ten": "60D above 10%",
   "flt.recovery": "20D positive / 60D non-positive", "flt.consolidate": "60D positive / 20D non-positive",
@@ -8319,7 +8362,8 @@ function deleteScreenPreset(slot){
 function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
 function exportScreenCsv(slot){
   const table=document.querySelector('#result'+slot+' .res-wide table');
-  const rows=table&&table.tBodies[0]?Array.from(table.tBodies[0].rows).filter(r=>r.style.display!=='none'):[];
+  const bodies=table?Array.from(table.tBodies).filter(tb=>tb.style.display!=='none'):[];
+  const rows=bodies.map(tb=>tb.querySelector('tr.res-main')||tb.rows[0]).filter(Boolean);
   if(!table||!rows.length){screenToolStatus(slot,t('screen.noResult','請先執行篩選，再匯出結果'));return}
   const clean=s=>String(s||'').replace(/↕/g,'').replace(/\s+/g,' ').trim();
   const lines=[Array.from(table.tHead.rows[0].cells).map(c=>csvCell(clean(c.innerText))).join(',')];
@@ -8452,32 +8496,27 @@ function render(res){
       label[k] = coSector(s);
     });
     const names = Object.keys(c).sort((a,b) => c[b] - c[a]);
-    h += "<div class='resfilter'>" + rfGroup(t("flt.sector","產業"), "<select id='secFilter' onchange='applyFilter()'>"
+    const extra = bucketSelect("epsFilter", t("flt.eps","季EPS年增"), lastRows, r => yoyBucket(r.eps_yoy), YOY_LABEL, "applyFilter()")
+       + (showAlign ? alignSelect("alignFilter", lastRows, "applyFilter()") : "")
+       + nhSelect("nhFilter", lastRows, "applyFilter()");
+    h += "<div class='resfilter'><div class='resfilter-primary'>" + rfGroup(t("flt.sector","產業"), "<select id='secFilter' onchange='applyFilter()'>"
        + "<option value=''>" + t("flt.allSector","全部產業") + "（" + lastRows.length + "）</option>"
        + names.map(n => "<option value=\"" + n + "\">" + label[n] + "（" + c[n] + "）</option>").join("")
        + "</select>")
-       + bucketSelect("epsFilter", t("flt.eps","季EPS年增"), lastRows, r => yoyBucket(r.eps_yoy), YOY_LABEL, "applyFilter()")
-       + (showAlign ? alignSelect("alignFilter", lastRows, "applyFilter()") : "")
-       + nhSelect("nhFilter", lastRows, "applyFilter()")
        + momentumControls("momentumFilter","sortFilter","applyFilter","tb1","cd1")
+       + "</div>"
+       + (extra ? "<details class='resfilter-more'><summary>" + t("flt.more","更多條件") + "</summary><div class='resfilter-more-body'>" + extra + "</div></details>" : "")
        + "</div>";
   }
-  h += "<div class='tblwrap res-wide'><table><thead><tr>"
-     + "<th>" + t("th.rank","市值排名") + "</th><th>" + t("th.sym","代號")
-     + "</th><th>" + t("th.name","公司名稱") + "</th>" + (showStructure ? "<th>" + (LANG==="en"?"Pre-breakout structure":"前期結構") + "</th>" : "") + "<th>" + t("th.sector","產業") + "</th>"
-     + "<th>" + t("th.close","收盤") + "</th>"
-     + (showQ ? "<th>" + t("th.last","現價") + "</th><th>"
-              + t("th.lastgap","與收盤差%") + "</th>" : "")
-     + "<th>" + t("th.gap","均線乖離%") + "</th>"
-     + "<th class='sort-th' onclick=\"toggleUsSort('tb1','cd1','ret20','sortFilter')\">" + t("th.ret20","20日累積漲幅") + " ↕</th><th class='sort-th' onclick=\"toggleUsSort('tb1','cd1','ret60','sortFilter')\">" + t("th.ret60","60日累積漲幅") + " ↕</th><th>" + t("th.strength","近期強弱") + "</th>"
-     + (showValuation ? "<th>" + t("th.per","本益比") + "</th><th>" + t("th.yield","殖利率") + "</th>" : "")
-     + (showEpsYoy ? "<th>" + t("th.eps","季EPS年增") + "</th>" : "")
-     + (showRevYoy ? "<th>" + t("th.rev","季營收年增") + "</th>" : "")
-     + "<th>" + t("th.nh","創新高") + "</th>"
-     + (showAlign ? "<th>" + t("th.align","均線排列") + "</th>" : "")
-     + "<th>" + t("th.hit","符合日期") + "</th></tr></thead><tbody id='tb1'>" + rowsHtml(lastRows, showAlign, showQ, showHalves, showValuation, showStructure, showEpsYoy, showRevYoy)
-     + "</tbody></table></div>";
-  h += "<div id='cd1'>" + cardsHtml(lastRows, showAlign, t("th.hit","符合日期"), showQ, showHalves, showValuation, showStructure, showEpsYoy, showRevYoy) + "</div>";
+  const ctx = whyCtx(lastRows, screenWhyText());
+  h += "<div class='res-cafe'><div class='tblwrap res-wide'><table id='tb1'><thead><tr>"
+     + "<th>" + t("th.company","公司") + "</th>"
+     + "<th class='sort-th' onclick=\"toggleUsSort('tb1','cd1','ret20','sortFilter')\">" + t("th.ret20","20日累積漲幅") + " ↕</th>"
+     + "<th class='sort-th' onclick=\"toggleUsSort('tb1','cd1','ret60','sortFilter')\">" + t("th.ret60","60日累積漲幅") + " ↕</th>"
+     + "<th>" + t("th.why","為什麼入選") + "</th></tr></thead>"
+     + rowsHtml(lastRows, showAlign, showQ, showHalves, showValuation, showStructure, showEpsYoy, showRevYoy, ctx)
+     + "</table></div>";
+  h += "<div id='cd1'>" + cardsHtml(lastRows, showAlign, t("th.hit","符合日期"), showQ, showHalves, showValuation, showStructure, showEpsYoy, showRevYoy, ctx) + "</div></div>";
   $("#result1").innerHTML = h;
   if(showStructure)setupStructureCharts($("#result1"));
 }
@@ -8587,7 +8626,50 @@ function momentumName(key){
   const zh={strong:"短中期同步強勢",consolidate:"中期強勢・短線整理",recovery:"低檔開始復甦",weak:"短中期同步偏弱"};
   return t("strength."+key,zh[key]||"—");
 }
-function momentumBadge(ret20,ret60){const key=momentumKey(ret20,ret60);return key?`<span class="momentum-badge ${key}">${momentumName(key)}</span>`:"—";}
+function momentumBadge(ret20,ret60,commonKey){const key=momentumKey(ret20,ret60);if(!key||(commonKey&&key===commonKey))return "";return `<span class="momentum-badge ${key}">${momentumName(key)}</span>`;}
+function commonPick(rows,pick){
+  if(!rows||!rows.length)return "";
+  const c={};rows.forEach(s=>{const k=pick(s);if(k)c[k]=(c[k]||0)+1;});
+  let top="",n=0;Object.keys(c).forEach(k=>{if(c[k]>n){n=c[k];top=k;}});
+  return (n/rows.length)>=0.7?top:"";
+}
+function momentumCommonKey(rows){return commonPick(rows,s=>momentumKey(s.ret20,s.ret60));}
+function whySelected(s,ctx){
+  ctx=ctx||{};
+  const bits=[];
+  const high=s.new_high?nhName(s.new_high):"";
+  if(high && high!==ctx.commonHigh) bits.push(high);
+  const d=s.structure, st=!d?"":d.matched?"matched":d.stage==="near"||(d.prior_high!=null&&!d.matched)?"near":"";
+  if((st==="matched"||st==="near") && st!==ctx.commonStructure) bits.push(st==="matched"?(LANG==="en"?"Structure match":"結構符合"):(LANG==="en"?"Nearly complete":"結構接近完成"));
+  const mk=momentumKey(s.ret20,s.ret60);
+  if(mk && mk!==ctx.commonMomentum) bits.push(momentumName(mk));
+  if(!bits.length) bits.push(ctx.screenWhy||t("why.screen","符合目前條件"));
+  return bits.join(" · ");
+}
+function screenWhyText(){
+  const ma={10:"10MA",20:"20MA",50:"50MA",150:"150MA"};
+  return (val("direction")==="above"?(LANG==="en"?"Above ":"站上"):(LANG==="en"?"Below ":"跌破"))+(ma[val("ma")]||"")+" · "+alignName(val("align"));
+}
+function pullbackWhyText(){
+  const ma={10:"10MA",20:"20MA",50:"50MA",150:"150MA"};
+  return (LANG==="en"?"Close back to ":"收盤回到")+(ma[val("ma3")]||"")+" ±3%";
+}
+function whyCtx(rows,screenWhy){
+  return {
+    screenWhy,
+    commonMomentum: momentumCommonKey(rows),
+    commonHigh: commonPick(rows,s=>s.new_high?nhName(s.new_high):""),
+    commonStructure: commonPick(rows,s=>{const d=s.structure; if(!d)return ""; if(d.matched)return "matched"; if(d.prior_high!=null)return "near"; return "";})
+  };
+}
+function companyCell(s){return `<span class="res-co"><b>${s.symbol}</b><span>${coName(s)}</span></span>`;}
+function toggleResDetail(btn){
+  const tb=btn.closest("tbody"); if(!tb) return;
+  const open=tb.classList.toggle("is-open");
+  const det=tb.querySelector(".res-detail");
+  if(det) det.hidden=!open;
+  btn.setAttribute("aria-expanded", open?"true":"false");
+}
 function momentumPass(mode,ret20,ret60){
   if(!mode)return true;if(ret20==null||ret60==null)return false;
   if(mode==="both_pos")return ret20>0&&ret60>0;
@@ -8602,7 +8684,7 @@ function momentumControls(momentId,sortId,filterFn,tbId,cdId){
 }
 function sortUsResult(tbId,cdId,value){
   const rows=tbId==="tb1"?lastRows:lastRows3,parts=(value||"default").split("_"),key=parts[0],dir=parts[1]||"asc";
-  [["#"+tbId,"tr"],["#"+cdId+" .res-cards",".scard"]].forEach(pair=>{
+  [["#"+tbId,"tbody.res-pair"],["#"+cdId+" .res-cards",".scard"]].forEach(pair=>{
     const parent=document.querySelector(pair[0]);if(!parent)return;
     const nodes=Array.from(parent.querySelectorAll(":scope > "+pair[1]));
     nodes.sort((a,b)=>{const ai=Number(a.dataset.i),bi=Number(b.dataset.i);if(key==="default")return ai-bi;const av=rows[ai]?.[key],bv=rows[bi]?.[key];return (dir==="desc"?bv-av:av-bv)||(ai-bi);});
@@ -8738,25 +8820,34 @@ function fmtHit(s){
   return d + " <small style='color:var(--mocha)'>(" + s.hit_days + "/" + s.days + ")</small>";
 }
 
-function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructure=false, showEpsYoy=false, showRevYoy=false){
-  return rows.map((s,i) =>
-    "<tr data-i='"+i+"' data-sector=\"" + sectorKey(s) + "\">"
-    + "<td>" + s.rank + "</td><td><b>" + s.symbol + "</b></td>"
-    + "<td class='coname' title=\"" + s.name + "\">" + coName(s) + epsHalfPanel(s,showHalves) + "</td>"
-    + (showStructure ? "<td>" + structurePanel(s) + "</td>" : "")
-    + "<td class='sector' title=\"" + s.sector + "\">" + coSector(s) + "</td>"
-    + "<td>" + s.price.toFixed(2) + "</td>"
-    + (showQ ? "<td>" + fmtLast(s) + "</td><td>" + fmtLastPct(s) + "</td>" : "")
-    + "<td class='" + (s.gap >= 0 ? "pos" : "neg") + "'>" + (s.gap >= 0 ? "+" : "") + s.gap.toFixed(2) + "%</td>"
-    + "<td class='" + yoyCls(s.ret20) + "'>" + fmtYoY(s.ret20) + "</td>"
-    + "<td class='" + yoyCls(s.ret60) + "'>" + fmtYoY(s.ret60) + "</td>"
-    + "<td>" + momentumBadge(s.ret20,s.ret60) + "</td>"
-    + (showValuation ? "<td>" + (s.per == null ? "—" : s.per.toFixed(2)) + "</td><td>" + (s.yield == null ? "—" : s.yield.toFixed(2) + "%") + "</td>" : "")
-    + (showEpsYoy ? "<td class='" + yoyCls(s.eps_yoy) + "'>" + fmtYoY(s.eps_yoy) + "</td>" : "")
-    + (showRevYoy ? "<td class='" + yoyCls(s.rev_yoy) + "'>" + fmtYoY(s.rev_yoy) + "</td>" : "")
-    + "<td>" + fmtNH(s.new_high) + "</td>"
-    + (showAlign ? "<td>" + alignName(s.align) + "</td>" : "")
-    + "<td>" + fmtHit(s) + "</td></tr>").join("");
+function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructure=false, showEpsYoy=false, showRevYoy=false, ctx, gapMode=false){
+  ctx = ctx || whyCtx(rows, "");
+  return rows.map((s,i) => {
+    const why=whySelected(s,ctx), mom=momentumBadge(s.ret20,s.ret60,ctx.commonMomentum);
+    const mid = gapMode
+      ? ("<td class='" + (s.gap >= 0 ? "pos" : "neg") + "'>" + (s.gap >= 0 ? "+" : "") + s.gap.toFixed(2) + "%</td><td class='" + yoyCls(s.ret20) + "'>" + fmtYoY(s.ret20) + "</td>")
+      : ("<td class='" + yoyCls(s.ret20) + "'>" + fmtYoY(s.ret20) + "</td><td class='" + yoyCls(s.ret60) + "'>" + fmtYoY(s.ret60) + "</td>");
+    const detail = "<div class='kv'><span>" + t("th.close","收盤") + "</span><b>" + s.price.toFixed(2) + "</b></div>"
+    + (showQ ? "<div class='kv'><span>" + t("th.lastgap","與收盤差%") + "</span><b>" + fmtLastPct(s) + "</b></div>" : "")
+    + "<div class='kv'><span>" + t("th.rank","市值排名") + "</span><b>" + s.rank + "</b></div>"
+    + "<div class='kv'><span>" + t("th.sector","產業") + "</span><b>" + coSector(s) + "</b></div>"
+    + "<div class='kv'><span>" + t("th.gap","均線乖離%") + "</span><b class='"
+      + (s.gap >= 0 ? "pos" : "neg") + "'>" + (s.gap >= 0 ? "+" : "") + s.gap.toFixed(2) + "%</b></div>"
+    + (showValuation ? "<div class='kv'><span>" + t("th.per","本益比") + "</span><b>" + (s.per == null ? "—" : s.per.toFixed(2)) + "</b></div><div class='kv'><span>" + t("th.yield","殖利率") + "</span><b>" + (s.yield == null ? "—" : s.yield.toFixed(2) + "%") + "</b></div>" : "")
+    + (showEpsYoy ? "<div class='kv'><span>" + t("th.eps","季EPS年增") + "</span><b class='" + yoyCls(s.eps_yoy) + "'>" + fmtYoY(s.eps_yoy) + "</b></div>" : "")
+    + (showRevYoy ? "<div class='kv'><span>" + t("th.rev","季營收年增") + "</span><b class='" + yoyCls(s.rev_yoy) + "'>" + fmtYoY(s.rev_yoy) + "</b></div>" : "")
+    + epsHalfPanel(s,showHalves)
+    + "<div class='kv'><span>" + t("th.nh","創新高") + "</span><b>" + fmtNH(s.new_high) + "</b></div>"
+    + (showAlign ? "<div class='kv'><span>" + t("th.align","均線排列") + "</span><b>" + alignName(s.align) + "</b></div>" : "")
+    + "<div class='kv'><span>" + t("th.hit","符合日期") + "</span><b>" + fmtHit(s) + "</b></div>"
+    + (mom ? "<div class='kv'><span>" + t("th.strength","近期強弱") + "</span><b>" + mom + "</b></div>" : "")
+    + (showStructure ? structurePanel(s) : "");
+    return "<tbody class='res-pair' data-i='"+i+"'><tr class='res-main'>"
+    + "<td>" + companyCell(s) + epsHalfPanel(s,showHalves) + "</td>"
+    + mid
+    + "<td class='res-why'>" + why + " <button type='button' class='res-more' onclick='toggleResDetail(this)' aria-expanded='false'>" + t("res.more","詳情") + "</button></td></tr>"
+    + "<tr class='res-detail' hidden><td colspan='4'><div class='scard-body'>" + detail + "</div></td></tr></tbody>";
+  }).join("");
 }
 
 /* ---- 手機版卡片 ----
@@ -8764,13 +8855,18 @@ function rowsHtml(rows, showAlign, showQ, showHalves, showValuation, showStructu
    改顯示 .res-cards。**所以每個輸出表格的地方都必須同時輸出卡片**，
    否則手機上會只剩狀態列、下面一片空白（狀態列還會顯示「符合 N 檔」，
    看起來像資料抓不到，其實是版面問題）。這個坑踩過，見變更紀錄。 */
-function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation, showStructure=false, showEpsYoy=false, showRevYoy=false){
-  return "<div class='res-cards'>" + rows.map((s, i) =>
-    "<details class='scard' data-i='" + i + "'>"
-    /* 卡片標題列優先顯示現價（手機上只看得到這一行，要放最新的那個數字） */
-    + "<summary><span class='sc-l'><b>" + s.symbol + "</b> " + coName(s) + "</span>"
-    + "<span class='sc-r'>" + (showQ && s.last != null ? fmtLast(s) : s.price.toFixed(2)) + "</span></summary>"
+function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation, showStructure=false, showEpsYoy=false, showRevYoy=false, ctx, gapMode=false){
+  ctx = ctx || whyCtx(rows, "");
+  return "<div class='res-cards'>" + rows.map((s, i) => {
+    const why=whySelected(s,ctx), mom=momentumBadge(s.ret20,s.ret60,ctx.commonMomentum);
+    const lead = gapMode
+      ? ((s.gap >= 0 ? "+" : "") + s.gap.toFixed(2) + "%")
+      : fmtYoY(s.ret20);
+    return "<details class='scard' data-i='" + i + "'>"
+    + "<summary><span class='sc-l'><b>" + s.symbol + "</b> " + coName(s) + "<small class='res-why'>" + why + "</small></span>"
+    + "<span class='sc-r'>" + lead + "</span></summary>"
     + "<div class='scard-body'>"
+    + "<div class='kv'><span>" + t("th.ret60","60日累積漲幅") + "</span><b class='" + yoyCls(s.ret60) + "'>" + fmtYoY(s.ret60) + "</b></div>"
     + "<div class='kv'><span>" + t("th.close","收盤") + "</span><b>" + s.price.toFixed(2) + "</b></div>"
     + (showQ ? "<div class='kv'><span>" + t("th.lastgap","與收盤差%")
              + "</span><b>" + fmtLastPct(s) + "</b></div>" : "")
@@ -8778,9 +8874,6 @@ function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation,
     + "<div class='kv'><span>" + t("th.sector","產業") + "</span><b>" + coSector(s) + "</b></div>"
     + "<div class='kv'><span>" + t("th.gap","均線乖離%") + "</span><b class='"
       + (s.gap >= 0 ? "pos" : "neg") + "'>" + (s.gap >= 0 ? "+" : "") + s.gap.toFixed(2) + "%</b></div>"
-    + "<div class='kv'><span>" + t("th.ret20","20日累積漲幅") + "</span><b class='" + yoyCls(s.ret20) + "'>" + fmtYoY(s.ret20) + "</b></div>"
-    + "<div class='kv'><span>" + t("th.ret60","60日累積漲幅") + "</span><b class='" + yoyCls(s.ret60) + "'>" + fmtYoY(s.ret60) + "</b></div>"
-    + "<div class='kv'><span>" + t("th.strength","近期強弱") + "</span><b>" + momentumBadge(s.ret20,s.ret60) + "</b></div>"
     + (showValuation ? "<div class='kv'><span>" + t("th.per","本益比") + "</span><b>" + (s.per == null ? "—" : s.per.toFixed(2)) + "</b></div><div class='kv'><span>" + t("th.yield","殖利率") + "</span><b>" + (s.yield == null ? "—" : s.yield.toFixed(2) + "%") + "</b></div>" : "")
     + (showEpsYoy ? "<div class='kv'><span>" + t("th.eps","季EPS年增") + "</span><b class='"
       + yoyCls(s.eps_yoy) + "'>" + fmtYoY(s.eps_yoy) + "</b></div>" : "")
@@ -8791,8 +8884,10 @@ function cardsHtml(rows, showAlign, lastLabel, showQ, showHalves, showValuation,
     + (showAlign ? "<div class='kv'><span>" + t("th.align","均線排列")
                  + "</span><b>" + alignName(s.align) + "</b></div>" : "")
     + "<div class='kv'><span>" + lastLabel + "</span><b>" + fmtHit(s) + "</b></div>"
+    + (mom ? "<div class='kv'><span>" + t("th.strength","近期強弱") + "</span><b>" + mom + "</b></div>" : "")
     + (showStructure ? structurePanel(s) : "")
-    + "</div></details>").join("") + "</div>";
+    + "</div></details>";
+  }).join("") + "</div>";
 }
 
 function applyFilter(){ applyAll("tb1", "cd1", lastRows, "secFilter", "epsFilter", "alignFilter", "nhFilter", "momentumFilter"); }
@@ -8867,32 +8962,27 @@ function render3(res){
       label[k] = coSector(s);
     });
     const names = Object.keys(c).sort((a,b) => c[b] - c[a]);
-    h += "<div class='resfilter'>" + rfGroup(t("flt.sector","產業"), "<select id='secFilter3' onchange='applyFilter3()'>"
+    const extra3 = bucketSelect("epsFilter3", t("flt.eps","季EPS年增"), lastRows3, r => yoyBucket(r.eps_yoy), YOY_LABEL, "applyFilter3()")
+       + (showAlign ? alignSelect("alignFilter3", lastRows3, "applyFilter3()") : "")
+       + nhSelect("nhFilter3", lastRows3, "applyFilter3()");
+    h += "<div class='resfilter'><div class='resfilter-primary'>" + rfGroup(t("flt.sector","產業"), "<select id='secFilter3' onchange='applyFilter3()'>"
        + "<option value=''>" + t("flt.allSector","全部產業") + "（" + lastRows3.length + "）</option>"
        + names.map(n => "<option value=\"" + n + "\">" + label[n] + "（" + c[n] + "）</option>").join("")
        + "</select>")
-       + bucketSelect("epsFilter3", t("flt.eps","季EPS年增"), lastRows3, r => yoyBucket(r.eps_yoy), YOY_LABEL, "applyFilter3()")
-       + (showAlign ? alignSelect("alignFilter3", lastRows3, "applyFilter3()") : "")
-       + nhSelect("nhFilter3", lastRows3, "applyFilter3()")
        + momentumControls("momentumFilter3","sortFilter3","applyFilter3","tb3","cd3")
+       + "</div>"
+       + (extra3 ? "<details class='resfilter-more'><summary>" + t("flt.more","更多條件") + "</summary><div class='resfilter-more-body'>" + extra3 + "</div></details>" : "")
        + "</div>";
   }
-  h += "<div class='tblwrap res-wide'><table><thead><tr>"
-     + "<th>" + t("th.rank","市值排名") + "</th><th>" + t("th.sym","代號")
-     + "</th><th>" + t("th.name","公司名稱") + "</th>" + (showStructure3 ? "<th>" + (LANG==="en"?"Pre-breakout structure":"前期結構") + "</th>" : "") + "<th>" + t("th.sector","產業") + "</th>"
-     + "<th>" + t("th.close","收盤") + "</th>"
-     + (showQ ? "<th>" + t("th.last","現價") + "</th><th>"
-              + t("th.lastgap","與收盤差%") + "</th>" : "")
+  const ctx3 = whyCtx(lastRows3, pullbackWhyText());
+  h += "<div class='res-cafe'><div class='tblwrap res-wide'><table id='tb3'><thead><tr>"
+     + "<th>" + t("th.company","公司") + "</th>"
      + "<th>" + t("th.gap","均線乖離%") + "</th>"
-     + "<th class='sort-th' onclick=\"toggleUsSort('tb3','cd3','ret20','sortFilter3')\">" + t("th.ret20","20日累積漲幅") + " ↕</th><th class='sort-th' onclick=\"toggleUsSort('tb3','cd3','ret60','sortFilter3')\">" + t("th.ret60","60日累積漲幅") + " ↕</th><th>" + t("th.strength","近期強弱") + "</th>"
-     + (showValuation3 ? "<th>" + t("th.per","本益比") + "</th><th>" + t("th.yield","殖利率") + "</th>" : "")
-     + (showEpsYoy3 ? "<th>" + t("th.eps","季EPS年增") + "</th>" : "")
-     + (showRevYoy3 ? "<th>" + t("th.rev","季營收年增") + "</th>" : "")
-     + "<th>" + t("th.nh","創新高") + "</th>"
-     + (showAlign ? "<th>" + t("th.align","均線排列") + "</th>" : "")
-     + "<th>" + t("th.asof","資料日期") + "</th></tr></thead><tbody id='tb3'>"
-     + rowsHtml(lastRows3, showAlign, showQ, showHalves3, showValuation3, showStructure3, showEpsYoy3, showRevYoy3) + "</tbody></table></div>";
-  h += "<div id='cd3'>" + cardsHtml(lastRows3, showAlign, t("th.asof","資料日期"), showQ, showHalves3, showValuation3, showStructure3, showEpsYoy3, showRevYoy3) + "</div>";
+     + "<th class='sort-th' onclick=\"toggleUsSort('tb3','cd3','ret20','sortFilter3')\">" + t("th.ret20","20日累積漲幅") + " ↕</th>"
+     + "<th>" + t("th.why","為什麼入選") + "</th></tr></thead>"
+     + rowsHtml(lastRows3, showAlign, showQ, showHalves3, showValuation3, showStructure3, showEpsYoy3, showRevYoy3, ctx3, true)
+     + "</table></div>";
+  h += "<div id='cd3'>" + cardsHtml(lastRows3, showAlign, t("th.asof","資料日期"), showQ, showHalves3, showValuation3, showStructure3, showEpsYoy3, showRevYoy3, ctx3, true) + "</div></div>";
   $("#result3").innerHTML = h;
   if(showStructure3)setupStructureCharts($("#result3"));
 }
@@ -8976,8 +9066,8 @@ function applyAll(tbId, cdId, rows, secId, epsId, alignId, nhId, momentumId){
     return true;
   }
 
-  document.querySelectorAll("#" + tbId + " tr").forEach((tr) => {
-    tr.style.display = pass(rows[Number(tr.dataset.i)]) ? "" : "none";
+  document.querySelectorAll("#" + tbId + " tbody.res-pair").forEach((tb) => {
+    tb.style.display = pass(rows[Number(tb.dataset.i)]) ? "" : "none";
   });
   document.querySelectorAll("#" + cdId + " .scard").forEach((cd) => {
     cd.style.display = pass(rows[Number(cd.dataset.i)]) ? "" : "none";

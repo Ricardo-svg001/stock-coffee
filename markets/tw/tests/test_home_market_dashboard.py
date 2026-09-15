@@ -228,7 +228,17 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("const showStructure = structureColumnWanted(j.results, true);", page)
         self.assertIn("function industryRankLabel(", page)
         self.assertIn("if(!positive) return '第'+rank;", page)
-        self.assertIn(".res-wide table { width:max-content; min-width:100%; }", page)
+        self.assertIn(".res-wide table { width:100%; min-width:0;", page)
+        self.assertNotIn(".res-wide table { width:max-content; min-width:100%; }", page)
+        self.assertIn("function whySelected(", page)
+        self.assertIn("function momentumCommonKey(", page)
+        self.assertIn("resfilter-more", page)
+        self.assertIn("t('col.why','為什麼入選')", page)
+        self.assertIn("t('flt.more','更多條件')", page)
+        self.assertIn("tbody class=\"res-pair\"", page)
+        self.assertIn("body::before", page)
+        self.assertIn(".res-cafe", page)
+        self.assertNotIn("<th>RS60</th>", page)
 
 
 if __name__ == "__main__":

@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.15.6"
+APP_VERSION = "2026.09.15.7"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -5611,6 +5611,14 @@ try {
     overflow-x:clip;
     overscroll-behavior-y:none;
     -webkit-font-smoothing:antialiased; }
+  /* 咖啡館紙紋：登陸門後的首頁／篩選不要跳成一片平米色。 */
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    opacity:.045; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.38  0 0 0 0 0.26  0 0 0 0 0.14  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"); }
+  html[data-theme="c"] body::before { mix-blend-mode:overlay; opacity:.08; }
+  html[data-theme="d"] body::before { opacity:.04; }
+  @media (prefers-reduced-motion:reduce){ body::before { opacity:.02; } }
+  .wrap { position:relative; z-index:1; }
   .wrap { max-width:960px; margin:0 auto; padding:16px; padding-top:70px;
           padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
   .pwa-notice { position:fixed; z-index:260; left:50%; bottom:calc(14px + env(safe-area-inset-bottom));
@@ -5695,10 +5703,10 @@ try {
   .ui-state.ui-error::before { content:"!"; font-weight:900; }.ui-state.ui-stale::before { content:"↻"; }
   @keyframes uiPulse { to { opacity:.35; transform:translateY(-1px); } }
   @media(prefers-reduced-motion:reduce){.ui-state.ui-loading::before{animation:none}}
-  /* 選項＝點餐票 chip */
-  label.opt { display:inline-flex; align-items:center; gap:6px; padding:9px 14px;
-              margin:0 8px 8px 0; border-radius:12px; cursor:pointer; font-size:13.5px;
-              color:var(--mocha); background:var(--milk); border:1.5px solid var(--grounds);
+  /* 選項＝點餐票 chip（Round 3：再放大一點，比較好點） */
+  label.opt { display:inline-flex; align-items:center; gap:6px; padding:12px 18px;
+              margin:0 8px 8px 0; border-radius:999px; cursor:pointer; font-size:14.5px;
+              min-height:44px; color:var(--mocha); background:var(--milk); border:1.5px solid var(--grounds);
               transition:all .15s ease; }
   label.opt:hover { border-color:var(--caramel); }
   label.opt input[type=radio] { position:absolute; opacity:0; width:0; height:0; }
@@ -5939,11 +5947,29 @@ try {
     .growname { font-size:11px; }
     .growtot { font-size:14px; }
   }
-  /* 結果版面：桌機用表格(窄時可橫向捲動)；手機改成可點開卡片 */
+  /* 結果版面：預設是咖啡館菜單卡，不是 10 欄試算表。窄屏改成可點開卡片。 */
   #p1 #result1, #p3 #result3 { min-width:0; max-width:100%; }
-  .res-wide { overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; min-width:0; }
-  .res-wide table { width:max-content; min-width:100%; }
+  .res-cafe { background:linear-gradient(180deg,color-mix(in srgb,var(--foam) 86%,#F6EAD6),var(--foam));
+              border:1.5px solid var(--grounds); border-radius:20px; padding:14px 14px 10px;
+              box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.55); }
+  html[data-theme="c"] .res-cafe { background:var(--foam); }
+  .res-wide { overflow-x:visible; max-width:100%; min-width:0; }
+  .res-wide table { width:100%; min-width:0; table-layout:auto; border-collapse:separate; border-spacing:0; }
   .res-wide th, .res-wide td { overflow:visible; text-overflow:clip; }
+  #p1 .res-wide th, #p3 .res-wide th {
+    background:color-mix(in srgb,var(--milk) 70%,var(--foam)); color:var(--espresso);
+    border-bottom:2px solid var(--caramel); font-size:12.5px; letter-spacing:.04em; }
+  #p1 .res-wide td, #p3 .res-wide td { background:transparent; white-space:normal; }
+  #p1 .res-wide .res-main td, #p3 .res-wide .res-main td { padding:14px 10px; border-bottom:1px solid color-mix(in srgb,var(--grounds) 55%,transparent); }
+  .res-co { display:flex; flex-direction:column; gap:2px; text-decoration:none; color:inherit; }
+  .res-co b { font-family:var(--font-num); font-size:15px; color:var(--espresso); }
+  .res-co span { font-size:13px; color:var(--mocha); font-weight:600; }
+  .res-why { font-size:12.5px; color:var(--mocha); font-weight:500; line-height:1.5; max-width:28ch; text-align:left; }
+  .res-more { margin-left:8px; border:1px solid var(--grounds); background:var(--milk); color:var(--caramel-2);
+              border-radius:999px; padding:4px 10px; font:700 11px var(--font-body); cursor:pointer; white-space:nowrap; }
+  .res-more:hover { border-color:var(--caramel); }
+  .res-detail td { text-align:left; background:var(--milk); border-bottom:1px solid var(--grounds); }
+  .res-detail .scard-body { padding:4px 2px 8px; }
   .res-cards { display:none; }
   @media (max-width:640px){
     .res-wide { display:none; }
@@ -5956,6 +5982,8 @@ try {
   .scard > summary::-webkit-details-marker { display:none; }
   .scard .sc-l b, .scard .sc-r { font-family:var(--font-num); }
   .scard .sc-r { color:var(--espresso); display:flex; align-items:center; gap:8px; }
+  .scard .sc-l { min-width:0; }
+  .scard .sc-l .res-why { display:block; max-width:none; margin-top:3px; }
   .scard .sc-r::after { content:"▸"; color:var(--caramel-2); font-size:12px; transition:transform .15s; }
   .scard[open] .sc-r::after { transform:rotate(90deg); }
   .scard[open] > summary { border-bottom:1px solid var(--grounds); }
@@ -5968,16 +5996,22 @@ try {
   #p11 .scard-body .kv { flex-direction:column; justify-content:center; gap:2px; width:100%; }
   #p11 .scard-body table { grid-column:1/-1; width:100%; }
   #p11 .scard-body th,#p11 .scard-body td { text-align:center; }
-  /* 結果產業二次篩選：label 與自己的下拉包成一組，換行時不能拆開 */
-  .resfilter { display:flex; align-items:center; gap:10px 14px; margin:0 0 12px; flex-wrap:wrap; }
+  /* 結果二次篩選：主條件用大顆 pill；進階收在「更多條件」。label 與控制仍包成 .rfgroup */
+  .resfilter { display:flex; align-items:flex-start; gap:12px 16px; margin:0 0 14px; flex-wrap:wrap; }
+  .resfilter-primary { display:flex; align-items:center; gap:12px 16px; flex-wrap:wrap; flex:1 1 auto; }
   .resfilter .rfgroup { display:flex; align-items:center; gap:8px; flex:0 1 auto; min-width:0; }
-  .resfilter .rflabel { font-size:13px; color:var(--mocha); font-weight:700; white-space:nowrap; }
-  .resfilter select { font-family:var(--font-num); font-size:14px; padding:8px 12px;
-           border:1.5px solid var(--grounds); border-radius:10px; background:var(--foam);
-           color:var(--espresso); min-width:170px; max-width:100%; }
+  .resfilter .rflabel { font-size:12px; color:var(--mocha); font-weight:800; white-space:nowrap; letter-spacing:.04em; }
+  .resfilter select { font-family:var(--font-num); font-size:15px; padding:10px 16px; min-height:44px;
+           border:1.5px solid var(--grounds); border-radius:999px; background:var(--milk);
+           color:var(--espresso); min-width:168px; max-width:100%; box-shadow:inset 0 1px 0 rgba(255,255,255,.6); }
   .resfilter select:focus { outline:none; border-color:var(--caramel); }
+  .resfilter-more { flex:1 1 100%; border:1px dashed var(--grounds); border-radius:14px; background:color-mix(in srgb,var(--foam) 70%,var(--milk)); }
+  .resfilter-more > summary { list-style:none; cursor:pointer; padding:10px 14px; font:800 13px var(--font-body); color:var(--caramel-2); }
+  .resfilter-more > summary::-webkit-details-marker { display:none; }
+  .resfilter-more > summary::after { content:" ▾"; }
+  .resfilter-more-body { display:flex; flex-wrap:wrap; gap:12px 16px; padding:0 12px 12px; }
   @media(max-width:760px){
-    .resfilter { gap:8px; }
+    .resfilter, .resfilter-primary, .resfilter-more-body { gap:10px; }
     .resfilter .rfgroup { flex:1 1 100%; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 10px; }
     .resfilter select { width:100%; min-width:0; }
   }
@@ -7526,7 +7560,7 @@ try {
   <h2 class="ptitle" data-i18n="p1.title">強勢股篩選</h2>
   <details class="pgintro">
     <summary data-i18n="p1.introT">用均線找出「現在正在漲」的股票</summary>
-    <div class="pgintro-b" data-i18n-html="p1.intro"><p>均線是一群人的平均成本。股價站上月線，代表這一個月買進的人平均在賺錢；跌破季線，代表這一季的買方普遍套牢。所以均線不預測未來，它告訴你市場參與者現在的處境——而處境會影響他們的行為。</p><p>這個功能從<b>上市與上櫃普通股</b>（不含 ETF、權證）市值前 150 或 300 大裡，篩出符合你設定的標的：可以指定站上或跌破 5、10、20、60 日均線，也可以直接用<b>均線排列</b>篩選——嚴格多頭（5MA＞10MA＞月線＞季線）代表越晚買的人成本越高卻還願意買，通常是趨勢正在走的股票。</p><p>篩完如果檔數太多，右上角的產業與月營收年增率兩個下拉可以繼續縮小範圍。<b>產業分布本身就是訊息</b>——如果三十檔裡有十二檔是同一個產業，那多半就是當下的主流題材。</p><p><b>適合誰</b>：持有數個月的動量交易者。如果你做當沖或隔日沖，這裡的收盤資料幫不上忙；如果你做長期價值投資，均線也不是你該看的東西。</p></div>
+    <div class="pgintro-b" data-i18n-html="p1.intro"><p>均線是一群人的平均成本。股價站上月線，代表這一個月買進的人平均在賺錢；跌破季線，代表這一季的買方普遍套牢。所以均線不預測未來，它告訴你市場參與者現在的處境——而處境會影響他們的行為。</p><p>這個功能從<b>上市與上櫃普通股</b>（不含 ETF、權證）市值前 150 或 300 大裡，篩出符合你設定的標的：可以指定站上或跌破 5、10、20、60 日均線，也可以直接用<b>均線排列</b>篩選——嚴格多頭（5MA＞10MA＞月線＞季線）代表越晚買的人成本越高卻還願意買，通常是趨勢正在走的股票。</p><p>篩完如果檔數太多，可用<b>產業</b>與<b>近期漲幅</b>等條件繼續縮小範圍；進階條件收在「更多條件」。<b>產業分布本身就是訊息</b>——如果三十檔裡有十二檔是同一個產業，那多半就是當下的主流題材。</p><p><b>適合誰</b>：持有數個月的動量交易者。如果你做當沖或隔日沖，這裡的收盤資料幫不上忙；如果你做長期價值投資，均線也不是你該看的東西。</p></div>
   </details>
   <div class="screen-summary" style="display:block" data-i18n="price.basisNote">價格口徑：目前收盤價保留證交所原始值；均線、近期報酬與 RS 使用官方公司行動因子還原後的收盤價。</div>
 
@@ -8280,7 +8314,7 @@ const I18N = {
 
     /* --- 首頁 --- */
     "p1.introT": "Find stocks that are moving right now — using moving averages",
-    "p1.intro": "<p>A moving average is the average cost of a group of buyers. When price sits above the 20-day line, the people who bought this month are, on average, in profit. Below the 60-day line, this quarter's buyers are underwater. Moving averages don't predict — they tell you where market participants stand, and that shapes what they do next.</p><p>This screener filters the top 150 or 300 TWSE and TPEx common stocks by market cap (ETFs and warrants excluded). Set it to find stocks crossing above or below the 5, 10, 20 or 60-day moving average, or screen directly by <b>MA alignment</b> — strict bullish (5MA &gt; 10MA &gt; 20MA &gt; 60MA) means later buyers paid more and still bought, which usually marks a trend in progress.</p><p>If the screen returns too many names, the sector and monthly-revenue-YoY dropdowns narrow it further. <b>The sector distribution is itself a signal</b> — when twelve of thirty results share an industry, that's where money is going.</p><p><b>Who it's for</b>: momentum traders holding for several months. Not built for day trading, and moving averages aren't what a long-term value investor should be looking at.</p>",
+    "p1.intro": "<p>A moving average is the average cost of a group of buyers. When price sits above the 20-day line, the people who bought this month are, on average, in profit. Below the 60-day line, this quarter's buyers are underwater. Moving averages don't predict — they tell you where market participants stand, and that shapes what they do next.</p><p>This screener filters the top 150 or 300 TWSE and TPEx common stocks by market cap (ETFs and warrants excluded). Set it to find stocks crossing above or below the 5, 10, 20 or 60-day moving average, or screen directly by <b>MA alignment</b> — strict bullish (5MA &gt; 10MA &gt; 20MA &gt; 60MA) means later buyers paid more and still bought, which usually marks a trend in progress.</p><p>If the screen returns too many names, the sector and recent-return chips narrow it further; extra conditions sit under More filters. <b>The sector distribution is itself a signal</b> — when twelve of thirty results share an industry, that's where money is going.</p><p><b>Who it's for</b>: momentum traders holding for several months. Not built for day trading, and moving averages aren't what a long-term value investor should be looking at.</p>",
     "p2.introT": "Identify the market's position before choosing how to trade",
     "p2.intro": "<p>The market map uses four stages based on the index close and the 5/10/20/60/120-day moving-average alignment and distance. It <b>does not predict the next stop</b>: stages may be skipped or reversed.</p><p>Tailwind allows the 5MA and 10MA to swap, but both must remain above 20MA, with 20MA above 60MA and 60MA above 120MA. Bull-market Pullback requires a non-bullish alignment, at least two short MAs within 5% of 60MA for three sessions, and 60MA above 120MA. Headwind requires three closes more than 3% below 120MA. Recovery observation starts once 120MA is above either 20MA or 60MA; Recovery Confirmed then requires three closes more than 4% above 120MA. A new Tailwind resets the observation.</p><p>If no new condition is met, the latest confirmed stage remains. Moving averages describe observed trend and distance, not the next session.</p>",
     "p3.introT": "Wait for a strong stock to come back, instead of chasing the high",
@@ -8337,6 +8371,7 @@ const I18N = {
     "opt.bear3": "Strict bearish (5<10<20<60)",
     /* --- 結果表格欄位 --- */
     "col.rank": "Cap Rank", "col.code": "Code", "col.name": "Name",
+    "col.company": "Company", "col.why": "Why selected",
     "col.industry": "Industry", "col.close": "Close", "col.align": "MA Alignment",
     "col.last": "Intraday",
     "col.dates": "Match Dates", "col.per": "P/E", "col.yield": "Dividend Yield",
@@ -8350,7 +8385,7 @@ const I18N = {
     "flt.allInd": "All industries", "flt.any": "Any", "flt.allAlign": "All alignments",
     "flt.allHigh": "All new-high levels", "flt.after": "Filtered",
     "flt.lo": "Below 20%", "flt.mid": "20%–50%", "flt.hi": "Above 50%",
-    "flt.momentum": "Recent return", "flt.sort": "Sort",
+    "flt.momentum": "Recent return", "flt.sort": "Sort", "flt.more": "More filters",
     "flt.bothPos": "20D & 60D both positive", "flt.ret20Pos": "20D above 0%",
     "flt.ret20Five": "20D above 5%", "flt.ret60Ten": "60D above 10%",
     "flt.recovery": "20D positive / 60D non-positive", "flt.consolidate": "60D positive / 20D non-positive",
@@ -8362,6 +8397,7 @@ const I18N = {
     /* --- 結果狀態列 --- */
     "res.scanned": "Scanned", "res.stocks": "stocks",
     "res.matched": "matched", "res.pullback": "close back to",
+    "res.more": "Details", "res.stock": "Stock page", "why.screen": "Matches the screen",
     /* --- 大盤晴雨表 --- */
     "p2.title": "Market Barometer", "btn.baro": "Load Market Status",
     "baro.open": "Market Margin Financing (Shares)",
@@ -9642,9 +9678,60 @@ function momentumName(key){
   const zh={strong:'短中期同步強勢',consolidate:'中期強勢・短線整理',recovery:'低檔開始復甦',weak:'短中期同步偏弱'};
   return t('strength.'+key,zh[key]||'—');
 }
-function momentumBadge(ret20,ret60){
+function momentumBadge(ret20,ret60,commonKey){
   const key=momentumKey(ret20,ret60);
-  return key ? `<span class="momentum-badge ${key}">${momentumName(key)}</span>` : '—';
+  if(!key || (commonKey && key===commonKey)) return '';
+  return `<span class="momentum-badge ${key}">${momentumName(key)}</span>`;
+}
+function commonPick(rows, pick){
+  if(!rows||!rows.length) return '';
+  const c={};
+  rows.forEach(function(s){ const k=pick(s); if(k) c[k]=(c[k]||0)+1; });
+  let top='', n=0;
+  Object.keys(c).forEach(function(k){ if(c[k]>n){ n=c[k]; top=k; } });
+  return (n/rows.length)>=0.7 ? top : '';
+}
+function momentumCommonKey(rows){ return commonPick(rows, function(s){ return momentumKey(s.ret20,s.ret60); }); }
+function whySelected(s, ctx){
+  ctx=ctx||{};
+  const bits=[];
+  const high=s.highlabel||'';
+  if(high && high!==ctx.commonHigh) bits.push(high);
+  const st=structureState(s);
+  if((st==='matched'||st==='near') && st!==ctx.commonStructure){
+    bits.push(st==='matched'?(LANG==='en'?'Structure match':'結構符合'):(LANG==='en'?'Nearly complete':'結構接近完成'));
+  }
+  const mk=momentumKey(s.ret20,s.ret60);
+  if(mk && mk!==ctx.commonMomentum) bits.push(momentumName(mk));
+  if(!bits.length) bits.push(ctx.screenWhy||t('why.screen','符合目前條件'));
+  return bits.join(' · ');
+}
+function screenWhyText(){
+  const ma=LANG==='en'?{5:'5MA',10:'10MA',20:'20MA',60:'60MA'}:{5:'5日線',10:'10日線',20:'月線',60:'季線'};
+  const align=LANG==='en'?{bull:'strict bullish',bear:'strict bearish',lbull:'loose bullish',lbear:'loose bearish',tangle:'converging MAs',none:'any alignment'}:{bull:'嚴格多頭',bear:'嚴格空頭',lbull:'寬鬆多頭',lbear:'寬鬆空頭',tangle:'均線糾結',none:'不限排列'};
+  return (val('direction')==='above'?(LANG==='en'?'Above ':'站上'):(LANG==='en'?'Below ':'跌破'))+(ma[val('ma')]||'')+' · '+(align[val('align')]||'');
+}
+function pullbackWhyText(){
+  const ma=LANG==='en'?{5:'5MA',10:'10MA',20:'20MA',60:'60MA'}:{5:'5日線',10:'10日線',20:'月線',60:'季線'};
+  return (LANG==='en'?'Close back to ':'收盤回到')+(ma[val('ma3')]||'')+' ±3%';
+}
+function companyCell(s){
+  return '<a class="res-co" href="/stock?code='+s.code+'"><b>'+s.code+'</b><span>'+stockName(s)+'</span></a>';
+}
+function toggleResDetail(btn){
+  const tb=btn.closest('tbody'); if(!tb) return;
+  const open=tb.classList.toggle('is-open');
+  const det=tb.querySelector('.res-detail');
+  if(det) det.hidden=!open;
+  btn.setAttribute('aria-expanded', open?'true':'false');
+}
+function whyCtx(rows, screenWhy){
+  return {
+    screenWhy: screenWhy,
+    commonMomentum: momentumCommonKey(rows),
+    commonHigh: commonPick(rows, function(s){ return s.highlabel||''; }),
+    commonStructure: commonPick(rows, function(s){ const st=structureState(s); return (st==='matched'||st==='near')?st:''; })
+  };
 }
 function momentumPass(mode,ret20,ret60){
   if (!mode) return true;
@@ -9680,12 +9767,16 @@ function indFilter(rows, cid, withRev, withAlign, withStructure=false){
   const names = Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; });
   let opts = '<option value="">' + t('flt.allInd','全部產業') + '（' + rows.length + '）</option>';
   names.forEach(function(n){ opts += '<option value="' + n + '">' + industryName(n) + '（' + counts[n] + '）</option>'; });
-  let html = '<div class="resfilter">'
-    + rfGroup(t('flt.ind','產業'), '<select data-f="ind" onchange="filterRes(\'' + cid + '\')">' + opts + '</select>');
+  let html = '<div class="resfilter"><div class="resfilter-primary">'
+    + rfGroup(t('flt.ind','產業'), '<select data-f="ind" onchange="filterRes(\'' + cid + '\')">' + opts + '</select>')
+    + rfGroup(t('flt.momentum','近期漲幅'), '<select data-f="momentum" onchange="filterRes(\''+cid+'\')">'+momentumFilterOptions()+'</select>')
+    + rfGroup(t('flt.sort','排序'), '<select data-f="sort" onchange="sortRes(\''+cid+'\',this.value)">'+sortOptions(withStructure)+'</select>')
+    + '</div>';
+  let extra = '';
   if (withRev){
     const rc = {lo:0, mid:0, hi:0};
     rows.forEach(function(s){ const b = revBucket(s.rev_m); if (b) rc[b]++; });
-    html += rfGroup(t('flt.rev','本月營收YOY'),
+    extra += rfGroup(t('flt.rev','本月營收YOY'),
       '<select data-f="rev" onchange="filterRes(\'' + cid + '\')">'
       + '<option value="">' + t('flt.any','不限') + '</option>'
       + '<option value="lo">' + t('flt.lo','20% 以下') + '（' + rc.lo + '）</option>'
@@ -9700,13 +9791,13 @@ function indFilter(rows, cid, withRev, withAlign, withStructure=false){
     const keys = order.filter(function(k){ return ac[k]; });
     let aopts = '<option value="">' + t('flt.allAlign','全部排列') + '</option>';
     keys.forEach(function(k){ aopts += '<option value="' + k + '">' + alignName(k) + '（' + ac[k] + '）</option>'; });
-    html += rfGroup(t('flt.align','均線排列'),
+    extra += rfGroup(t('flt.align','均線排列'),
       '<select data-f="align" onchange="filterRes(\'' + cid + '\')">' + aopts + '</select>');
   }
   if (withStructure){
     const sc={matched:0,near:0,developing:0,none:0,unavailable:0};
     rows.forEach(function(s){const k=structureState(s);sc[k]=(sc[k]||0)+1;});
-    html += rfGroup(t('flt.structure','飆股結構'),
+    extra += rfGroup(t('flt.structure','飆股結構'),
       '<select data-f="structure" onchange="filterRes(\''+cid+'\')">'
       + '<option value="">'+t('flt.any','不限')+'（'+rows.length+'）</option>'
       + '<option value="developing">'+(LANG==='en'?'Structure developing':'結構發展中')+'（'+sc.developing+'）</option>'
@@ -9716,8 +9807,7 @@ function indFilter(rows, cid, withRev, withAlign, withStructure=false){
       + '<option value="qualified">'+(LANG==='en'?'Match or nearly complete':'符合或接近完成')+'（'+(sc.matched+sc.near)+'）</option>'
       + '</select>');
   }
-  html += rfGroup(t('flt.momentum','近期漲幅'), '<select data-f="momentum" onchange="filterRes(\''+cid+'\')">'+momentumFilterOptions()+'</select>')
-    + rfGroup(t('flt.sort','排序'), '<select data-f="sort" onchange="sortRes(\''+cid+'\',this.value)">'+sortOptions(withStructure)+'</select>');
+  if (extra) html += '<details class="resfilter-more"><summary>'+t('flt.more','更多條件')+'</summary><div class="resfilter-more-body">'+extra+'</div></details>';
   return html + '</div>';
 }
 function filterRes(cid){
@@ -9748,7 +9838,7 @@ function filterRes(cid){
 function sortRes(cid,value){
   const box=document.getElementById(cid);if(!box)return;
   const parts=(value||'default').split('_'),key=parts[0],dir=parts[1]||'asc';
-  ['.res-wide tbody','.rs-structure-list','.res-cards'].forEach(sel=>{
+  ['.res-wide table','.rs-structure-list','.res-cards'].forEach(sel=>{
     const parent=box.querySelector(sel);if(!parent)return;
     const nodes=Array.from(parent.children).filter(el=>el.hasAttribute('data-order'));
     nodes.sort((a,b)=>{
@@ -9992,7 +10082,8 @@ function deleteScreenPreset(slot){
 function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
 function exportScreenCsv(slot){
   const table=document.querySelector('#result'+slot+' .res-wide table');
-  const rows=table&&table.tBodies[0]?Array.from(table.tBodies[0].rows).filter(r=>r.style.display!=='none'):[];
+  const bodies=table?Array.from(table.tBodies).filter(tb=>tb.style.display!=='none'):[];
+  const rows=bodies.map(tb=>tb.querySelector('tr.res-main')||tb.rows[0]).filter(Boolean);
   if(!table||!rows.length){screenToolStatus(slot,t('screen.noResult','請先執行篩選，再匯出結果'));return}
   const clean=s=>String(s||'').replace(/↕/g,'').replace(/\s+/g,' ').trim();
   const lines=[Array.from(table.tHead.rows[0].cells).map(c=>csvCell(clean(c.innerText))).join(',')];
@@ -10058,18 +10149,12 @@ $('#go1') && ($('#go1').onclick = () => {
       const showRevM = !!($('#showRevM1') && $('#showRevM1').checked);
       const showRevAcc = !!($('#showRevAcc1') && $('#showRevAcc1').checked);
       const showStructure = structureColumnWanted(j.results, true);
-      const alignTh = showAlign ? `<th>${t('col.align','均線排列')}</th>` : '';
       /* 盤中才多一欄。收盤後這一欄整個不出現，不留一排「—」讓人以為壞了。 */
       const showLast = !!(j.quote && j.quote.open);
-      const lastTh = showLast ? `<th>${t('col.last','盤中價')}</th>` : '';
       const epsName = (j.eps_label ? j.eps_label + ' ' : (LANG==='en'?'Latest half ':'最近半年'))
         + (LANG==='en' ? 'EPS YoY' : 'EPS年增');
-      const valuationTh = showValuation ? `<th>${t('col.per','本益比')}</th><th>${t('col.yield','殖利率')}</th>` : '';
-      const revTh = (showRevM ? `<th>${t('col.revm','本月營收YOY')}</th>` : '') + (showRevAcc ? `<th>${t('col.revacc','累計營收YOY')}</th>` : '');
-      const structureTh = showStructure ? `<th>${LANG==='en'?'Pre-breakout structure':'前期結構'}</th>` : '';
-      let head = `<table><thead><tr><th>${t('col.rank','市值排名')}</th><th>${t('col.code','代號')}</th><th>${t('col.name','公司名稱')}</th>${structureTh}<th>${t('col.industry','產業')}</th><th class="sort-th" onclick="toggleSort('result1','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th class="sort-th" onclick="toggleSort('result1','ret60')">${t('col.ret60','60日累積漲幅')} ↕</th><th>${t('col.strength','近期強弱')}</th><th>RS60</th>
-        <th>${t('col.close','收盤價')}</th>${lastTh}${alignTh}<th>${t('col.dates','符合日期')}</th>${valuationTh}${revTh}
-        <th>${epsName}</th><th>${t('col.high','創新高')}</th></tr></thead><tbody>`;
+      const ctx = whyCtx(j.results, screenWhyText());
+      let head = `<table><thead><tr><th>${t('col.company','公司')}</th><th class="sort-th" onclick="toggleSort('result1','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th class="sort-th" onclick="toggleSort('result1','ret60')">${t('col.ret60','60日累積漲幅')} ↕</th><th>${t('col.why','為什麼入選')}</th></tr></thead>`;
       let rows = '', cards = '';
       const halfPeriods = j.eps_half_periods || [];
       for (const [idx,s] of j.results.entries()) {
@@ -10080,24 +10165,28 @@ $('#go1') && ($('#go1').onclick = () => {
         const ra = (s.rev_acc==null)?'—':fmtPct(s.rev_acc);
         const al = s.align || '—';
         const structureState1=structureState(s),structureMatch1=structureSortValue(s),structureNear1=structureSortValue(s,true);
-        const alignTd = showAlign ? `<td>${alignName(al)}</td>` : '';
-        rows += `<tr data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState1}" data-structurematch="${structureMatch1}" data-structurenear="${structureNear1}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><td>${s.rank}</td><td><a href="/stock?code=${s.code}">${s.code}</a></td><td><a href="/stock?code=${s.code}">${stockName(s)}</a>${epsHalfPanel(s,halfPeriods)}</td>${showStructure?`<td>${structurePanel(s)}</td>`:''}<td>${industryName(s.industry)}</td><td>${s.ret20==null?'—':fmtPct(s.ret20)}</td><td>${s.ret60==null?'—':fmtPct(s.ret60)}</td><td>${momentumBadge(s.ret20,s.ret60)}</td><td>${s.rs60==null?'—':s.rs60}</td>
-          <td>${s.close}</td>${showLast?quoteCell(s):''}${alignTd}<td>${s.dates}</td>${showValuation?`<td>${per}</td><td>${yld}</td>`:''}${showRevM?`<td>${rm}</td>`:''}${showRevAcc?`<td>${ra}</td>`:''}
-          <td>${fmtPct(s.eps_half)}</td><td style="text-align:center">${hl}</td></tr>`;
-        cards += `<details class="scard" data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState1}" data-structurematch="${structureMatch1}" data-structurenear="${structureNear1}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><summary><span class="sc-l"><a href="/stock?code=${s.code}"><b>${s.code}</b> ${stockName(s)}</a></span><span class="sc-r">${s.close}</span></summary><div class="scard-body">`
-          + quoteKv(s)
+        const why = whySelected(s, ctx);
+        const mom = momentumBadge(s.ret20,s.ret60,ctx.commonMomentum);
+        const attrs = `data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState1}" data-structurematch="${structureMatch1}" data-structurenear="${structureNear1}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"`;
+        const detail = quoteKv(s)
           + kv(t('col.rank','市值排名'), s.rank) + kv(t('col.industry','產業'), industryName(s.industry))
-          + kv('RS60', s.rs60==null?'—':s.rs60) + kv(t('col.ret20','20日累積漲幅'), s.ret20==null?'—':fmtPct(s.ret20)) + kv(t('col.ret60','60日累積漲幅'), s.ret60==null?'—':fmtPct(s.ret60))
-          + kv(t('col.strength','近期強弱'), momentumBadge(s.ret20,s.ret60))
+          + kv('RS60', s.rs60==null?'—':s.rs60) + kv(t('col.close','收盤價'), s.close)
           + (showAlign ? kv(t('col.align','均線排列'), alignName(al)) : '')
           + kv(t('col.dates','符合日期'), s.dates) + (showValuation ? kv(t('col.per','本益比'), per) + kv(t('col.yield','殖利率'), yld) : '')
           + (showRevM ? kv(t('col.revm','本月營收YOY'), rm) : '') + (showRevAcc ? kv(t('col.revacc','累計營收YOY'), ra) : '')
           + kv(epsName, fmtPct(s.eps_half))
           + epsHalfPanel(s, halfPeriods)
-          + kv(t('col.high','創新高'), hl) + (showStructure?structurePanel(s):'') + `</div></details>`;
+          + kv(t('col.high','創新高'), hl)
+          + (mom ? kv(t('col.strength','近期強弱'), mom) : '')
+          + (showStructure?structurePanel(s):'')
+          + `<div class="kv"><span></span><b><a href="/stock?code=${s.code}">${t('res.stock','個股頁')} →</a></b></div>`;
+        rows += `<tbody class="res-pair" data-order="${idx}" ${attrs}><tr class="res-main"><td>${companyCell(s)}${epsHalfPanel(s,halfPeriods)}</td><td>${s.ret20==null?'—':fmtPct(s.ret20)}</td><td>${s.ret60==null?'—':fmtPct(s.ret60)}</td><td class="res-why">${why} <button type="button" class="res-more" onclick="toggleResDetail(this)" aria-expanded="false">${t('res.more','詳情')}</button></td></tr><tr class="res-detail" hidden><td colspan="4"><div class="scard-body">${detail}</div></td></tr></tbody>`;
+        cards += `<details class="scard" data-order="${idx}" ${attrs}><summary><span class="sc-l"><a href="/stock?code=${s.code}"><b>${s.code}</b> ${stockName(s)}</a><small class="res-why">${why}</small></span><span class="sc-r">${s.ret20==null?'—':fmtPct(s.ret20)}</span></summary><div class="scard-body">`
+          + kv(t('col.ret60','60日累積漲幅'), s.ret60==null?'—':fmtPct(s.ret60))
+          + detail + `</div></details>`;
       }
       rememberStocks(j.results);
-      $('#result1').innerHTML = indFilter(j.results,'result1',true,showAlign,showStructure) + `<div class="res-wide">${head}${rows}</tbody></table></div><div class="res-cards">${cards}</div>`;
+      $('#result1').innerHTML = '<div class="res-cafe">' + indFilter(j.results,'result1',true,showAlign,showStructure) + `<div class="res-wide">${head}${rows}</table></div><div class="res-cards">${cards}</div></div>`;
       if(showStructure)setupStructureCharts($('#result1'));
     });
 });
@@ -10365,15 +10454,9 @@ $('#go3') && ($('#go3').onclick = () => {
       const showRevM3 = !!($('#showRevM3') && $('#showRevM3').checked);
       const showRevAcc3 = !!($('#showRevAcc3') && $('#showRevAcc3').checked);
       const showStructure3 = structureColumnWanted(j.results, !!($('#structureHistory3') && $('#structureHistory3').checked));
-      const alignTh3 = showAlign3 ? `<th>${t('col.align','均線排列')}</th>` : '';
       const showLast3 = !!(j.quote && j.quote.open);
-      const lastTh3 = showLast3 ? `<th>${t('col.last','盤中價')}</th>` : '';
-      const valuationTh3 = showValuation3 ? `<th>${t('col.per','本益比')}</th><th>${t('col.yield','殖利率')}</th>` : '';
-      const revTh3 = (showRevM3 ? `<th>${t('col.revm','本月營收YOY')}</th>` : '') + (showRevAcc3 ? `<th>${t('col.revacc','累計營收YOY')}</th>` : '');
-      const structureTh3 = showStructure3 ? `<th>${LANG==='en'?'Pre-breakout structure':'前期結構'}</th>` : '';
-      let head = `<table><thead><tr><th>${t('col.rank','市值排名')}</th><th>${t('col.code','代號')}</th><th>${t('col.name','公司名稱')}</th>${structureTh3}<th>${t('col.industry','產業')}</th>
-        <th>${t('col.close','收盤價')}</th>${lastTh3}${alignTh3}<th>${t('col.dist','乖離%')}</th><th class="sort-th" onclick="toggleSort('result3','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th class="sort-th" onclick="toggleSort('result3','ret60')">${t('col.ret60','60日累積漲幅')} ↕</th><th>${t('col.strength','近期強弱')}</th>${valuationTh3}${revTh3}
-        <th>${t('col.high','創新高')}</th></tr></thead><tbody>`;
+      const ctx3 = whyCtx(j.results, pullbackWhyText());
+      let head = `<table><thead><tr><th>${t('col.company','公司')}</th><th>${t('col.dist','乖離%')}</th><th class="sort-th" onclick="toggleSort('result3','ret20')">${t('col.ret20','20日累積漲幅')} ↕</th><th>${t('col.why','為什麼入選')}</th></tr></thead>`;
       let rows = '', cards = '';
       const halfPeriods3 = j.eps_half_periods || [];
       for (const [idx,s] of j.results.entries()) {
@@ -10384,23 +10467,26 @@ $('#go3') && ($('#go3').onclick = () => {
         const ra = (s.rev_acc==null)?'—':fmtPct(s.rev_acc);
         const al = s.align || '—';
         const structureState3=structureState(s),structureMatch3=structureSortValue(s),structureNear3=structureSortValue(s,true);
-        const alignTd3 = showAlign3 ? `<td>${alignName(al)}</td>` : '';
-        rows += `<tr data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState3}" data-structurematch="${structureMatch3}" data-structurenear="${structureNear3}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><td>${s.rank}</td><td>${s.code}</td><td>${stockName(s)}${epsHalfPanel(s,halfPeriods3)}</td>${showStructure3?`<td>${structurePanel(s)}</td>`:''}<td>${industryName(s.industry)}</td>
-          <td>${s.close}</td>${showLast3?quoteCell(s):''}${alignTd3}<td>${fmtPct(s.dist)}</td><td>${fmtPct(s.ret20)}</td><td>${fmtPct(s.ret60)}</td><td>${momentumBadge(s.ret20,s.ret60)}</td>${showValuation3?`<td>${per}</td><td>${yld}</td>`:''}${showRevM3?`<td>${rm}</td>`:''}${showRevAcc3?`<td>${ra}</td>`:''}
-          <td style="text-align:center">${hl}</td></tr>`;
-        cards += `<details class="scard" data-order="${idx}" data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState3}" data-structurematch="${structureMatch3}" data-structurenear="${structureNear3}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"><summary><span class="sc-l"><b>${s.code}</b> ${stockName(s)}</span><span class="sc-r">${s.close}</span></summary><div class="scard-body">`
-          + quoteKv(s)
+        const why = whySelected(s, ctx3);
+        const mom = momentumBadge(s.ret20,s.ret60,ctx3.commonMomentum);
+        const attrs = `data-ret20="${s.ret20==null?'':s.ret20}" data-ret60="${s.ret60==null?'':s.ret60}" data-structure="${structureState3}" data-structurematch="${structureMatch3}" data-structurenear="${structureNear3}" data-ind="${s.industry}" data-rev="${revBucket(s.rev_m)}" data-align="${al}"`;
+        const detail = quoteKv(s)
           + kv(t('col.rank','市值排名'), s.rank) + kv(t('col.industry','產業'), industryName(s.industry))
+          + kv(t('col.close','收盤價'), s.close) + kv(t('col.ret60','60日累積漲幅'), fmtPct(s.ret60))
           + (showAlign3 ? kv(t('col.align','均線排列'), alignName(al)) : '')
-          + kv(t('col.dist','乖離%'), fmtPct(s.dist)) + kv(t('col.ret20','20日累積漲幅'), fmtPct(s.ret20)) + kv(t('col.ret60','60日累積漲幅'), fmtPct(s.ret60))
-          + kv(t('col.strength','近期強弱'), momentumBadge(s.ret20,s.ret60))
           + (showValuation3 ? kv(t('col.per','本益比'), per) + kv(t('col.yield','殖利率'), yld) : '')
           + (showRevM3 ? kv(t('col.revm','本月營收YOY'), rm) : '') + (showRevAcc3 ? kv(t('col.revacc','累計營收YOY'), ra) : '')
           + epsHalfPanel(s, halfPeriods3)
-          + kv(t('col.high','創新高'), hl) + (showStructure3?structurePanel(s):'') + `</div></details>`;
+          + kv(t('col.high','創新高'), hl)
+          + (mom ? kv(t('col.strength','近期強弱'), mom) : '')
+          + (showStructure3?structurePanel(s):'');
+        rows += `<tbody class="res-pair" data-order="${idx}" ${attrs}><tr class="res-main"><td>${companyCell(s)}${epsHalfPanel(s,halfPeriods3)}</td><td>${fmtPct(s.dist)}</td><td>${fmtPct(s.ret20)}</td><td class="res-why">${why} <button type="button" class="res-more" onclick="toggleResDetail(this)" aria-expanded="false">${t('res.more','詳情')}</button></td></tr><tr class="res-detail" hidden><td colspan="4"><div class="scard-body">${detail}</div></td></tr></tbody>`;
+        cards += `<details class="scard" data-order="${idx}" ${attrs}><summary><span class="sc-l"><b>${s.code}</b> ${stockName(s)}<small class="res-why">${why}</small></span><span class="sc-r">${fmtPct(s.dist)}</span></summary><div class="scard-body">`
+          + kv(t('col.ret20','20日累積漲幅'), fmtPct(s.ret20))
+          + detail + `</div></details>`;
       }
       rememberStocks(j.results);
-      $('#result3').innerHTML = indFilter(j.results,'result3',true,showAlign3,showStructure3) + `<div class="res-wide">${head}${rows}</tbody></table></div><div class="res-cards">${cards}</div>`;
+      $('#result3').innerHTML = '<div class="res-cafe">' + indFilter(j.results,'result3',true,showAlign3,showStructure3) + `<div class="res-wide">${head}${rows}</table></div><div class="res-cards">${cards}</div></div>`;
       if(showStructure3)setupStructureCharts($('#result3'));
     });
 });

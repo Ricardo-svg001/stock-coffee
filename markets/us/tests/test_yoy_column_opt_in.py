@@ -17,8 +17,8 @@ class YoyColumnOptInTest(unittest.TestCase):
         self.assertIn('const showRevYoy = !!($("#showRevYoy1") && $("#showRevYoy1").checked);', self.src)
         self.assertIn('const showEpsYoy3 = !!($("#showEpsYoy3") && $("#showEpsYoy3").checked);', self.src)
         self.assertIn('const showRevYoy3 = !!($("#showRevYoy3") && $("#showRevYoy3").checked);', self.src)
-        self.assertIn('showEpsYoy ? "<th>" + t("th.eps","季EPS年增")', self.src)
-        self.assertIn('showRevYoy ? "<th>" + t("th.rev","季營收年增")', self.src)
+        self.assertIn('showEpsYoy ? "<div class=\'kv\'><span>" + t("th.eps","季EPS年增")', self.src)
+        self.assertIn('showRevYoy ? "<div class=\'kv\'><span>" + t("th.rev","季營收年增")', self.src)
         self.assertNotIn('+ "<th>" + t("th.eps","季EPS年增") + "</th><th>" + t("th.rev","季營收年增")', self.src)
 
     def test_eps_yoy_result_filter_still_present(self):
