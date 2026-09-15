@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.15.3"
+APP_VERSION = "2026.09.15.4"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -2086,6 +2086,8 @@ def _twse_day_closes(date_str):
 
 def _tpex_roc_to_iso(s):
     s = str(s or "").strip()
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return s[:10]
     if len(s) == 7 and s.isdigit():
         return "%04d-%02d-%02d" % (int(s[:3]) + 1911, int(s[3:5]), int(s[5:7]))
     if len(s) == 8 and s.isdigit():
@@ -2093,11 +2095,41 @@ def _tpex_roc_to_iso(s):
     return ""
 
 
-def _tpex_latest_equity_closes():
-    """上櫃最新交易日普通股收盤。官方快照沒有歷史日期參數。"""
-    cached = _load_cache("tpex_latest_closes_v1.json", 12)
-    if isinstance(cached, dict) and cached.get("closes"):
+def _tpex_keep_otc_closes(closes):
+    """TPEX 主板已是上櫃。只排除已知上市代號；市場對照缺檔時不能整批丟掉。"""
+    out = dict(closes or {})
+    markets = _load_cache("stock_markets_v1.json", None) or {}
+    if not markets:
+        return out
+    return {code: price for code, price in out.items()
+            if markets.get(code) != "tse"}
+
+
+def _tpex_cache_covers_session(payload, expected=None):
+    expected = expected or _expected_last_session()
+    return bool(isinstance(payload, dict) and payload.get("closes")
+                and str(payload.get("date") or "") >= expected)
+
+
+_TPEX_FETCH_MEMO = {"expected": None, "tried": False}
+
+
+def _tpex_latest_equity_closes(force=False):
+    """上櫃最新交易日普通股收盤。官方快照沒有歷史日期參數。
+
+    ⚠️ 不能用 12 小時 mtime。盤前寫入的快照日期還是上一交易日，
+       收盤後 overlay 對不上今天的 ``day_*.json``，上漲家數分母就只剩上市。
+    """
+    cached = _load_cache("tpex_latest_closes_v1.json", None)
+    expected = _expected_last_session()
+    if not force and _tpex_cache_covers_session(cached, expected):
         return cached.get("date") or "", cached["closes"]
+    if not force and _TPEX_FETCH_MEMO["tried"] and _TPEX_FETCH_MEMO["expected"] == expected:
+        if isinstance(cached, dict) and cached.get("closes"):
+            return cached.get("date") or "", cached["closes"]
+        return "", {}
+    _TPEX_FETCH_MEMO["expected"] = expected
+    _TPEX_FETCH_MEMO["tried"] = True
     rows = None
     for url in ("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes",
                 "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"):
@@ -2107,17 +2139,35 @@ def _tpex_latest_equity_closes():
                 break
         except Exception:
             continue
-    if not rows:
-        return "", {}
-    date = _tpex_roc_to_iso((rows[0] or {}).get("Date"))
-    closes = _otc_close_map(rows)
-    markets = _load_cache("stock_markets_v1.json", None) or {}
-    if markets:
-        closes = {code: price for code, price in closes.items()
-                  if markets.get(code) == "otc"}
-    if closes:
-        _save_cache("tpex_latest_closes_v1.json", {"date": date, "closes": closes})
-    return date, closes
+    if rows:
+        date = _tpex_roc_to_iso((rows[0] or {}).get("Date"))
+        closes = _tpex_keep_otc_closes(_otc_close_map(rows))
+        if closes:
+            _save_cache("tpex_latest_closes_v1.json",
+                        {"date": date, "closes": closes})
+            return date, closes
+    if isinstance(cached, dict) and cached.get("closes"):
+        return cached.get("date") or "", cached["closes"]
+    return "", {}
+
+
+def _persist_otc_into_day_file(date_iso, extra):
+    """把上櫃收盤寫進當天 day 檔，之後讀歷史不再依賴最新快照。"""
+    if not date_iso or not extra:
+        return
+    name = "day_%s.json" % str(date_iso).replace("-", "")
+    cached = _load_cache(name, None)
+    closes = dict((cached or {}).get("closes") or {})
+    before = len(closes)
+    for code, price in extra.items():
+        try:
+            px = float(price)
+        except (TypeError, ValueError):
+            continue
+        if px > 0:
+            closes[str(code)] = px
+    if len(closes) > before:
+        _save_cache(name, {"closes": closes})
 
 
 def _overlay_otc_closes(dt, listed_closes):
@@ -2130,6 +2180,10 @@ def _overlay_otc_closes(dt, listed_closes):
         return merged
     if snap and snap_date == iso:
         merged.update(snap)
+        try:
+            _persist_otc_into_day_file(iso, snap)
+        except Exception:
+            pass
     return merged
 
 
@@ -2262,6 +2316,43 @@ def _price_history_backfill(code, sessions, adjusted, day_points=None):
         raw = raw[~raw.index.duplicated(keep="last")].sort_index()
     s = adjust_close_series(raw, code) if adjusted else raw
     return s.sort_index().tail(sessions), fetched
+
+
+def _stitch_latest_otc_closes(hist, codes=None):
+    """把上櫃最新收盤縫進既有序列，讓 as_of 當天有上櫃，而不是只數上市。"""
+    hist = dict(hist or {})
+    try:
+        snap_date, snap = _tpex_latest_equity_closes()
+    except Exception:
+        return hist
+    if not snap or not snap_date:
+        return hist
+    ts = pd.Timestamp(snap_date).normalize()
+    targets = set(hist) | {str(c) for c in (codes or [])}
+    for code in targets:
+        price = snap.get(code)
+        if price is None:
+            continue
+        try:
+            px = float(price)
+        except (TypeError, ValueError):
+            continue
+        s = hist.get(code)
+        if s is None or not len(s):
+            filled, _fetched = _price_history_backfill(
+                code, 80, True, day_points={ts: px})
+            if filled is not None:
+                hist[code] = filled
+            continue
+        s = s.copy()
+        s.index = _naive_session_index(s.index)
+        s.loc[ts] = px
+        hist[code] = s[~s.index.duplicated(keep="last")].sort_index()
+    try:
+        _persist_otc_into_day_file(snap_date, snap)
+    except Exception:
+        pass
+    return hist
 
 
 def get_price_history(codes, status_cb=None, sessions=130, adjusted=True):
@@ -4181,6 +4272,7 @@ def _compute_ma_breadth():
     codes = [row[0] for row in stocks]
     need = max(p for p, _ in BREADTH_MAS) + 1
     hist = get_price_history(codes, sessions=need)
+    hist = _stitch_latest_otc_closes(hist, codes)
     out, last_date = [], None
 
     # 只用至少 80% 股票都已有收盤價的最新日期，避免盤後部分快取
