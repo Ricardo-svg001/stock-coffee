@@ -17,7 +17,8 @@
       "display_fields": ["development_date", "early_warning_date", "confirmation_date", "development_lead_days", "signal_lead_days", "early_signal_score"]
     },
     "industry_filter_keeps_full_sample_statistics": true,
-    "seed_file": "breakout_structure_seed.json"
+    "seed_file": "breakout_structure_seed.json",
+    "daily_rebuild": "prefetch_from_cached_long_close_and_official_day_overlay"
   },
   "risk_watchlist": {
     "maximum_stocks": 5,

@@ -41,7 +41,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.15.7"
+APP_VERSION = "2026.09.15.9"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -6466,11 +6466,16 @@ __SEO_HEAD__
   .home-dashboard .market-chart-card,
   .home-dashboard .fed-policy-panel{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin-left:0;margin-right:0}
   .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
+  #marketDetails{display:contents}
   #home:not(.market-data-view) .market-returns-card,
   #home:not(.market-data-view) .market-breadth-card,
   #home:not(.market-data-view) .market-chart-card,
   #home:not(.market-data-view) .home-industry,
-  #home:not(.market-data-view) .fed-policy-panel{display:none!important}
+  #home:not(.market-data-view) #marketDetails{display:none!important}
+  #home.market-data-view .fed-policy-fold{display:block;pointer-events:auto}
+  #home.market-data-view .fed-policy-fold>summary{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
+  #home.market-data-view .fed-policy-fold>summary>*{pointer-events:none}
+  #home.market-data-view .fed-policy-fold[open]>:not(summary){display:block}
   .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
   .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
   .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
@@ -7193,7 +7198,9 @@ __HOME_MARKET_DASHBOARD__
       <div id="homeIndustryBrief" class="home-industry-list">__HOME_INDUSTRY_BRIEF__</div>
     </a>
 
+<div id="marketDetails">
 __FED_POLICY_PANEL__
+</div>
   </div>
   <div class="home-shortcuts">
     <a class="island-shortcut" href="/breakout-structure">
@@ -9083,14 +9090,37 @@ function drawHomeIndex(days=756){
   const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),grid=[hi,0,lo].filter((v,i,a)=>i===0||Math.abs(v-a[i-1])>.5).map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grounds)" stroke-dasharray="4 3"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="var(--mocha)">${pct(v)}</text>`).join('');
   box.innerHTML=`<div class="home-chart-read"></div><svg viewBox="0 0 ${W} ${H}" aria-label="Nasdaq versus period median">${grid}<polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><line class="home-chart-guide" y1="${T}" y2="${H-B}" stroke="var(--mocha)" opacity="0"/><circle class="home-chart-dot" r="4" fill="var(--caramel-2)" stroke="var(--foam)" stroke-width="1.5" opacity="0"/><text x="${L}" y="${H-5}" font-size="10" fill="var(--mocha)">${rows[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="10" fill="var(--mocha)">${rows.at(-1)[0].slice(0,7)}</text><text x="${W-4}" y="${y(0)+3}" text-anchor="end" font-size="10" fill="var(--mocha)">${LANG==='en'?'Period median · 0%':'期間中位數 · 0%'}</text></svg>`;
   const svg=box.querySelector('svg'),read=box.querySelector('.home-chart-read'),guide=box.querySelector('.home-chart-guide'),dot=box.querySelector('.home-chart-dot');
-  const show=clientX=>{const r=svg.getBoundingClientRect();let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const gx=x(i),v=vals[i];read.textContent=LANG==='en'?`${rows[i][0]} · Nasdaq ${Number(rows[i][1]).toLocaleString()} · ${v>=0?'+':''}${v.toFixed(2)}% vs median`:`${rows[i][0]}　納斯達克 ${Number(rows[i][1]).toLocaleString()}　相對中位數 ${v>=0?'+':''}${v.toFixed(2)}%`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1')};
+  if(!svg||!read||!guide||!dot)return;
+  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];if(!row)return;const gx=x(i),v=vals[i];read.textContent=LANG==='en'?`${row[0]} · Nasdaq ${Number(row[1]).toLocaleString()} · ${v>=0?'+':''}${v.toFixed(2)}% vs median`:`${row[0]}　納斯達克 ${Number(row[1]).toLocaleString()}　相對中位數 ${v>=0?'+':''}${v.toFixed(2)}%`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1')};
   svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.classList.add('dragging');svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId)){e.preventDefault();show(e.clientX)}});const release=e=>{svg.classList.remove('dragging');if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)};svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
 }
-document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.market-periods button').forEach(x=>x.classList.toggle('on',x===b));drawHomeIndex(Number(b.dataset.days))});drawHomeIndex();
+document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.market-periods button').forEach(x=>x.classList.toggle('on',x===b));drawHomeIndex(Number(b.dataset.days))});
+function revealHomeMarketCharts(){
+  requestAnimationFrame(()=>{
+    const active=document.querySelector(".market-periods button.on");
+    try{if(typeof drawHomeIndex==="function") drawHomeIndex(Number(active?.dataset.days||756));}catch(e){}
+    try{if(typeof drawLiquidityChart==="function" && document.querySelector(".liquidity-fold")?.open) drawLiquidityChart();}catch(e){}
+    try{if(typeof drawPolicyRateChart==="function") drawPolicyRateChart();}catch(e){}
+  });
+}
+function arrangeUsHomeDashboard(){
+  const dash=document.querySelector(".home-dashboard");
+  if(!dash) return;
+  let nest=dash.querySelector("#marketDetails");
+  if(!nest){
+    nest=document.createElement("div");
+    nest.id="marketDetails";
+  }
+  const panel=dash.querySelector(".fed-policy-panel");
+  if(panel) nest.appendChild(panel);
+  dash.appendChild(nest);
+}
+arrangeUsHomeDashboard();
 (function(){
   const home=$("#home"),btn=$("#marketViewBtn");if(!home)return;
   const apply=on=>{
     home.classList.toggle("market-data-view",on);
+    if(on) revealHomeMarketCharts();
     if(!btn)return;
     const zh=btn.querySelector(".q-zh"),en=btn.querySelector(".q-en");
     if(zh)zh.textContent=on?"收合市場狀態":"展開市場狀態";
@@ -9099,6 +9129,7 @@ document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{do
   apply(new URLSearchParams(location.search).get("view")==="market-data");
   if(btn)btn.onclick=()=>apply(!home.classList.contains("market-data-view"));
 })();
+try{drawHomeIndex();}catch(e){}
 
 let liquidityKey='net_liquidity', liquidityDays=1096;
 function drawLiquidityChart(key=liquidityKey,days=liquidityDays){
@@ -9117,12 +9148,13 @@ function drawLiquidityChart(key=liquidityKey,days=liquidityDays){
   const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),label=(names[key]||[key,key])[LANG==='en'?1:0];
   box.innerHTML=`<div class="liquidity-chart-read"></div><svg viewBox="0 0 ${W} ${H}" aria-label="${label}">${grid}<polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2.5" stroke-linejoin="round"/><line class="liquidity-guide" y1="${T}" y2="${H-B}" stroke="var(--mocha)" opacity="0"/><circle class="liquidity-dot" r="4.5" fill="var(--caramel-2)" stroke="var(--foam)" stroke-width="2" opacity="0"/><text x="${L}" y="${H-6}" font-size="10" fill="var(--mocha)">${rows[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="var(--mocha)">${rows.at(-1)[0].slice(0,7)}</text></svg>`;
   const svg=box.querySelector('svg'),read=box.querySelector('.liquidity-chart-read'),guide=box.querySelector('.liquidity-guide'),dot=box.querySelector('.liquidity-dot');
-  const show=clientX=>{const r=svg.getBoundingClientRect();let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const gx=x(i),v=vals[i];read.textContent=`${rows[i][0]}　${label}　${money(v)}`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1')};
+  if(!svg||!read||!guide||!dot)return;
+  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];if(!row)return;const gx=x(i),v=vals[i];read.textContent=`${row[0]}　${label}　${money(v)}`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1')};
   svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId))show(e.clientX)});svg.addEventListener('pointerup',e=>{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)});show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
 }
 document.querySelectorAll('[data-liquidity-days]').forEach(b=>b.onclick=()=>{liquidityDays=Number(b.dataset.liquidityDays);document.querySelectorAll('[data-liquidity-days]').forEach(x=>x.classList.toggle('on',x===b));drawLiquidityChart()});
 document.querySelectorAll('.liquidity-fold').forEach(fold=>fold.addEventListener('toggle',()=>{if(fold.open)drawLiquidityChart()}));
-if(document.querySelector('.liquidity-fold')?.open)drawLiquidityChart();
+try{if(document.querySelector('.liquidity-fold')?.open)drawLiquidityChart();}catch(e){}
 
 function drawPolicyRateChart(){
   const box=$("#policyRateChart");if(!box)return;let all={};try{all=JSON.parse(box.dataset.series||"{}")}catch(e){}
@@ -9138,10 +9170,11 @@ function drawPolicyRateChart(){
   const ticks=[yhi,(yhi+ylo)/2,ylo],grid=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grounds)" stroke-dasharray="4 3"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="var(--mocha)">${v.toFixed(2)}%</text>`).join('');
   box.innerHTML=`<div class="policy-rate-read"></div><svg viewBox="0 0 ${W} ${H}" aria-label="One-year EFFR and IORB history">${grid}<polyline points="${pointsFor(e)}" fill="none" stroke="var(--caramel-2)" stroke-width="2.4"/><polyline points="${pointsFor(i)}" fill="none" stroke="var(--up)" stroke-width="2.1"/><line class="policy-rate-guide" y1="${T}" y2="${H-B}" stroke="var(--mocha)" opacity="0"/><text x="${L}" y="${H-5}" font-size="10" fill="var(--mocha)">${dates[0].slice(0,7)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="10" fill="var(--mocha)">${dates.at(-1).slice(0,7)}</text></svg>`;
   const svg=box.querySelector('svg'),read=box.querySelector('.policy-rate-read'),guide=box.querySelector('.policy-rate-guide');
-  const show=clientX=>{const r=svg.getBoundingClientRect();let n=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(dates.length-1));n=Math.max(0,Math.min(dates.length-1,n));const ev=valueAt(e,n),iv=valueAt(i,n),gx=x(n);read.textContent=`${dates[n]}　EFFR ${ev===null?'—':ev.toFixed(2)+'%'}　IORB ${iv===null?'—':iv.toFixed(2)+'%'}`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45')};
+  if(!svg||!read||!guide)return;
+  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let n=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(dates.length-1));n=Math.max(0,Math.min(dates.length-1,n));const ev=valueAt(e,n),iv=valueAt(i,n),gx=x(n);read.textContent=`${dates[n]}　EFFR ${ev===null?'—':ev.toFixed(2)+'%'}　IORB ${iv===null?'—':iv.toFixed(2)+'%'}`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45')};
   svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId))show(e.clientX)});svg.addEventListener('pointerup',e=>{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)});show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
 }
-drawPolicyRateChart();
+try{drawPolicyRateChart();}catch(e){}
 
 function drawFiscalTrend(trend,key,unit){
   const box=trend.querySelector('.fiscal-trend-chart');if(!box)return;let all={};try{all=JSON.parse(box.dataset.series||'{}')}catch(e){}
@@ -9153,10 +9186,12 @@ function drawFiscalTrend(trend,key,unit){
   const pts=rows.map((r,n)=>`${x(n).toFixed(1)},${y(r[1]).toFixed(1)}`).join(' ');
   box.innerHTML=`<div class="fiscal-trend-read"></div><svg viewBox="0 0 ${W} ${H}" aria-label="Fiscal trend">${grid}<polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2.4" stroke-linejoin="round"/><line class="fiscal-trend-guide" y1="${T}" y2="${H-B}" stroke="var(--mocha)" opacity="0"/><circle class="fiscal-trend-dot" r="4" fill="var(--caramel-2)" stroke="var(--foam)" stroke-width="1.5" opacity="0"/><text x="${L}" y="${H-5}" font-size="10" fill="var(--mocha)">${rows[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="10" fill="var(--mocha)">${rows.at(-1)[0].slice(0,7)}</text></svg>`;
   const svg=box.querySelector('svg'),read=box.querySelector('.fiscal-trend-read'),guide=box.querySelector('.fiscal-trend-guide'),dot=box.querySelector('.fiscal-trend-dot');
-  const show=clientX=>{const r=svg.getBoundingClientRect();let n=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));n=Math.max(0,Math.min(rows.length-1,n));const gx=x(n);read.textContent=`${rows[n][0]}　${format(rows[n][1])}`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(rows[n][1]));dot.setAttribute('opacity','1')};
+  if(!svg||!read||!guide||!dot)return;
+  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let n=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));n=Math.max(0,Math.min(rows.length-1,n));const row=rows[n];if(!row)return;const gx=x(n);read.textContent=`${row[0]}　${format(row[1])}`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(row[1]));dot.setAttribute('opacity','1')};
   svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId))show(e.clientX)});svg.addEventListener('pointerup',e=>{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)});show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
 }
 document.querySelectorAll('.fiscal-trend').forEach(trend=>{const buttons=[...trend.querySelectorAll('[data-fiscal-key]')],select=button=>{buttons.forEach(x=>x.classList.toggle('on',x===button));drawFiscalTrend(trend,button.dataset.fiscalKey,button.dataset.fiscalUnit)};buttons.forEach(button=>button.onclick=()=>select(button));if(buttons[0])select(buttons[0])});
+document.querySelectorAll('.policy-detail-fold').forEach(fold=>fold.addEventListener('toggle',()=>{if(!fold.open)return;try{drawPolicyRateChart();}catch(e){}fold.querySelectorAll('.fiscal-trend').forEach(trend=>{const on=trend.querySelector('[data-fiscal-key].on')||trend.querySelector('[data-fiscal-key]');if(on)try{drawFiscalTrend(trend,on.dataset.fiscalKey,on.dataset.fiscalUnit);}catch(e){}});}));
 
 /* ---- 大盤詳細數據：市場寬度的歷史折線圖 ----
    ⚠️ **展開才抓**，收合再展開不重複請求（照台股版 baro-box 的做法）。

@@ -172,7 +172,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
     def test_first_fold_hides_deeper_stats_until_expanded(self):
         page = app.PAGE
         self.assertIn(
-            "#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #baroBox{display:none!important}",
+            "#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #marketDetails{display:none!important}",
             page,
         )
         self.assertNotIn(
