@@ -26,9 +26,11 @@ class MobileBottomNavTests(unittest.TestCase):
         self.assertIn('class="app-tabs"', html)
         self.assertIn('data-tab="market" href="/"', html)
         self.assertIn('data-tab="screen" href="/screener"', html)
-        self.assertIn('data-tab="structure" href="/breakout-structure"', html)
+        self.assertIn('data-tab="learn" href="/articles"', html)
         self.assertIn('id="appMoreBtn"', html)
-        self.assertIn("主頁面", html)
+        self.assertIn("今天", html)
+        self.assertIn("選股", html)
+        self.assertIn("教學", html)
         self.assertIn("強勢股篩選", html)
         self.assertNotIn("找強勢股", html)
         self.assertIn("飆股結構", html)
@@ -81,15 +83,15 @@ class MobileBottomNavTests(unittest.TestCase):
     def test_screener_marks_screen_tab_active(self):
         html = self.client.get("/screener").get_data(as_text=True)
         self.assertIn('const START_PAGE = "p1"', html)
-        self.assertIn('START_PAGE === "p1" ? "screen"', html)
+        self.assertIn('START_PAGE === "p1" || START_PAGE === "pind"', html)
         self.assertIn("嚴格多頭（10&gt;20&gt;50&gt;150）", html)
         self.assertNotIn("5MA＞10MA＞月線＞季線", html)
         self.assertNotIn("上市與上櫃普通股", html)
 
-    def test_structure_page_marks_structure_tab_active(self):
+    def test_structure_page_marks_picks_tab_active(self):
         html = self.client.get("/breakout-structure").get_data(as_text=True)
         self.assertIn('const START_PAGE = "pstructure"', html)
-        self.assertIn('START_PAGE === "pstructure" ? "structure"', html)
+        self.assertIn('START_PAGE === "pstructure" || START_PAGE === "p3"', html)
 
 
 if __name__ == "__main__":

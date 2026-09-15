@@ -96,7 +96,7 @@ class FedTreasuryPolicyTest(unittest.TestCase):
                      "6.48兆美元", "40.1兆美元",
                      "3.50%～3.75%", "情境試算", "資料尚未取得"):
             self.assertIn(text, html)
-        self.assertIn("淨流動性＝Fed 總資產（WALCL）− TGA（WDTGAL）− ON RRP（RRPONTSYD）", html)
+        self.assertIn("淨流動性＝Fed 總資產 − 財政部現金 − 隔夜逆回購", html)
         self.assertIn('class="fed-policy-fold liquidity-fold"', html)
         self.assertIn('class="fed-policy-fold policy-detail-fold"', html)
         self.assertIn('class="fed-policy-panel"', html)
