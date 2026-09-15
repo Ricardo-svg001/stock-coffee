@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.15.9"
+APP_VERSION = "2026.09.16.1"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -4411,6 +4411,14 @@ def _return_quartiles(values):
     return pick(.25), pick(.75)
 
 
+def _return_mean(values):
+    """回傳個股報酬算術平均；空序列不製造數值。"""
+    ordered = [float(v) for v in values if v is not None]
+    if not ordered:
+        return None
+    return sum(ordered) / len(ordered)
+
+
 def _return_stddev(values):
     """回傳個股報酬樣本標準差；少於兩筆不製造數值。"""
     ordered = [float(v) for v in values if v is not None]
@@ -4611,6 +4619,7 @@ def _compute_ma_breadth():
             if pairs:
                 returns = [ret for _code, ret in pairs]
                 med = float(pd.Series(returns).median())
+                mean = _return_mean(returns)
                 q1, q3 = _return_quartiles(returns)
                 std = _return_stddev(returns)
                 skew, kurt = _return_skew_kurt(returns)
@@ -4621,6 +4630,8 @@ def _compute_ma_breadth():
                        "median_return": round(med, 2),
                        "q1_return": round(q1, 2),
                        "q3_return": round(q3, 2)}
+                if mean is not None:
+                    row["mean_return"] = round(mean, 2)
                 if std is not None:
                     row["std_return"] = round(std, 2)
                 # IQR／偏態／峰度比四分位更嚴：樣本不足或不齊時整組不寫入。
@@ -6785,7 +6796,7 @@ try {
   .market-data-card { background:var(--foam); border:1px solid var(--grounds); border-radius:16px; padding:16px; box-shadow:var(--shadow); min-width:0; }
   .market-data-card h2 { margin:0 0 12px; font:700 18px var(--font-head); }
   .market-return-sample{margin:10px 0 0;color:var(--mocha);font-size:12.5px;line-height:1.65}
-  .market-return-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.market-return-card{min-width:0;overflow:hidden;border:1px solid var(--grounds);border-radius:12px;background:color-mix(in srgb,var(--foam) 95%,var(--grounds))}.market-return-card>header{padding:11px 14px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800}.market-return-stats{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:stretch}.market-return-participation,.market-return-med{padding:14px}.market-return-participation small,.market-return-med small{display:block;margin-bottom:6px;color:var(--mocha);font-size:11px}.market-return-count{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:var(--font-num)}.market-return-count b{font-size:27px;color:var(--up)}.market-return-count span{font-size:13px}.market-return-rate{display:block;margin-top:5px;font:800 20px var(--font-num);color:var(--up)}.market-return-med{border-left:1px solid var(--grounds);text-align:right}.market-return-med>b{display:block;font:800 20px var(--font-num);white-space:nowrap}.market-return-quartiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 18%,var(--foam))}.market-return-quartiles>em{grid-column:1/-1;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-quartile{min-width:0;padding:6px 4px;border-radius:7px;background:var(--foam);text-align:center}.market-return-quartile b,.market-return-quartile i{display:block}.market-return-quartile b{font:800 10px var(--font-num);color:var(--caramel-2)}.market-return-quartile i{margin-top:2px;font:650 9.5px/1.3 var(--font-num);font-style:normal;color:var(--espresso);white-space:nowrap}.market-return-stddev{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" ". hint";gap:2px 12px;align-items:center;padding:10px 12px 12px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 12%,var(--foam))}.market-return-stddev>em{grid-area:label;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-stddev>b{grid-area:value;text-align:right;font:800 18px/1.2 var(--font-num);color:var(--espresso);white-space:nowrap}.market-return-stddev>small{grid-area:hint;text-align:right;color:var(--mocha);font:500 10px/1.4 var(--font-body)}.market-return-moments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 10%,var(--foam))}.market-return-moment{position:relative;min-width:0;padding:8px 6px;border-radius:9px;background:var(--foam);text-align:center;cursor:help}.market-return-moment>em{display:block;color:var(--mocha);font:700 10px/1.35 var(--font-head);font-style:normal}.market-return-moment>em small{display:block;margin-top:2px;font:500 9.5px/1.3 var(--font-body);opacity:.9}.market-return-moment>b{display:block;margin-top:5px;font:800 15px/1.2 var(--font-num);color:var(--espresso);white-space:nowrap}.market-return-moment>u{display:block;margin-top:3px;color:var(--caramel-2);font:700 10px/1.3 var(--font-body);text-decoration:none}.market-return-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);z-index:5;width:min(220px,70vw);transform:translateX(-50%);padding:9px 11px;border-radius:10px;background:var(--espresso);color:var(--foam);box-shadow:var(--shadow);font:500 11px/1.55 var(--font-body);font-style:normal;text-align:left;pointer-events:none}.market-return-moment:hover>.market-return-tip,.market-return-moment:focus>.market-return-tip,.market-return-moment:focus-within>.market-return-tip{display:block}
+  .market-return-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.market-return-card{min-width:0;overflow:hidden;border:1px solid var(--grounds);border-radius:12px;background:color-mix(in srgb,var(--foam) 95%,var(--grounds))}.market-return-card>header{padding:11px 14px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800}.market-return-stats{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:stretch}.market-return-participation,.market-return-med{padding:14px}.market-return-participation small,.market-return-med small{display:block;margin-bottom:6px;color:var(--mocha);font-size:11px}.market-return-count{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:var(--font-num)}.market-return-count b{font-size:27px;color:var(--up)}.market-return-count span{font-size:13px}.market-return-rate{display:block;margin-top:5px;font:800 20px var(--font-num);color:var(--up)}.market-return-med{border-left:1px solid var(--grounds);text-align:right;display:flex;flex-direction:column;justify-content:center;gap:10px}.market-return-med-item>b{display:block;font:800 18px var(--font-num);white-space:nowrap}.market-return-med-item:first-child>b{font-size:20px}.market-return-quartiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 18%,var(--foam))}.market-return-quartiles>em{grid-column:1/-1;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-quartile{min-width:0;padding:6px 4px;border-radius:7px;background:var(--foam);text-align:center}.market-return-quartile b,.market-return-quartile i{display:block}.market-return-quartile b{font:800 10px var(--font-num);color:var(--caramel-2)}.market-return-quartile i{margin-top:2px;font:650 9.5px/1.3 var(--font-num);font-style:normal;color:var(--espresso);white-space:nowrap}.market-return-stddev{position:relative;cursor:help;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" ". hint";gap:2px 12px;align-items:center;padding:10px 12px 12px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 12%,var(--foam))}.market-return-stddev>em{grid-area:label;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-stddev>b{grid-area:value;text-align:right;font:800 18px/1.2 var(--font-num);color:var(--espresso);white-space:nowrap}.market-return-stddev>small{grid-area:hint;text-align:right;color:var(--mocha);font:500 10px/1.4 var(--font-body)}.market-return-moments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 10%,var(--foam))}.market-return-moment{position:relative;min-width:0;padding:8px 6px;border-radius:9px;background:var(--foam);text-align:center;cursor:help}.market-return-moment>em{display:block;color:var(--mocha);font:700 10px/1.35 var(--font-head);font-style:normal}.market-return-moment>em small{display:block;margin-top:2px;font:500 9.5px/1.3 var(--font-body);opacity:.9}.market-return-moment>b{display:block;margin-top:5px;font:800 15px/1.2 var(--font-num);color:var(--espresso);white-space:nowrap}.market-return-moment>u{display:block;margin-top:3px;color:var(--caramel-2);font:700 10px/1.3 var(--font-body);text-decoration:none}.market-return-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);z-index:5;width:min(220px,70vw);transform:translateX(-50%);padding:9px 11px;border-radius:10px;background:var(--espresso);color:var(--foam);box-shadow:var(--shadow);font:500 11px/1.55 var(--font-body);font-style:normal;text-align:left;pointer-events:none}.market-return-moment:hover>.market-return-tip,.market-return-moment:focus>.market-return-tip,.market-return-moment:focus-within>.market-return-tip,.market-return-stddev:hover>.market-return-tip,.market-return-stddev:focus>.market-return-tip,.market-return-stddev:focus-within>.market-return-tip{display:block}
   .breadth-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.breadth-row { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; margin:0; padding:12px; border:1px solid var(--grounds); border-radius:10px; }
   .breadth-row b { font-family:var(--font-head); }.breadth-bar { display:flex; height:12px; overflow:hidden; border-radius:4px; background:var(--grounds); }
   .breadth-above { background:var(--up); }.breadth-below { background:var(--down); }
@@ -15044,6 +15055,21 @@ def _home_market_dashboard_html():
         med = float(r.get("median_return") or 0)
         sign = "+" if med >= 0 else ""
         color = "var(--up)" if med >= 0 else "var(--down)"
+        med_cell = (
+            '<span class="market-return-med-item">'
+            '<small><span class="q-zh">中位報酬</span>'
+            '<span class="q-en" style="display:none">Median return</span></small>'
+            '<b style="color:%s">%s%.2f%%</b></span>' % (color, sign, med))
+        if isinstance(r.get("mean_return"), (int, float)):
+            mean = float(r["mean_return"])
+            mean_sign = "+" if mean >= 0 else ""
+            mean_color = "var(--up)" if mean >= 0 else "var(--down)"
+            med_cell += (
+                '<span class="market-return-med-item">'
+                '<small><span class="q-zh">平均報酬</span>'
+                '<span class="q-en" style="display:none">Mean return</span></small>'
+                '<b style="color:%s">%s%.2f%%</b></span>'
+                % (mean_color, mean_sign, mean))
         quartiles = ""
         if isinstance(r.get("q1_return"), (int, float)) and isinstance(r.get("q3_return"), (int, float)):
             q1, q3 = float(r["q1_return"]), float(r["q3_return"])
@@ -15055,8 +15081,16 @@ def _home_market_dashboard_html():
         stddev = ""
         if isinstance(r.get("std_return"), (int, float)):
             std = float(r["std_return"])
-            stddev = ('<div class="market-return-stddev"><em><span class="q-zh">報酬標準差</span><span class="q-en" style="display:none">Return standard deviation</span></em>'
-                      '<b>σ %.2f%%</b><small><span class="q-zh">個股報酬離散程度</span><span class="q-en" style="display:none">Dispersion of stock returns</span></small></div>' % std)
+            std_tip_zh = "把 300 檔的報酬攤開，看大家離「平均那檔」有多遠。數字愈大，檔與檔之間愈不齊。"
+            std_tip_en = ("Spread the 300 stocks' returns and see how far each is from "
+                          "the average name. A larger number means names are less aligned.")
+            stddev = (
+                '<div class="market-return-stddev" tabindex="0" title="%s" aria-label="%s">'
+                '<em><span class="q-zh">報酬標準差</span><span class="q-en" style="display:none">Return standard deviation</span></em>'
+                '<b>σ %.2f%%</b><small><span class="q-zh">個股報酬離散程度</span><span class="q-en" style="display:none">Dispersion of stock returns</span></small>'
+                '<i class="market-return-tip"><span class="q-zh">%s</span>'
+                '<span class="q-en" style="display:none">%s</span></i></div>'
+                % (std_tip_zh, std_tip_zh, std, std_tip_zh, std_tip_en))
         moments = ""
         if (isinstance(r.get("iqr_return"), (int, float))
                 and isinstance(r.get("skew_return"), (int, float))
@@ -15086,8 +15120,7 @@ def _home_market_dashboard_html():
         return ('<article class="market-return-card"><header><span class="q-zh">過去 ' + str(days) + ' 個交易日</span><span class="q-en" style="display:none">Past ' + str(days) + ' sessions</span></header>'
                 '<div class="market-return-stats"><div class="market-return-participation"><small><span class="q-zh">上漲家數</span><span class="q-en" style="display:none">Advancers</span></small><div class="market-return-count"><b>' + str(r.get("winners", 0)) + '</b><span>/ '
                 + str(r.get("base", 0)) + ' <span class="q-zh">檔</span><span class="q-en" style="display:none">stocks</span></span></div><strong class="market-return-rate">' + ('%.1f%%' % float(r.get("win_pct") or 0))
-                + '</strong></div><div class="market-return-med"><small><span class="q-zh">中位報酬</span><span class="q-en" style="display:none">Median return</span></small><b style="color:' + color + '">'
-                + sign + ('%.2f%%' % med) + '</b></div></div>' + quartiles + stddev + moments + '</article>')
+                + '</strong></div><div class="market-return-med">' + med_cell + '</div></div>' + quartiles + stddev + moments + '</article>')
 
     breadth_rows = ""
     for r in breadth.get("rows") or []:
