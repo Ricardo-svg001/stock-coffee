@@ -135,6 +135,57 @@ class TopStocksUniverseTest(unittest.TestCase):
         self.assertIn("6488", hist)
         self.assertGreaterEqual(len(hist["6488"]), 65)
 
+    def test_otc_backfill_keeps_official_as_of(self):
+        dates = pd.bdate_range("2026-01-02", periods=80)
+        as_of = pd.Timestamp(dates[-1]).normalize()
+        listed = pd.Series(range(100, 180), index=dates)
+        otc_long = pd.Series(range(200, 279), index=dates[:-1])
+
+        def fake_day(dt):
+            key = pd.Timestamp(dt.date()).normalize()
+            if key == as_of:
+                return {"2330": float(listed.loc[key]), "6488": 999.0}
+            if key in listed.index:
+                return {"2330": float(listed.loc[key])}
+            return None
+
+        with mock.patch.object(app, "_get_day_closes", side_effect=fake_day), \
+             mock.patch.object(app, "_stock_market",
+                               side_effect=lambda c: "otc" if c == "6488" else "tse"), \
+             mock.patch.object(app, "_long_close_raw_from_disk",
+                               side_effect=lambda c: otc_long if c == "6488"
+                               else pd.Series(dtype=float)), \
+             mock.patch.object(app, "adjust_close_series",
+                               side_effect=lambda s, code: s), \
+             mock.patch.object(app, "_tpe_now",
+                               return_value=datetime(as_of.year, as_of.month,
+                                                    as_of.day, 16, 0)):
+            hist = app.get_price_history(["2330", "6488"], sessions=80)
+        self.assertEqual(pd.Timestamp(hist["2330"].index[-1]).normalize(), as_of)
+        self.assertEqual(pd.Timestamp(hist["6488"].index[-1]).normalize(), as_of)
+        self.assertEqual(float(hist["6488"].loc[as_of]), 999.0)
+
+    def test_ma_breadth_return_base_includes_otc(self):
+        as_of = pd.Timestamp("2026-09-15")
+        idx = pd.bdate_range(end=as_of, periods=80)
+        stocks = [
+            ("2330", "台積電", 1, "半導體", "TSMC", "tse"),
+            ("6488", "環球晶", 1, "半導體", "GWC", "otc"),
+            ("1101", "台泥", 1, "水泥", "TCC", "tse"),
+        ]
+        hist = {code: pd.Series([100.0 + i + n for n in range(80)], index=idx)
+                for i, (code, *_rest) in enumerate(stocks)}
+        with mock.patch.object(app, "get_top_stocks", return_value=stocks), \
+             mock.patch.object(app, "get_price_history", return_value=hist), \
+             mock.patch.object(app, "_compute_industry_analysis"), \
+             mock.patch.object(app, "_save_cache"):
+            data = app._compute_ma_breadth()
+        rows = {int(r["days"]): r for r in data["recent_returns"]["rows"]}
+        self.assertEqual(data["universe"], 3)
+        self.assertEqual(data["recent_returns"]["as_of"], "2026-09-15")
+        self.assertEqual(rows[20]["base"], 3)
+        self.assertEqual(rows[60]["base"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()
