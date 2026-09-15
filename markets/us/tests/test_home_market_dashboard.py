@@ -161,7 +161,17 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn(".resfilter .rfgroup", page)
         self.assertIn("function structureColumnWanted(", page)
         self.assertIn("structureColumnWanted(lastRows, !!($(\"#structureHistory1\")", page)
-        self.assertIn(".res-wide table { width:max-content; min-width:100%; }", page)
+        self.assertIn(".res-wide table { width:100%; min-width:0;", page)
+        self.assertNotIn(".res-wide table { width:max-content; min-width:100%; }", page)
+        self.assertIn("function whySelected(", page)
+        self.assertIn("function momentumCommonKey(", page)
+        self.assertIn("resfilter-more", page)
+        self.assertIn('t("th.why","為什麼入選")', page)
+        self.assertIn('t("flt.more","更多條件")', page)
+        self.assertIn("tbody class='res-pair'", page)
+        self.assertIn("body::before", page)
+        self.assertIn(".res-cafe", page)
+        self.assertIn("class=\"screen-grid\"", page)
 
     def test_mobile_stddev_text_is_centered(self):
         self.assertIn(

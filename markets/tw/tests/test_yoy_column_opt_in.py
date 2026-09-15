@@ -17,8 +17,10 @@ class YoyColumnOptInTest(unittest.TestCase):
         self.assertIn("const showRevAcc = !!($('#showRevAcc1') && $('#showRevAcc1').checked);", self.src)
         self.assertIn("const showRevM3 = !!($('#showRevM3') && $('#showRevM3').checked);", self.src)
         self.assertIn("const showRevAcc3 = !!($('#showRevAcc3') && $('#showRevAcc3').checked);", self.src)
-        self.assertIn("${revTh}", self.src)
-        self.assertIn("${revTh3}", self.src)
+        self.assertIn("showRevM ? kv(t('col.revm','本月營收YOY')", self.src)
+        self.assertIn("showRevAcc ? kv(t('col.revacc','累計營收YOY')", self.src)
+        self.assertIn("showRevM3 ? kv(t('col.revm','本月營收YOY')", self.src)
+        self.assertIn("showRevAcc3 ? kv(t('col.revacc','累計營收YOY')", self.src)
         self.assertNotIn("<th>${t('col.revm','本月營收YOY')}</th><th>${t('col.revacc','累計營收YOY')}</th>", self.src)
 
     def test_yoy_result_filter_still_present(self):
