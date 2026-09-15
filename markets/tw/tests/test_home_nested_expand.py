@@ -53,17 +53,24 @@ class HomeNestedExpandTest(unittest.TestCase):
             "#home.market-data-view #baroBox[open]>.pgintro-b{display:block}",
             page)
 
-    def test_inner_summary_has_js_toggle_when_outer_section_is_open(self):
+    def test_hidden_index_chart_does_not_stop_baro_fill(self):
         page = app.PAGE
-        self.assertIn("function wireHomeNestedDetails(", page)
-        self.assertIn("wireHomeNestedDetails('#marketDetails details, #baroBox')", page)
-        self.assertIn("e.preventDefault();", page)
-        self.assertIn("d.open=!d.open;", page)
+        self.assertNotIn("function wireHomeNestedDetails(", page)
+        self.assertNotIn("d.open=!d.open;", page)
+        self.assertIn("if(!(r.width>=2))return", page)
+        self.assertIn("try{drawHomeIndex();}catch(e){}", page)
+        self.assertIn("function loadBaroDetails(", page)
+        self.assertIn("baroBox.addEventListener('toggle', loadBaroDetails)", page)
+        self.assertIn(
+            "requestAnimationFrame(loadBaroDetails)", page)
+        self.assertIn("runJob('/api/baro'", page)
         self.assertIn("function revealHomeMarketCharts(", page)
         self.assertIn("if(on) revealHomeMarketCharts();", page)
-        self.assertIn("baroBox.addEventListener('toggle'", page)
         self.assertIn("if (baro) nest.appendChild(baro);", page)
         self.assertIn("dash.appendChild(nest);", page)
+        self.assertLess(
+            page.find("if(btn)btn.onclick="),
+            page.find("try{drawHomeIndex();}catch(e){}"))
 
     def test_round2_first_fold_still_hides_heavy_stats(self):
         page = app.PAGE

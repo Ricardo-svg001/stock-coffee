@@ -53,18 +53,25 @@ class HomeNestedExpandTest(unittest.TestCase):
             "#home.market-data-view .fed-policy-fold[open]>:not(summary){display:block}",
             page)
 
-    def test_inner_summary_has_js_toggle_when_outer_section_is_open(self):
+    def test_hidden_index_chart_does_not_stop_outer_expand(self):
         page = app.PAGE
-        self.assertIn("function wireHomeNestedDetails(", page)
-        self.assertIn(
-            'wireHomeNestedDetails("#marketDetails details, .fed-policy-fold")',
-            page)
-        self.assertIn("e.preventDefault();", page)
-        self.assertIn("d.open=!d.open;", page)
+        self.assertNotIn("function wireHomeNestedDetails(", page)
+        self.assertNotIn("d.open=!d.open;", page)
+        self.assertIn("if(!(r.width>=2))return", page)
+        self.assertIn("try{drawHomeIndex();}catch(e){}", page)
         self.assertIn("function revealHomeMarketCharts(", page)
         self.assertIn("if(on) revealHomeMarketCharts();", page)
         self.assertIn(
+            "if(btn)btn.onclick=()=>apply(!home.classList.contains(\"market-data-view\"))",
+            page)
+        self.assertLess(
+            page.find("if(btn)btn.onclick="),
+            page.find("try{drawHomeIndex();}catch(e){}"))
+        self.assertIn(
             "document.querySelectorAll('.liquidity-fold').forEach(fold=>fold.addEventListener('toggle'",
+            page)
+        self.assertIn(
+            "document.querySelectorAll('.policy-detail-fold').forEach(fold=>fold.addEventListener('toggle'",
             page)
         self.assertIn("if(panel) nest.appendChild(panel);", page)
 

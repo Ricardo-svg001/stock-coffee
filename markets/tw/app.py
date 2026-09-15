@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.15.8"
+APP_VERSION = "2026.09.15.9"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -9189,21 +9189,10 @@ function goPage(pageId){
    因為 goPage() 會用到 twBuilt / macroLoaded / alStocksLoaded 這些 let 變數，
    在它們宣告之前呼叫會踩到 TDZ（ReferenceError）。 */
 const START_PAGE = '__START_PAGE__';
-function wireHomeNestedDetails(selector){
-  document.querySelectorAll(selector).forEach(d=>{
-    const sum=d.querySelector(':scope > summary');
-    if(!sum || sum.dataset.homeNestedWired) return;
-    sum.dataset.homeNestedWired='1';
-    sum.addEventListener('click', e=>{
-      e.preventDefault();
-      d.open=!d.open;
-    });
-  });
-}
 function revealHomeMarketCharts(){
   requestAnimationFrame(()=>{
     const active=document.querySelector('.market-periods button.on');
-    if(typeof drawHomeIndex==='function') drawHomeIndex(Number(active&&active.dataset.days||756));
+    try{if(typeof drawHomeIndex==='function') drawHomeIndex(Number(active&&active.dataset.days||756));}catch(e){}
   });
 }
 (function(){
@@ -9219,7 +9208,6 @@ function revealHomeMarketCharts(){
   };
   apply(new URLSearchParams(location.search).get('view')==='market-data');
   if(btn)btn.onclick=()=>apply(!home.classList.contains('market-data-view'));
-  wireHomeNestedDetails('#marketDetails details, #baroBox');
 })();
 /* 首頁必須是實際 DOM 順序，不只靠 CSS order：
    今日市場 → 強勢股 → 展開 → 產業 → 回顧 → 寬度 → 指數 → 融資。 */
@@ -9752,7 +9740,8 @@ function drawHomeIndex(days=756){
   const grid=[hi,0,lo].filter((v,i,a)=>i===0||Math.abs(v-a[i-1])>.5).map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#d9c9b3" stroke-dasharray="4 3"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="#777">${pct(v)}</text>`).join('');
   box.innerHTML=`<div class="home-chart-read"></div><svg viewBox="0 0 ${W} ${H}" aria-label="${LANG==='en'?'TAIEX relative to period median':'加權指數相對期間中位數'}">${grid}<polyline points="${pts}" fill="none" stroke="#704326" stroke-width="2"/><line class="home-chart-guide" y1="${T}" y2="${H-B}" stroke="#554033" stroke-width="1" opacity="0"/><circle class="home-chart-dot" r="4" fill="#704326" stroke="#fff" stroke-width="1.5" opacity="0"/><text x="${L}" y="${H-5}" font-size="10" fill="#777">${rows[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="10" fill="#777">${rows.at(-1)[0].slice(0,7)}</text><text x="${W-4}" y="${y(0)+3}" text-anchor="end" font-size="10" fill="#554033">${LANG==='en'?'Period median · 0%':'期間中位數 · 0%'}</text></svg>`;
   const svg=box.querySelector('svg'),read=box.querySelector('.home-chart-read'),guide=box.querySelector('.home-chart-guide'),dot=box.querySelector('.home-chart-dot');
-  const show=clientX=>{const r=svg.getBoundingClientRect();let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const gx=x(i),v=vals[i];read.textContent=LANG==='en'?`${rows[i][0]}  TAIEX ${Number(rows[i][1]).toLocaleString()}  vs median ${v>=0?'+':''}${v.toFixed(2)}%`:`${rows[i][0]}　加權指數 ${Number(rows[i][1]).toLocaleString()}　相對中位數 ${v>=0?'+':''}${v.toFixed(2)}%`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1');};
+  if(!svg||!read||!guide||!dot)return;
+  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];if(!row)return;const gx=x(i),v=vals[i];read.textContent=LANG==='en'?`${row[0]}  TAIEX ${Number(row[1]).toLocaleString()}  vs median ${v>=0?'+':''}${v.toFixed(2)}%`:`${row[0]}　加權指數 ${Number(row[1]).toLocaleString()}　相對中位數 ${v>=0?'+':''}${v.toFixed(2)}%`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1');};
   const latest=()=>show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
   svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.classList.add('dragging');svg.setPointerCapture(e.pointerId);show(e.clientX)});
   svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId)){e.preventDefault();show(e.clientX)}});
@@ -9760,7 +9749,7 @@ function drawHomeIndex(days=756){
   svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);latest();
 }
 document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.market-periods button').forEach(x=>x.classList.toggle('on',x===b));drawHomeIndex(Number(b.dataset.days));});
-drawHomeIndex();
+try{drawHomeIndex();}catch(e){}
 /* 產業摘要載入後右欄高度可能改變；只觀察右欄並重畫一次對齊後的圖表。 */
 const homeActionPanel=document.querySelector('.home-action-panel');
 if(homeActionPanel&&window.ResizeObserver){
@@ -9772,7 +9761,7 @@ if(homeActionPanel&&window.ResizeObserver){
     cancelAnimationFrame(homeChartResizeFrame);
     homeChartResizeFrame=requestAnimationFrame(()=>{
       const active=document.querySelector('.market-periods button.on');
-      drawHomeIndex(Number(active?.dataset.days||756));
+      try{drawHomeIndex(Number(active?.dataset.days||756));}catch(e){}
     });
   }).observe(homeActionPanel);
 }
@@ -10543,9 +10532,10 @@ function wireBaroMarginHover(margin){
   svg.addEventListener('pointermove',e=>{e.preventDefault();at(e.clientX)});svg.addEventListener('pointerdown',e=>{e.preventDefault();at(e.clientX)});svg.addEventListener('pointerleave',rest);svg.addEventListener('pointercancel',rest);rest();
 }
 
-/* 第一次展開才抓資料；收合再展開不重複請求 */
-baroBox && baroBox.addEventListener('toggle', () => {
-  if (!baroBox.open || baroBox.dataset.loaded) return;
+/* 第一次展開才抓資料；收合再展開不重複請求。
+   toggle 是主路徑；click+rAF 是備援（展開後若 toggle 沒發、內容會空白）。 */
+function loadBaroDetails(){
+  if (!baroBox || !baroBox.open || baroBox.dataset.loaded) return;
   baroBox.dataset.loaded = '1';
   $('#result2').innerHTML = '';
   runJob('/api/baro', {}, null, $('#status2'), j => {
@@ -10669,7 +10659,11 @@ baroBox && baroBox.addEventListener('toggle', () => {
     wireBaroMarginHover(j.margin);
     wireBaroMarketHover(j);
   });
-});
+}
+if(baroBox){
+  baroBox.addEventListener('toggle', loadBaroDetails);
+  baroBox.addEventListener('click', ()=>{requestAnimationFrame(loadBaroDetails)});
+}
 
 /* ---- 選單三 ---- */
 $('#go3') && ($('#go3').onclick = () => {
