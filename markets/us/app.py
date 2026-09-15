@@ -41,7 +41,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.15.5"
+APP_VERSION = "2026.09.15.6"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -6419,8 +6419,10 @@ __SEO_HEAD__
   .market-view-toggle{margin:-6px 0 14px 54px}
   .market-view-toggle button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:6px 12px;cursor:pointer;font:700 12px var(--font-body);box-shadow:var(--shadow)}
   .home-dashboard{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,.9fr);gap:14px;align-items:stretch}
-  .home-dashboard .market-now-hero{grid-column:1/-1;grid-row:1}
-  .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2}
+  .home-dashboard .market-now-hero{grid-column:1/-1;grid-row:1;order:1}
+  .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
+  .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
+  .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
   .home-dashboard .market-now-hero,
   .home-dashboard .market-returns-card,
   .home-dashboard .market-breadth-card,
@@ -6430,8 +6432,9 @@ __SEO_HEAD__
   #home:not(.market-data-view) .market-returns-card,
   #home:not(.market-data-view) .market-breadth-card,
   #home:not(.market-data-view) .market-chart-card,
+  #home:not(.market-data-view) .home-industry,
   #home:not(.market-data-view) .fed-policy-panel{display:none!important}
-  #home:not(.market-data-view) .home-action-panel .home-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
   .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
   .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
   .market-now-hero,.market-data-card,.fed-policy-panel,.hs-box,.home-industry,.island-shortcut{background:var(--foam);border:0;border-radius:22px;box-shadow:var(--shadow);color:var(--espresso)}
@@ -6638,22 +6641,25 @@ __SEO_HEAD__
     /* 預留與頂欄等高的空間，內容從欄位下方開始，滑動時不會鑽進／重疊頂欄。 */
     .wrap{padding-top:calc(var(--brand-bar-h) + env(safe-area-inset-top) + 12px)}
     .bpromise,.market-view-toggle{margin-left:0}
-    /* 手機首頁固定順序：今日市場 → 強勢股篩選／產業速報 → 近期選股環境 → 寬度 → 大盤 → 聯準會 */
+    /* 手機首頁固定順序：今日市場 → 強勢股篩選 → 展開市場狀態 → 產業 → 選股環境 → 寬度 → 大盤 → 聯準會 */
     .home-dashboard{display:flex;flex-direction:column;gap:15px}
     .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
     .home-dashboard .market-chart-card,
     .home-dashboard .home-action-panel,
     .home-dashboard .market-now-hero,
+    .home-dashboard .market-view-toggle,
+    .home-dashboard .home-industry,
     .home-dashboard .market-returns-card,
     .home-dashboard .market-breadth-card,
     .home-dashboard .fed-policy-panel{grid-column:auto;grid-row:auto;width:100%}
     .home-dashboard .market-now-hero{order:1}
     .home-dashboard .home-action-panel{order:2}
-    .home-dashboard .market-returns-card{order:3}
-    .home-dashboard .market-breadth-card{order:4}
-    .home-dashboard .market-chart-card{order:5}
-    .home-dashboard .fed-policy-panel{order:6}
-    #home:not(.market-data-view) .home-action-panel .home-actions{grid-template-columns:1fr}
+    .home-dashboard .market-view-toggle{order:3}
+    .home-dashboard .home-industry{order:4}
+    .home-dashboard .market-returns-card{order:5}
+    .home-dashboard .market-breadth-card{order:6}
+    .home-dashboard .market-chart-card{order:7}
+    .home-dashboard .fed-policy-panel{order:8}
     .home-action-panel .home-actions{gap:15px}
     .home-shortcuts{grid-template-columns:1fr;gap:15px;margin-top:15px}
     .island-shortcut>b,.hs-head b,.home-industry-head h2,.market-data-card h2,.fed-policy-head h2{font-size:22px;font-weight:800;line-height:1.25}
@@ -7131,22 +7137,25 @@ __SEO_HEAD__
     </div>
   </div>
   <p class="bpromise"><span class="q-zh">不是告訴你買哪一檔，而是告訴你今天該怎麼打這場仗。</span><span class="q-en" style="display:none">Not which stock to buy — how to fight today’s battle.</span></p>
-  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
 
   <div class="home-dashboard">
 __HOME_MARKET_DASHBOARD__
 
-__FED_POLICY_PANEL__
-
   <section class="home-action-panel">
   <div class="home-actions">
     __HOME_SCREEN__
+  </div>
+  </section>
+
+  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
+
     <a class="card home-industry" href="/industries">
       <div class="home-industry-head"><h2><span class="q-zh">產業速報</span><span class="q-en" style="display:none">Sector brief</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
       <div id="homeIndustryBrief" class="home-industry-list">__HOME_INDUSTRY_BRIEF__</div>
     </a>
+
+__FED_POLICY_PANEL__
   </div>
-  </section></div>
   <div class="home-shortcuts">
     <a class="island-shortcut" href="/breakout-structure">
       <b><span class="q-zh">飆股結構</span><span class="q-en" style="display:none">Breakout structure</span></b>
@@ -12352,11 +12361,9 @@ def _home_market_dashboard_html():
     as_of = (counts.get("recent_returns") or {}).get("as_of") or snap.get("date") or "—"
     return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title"><h1><span class="q-zh">納斯達克</span><span class="q-en" style="display:none">Nasdaq</span></h1>'
             '<span class="market-now-badge"><span class="q-zh">'+zh_badge+'</span><span class="q-en" style="display:none">'+en_badge+'</span></span></div>'
-            '<div class="reading-card"><div class="reading-row"><b><span class="q-zh">數據</span><span class="q-en" style="display:none">Data</span></b><span><span class="q-zh">過去 20 日中位報酬 '+('%+.2f%%' % med20)+'、上漲家數 '+('%.1f%%' % win20)+'；60 日中位報酬 '+('%+.2f%%' % med60)+'。資料截至 '+_h.escape(str(as_of))+'。</span><span class="q-en" style="display:none">20-session median '+('%+.2f%%' % med20)+', advancers '+('%.1f%%' % win20)+'; 60-session median '+('%+.2f%%' % med60)+'. Data as of '+_h.escape(str(as_of))+'.</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">解讀</span><span class="q-en" style="display:none">Reading</span></b><span><span class="q-zh">'+zh+'</span><span class="q-en" style="display:none">'+en+'</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">限制</span><span class="q-en" style="display:none">Limit</span></b><span><span class="q-zh">'+ (sample_zh + '；數字只描述已實現報酬，不能據此預測下一段行情。' if sample_zh else '目前市值前 300 大的已實現收盤報酬，只描述過去選股環境，不能據此預測下一段行情。') +'</span><span class="q-en" style="display:none">'+ (sample_en + '. Realised closing returns only; this cannot forecast the next market move.' if sample_en else 'Current top 300 and realised closing returns only. This describes the past selection environment and cannot forecast the next market move.') +'</span></span></div></div>'
-            '<p class="market-home-links"><a class="market-next-step" href="/screener"><span class="q-zh">下一步：打開強勢股篩選</span><span class="q-en" style="display:none">Next: open the strong-stock screener</span></a>'
-            '<a class="market-guide-link" href="/article/us-recent-stock-selection-market-guide"><span class="q-zh">怎麼讀這些數字</span><span class="q-en" style="display:none">How to read these numbers</span></a></p></div>'
+            '<p class="market-now-read"><span class="q-zh">'+zh+'資料截至 '+_h.escape(str(as_of))+'。</span>'
+            '<span class="q-en" style="display:none">'+en+' Data as of '+_h.escape(str(as_of))+'.</span></p>'
+            '<p class="market-home-links"><a class="market-guide-link" href="/article/us-recent-stock-selection-market-guide"><span class="q-zh">怎麼讀這些數字</span><span class="q-en" style="display:none">How to read these numbers</span></a></p></div>'
             '<div class="market-now-grid"><div class="market-data-card market-returns-card"><h2><span class="q-zh">近期選股環境（回顧）</span><span class="q-en" style="display:none">Recent selection environment</span></h2><div class="market-return-grid">'+ret_row(20)+ret_row(60)+'</div>'
             + (('<p class="market-return-sample"><span class="q-zh">'+sample_zh+'。</span><span class="q-en" style="display:none">'+sample_en+'.</span></p>') if sample_zh else '')
             + '</div>'

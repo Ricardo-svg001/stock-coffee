@@ -204,9 +204,13 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn('data-page="p7"', html)
         self.assertIn('id="marketViewBtn"', html)
         self.assertIn("展開市場狀態", html)
+        self.assertIn("market-now-read", html)
         self.assertIn("#home:not(.market-data-view) .market-chart-card", html)
+        self.assertIn("#home:not(.market-data-view) .home-industry", html)
         self.assertIn("#home:not(.market-data-view) .fed-policy-panel", html)
         self.assertIn("class=\"nav-more\"", html)
+        self.assertLess(html.find("home-action-panel"), html.find('id="marketViewBtn"'))
+        self.assertLess(html.find('id="marketViewBtn"'), html.find('class="card home-industry"'))
 
 
 if __name__ == "__main__":

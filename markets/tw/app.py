@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.15.5"
+APP_VERSION = "2026.09.15.6"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -6528,11 +6528,12 @@ try {
   #home .brandhead .cup { font-size:28px; }
   #home .brandhead .btitle { font-size:30px; margin:5px 0 1px; }
   .home-dashboard { display:grid; gap:16px; }
-  /* 首頁閱讀順序：今日市場 → 強勢股／產業 →（展開後）回顧 → 寬度 → 指數 → 融資。 */
+  /* 首頁閱讀順序：今日市場 → 強勢股 → 展開 → 產業 →（展開後）回顧 → 寬度 → 指數 → 融資。 */
   .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
   .home-dashboard .market-now-hero{order:1}.home-dashboard .home-action-panel{order:2}
-  .home-dashboard .market-returns-card{order:3}.home-dashboard .market-breadth-card{order:4}
-  .home-dashboard .market-chart-card{order:5}.home-dashboard #baroBox{order:6}
+  .home-dashboard .market-view-toggle{order:3}.home-dashboard .home-industry{order:4}
+  .home-dashboard .market-returns-card{order:5}.home-dashboard .market-breadth-card{order:6}
+  .home-dashboard .market-chart-card{order:7}.home-dashboard #baroBox{order:8}
   .market-now { display:grid; gap:14px; }
   .market-now-hero { background:linear-gradient(135deg,#fffdf9,#f8f0e4); border:1px solid var(--grounds); border-radius:18px; padding:22px 28px; box-shadow:var(--shadow); }
   .market-now-title { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
@@ -6750,11 +6751,13 @@ try {
   .home-dashboard{grid-template-columns:minmax(0,1.4fr) minmax(290px,.9fr);gap:14px;align-items:stretch}
   .home-dashboard .market-now-hero{grid-column:1/-1;grid-row:1;order:1}
   .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
-  .home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard .market-chart-card,.home-dashboard #baroBox{grid-column:1/-1}
-  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) #baroBox{display:none!important}
-  #home:not(.market-data-view) .home-action-panel .home-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .market-view-toggle{margin:-6px 0 14px 54px}
+  .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
+  .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
+  .home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard .market-chart-card,.home-dashboard .home-industry,.home-dashboard #baroBox{grid-column:1/-1}
+  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #baroBox{display:none!important}
+  .market-view-toggle{margin:0}
   .market-view-toggle button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:6px 12px;cursor:pointer;font:700 12px var(--font-body);box-shadow:var(--shadow)}
+  .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
   .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
   .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
   .home-actions,.home-action-panel .home-actions{grid-template-columns:1fr;gap:14px}
@@ -6971,15 +6974,13 @@ try {
     #themePicker{top:50%;right:auto;left:50%;width:min(260px,calc(100% - 40px));transform:translate(-50%,-50%);z-index:140}
     #sidebar{top:12px;bottom:82px;left:-110%;width:calc(100% - 24px);border-radius:24px}#sidebar.open{left:12px}
     #home .brandhead{padding:4px 0 12px}#home .brandhead .bpromise{margin:0;font-size:13px;line-height:1.65}
-    .bpromise,.market-view-toggle{margin-left:0}
-    #home:not(.market-data-view) .home-action-panel .home-actions{grid-template-columns:1fr}
     #home .market-chart-head h2,#home .market-data-card>h2,#home .home-industry-head h2{font-size:21px;margin-bottom:12px}
     #home .hs-head>b,#home .island-shortcut>b{font-size:20px}
     #home .market-now-title h1{font-size:23px}
     #home .baro-box>summary{font-size:18px}
     #home .hs-meta,#home .hs-list,#home .island-shortcut>span,#home .home-industry-list{font-size:12.5px}
     .home-dashboard{grid-template-columns:1fr;gap:12px}
-    .home-dashboard .market-chart-card,.home-dashboard .home-action-panel,.home-dashboard .market-now-hero,.home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard #baroBox{grid-column:1;grid-row:auto}
+    .home-dashboard .market-chart-card,.home-dashboard .home-action-panel,.home-dashboard .market-now-hero,.home-dashboard .market-view-toggle,.home-dashboard .home-industry,.home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard #baroBox{grid-column:1;grid-row:auto}
     .market-chart-card{min-height:0}.market-chart-card,.market-now-hero,.market-data-card{padding:16px}
     .home-actions,.home-action-panel .home-actions{gap:12px}
     .home-shortcuts{grid-template-columns:1fr;gap:12px;margin-top:12px}.island-shortcut{min-height:0;padding:16px}
@@ -7385,22 +7386,22 @@ try {
   </script>
 
   <!-- ============ 今日市場（原「大盤晴雨表」，2026-08 併入首頁）============
-       結論秒開、細節手動：
-         · 狀態列（__REGIME_SUMMARY__）只讀快取、零成本，一進來就看得到答案
-         · 下面的均線與危機入市要按鈕才載入，不讓每個訪客都觸發後端工作 -->
-  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
+       第一屏只放戰況＋今日強勢股；σ／IQR／峰度／寬度／指數要按鈕才展開。 -->
   <div class="home-dashboard">
   __HOME_MARKET_DASHBOARD__
 
   <section class="home-action-panel">
   <div class="home-actions">
     __HOME_SCREEN__
-    <a class="card home-industry" href="/industries">
-      <div class="home-industry-head"><h2><span class="q-zh">產業動向</span><span class="q-en" style="display:none">Industries</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
-      <div id="homeIndustryBrief" class="home-industry-list"><span>整理產業強弱與領先股中…</span></div>
-    </a>
   </div>
   </section>
+
+  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
+
+  <a class="card home-industry" href="/industries">
+    <div class="home-industry-head"><h2><span class="q-zh">產業動向</span><span class="q-en" style="display:none">Industries</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
+    <div id="homeIndustryBrief" class="home-industry-list"><span>整理產業強弱與領先股中…</span></div>
+  </a>
 
   <!-- 細節後置：只有想研究判斷依據的人才需要展開 -->
   <details class="pgintro baro-box" id="baroBox">
@@ -8954,13 +8955,15 @@ const START_PAGE = '__START_PAGE__';
   if(btn)btn.onclick=()=>apply(!home.classList.contains('market-data-view'));
 })();
 /* 首頁必須是實際 DOM 順序，不只靠 CSS order：
-   今日市場 → 強勢股／產業 → 回顧 → 寬度 → 指數 → 融資。 */
+   今日市場 → 強勢股 → 展開 → 產業 → 回顧 → 寬度 → 指數 → 融資。 */
 function arrangeTwHomeDashboard(){
   const dash = document.querySelector('.home-dashboard');
   if (!dash) return;
   const parts = [
     dash.querySelector('.market-now-hero'),
     dash.querySelector('.home-action-panel'),
+    dash.querySelector('.market-view-toggle'),
+    dash.querySelector('.home-industry'),
     dash.querySelector('.market-returns-card'),
     dash.querySelector('.market-breadth-card'),
     dash.querySelector('.market-chart-card'),
@@ -14776,11 +14779,9 @@ def _home_market_dashboard_html():
     as_of = (breadth.get("recent_returns") or {}).get("as_of") or breadth.get("date") or "—"
     return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title">'
             '<h1><span class="q-zh">今日市場</span><span class="q-en" style="display:none">Today\'s Market</span></h1><span class="market-now-badge"><span class="q-zh">' + badge + '</span><span class="q-en" style="display:none">' + badge_en + '</span></span></div>'
-            '<div class="reading-card"><div class="reading-row"><b><span class="q-zh">數據</span><span class="q-en" style="display:none">Data</span></b><span><span class="q-zh">過去 20 日中位報酬 ' + ('%+.2f%%' % med20) + '、上漲家數 ' + ('%.1f%%' % win20) + '；60 日中位報酬 ' + ('%+.2f%%' % med60) + '。資料截至 ' + _h.escape(str(as_of)) + '。</span><span class="q-en" style="display:none">20-session median ' + ('%+.2f%%' % med20) + ', advancers ' + ('%.1f%%' % win20) + '; 60-session median ' + ('%+.2f%%' % med60) + '. Data as of ' + _h.escape(str(as_of)) + '.</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">解讀</span><span class="q-en" style="display:none">Reading</span></b><span><span class="q-zh">' + sentence + '</span><span class="q-en" style="display:none">' + sentence_en + '</span></span></div>'
-            '<div class="reading-row"><b><span class="q-zh">限制</span><span class="q-en" style="display:none">Limit</span></b><span><span class="q-zh">' + (sample_zh + '；數字只描述已實現報酬，不能據此預測下一段行情。' if sample_zh else '目前市值前 300 大的已實現收盤報酬，只描述過去選股環境，不能據此預測下一段行情。') + '</span><span class="q-en" style="display:none">' + (sample_en + '. Realised closing returns only; this cannot forecast the next market move.' if sample_en else 'Current top 300 and realised closing returns only. This describes the past selection environment and cannot forecast the next market move.') + '</span></span></div></div>'
-            '<p class="market-home-links"><a class="market-next-step" href="/screener"><span class="q-zh">下一步：打開強勢股篩選</span><span class="q-en" style="display:none">Next: open the strong-stock screener</span></a>'
-            '<a class="market-guide-link" href="/article/recent-stock-selection-market-guide"><span class="q-zh">怎麼讀這些數字</span><span class="q-en" style="display:none">How to read these numbers</span></a></p></div>'
+            '<p class="market-now-read"><span class="q-zh">' + sentence + '資料截至 ' + _h.escape(str(as_of)) + '。</span>'
+            '<span class="q-en" style="display:none">' + sentence_en + ' Data as of ' + _h.escape(str(as_of)) + '.</span></p>'
+            '<p class="market-home-links"><a class="market-guide-link" href="/article/recent-stock-selection-market-guide"><span class="q-zh">怎麼讀這些數字</span><span class="q-en" style="display:none">How to read these numbers</span></a></p></div>'
             '<div class="market-now-grid"><div class="market-data-card market-returns-card"><h2><span class="q-zh">近期選股環境（回顧）</span><span class="q-en" style="display:none">Recent Stock-Selection Environment (Review)</span></h2><div class="market-return-grid">'
             + ret_row(20) + ret_row(60) + '</div>'
             + (('<p class="market-return-sample"><span class="q-zh">' + sample_zh + '。</span><span class="q-en" style="display:none">' + sample_en + '.</span></p>') if sample_zh else '')

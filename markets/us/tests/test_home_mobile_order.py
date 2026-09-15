@@ -12,7 +12,7 @@ class HomeMobileOrderTests(unittest.TestCase):
         cls.html = cls.client.get("/").get_data(as_text=True)
 
     def test_mobile_css_orders_five_home_sections(self):
-        """手機寬度必須固定：今日市場 → 篩選／產業 → 選股環境 → 聯準會。"""
+        """手機寬度必須固定：今日市場 → 篩選 → 展開 → 產業 → 選股環境 → 聯準會。"""
         mobile = re.search(
             r"/\* 手機首頁固定順序：[^*]+\*/\s*"
             r"\.home-dashboard\{display:flex;flex-direction:column;gap:15px\}(.*?)(?=@media\(max-width:560px\))",
@@ -26,8 +26,8 @@ class HomeMobileOrderTests(unittest.TestCase):
         for selector, order in (
             (".home-dashboard .market-now-hero", "1"),
             (".home-dashboard .home-action-panel", "2"),
-            (".home-dashboard .market-returns-card", "3"),
-            (".home-dashboard .fed-policy-panel", "6"),
+            (".home-dashboard .market-returns-card", "5"),
+            (".home-dashboard .fed-policy-panel", "8"),
         ):
             self.assertRegex(
                 block,

@@ -172,7 +172,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
     def test_first_fold_hides_deeper_stats_until_expanded(self):
         page = app.PAGE
         self.assertIn(
-            "#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) #baroBox{display:none!important}",
+            "#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #baroBox{display:none!important}",
             page,
         )
         self.assertNotIn(
@@ -185,6 +185,10 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn('class="nav-more"', page)
         self.assertIn('data-i18n="nav.tab.picks">選股</span>', page)
         self.assertIn('data-i18n="nav.tab.learn">教學</span>', page)
+        self.assertIn("market-now-read", page)
+        self.assertNotIn("#home:not(.market-data-view) .home-action-panel .home-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}", page)
+        self.assertLess(page.find("home-action-panel"), page.find('id="marketViewBtn"'))
+        self.assertLess(page.find('id="marketViewBtn"'), page.find('class="card home-industry"'))
 
 
     def test_winsorized_kurtosis_names_outliers(self):
