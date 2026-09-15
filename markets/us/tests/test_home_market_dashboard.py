@@ -26,6 +26,10 @@ class HomeMarketDashboardTest(unittest.TestCase):
         app.CACHE_DIR = self.old_cache_dir
         self.tmp.cleanup()
 
+    def test_mean_uses_arithmetic_average(self):
+        self.assertEqual(app._return_mean([1, 2, 3, 4]), 2.5)
+        self.assertIsNone(app._return_mean([]))
+
     def test_quartiles_use_linear_interpolation(self):
         self.assertEqual(app._return_quartiles([1, 2, 3, 4]), (1.75, 3.25))
         self.assertEqual(app._return_quartiles([]), (None, None))
@@ -49,7 +53,8 @@ class HomeMarketDashboardTest(unittest.TestCase):
         app._save_cache(app.MARKET_COUNT_CACHE, {
             "recent_returns": {"as_of": "2026-09-01", "rows": [
                 {"days": 20, "base": 4, "winners": 2, "win_pct": 50,
-                 "median_return": 2.5, "q1_return": -1.25, "q3_return": 6.75,
+                 "median_return": 2.5, "mean_return": 4.1,
+                 "q1_return": -1.25, "q3_return": 6.75,
                  "std_return": 4.25, "iqr_return": 8.0,
                  "skew_return": 0.68, "kurt_return": 2.41},
                 {"days": 60, "base": 4, "winners": 3, "win_pct": 75,
@@ -63,6 +68,18 @@ class HomeMarketDashboardTest(unittest.TestCase):
         ]}
         with mock.patch.object(app, "get_ma_breadth_snapshot", return_value=breadth):
             html = app._home_market_dashboard_html()
+        self.assertIn("中位報酬", html)
+        self.assertIn("+2.50%", html)
+        self.assertIn("平均報酬", html)
+        self.assertIn("Mean return", html)
+        self.assertIn("+4.10%", html)
+        self.assertEqual(html.count("平均報酬"), 1)
+        self.assertEqual(html.count("market-return-med-item"), 3)
+        self.assertIn("market-return-med-item", app.PAGE)
+        self.assertIn(
+            ".market-return-med{border-left:1px solid var(--grounds);text-align:right;"
+            "display:flex;flex-direction:column;justify-content:center;gap:10px}",
+            app.PAGE)
         self.assertIn("報酬四分位區間", html)
         for quartile in ("Q1", "Q2", "Q3", "Q4"):
             self.assertIn(quartile, html)
