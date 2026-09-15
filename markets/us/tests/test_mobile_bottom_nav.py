@@ -29,7 +29,8 @@ class MobileBottomNavTests(unittest.TestCase):
         self.assertIn('data-tab="structure" href="/breakout-structure"', html)
         self.assertIn('id="appMoreBtn"', html)
         self.assertIn("主頁面", html)
-        self.assertIn("找強勢股", html)
+        self.assertIn("強勢股篩選", html)
+        self.assertNotIn("找強勢股", html)
         self.assertIn("飆股結構", html)
         self.assertIn("更多", html)
         self.assertRegex(
