@@ -79,6 +79,60 @@ function setStatus(message, isError = false) {
   if (message) console[isError ? "warn" : "info"](`[Stock Coffee] ${message}`);
 }
 
+function menuCopy() {
+  const english = document.documentElement.lang.toLowerCase().startsWith("en");
+  return english ? {
+    signedOutName: "Not signed in",
+    signedOutDetail: "Sign in with Google from the Stock Coffee home page.",
+    signedInDetail: "Signed in · cloud sync is active",
+    fallbackName: "Stock Coffee member",
+  } : {
+    signedOutName: "尚未登入",
+    signedOutDetail: "請從入口首頁使用 Google 登入",
+    signedInDetail: "已登入・雲端同步已啟用",
+    fallbackName: "Stock Coffee 會員",
+  };
+}
+
+function renderMemberStatus() {
+  const root = document.getElementById("scMemberStatus");
+  const avatar = document.getElementById("scMemberAvatar");
+  const fallback = document.getElementById("scMemberAvatarFallback");
+  const name = document.getElementById("scMemberName");
+  const detail = document.getElementById("scMemberDetail");
+  if (!root || !avatar || !fallback || !name || !detail) return;
+
+  const copy = menuCopy();
+  if (!state.user) {
+    root.dataset.signed = "0";
+    avatar.hidden = true;
+    avatar.removeAttribute("src");
+    fallback.hidden = false;
+    name.textContent = copy.signedOutName;
+    detail.textContent = copy.signedOutDetail;
+    return;
+  }
+
+  root.dataset.signed = "1";
+  name.textContent = state.user.displayName || state.user.email || copy.fallbackName;
+  detail.textContent = copy.signedInDetail;
+  if (!state.user.photoURL) {
+    avatar.hidden = true;
+    avatar.removeAttribute("src");
+    fallback.hidden = false;
+    return;
+  }
+
+  avatar.onerror = () => {
+    avatar.hidden = true;
+    avatar.removeAttribute("src");
+    fallback.hidden = false;
+  };
+  avatar.src = state.user.photoURL;
+  avatar.hidden = false;
+  fallback.hidden = true;
+}
+
 async function syncWatchlist() {
   const remote = await api("/watchlist");
   const localSymbols = uniqueSymbols(readJSON(WATCH_KEY, []), 100);
@@ -163,6 +217,11 @@ function installAlertFetchBridge() {
 
 async function initializeAuth() {
   installAlertFetchBridge();
+  renderMemberStatus();
+  new MutationObserver(renderMemberStatus).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["lang"],
+  });
   let cfgResponse;
   try {
     const response = await rawFetch(`${PREFIX}/api/account/config`, { cache: "no-store" });
@@ -175,6 +234,7 @@ async function initializeAuth() {
 
   onAuthStateChanged(state.auth, async (user) => {
     state.user = user || null; state.profile = null; state.ready = false;
+    renderMemberStatus();
     if (!user) return;
     try {
       const me = await api("/me");

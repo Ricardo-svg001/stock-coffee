@@ -22,6 +22,19 @@ class SidebarMarketSwitchTests(unittest.TestCase):
         self.assertLess(us_cafe, picks)
         self.assertLess(lang, more)
 
+    def test_member_status_sits_under_the_daily_menu_copy(self):
+        start = APP_SOURCE.index('<nav id="sidebar">')
+        sidebar = APP_SOURCE[start:APP_SOURCE.index('</nav>', start)]
+        status = sidebar.index('id="scMemberStatus"')
+        today = sidebar.index('data-i18n="nav.sec.today"')
+
+        self.assertIn('id="scMemberAvatar"', sidebar)
+        self.assertIn('id="scMemberName"', sidebar)
+        self.assertIn('id="scMemberDetail"', sidebar)
+        self.assertIn('class="member-status"', sidebar)
+        self.assertLess(sidebar.index('data-i18n="nav.menu.sub"'), status)
+        self.assertLess(status, today)
+
 
 if __name__ == "__main__":
     unittest.main()

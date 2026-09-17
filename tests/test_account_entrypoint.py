@@ -29,6 +29,9 @@ def test_taiwan_client_keeps_session_sync_without_a_login_control():
     assert "position:fixed" not in source
     assert "createUserWithEmailAndPassword" not in source
     assert "signInWithEmailAndPassword" not in source
+    assert "renderMemberStatus" in source
+    assert "state.user.photoURL" in source
+    assert "state.user.displayName || state.user.email" in source
 
 
 def test_only_taiwan_html_receives_the_cloud_sync_client():

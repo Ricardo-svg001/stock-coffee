@@ -6989,6 +6989,19 @@ try {
   .menu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px;padding:2px 4px 8px}
   #sidebar .sbTitle{position:static;font:800 21px var(--font-brand)}
   .menu-head p{margin:6px 0 0;color:var(--mocha);font-size:12px;line-height:1.5}
+  /* 帳號狀態只用於確認入口首頁的登入結果；不是第二個登入入口。 */
+  .member-status{display:flex;align-items:center;gap:9px;margin:10px 0 0;padding:8px 9px;
+    border:1px solid var(--grounds);border-radius:13px;background:var(--milk);color:var(--espresso)}
+  .member-status-avatar{position:relative;display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;
+    overflow:hidden;border-radius:50%;background:#E6D4B9;color:var(--caramel-2);font-size:15px;font-style:normal}
+  .member-status-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+  .member-status-copy{display:grid;min-width:0;gap:1px;line-height:1.3}
+  .member-status-copy b{overflow:hidden;color:var(--espresso);font:800 12px var(--font-body);text-overflow:ellipsis;white-space:nowrap}
+  .member-status-copy small{overflow:hidden;color:var(--mocha);font:400 10.5px/1.35 var(--font-body);text-overflow:ellipsis;white-space:nowrap}
+  .member-status[data-signed="1"]{background:#EDF2E9;border-color:rgba(61,90,69,.22)}
+  html[data-theme="c"] .member-status{background:#192C32;border-color:#466068}
+  html[data-theme="c"] .member-status-copy b{color:#F5EAD7}
+  html[data-theme="c"] .member-status-copy small{color:#B9C8C2}
   #menuCloseBtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--milk);color:var(--espresso);font-size:20px;cursor:pointer}
   .nav-section{padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
   .nav-more{margin:4px 0 0;padding:0;border:0;background:transparent}
@@ -7524,7 +7537,7 @@ try {
   </div>
 </div>
 <nav id="sidebar">
-  <header class="menu-head"><div><div class="sbTitle" data-i18n="nav.menu">本日菜單</div><p data-i18n="nav.menu.sub">全部功能從這裡進出。首頁只是開胃菜。</p></div><button id="menuCloseBtn" type="button" aria-label="關閉選單" data-i18n-aria="nav.close">×</button></header>
+  <header class="menu-head"><div><div class="sbTitle" data-i18n="nav.menu">本日菜單</div><p data-i18n="nav.menu.sub">全部功能從這裡進出。首頁只是開胃菜。</p><div class="member-status" id="scMemberStatus" data-signed="0" role="status" aria-live="polite"><span class="member-status-avatar" aria-hidden="true"><img id="scMemberAvatar" alt="" hidden><span id="scMemberAvatarFallback">☕</span></span><span class="member-status-copy"><b id="scMemberName">尚未登入</b><small id="scMemberDetail">請從入口首頁使用 Google 登入</small></span></div></div><button id="menuCloseBtn" type="button" aria-label="關閉選單" data-i18n-aria="nav.close">×</button></header>
   <div class="nav-section" data-i18n="nav.sec.today">今天</div>
   <div class="nav-home-row">
     <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.baro">今日市場</b><small data-i18n="nav.baro.sub">大盤、寬度、相對中位數</small></a>
