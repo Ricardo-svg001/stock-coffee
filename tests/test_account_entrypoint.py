@@ -34,6 +34,22 @@ def test_taiwan_client_keeps_session_sync_without_a_login_control():
     assert "state.user.displayName || state.user.email" in source
 
 
+def test_taiwan_menu_status_opens_benefits_or_returns_to_landing():
+    source = (ROOT / "static" / "account-tw-menu-actions.js").read_text(encoding="utf-8")
+
+    assert 'CONFIG_URL = "/tw/api/account/config"' in source
+    assert 'LANDING_URL = "/?account=login"' in source
+    assert "scMemberStatus" in source
+    assert "已登入・點此查看會員權益" in source
+    assert "台股自選股與風控資料跨裝置同步" in source
+    assert "台股已儲存篩選條件雲端同步" in source
+    assert "台股價格提醒綁定會員帳號" in source
+    assert "公開研究與核心功能仍維持免費使用" in source
+    assert "GoogleAuthProvider" not in source
+    assert "signInWithPopup" not in source
+    assert "signInWithRedirect" not in source
+
+
 def test_us_menu_reads_same_firebase_session_and_has_no_second_login_flow():
     source = (ROOT / "static" / "account-us-menu.js").read_text(encoding="utf-8")
 
@@ -52,6 +68,7 @@ def test_market_html_receives_only_the_clients_it_needs():
     source = (ROOT / "account_bootstrap.py").read_text(encoding="utf-8")
 
     assert 'src="/static/account.js' in source
+    assert 'src="/static/account-tw-menu-actions.js' in source
     assert 'src="/static/account-us-menu.js' in source
     assert 'src="/static/daily-menu-shape.js' in source
     assert 'path == "/tw" or path.startswith("/tw/")' in source
