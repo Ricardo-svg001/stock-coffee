@@ -22,7 +22,7 @@ attach_member_api(_tw_module.app, market="tw", market_module=_tw_module)
 
 
 class MemberClientInjector:
-    """Add the account client after market prefix rewriting/compression.
+    """Add the account clients after market prefix rewriting/compression.
 
     The Taiwan app currently returns a large, server-rendered HTML document and
     may gzip it before the gateway sees it.  Wrapping the final WSGI app keeps
@@ -30,7 +30,10 @@ class MemberClientInjector:
     back by switching Gunicorn back to ``app:app``.
     """
 
-    SCRIPT = b'<script type="module" src="/static/account.js"></script>'
+    SCRIPTS = (
+        b'<script type="module" src="/static/account.js"></script>'
+        b'<script type="module" src="/static/account-alerts.js"></script>'
+    )
 
     def __init__(self, wrapped):
         self.wrapped = wrapped
@@ -74,26 +77,25 @@ class MemberClientInjector:
         if is_html and status_code < 500:
             zipped = "gzip" in content_encoding.lower()
             plain = body
+            decompressed = True
             if zipped:
                 try:
                     plain = gzip.decompress(body)
                 except Exception:
-                    plain = body
-                    zipped = False
+                    decompressed = False
 
-            if self.SCRIPT not in plain:
+            if decompressed and self.SCRIPTS not in plain:
                 if re.search(br"</head\s*>", plain, flags=re.I):
                     plain = re.sub(
-                        br"</head\s*>", self.SCRIPT + b"</head>",
+                        br"</head\s*>", self.SCRIPTS + b"</head>",
                         plain, count=1, flags=re.I,
                     )
                 elif re.search(br"</body\s*>", plain, flags=re.I):
                     plain = re.sub(
-                        br"</body\s*>", self.SCRIPT + b"</body>",
+                        br"</body\s*>", self.SCRIPTS + b"</body>",
                         plain, count=1, flags=re.I,
                     )
-
-            body = gzip.compress(plain, 6) if zipped else plain
+                body = gzip.compress(plain, 6) if zipped else plain
 
         cleaned.append(("Content-Length", str(len(body))))
         start_response(status, cleaned, exc_info)
