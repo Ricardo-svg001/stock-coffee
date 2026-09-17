@@ -19,11 +19,14 @@ class SupportAndIndustryLayoutTests(unittest.TestCase):
         for color in ('#F3EBDD', '#8A4F2D', '#2F4A3A'):
             self.assertIn(color, APP_SOURCE)
 
-    def test_home_industry_summary_uses_the_shared_card_width(self):
+    def test_home_industry_summary_matches_the_dynamic_strong_stock_width(self):
         self.assertIn(
             '.home-dashboard .home-industry{box-sizing:border-box;'
-            'width:min(560px,100%);max-width:560px;margin:0 auto 14px;'
-            'justify-self:center}',
+            'width:100%;max-width:none;margin:0 0 14px;justify-self:stretch}',
+            APP_SOURCE,
+        )
+        self.assertIn(
+            "Never cap this panel with a fixed size; it must expand with the user's desktop viewport.",
             APP_SOURCE,
         )
 
