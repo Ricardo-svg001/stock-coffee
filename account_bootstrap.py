@@ -33,6 +33,7 @@ class MemberClientInjector:
     SCRIPTS = (
         b'<script type="module" src="/static/account.js"></script>'
         b'<script type="module" src="/static/account-alerts.js"></script>'
+        b'<script src="/static/account-ui-fix.js"></script>'
     )
 
     def __init__(self, wrapped):
