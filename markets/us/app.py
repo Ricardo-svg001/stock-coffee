@@ -29,11 +29,29 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from html import escape as html_escape
 from urllib.parse import quote, urlparse
 
 import requests
 import holidays
 from flask import Flask, jsonify, request, render_template_string
+
+_DEFAULT_BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/stock.coffee"
+
+
+def _buy_me_a_coffee_url():
+    """Read a deploy-time support URL without permitting a non-BMC redirect."""
+    raw = os.environ.get("BUY_ME_A_COFFEE_URL",
+                         _DEFAULT_BUY_ME_A_COFFEE_URL).strip()
+    parsed = urlparse(raw)
+    if (parsed.scheme == "https"
+            and parsed.netloc.lower() in {"buymeacoffee.com", "www.buymeacoffee.com"}
+            and parsed.path.strip("/")):
+        return raw
+    return _DEFAULT_BUY_ME_A_COFFEE_URL
+
+
+BUY_ME_A_COFFEE_URL = _buy_me_a_coffee_url()
 
 # ---------------------------------------------------------------- 基本設定
 
@@ -6436,6 +6454,9 @@ __SEO_HEAD__
             width:22px; margin-right:8px; text-align:center; font-size:15px; }
   .navitem b { font-weight:inherit; font-family:inherit; }
   .navitem small { padding-left:30px; }
+  .navitem.nav-support{margin:8px 12px 12px;padding:10px 12px;border:1px solid #8A4F2D;border-radius:12px;background:#F3EBDD;color:#2F4A3A}
+  .navitem.nav-support:hover{border-color:#2F4A3A;background:#E8DCC8;color:#2F4A3A}
+  .navitem.nav-support small{padding-left:30px;color:#2F4A3A;opacity:.8}
   /* 首頁：科斯托蘭尼名言卡 */
   .updnote { width:100%; max-width:920px; margin:0 auto 14px; padding:14px 18px;
             background:var(--foam); border:1px solid var(--grounds); border-radius:10px;
@@ -6457,6 +6478,12 @@ __SEO_HEAD__
            margin:26px auto 14px; font-family:var(--font-head); font-weight:700;
            font-size:13px; color:var(--mocha); letter-spacing:.16em; }
   .qhead::after { content:""; flex:1; height:1px; background:var(--grounds); }
+  .support-cafe-card{display:flex;align-items:center;justify-content:space-between;gap:18px;box-sizing:border-box;width:100%;margin:14px 0;padding:18px 20px;border:1px solid #8A4F2D;border-radius:18px;background:#F3EBDD;color:#2F4A3A}
+  .support-cafe-card h2{margin:0;color:#2F4A3A;font:800 18px/1.35 var(--font-head)}
+  .support-cafe-card p{margin:6px 0 0;color:#4A3328;font:400 13px/1.65 var(--font-body)}
+  .support-cafe-link{flex:0 0 auto;padding:10px 14px;border-radius:10px;background:#2F4A3A;color:#fff;text-decoration:none;font:800 13px var(--font-head);white-space:nowrap}
+  .support-cafe-link:hover{background:#8A4F2D;color:#fff}
+  @media(max-width:600px){.support-cafe-card{align-items:flex-start;flex-direction:column}.support-cafe-link{width:100%;box-sizing:border-box;text-align:center}}
   /* 首頁新版市場儀表板：季線／半年線／年線使用 50／100／150MA。 */
   #home{max-width:1180px;margin:0 auto}
   #topBrand{position:fixed;z-index:97;top:19px;left:76px;display:block;color:var(--espresso);line-height:1.1;pointer-events:none}
@@ -6594,11 +6621,9 @@ __SEO_HEAD__
     #pind>.card:first-of-type .ind-taxonomy-meta{grid-column:1;grid-row:3}
     #pind>.card:first-of-type>h2{grid-column:2;grid-row:1;margin-bottom:12px}
     #pind>.card:first-of-type .ind-quad{grid-column:2;grid-row:2 / span 2;grid-template-columns:repeat(2,minmax(0,1fr));align-self:stretch}
-    #pind>.card:nth-of-type(2){display:grid;grid-template-columns:270px minmax(0,1fr);gap:0 22px;align-items:start}
-    #pind>.card:nth-of-type(2)>h2{grid-column:1;grid-row:1}
-    #pind>.card:nth-of-type(2) .ind-filter-tools{grid-column:1;grid-row:2;position:sticky;top:86px;align-self:start}
-    #pind>.card:nth-of-type(2)>#indStatus{grid-column:2;grid-row:1;align-self:end;margin:0 0 12px;text-align:left}
-    #pind>.card:nth-of-type(2)>#indRank{grid-column:2;grid-row:2;min-width:0}
+    /* Keep the default-open industry filters above, rather than beside, the rankings. */
+    #pind>.card:nth-of-type(2){display:block}
+    #pind>.card:nth-of-type(2) .ind-filter-tools{position:static;top:auto;width:100%;box-sizing:border-box}
 
     #pmac>.card{max-width:760px}
     #macroBox{max-width:none}
@@ -7153,6 +7178,10 @@ __SEO_HEAD__
     <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.home">今日市場</b><small data-i18n="nav.home.sub">今天適合出手嗎</small></a>
     <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
+  <a class="navitem nav-support" href="__BUY_ME_A_COFFEE_URL__" target="_blank" rel="noopener noreferrer">
+    <i aria-hidden="true">☕</i><b><span class="q-zh">支持這家咖啡館</span><span class="q-en" style="display:none">Support this café</span></b>
+    <small><span class="q-zh">完全自願，不影響網站功能</span><span class="q-en" style="display:none">Optional; site features stay free</span></small>
+  </a>
   <div class="nav-section"><span class="q-zh">選股</span><span class="q-en" style="display:none">Picks</span></div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="p1.title">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">動能擴散・產業領先股</small></a>
@@ -7225,6 +7254,14 @@ __FED_POLICY_PANEL__
       <em><span class="q-zh">進 RS 頁 →</span><span class="q-en" style="display:none">Open RS →</span></em>
     </a>
   </div>
+
+  <section class="support-cafe-card" aria-label="支持這家咖啡館">
+    <div>
+      <h2><span class="q-zh">支持這家咖啡館</span><span class="q-en" style="display:none">Support this café</span></h2>
+      <p><span class="q-zh">所有主要功能免費提供；支持完全自願，不影響任何功能、權限或投資建議。</span><span class="q-en" style="display:none">All core features are free. Support is optional and never changes access, privileges, or investment guidance.</span></p>
+    </div>
+    <a class="support-cafe-link" href="__BUY_ME_A_COFFEE_URL__" target="_blank" rel="noopener noreferrer"><span class="q-zh">☕ 支持本站</span><span class="q-en" style="display:none">☕ Support the site</span></a>
+  </section>
 
   __HOME_DAILY_MENU_SHARE__
 
@@ -7832,6 +7869,7 @@ __FED_POLICY_PANEL__
 <footer class="site-footer">
   <div>本網站資料僅供投資研究與教育用途，不構成投資建議。</div>
   <div><a href="/privacy">隱私權政策 / Privacy Policy</a> ·
+    <a href="__BUY_ME_A_COFFEE_URL__" target="_blank" rel="noopener noreferrer">☕ 支持本站 / Support</a> ·
     <a href="mailto:seer51000@gmail.com?subject=US%20Stock%20Coffee%20Feedback">聯絡我們 / Contact</a></div>
   __BUILD_INFO__
 </footer>
@@ -12683,6 +12721,8 @@ def _render(slug=None):
     html = html.replace("__START_PAGE__", start_page, 1)
     html = (html.replace("__TW_URL__", TW_URL)
             .replace("__MARKET_SWITCH_HREF__", TW_URL))
+    html = html.replace("__BUY_ME_A_COFFEE_URL__",
+                        html_escape(BUY_ME_A_COFFEE_URL, quote=True))
     html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
     html = html.replace("__UPDATE_NOTE__", _update_note_html())
     html = html.replace("__FED_POLICY_PANEL__", _fed_policy_panel_html())
