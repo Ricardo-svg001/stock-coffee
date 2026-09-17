@@ -29,10 +29,14 @@ class AboutSponsorTests(unittest.TestCase):
         self.assertIn("#8A4F2D", app.PAGE)
         self.assertIn("#2F4A3A", app.PAGE)
 
-        html = app.app.test_client().get("/").get_data(as_text=True)
+        client = app.app.test_client()
         href = 'href="%s" target="_blank" rel="noopener noreferrer"' % app.BUY_ME_A_COFFEE_URL
-        self.assertGreaterEqual(html.count(href), 4)
-        self.assertNotIn("__BUY_ME_A_COFFEE_URL__", html)
+        home_html = client.get("/").get_data(as_text=True)
+        about_html = client.get("/about").get_data(as_text=True)
+        self.assertGreaterEqual(home_html.count(href), 3)  # sidebar, homepage, footer
+        self.assertIn(href, about_html)  # dedicated About-page CTA
+        self.assertNotIn("__BUY_ME_A_COFFEE_URL__", home_html)
+        self.assertNotIn("__BUY_ME_A_COFFEE_URL__", about_html)
 
     def test_support_url_has_a_safe_default_and_rejects_non_bmc_override(self):
         self.assertEqual(
