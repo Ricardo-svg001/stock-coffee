@@ -7185,6 +7185,7 @@ __SEO_HEAD__
     <i aria-hidden="true">☕</i><b><span class="q-zh">支持這家咖啡館</span><span class="q-en" style="display:none">Support this café</span></b>
     <small><span class="q-zh">完全自願，不影響網站功能</span><span class="q-en" style="display:none">Optional; site features stay free</span></small>
   </a>
+  <a class="navitem" href="__TW_URL__"><i>🇹🇼</i><b><span class="q-zh">台股咖啡館</span><span class="q-en" style="display:none">Taiwan Stock Café</span></b><small><span class="q-zh">同一套菜單的另一間店</span><span class="q-en" style="display:none">The Taiwan-market sister café</span></small></a>
   <div class="nav-section"><span class="q-zh">選股</span><span class="q-en" style="display:none">Picks</span></div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="p1.title">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">動能擴散・產業領先股</small></a>
@@ -7204,7 +7205,6 @@ __SEO_HEAD__
   <a class="navitem" data-page="pgrow" href="/growth"><i>🌱</i><b data-i18n="grow.title">長期成長股</b><small data-i18n="nav.grow.sub">十年累計・年化報酬</small></a>
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="p7.title">我的績效</b><small data-i18n="nav.twr.sub">TWR 報酬率試算</small></a>
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="p12.title">同期比較</b><small data-i18n="nav.compare.sub">如果當初買了別檔</small></a>
-  <a class="navitem" href="__TW_URL__"><i>🇹🇼</i><b><span class="q-zh">台股咖啡館</span><span class="q-en" style="display:none">Taiwan Stock Café</span></b><small><span class="q-zh">同一套菜單的另一間店</span><span class="q-en" style="display:none">The Taiwan-market sister café</span></small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b><span class="q-zh">外觀</span><span class="q-en" style="display:none">Theme</span></b><small><span class="q-zh">切換店面配色</span><span class="q-en" style="display:none">Change the café palette</span></small></button>
   <button class="navitem menu-action" id="menuLangBtn" type="button"><i>EN</i><b>Language</b><small><span class="q-zh">中文 / English</span><span class="q-en" style="display:none">English / 中文</span></small></button>
   </details>
