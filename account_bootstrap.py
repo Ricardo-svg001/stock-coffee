@@ -29,14 +29,17 @@ class MemberClientInjector:
     """Inject small market clients after prefix rewriting/compression.
 
     Taiwan keeps the account/cloud-sync clients. Both Taiwan and US receive the
-    PR #35 return-shape enhancer, which only augments the existing Today’s Menu
-    share copy when the 20/60-session shape figures are already present in the
-    rendered home page.
+    PR #35 return-shape enhancer. US also receives a lightweight member-status
+    client so the sidebar can show the same Firebase session without adding a
+    second login entry point on the market page.
     """
 
     TW_SCRIPTS = (
         b'<script type="module" src="/static/account.js?v=20260917-menu-status-2"></script>'
         b'<script type="module" src="/static/account-alerts.js?v=20260917-menu-status-2"></script>'
+    )
+    US_SCRIPTS = (
+        b'<script type="module" src="/static/account-us-menu.js?v=20260917-us-menu-1"></script>'
     )
     MARKET_SCRIPTS = (
         b'<script defer src="/static/daily-menu-shape.js?v=20260917-pr35-port1"></script>'
@@ -52,7 +55,8 @@ class MemberClientInjector:
         if not (is_tw or is_us):
             return self.wrapped(environ, start_response)
 
-        scripts = self.MARKET_SCRIPTS + (self.TW_SCRIPTS if is_tw else b"")
+        market_specific = self.TW_SCRIPTS if is_tw else self.US_SCRIPTS
+        scripts = self.MARKET_SCRIPTS + market_specific
         captured = []
         streamed = []
 
