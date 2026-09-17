@@ -1,8 +1,9 @@
 """Production bootstrap for the optional Stock Coffee account layer.
 
-The original ``app:app`` remains untouched.  This module imports it, attaches
-Firebase-backed APIs to the Taiwan Flask child app, then wraps the final WSGI
-application to add the Taiwan-only cloud-sync client to its HTML responses.
+The original ``app:app`` remains untouched. This module imports it, attaches
+Firebase-backed APIs to the Taiwan Flask child app, exposes the Firebase auth
+proxy, and wraps the final WSGI application to add small production clients to
+market HTML responses.
 """
 from __future__ import annotations
 
@@ -25,21 +26,20 @@ attach_member_api(_tw_module.app, market="tw", market_module=_tw_module)
 
 
 class MemberClientInjector:
-    """Add the Taiwan cloud-sync clients after prefix rewriting/compression.
+    """Inject small market clients after prefix rewriting/compression.
 
-    The Taiwan app currently returns a large, server-rendered HTML document and
-    may gzip it before the gateway sees it.  Wrapping the final WSGI app keeps
-    member code isolated from that file and makes this feature easy to roll
-    back by switching Gunicorn back to ``app:app``.
+    Taiwan keeps the account/cloud-sync clients. Both Taiwan and US receive the
+    PR #35 return-shape enhancer, which only augments the existing Today’s Menu
+    share copy when the 20/60-session shape figures are already present in the
+    rendered home page.
     """
 
-    # Keep an explicit version on the member clients.  These scripts changed
-    # from a legacy floating account control to menu-only status rendering;
-    # a cache-busting query prevents desktop/PWA caches from continuing to run
-    # the old floating UI after a deployment.
-    SCRIPTS = (
+    TW_SCRIPTS = (
         b'<script type="module" src="/static/account.js?v=20260917-menu-status-2"></script>'
         b'<script type="module" src="/static/account-alerts.js?v=20260917-menu-status-2"></script>'
+    )
+    MARKET_SCRIPTS = (
+        b'<script defer src="/static/daily-menu-shape.js?v=20260917-pr35-port1"></script>'
     )
 
     def __init__(self, wrapped):
@@ -47,9 +47,12 @@ class MemberClientInjector:
 
     def __call__(self, environ, start_response):
         path = environ.get("PATH_INFO") or ""
-        if not (path == "/tw" or path.startswith("/tw/")):
+        is_tw = path == "/tw" or path.startswith("/tw/")
+        is_us = path == "/us" or path.startswith("/us/")
+        if not (is_tw or is_us):
             return self.wrapped(environ, start_response)
 
+        scripts = self.MARKET_SCRIPTS + (self.TW_SCRIPTS if is_tw else b"")
         captured = []
         streamed = []
 
@@ -91,15 +94,15 @@ class MemberClientInjector:
                 except Exception:
                     decompressed = False
 
-            if decompressed and self.SCRIPTS not in plain:
+            if decompressed and scripts not in plain:
                 if re.search(br"</head\s*>", plain, flags=re.I):
                     plain = re.sub(
-                        br"</head\s*>", self.SCRIPTS + b"</head>",
+                        br"</head\s*>", scripts + b"</head>",
                         plain, count=1, flags=re.I,
                     )
                 elif re.search(br"</body\s*>", plain, flags=re.I):
                     plain = re.sub(
-                        br"</body\s*>", self.SCRIPTS + b"</body>",
+                        br"</body\s*>", scripts + b"</body>",
                         plain, count=1, flags=re.I,
                     )
                 body = gzip.compress(plain, 6) if zipped else plain
