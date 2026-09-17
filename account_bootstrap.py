@@ -12,6 +12,9 @@ import sys
 
 import app as base
 from member_system import attach_member_api
+from firebase_auth_proxy import attach_firebase_auth_proxy
+
+attach_firebase_auth_proxy(base.gateway)
 
 
 _tw_module = sys.modules.get("stockcoffee_tw")

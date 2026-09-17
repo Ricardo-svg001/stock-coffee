@@ -7,6 +7,8 @@ import {
   signInWithPopup,
   signInWithRedirect,
   signOut,
+  setPersistence,
+  browserLocalPersistence,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
 // Firebase persists its session for this origin.  The Taiwan client can use the
@@ -16,6 +18,17 @@ const button = document.getElementById("scLandingAccountButton");
 const status = document.getElementById("scLandingAccountStatus");
 let auth = null;
 let user = null;
+let redirectReady = false;
+let busy = false;
+const PENDING_KEY = "sc-google-redirect-started";
+
+function pendingRedirect(value) {
+  try {
+    if (value === true) sessionStorage.setItem(PENDING_KEY, "1");
+    if (value === false) sessionStorage.removeItem(PENDING_KEY);
+    return sessionStorage.getItem(PENDING_KEY) === "1";
+  } catch (_) { return false; }
+}
 
 function setStatus(message, isError = false) {
   if (!status) return;
@@ -47,26 +60,43 @@ function isIOSLike() {
 async function continueWithGoogle(provider) {
   setStatus("開啟 Google 登入…");
   try {
-    if (isIOSLike()) {
+    if (isIOSLike() && redirectReady) {
+      pendingRedirect(true);
       await signInWithRedirect(auth, provider);
       return;
     }
     await signInWithPopup(auth, provider);
   } catch (error) {
-    if (["auth/popup-blocked", "auth/cancelled-popup-request"].includes(error.code)) {
-      await signInWithRedirect(auth, provider);
+    if (error.code === "auth/popup-blocked" && redirectReady) {
+      try {
+        pendingRedirect(true);
+        await signInWithRedirect(auth, provider);
+      } catch (redirectError) {
+        pendingRedirect(false);
+        setStatus(`Google 登入失敗（${redirectError.code || "unknown"}），請再試一次。`, true);
+      }
       return;
     }
-    setStatus(`Google 登入失敗：${error.message}`, true);
+    pendingRedirect(false);
+    if (error.code === "auth/popup-blocked") {
+      setStatus("登入視窗被封鎖，請允許此網站開啟彈出視窗後重試。", true);
+    } else if (error.code === "auth/popup-closed-by-user") {
+      setStatus("登入尚未完成，請再次點選 Google 登入。", true);
+    } else {
+      setStatus(`Google 登入失敗（${error.code || "unknown"}），請再試一次。`, true);
+    }
   }
 }
 
 async function initialize() {
   if (!button) return;
+  button.disabled = true;
+  setStatus("確認登入狀態…");
 
   let config;
   try {
     const response = await fetch(ACCOUNT_CONFIG_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("config unavailable");
     config = await response.json();
   } catch (_) {
     button.disabled = true;
@@ -82,35 +112,58 @@ async function initialize() {
 
   const firebaseApp = initializeApp(config.firebase);
   auth = getAuth(firebaseApp);
+  // Enable redirect only after deployment has configured the same-origin helper.
+  redirectReady = config.firebase.authDomain === location.host;
+  await setPersistence(auth, browserLocalPersistence);
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
 
   button.addEventListener("click", async () => {
-    if (!user) {
-      await continueWithGoogle(provider);
-      return;
-    }
+    if (busy) return;
+    busy = true;
+    button.disabled = true;
     try {
-      await signOut(auth);
-      setStatus("已登出");
+      if (!user) {
+        await continueWithGoogle(provider);
+      } else {
+        await signOut(auth);
+        setStatus("已登出");
+      }
     } catch (error) {
-      setStatus(`登出失敗：${error.message}`, true);
+      setStatus(`帳號操作失敗（${error.code || "unknown"}），請再試一次。`, true);
+    } finally {
+      busy = false;
+      button.disabled = false;
     }
   });
 
+  const wasRedirecting = pendingRedirect();
+  let redirectFailed = false;
   try {
     await getRedirectResult(auth);
   } catch (error) {
-    setStatus(`登入失敗：${error.message}`, true);
+    redirectFailed = true;
+    setStatus(`登入失敗（${error.code || "unknown"}），請再試一次。`, true);
   }
 
+  let firstState = true;
   onAuthStateChanged(auth, (nextUser) => {
     user = nextUser || null;
     render();
+    if (firstState) {
+      if (!user && !redirectFailed) {
+        setStatus(wasRedirecting
+          ? "登入未完成：返回網站後未取得登入狀態，請重新登入。"
+          : "", wasRedirecting);
+      }
+      pendingRedirect(false);
+      firstState = false;
+    }
+    button.disabled = busy;
   });
 }
 
 initialize().catch((error) => {
   if (button) button.disabled = true;
-  setStatus(`登入模組載入失敗：${error.message}`, true);
+  setStatus(`登入模組載入失敗（${error.code || "unknown"}），請確認瀏覽器允許儲存網站資料。`, true);
 });
