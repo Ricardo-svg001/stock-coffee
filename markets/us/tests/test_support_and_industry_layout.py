@@ -30,6 +30,16 @@ class SupportAndIndustryLayoutTests(unittest.TestCase):
             APP_SOURCE,
         )
 
+    def test_taiwan_cafe_link_is_directly_below_support(self):
+        sidebar = APP_SOURCE[
+            APP_SOURCE.index('<nav id="sidebar">'):APP_SOURCE.index('</nav>')
+        ]
+        support = sidebar.index('class="navitem nav-support"')
+        taiwan_cafe = sidebar.index('href="__TW_URL__"')
+        picks = sidebar.index('<div class="nav-section"><span class="q-zh">選股')
+        self.assertLess(support, taiwan_cafe)
+        self.assertLess(taiwan_cafe, picks)
+
     def test_industry_filters_open_above_rankings_on_desktop(self):
         self.assertIn(
             '<details class="ind-filter-tools" id="indFilterTools" open>',
