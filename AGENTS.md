@@ -21,5 +21,6 @@ The US market site follows the same voluntary support flow.
 - Use the same Buy Me a Coffee destination, new-tab attributes, voluntary/free-access copy, and palette as the Taiwan site.
 - Keep the industry filters on `/industries` default-open.
 - On desktop, the expanded industry filters must appear full-width above the ranking list; do not restore the former two-column filter/sidebar layout.
+- Keep the US homepage industry summary centered at the shared 560px card width; do not let short content shrink it into a small floating card.
 
 The regression check is `markets/us/tests/test_support_and_industry_layout.py`. Run it whenever changing `markets/us/app.py`, the US support experience, or industry-page desktop CSS.
