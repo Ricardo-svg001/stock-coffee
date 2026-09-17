@@ -7533,6 +7533,7 @@ try {
   <a class="navitem nav-support" href="__BUY_ME_A_COFFEE_URL__" target="_blank" rel="noopener noreferrer">
     <i aria-hidden="true">☕</i><b data-i18n="nav.support">支持本站</b><small data-i18n="nav.support.sub">所有主要功能免費・支持完全自願</small>
   </a>
+  <a class="navitem" href="__US_CAFE_URL__"><i>🇺🇸</i><b data-i18n="nav.us">美股咖啡館</b><small data-i18n="nav.us.sub">同一套菜單的另一間店</small></a>
   <div class="nav-section" data-i18n="nav.sec.picks">選股</div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="nav.screen">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">輪動・擴散・領先股</small></a>
@@ -7550,7 +7551,6 @@ try {
   <a class="navitem" data-page="pgrow" href="/growth"><i>🌱</i><b data-i18n="nav.grow">長期成長股</b><small data-i18n="nav.grow.sub">十年累計・年化報酬</small></a>
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="nav.twr">我的績效</b><small data-i18n="nav.twr.sub">年化報酬與大盤對比</small></a>
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="nav.compare">同期比較</b><small data-i18n="nav.compare.sub">同一期間比較其他標的</small></a>
-  <a class="navitem" href="__US_CAFE_URL__"><i>🇺🇸</i><b data-i18n="nav.us">美股咖啡館</b><small data-i18n="nav.us.sub">同一套菜單的另一間店</small></a>
   <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b data-i18n="nav.theme">外觀</b><small data-i18n="nav.theme.sub">切換店面配色</small></button>
   <button class="navitem menu-action" id="menuLangBtn" type="button"><i>EN</i><b data-i18n="nav.lang">Language</b><small data-i18n="nav.lang.sub">中文 / English</small></button>
