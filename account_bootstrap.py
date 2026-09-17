@@ -33,9 +33,13 @@ class MemberClientInjector:
     back by switching Gunicorn back to ``app:app``.
     """
 
+    # Keep an explicit version on the member clients.  These scripts changed
+    # from a legacy floating account control to menu-only status rendering;
+    # a cache-busting query prevents desktop/PWA caches from continuing to run
+    # the old floating UI after a deployment.
     SCRIPTS = (
-        b'<script type="module" src="/static/account.js"></script>'
-        b'<script type="module" src="/static/account-alerts.js"></script>'
+        b'<script type="module" src="/static/account.js?v=20260917-menu-status-2"></script>'
+        b'<script type="module" src="/static/account-alerts.js?v=20260917-menu-status-2"></script>'
     )
 
     def __init__(self, wrapped):
