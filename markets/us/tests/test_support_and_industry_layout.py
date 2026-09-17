@@ -19,6 +19,14 @@ class SupportAndIndustryLayoutTests(unittest.TestCase):
         for color in ('#F3EBDD', '#8A4F2D', '#2F4A3A'):
             self.assertIn(color, APP_SOURCE)
 
+    def test_home_industry_summary_uses_the_shared_card_width(self):
+        self.assertIn(
+            '.home-dashboard .home-industry{box-sizing:border-box;'
+            'width:min(560px,100%);max-width:560px;margin:0 auto 14px;'
+            'justify-self:center}',
+            APP_SOURCE,
+        )
+
     def test_industry_filters_open_above_rankings_on_desktop(self):
         self.assertIn(
             '<details class="ind-filter-tools" id="indFilterTools" open>',
