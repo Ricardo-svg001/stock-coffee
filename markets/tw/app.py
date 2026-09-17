@@ -64,7 +64,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.17.1"
+APP_VERSION = "2026.09.17.2"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -6341,10 +6341,10 @@ try {
              font-weight:700; color:var(--espresso); cursor:pointer; border-left:4px solid transparent; }
   .navitem:hover { background:var(--milk); }
   .navitem.active { border-left-color:var(--caramel); color:var(--caramel-2); background:var(--milk); }
-  .navitem.nav-support { margin:8px 14px 12px; padding:10px 12px; border:1px solid #8A4F2D;
+  .navitem.nav-lang { margin:8px 14px 12px; padding:10px 12px; border:1px solid #8A4F2D;
              border-radius:14px; background:#F3EBDD; color:#2F4A3A; }
-  .navitem.nav-support:hover { background:#E8DCC8; border-color:#2F4A3A; color:#2F4A3A; }
-  .navitem.nav-support small { color:#2F4A3A; opacity:.78; }
+  .navitem.nav-lang:hover { background:#E8DCC8; border-color:#2F4A3A; color:#2F4A3A; }
+  .navitem.nav-lang small { color:#2F4A3A; opacity:.78; }
   .navitem small { display:block; color:var(--mocha); font-size:12px; margin-top:2px;
              font-weight:400; font-family:var(--font-body); }
   /* 選股菜單群組（可收合） */
@@ -7530,9 +7530,7 @@ try {
     <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.baro">今日市場</b><small data-i18n="nav.baro.sub">大盤、寬度、相對中位數</small></a>
     <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
-  <a class="navitem nav-support" href="__BUY_ME_A_COFFEE_URL__" target="_blank" rel="noopener noreferrer">
-    <i aria-hidden="true">☕</i><b data-i18n="nav.support">支持本站</b><small data-i18n="nav.support.sub">所有主要功能免費・支持完全自願</small>
-  </a>
+  <button class="navitem menu-action nav-lang" id="menuLangBtn" type="button"><i>EN</i><b data-i18n="nav.lang">Language</b><small data-i18n="nav.lang.sub">中文 / English</small></button>
   <a class="navitem" href="__US_CAFE_URL__"><i>🇺🇸</i><b data-i18n="nav.us">美股咖啡館</b><small data-i18n="nav.us.sub">同一套菜單的另一間店</small></a>
   <div class="nav-section" data-i18n="nav.sec.picks">選股</div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="nav.screen">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
@@ -7553,7 +7551,6 @@ try {
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="nav.compare">同期比較</b><small data-i18n="nav.compare.sub">同一期間比較其他標的</small></a>
   <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b data-i18n="nav.theme">外觀</b><small data-i18n="nav.theme.sub">切換店面配色</small></button>
-  <button class="navitem menu-action" id="menuLangBtn" type="button"><i>EN</i><b data-i18n="nav.lang">Language</b><small data-i18n="nav.lang.sub">中文 / English</small></button>
   <button id="installPwaNav" class="navitem" type="button"><i>📲</i><b data-i18n="nav.install">安裝手機 App</b><small data-i18n="nav.install.sub">加入主畫面，像 App 一樣開啟</small></button>
   </details>
 </nav>

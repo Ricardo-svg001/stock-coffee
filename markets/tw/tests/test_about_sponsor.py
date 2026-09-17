@@ -22,7 +22,9 @@ class AboutSponsorTests(unittest.TestCase):
         self.assertIn("所有主要功能都維持免費", app.PAGE)
         self.assertIn("支持完全自願，不影響任何功能、權限", app.PAGE)
         self.assertIn('target="_blank" rel="noopener noreferrer"', app.PAGE)
-        self.assertIn('class="navitem nav-support"', app.PAGE)
+        self.assertNotIn('class="navitem nav-support"', app.PAGE)
+        self.assertIn('class="navitem menu-action nav-lang"', app.PAGE)
+        self.assertIn('id="menuLangBtn"', app.PAGE)
         self.assertIn('class="support-cafe-card"', app.PAGE)
         self.assertIn('class="ab-support-link"', app.PAGE)
         self.assertIn("#F3EBDD", app.PAGE)
@@ -33,7 +35,13 @@ class AboutSponsorTests(unittest.TestCase):
         href = 'href="%s" target="_blank" rel="noopener noreferrer"' % app.BUY_ME_A_COFFEE_URL
         home_html = client.get("/").get_data(as_text=True)
         about_html = client.get("/about").get_data(as_text=True)
-        self.assertGreaterEqual(home_html.count(href), 3)  # sidebar, homepage, footer
+        start = home_html.index('<nav id="sidebar">')
+        sidebar = home_html[start:home_html.index('</nav>', start)]
+        self.assertIn('id="menuLangBtn"', sidebar)
+        self.assertIn('class="navitem menu-action nav-lang"', sidebar)
+        self.assertNotIn(href, sidebar)
+        self.assertNotIn("支持本站", sidebar)
+        self.assertGreaterEqual(home_html.count(href), 2)  # homepage, footer
         self.assertIn(href, about_html)  # dedicated About-page CTA
         self.assertNotIn("__BUY_ME_A_COFFEE_URL__", home_html)
         self.assertNotIn("__BUY_ME_A_COFFEE_URL__", about_html)
