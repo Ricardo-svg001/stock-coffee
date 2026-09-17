@@ -97,7 +97,41 @@ X-Cron-Secret: <ALERT_CRON_SECRET>
 
 未登入時仍維持原本 LocalStorage 行為。
 
-## 6. 回退
+## 6. iPhone 登入修正：同網域回呼
+
+`account_bootstrap:app` 現在提供 `/__/auth/handler`、`iframe` 及其 JS 的反向代理，
+固定轉送至 `FIREBASE_PROJECT_ID` 對應的 Firebase Hosting 網域。
+不需要搬離 Zeabur，也不要把這個路徑設成 302 轉址。
+
+請依序啟用（Google 控制台的設定無法只靠 GitHub 部署完成）：
+
+1. 先部署本次程式碼；保留現有 `FIREBASE_AUTH_DOMAIN`。這時 iPhone 改用
+   popup 登入，不再強制使用跨網域 redirect。若彈窗被封鎖，介面會明確提示。
+2. Firebase Authentication → Settings → Authorized domains，確認包含
+   `stock-coffee.com`。
+3. 在 Firebase Google 登入所使用的 **同一個 Web OAuth client** 設定
+   Authorized redirect URIs，保留原值並新增：
+   `https://stock-coffee.com/__/auth/handler`。
+4. 確認 `/__/auth/iframe` 和 `/__/auth/handler.js` 由代理提供，沒有被
+   CDN、WAF 或 Service Worker 改為入口 HTML；Cloudflare 對 `/__/auth/*`
+   必須略過快取。回呼請求的 query/body 不應記錄到存取日誌。
+5. Zeabur 設定 `FIREBASE_AUTH_DOMAIN=stock-coffee.com`，保留
+   `FIREBASE_PROJECT_ID=stock-coffee`，重新部署／啟動。
+6. 確認 `/tw/api/account/config` 的 `firebase.authDomain` 變為
+   `stock-coffee.com`。iPhone 會自動使用同網域 redirect；桌面維持 popup。
+
+驗收必須在實機分別執行 iPhone Chrome 與主畫面 App：登入返回後顯示姓名和
+「登出」，進入台股頁仍顯示帳號，重新開啟仍保留登入，登出後回復未登入。
+瀏覽器與主畫面 App 可能各自保存登入狀態，不以兩者共享登入作為驗收條件。
+若從登入流程返回但沒有使用者，現在會顯示「登入未完成」而非靜默失敗。
+前端只保存非敏感的流程旗標，不自行保存 OAuth token。
+
+回退此修正：將 `FIREBASE_AUTH_DOMAIN` 改回原本的
+`stock-coffee.firebaseapp.com` 後重啟，會回到 popup 模式；不必刪除會員資料。
+
+參考：https://firebase.google.com/docs/auth/web/redirect-best-practices#option-3-proxy-auth-requests-to-firebaseappcom
+
+## 7. 回退整個會員層
 
 會員層是獨立 bootstrap。若需要緊急回退，不必移除資料表，只要把 Gunicorn 入口從：
 
