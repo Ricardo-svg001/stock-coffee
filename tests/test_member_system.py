@@ -1,0 +1,45 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from flask import Flask
+
+import member_system
+
+
+class MemberSystemTests(unittest.TestCase):
+    def test_free_and_paid_limits_are_separate(self):
+        self.assertEqual(member_system._plan_limits("free")["alerts"], 3)
+        self.assertEqual(member_system._plan_limits("pro")["alerts"], 100)
+        self.assertEqual(member_system._plan_limits("free")["watchlist"], 10)
+
+    @patch.dict(
+        os.environ,
+        {
+            "FIREBASE_API_KEY": "test-api-key",
+            "FIREBASE_AUTH_DOMAIN": "stock-coffee-test.firebaseapp.com",
+            "FIREBASE_PROJECT_ID": "stock-coffee-test",
+            "FIREBASE_APP_ID": "1:123:web:abc",
+            "FIREBASE_MESSAGING_SENDER_ID": "123",
+        },
+        clear=False,
+    )
+    def test_public_firebase_config_endpoint(self):
+        app = Flask(__name__)
+        member_system.attach_member_api(app, market="tw")
+        with app.test_client() as client:
+            response = client.get("/api/account/config")
+            self.assertEqual(response.status_code, 200)
+            body = response.get_json()
+            self.assertTrue(body["enabled"])
+            self.assertEqual(body["market"], "tw")
+            self.assertEqual(body["firebase"]["projectId"], "stock-coffee-test")
+            self.assertNotIn("FIREBASE_SERVICE_ACCOUNT_JSON", body["firebase"])
+
+    def test_symbol_normalization(self):
+        self.assertEqual(member_system._clean_symbol(" 2330 "), "2330")
+        self.assertEqual(member_system._clean_symbol("aapl"), "AAPL")
+
+
+if __name__ == "__main__":
+    unittest.main()
