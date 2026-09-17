@@ -257,6 +257,11 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("if(!positive) return '第'+rank;", page)
         self.assertIn(".res-wide table { width:100%; min-width:0;", page)
         self.assertNotIn(".res-wide table { width:max-content; min-width:100%; }", page)
+        self.assertIn("#p1 .res-wide table,#p3 .res-wide table{table-layout:fixed}", page)
+        self.assertIn(
+            "width:9.75rem;text-align:right;font-variant-numeric:tabular-nums",
+            page,
+        )
         self.assertIn("function whySelected(", page)
         self.assertIn("function momentumCommonKey(", page)
         self.assertIn("resfilter-more", page)

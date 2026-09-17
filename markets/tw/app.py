@@ -46,7 +46,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.16.1"
+APP_VERSION = "2026.09.17.1"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -5922,8 +5922,9 @@ try {
   /* 選項＝點餐票 chip（Round 3：再放大一點，比較好點） */
   label.opt { display:inline-flex; align-items:center; gap:6px; padding:12px 18px;
               margin:0 8px 8px 0; border-radius:999px; cursor:pointer; font-size:14.5px;
-              min-height:44px; color:var(--mocha); background:var(--milk); border:1.5px solid var(--grounds);
+              min-height:44px; max-width:100%; box-sizing:border-box; color:var(--mocha); background:var(--milk); border:1.5px solid var(--grounds);
               transition:all .15s ease; }
+  label.opt span { min-width:0; white-space:normal; }
   label.opt:hover { border-color:var(--caramel); }
   label.opt input[type=radio] { position:absolute; opacity:0; width:0; height:0; }
   label.opt:has(input:checked) { background:var(--caramel); border-color:var(--caramel);
@@ -6177,6 +6178,20 @@ try {
     border-bottom:2px solid var(--caramel); font-size:12.5px; letter-spacing:.04em; }
   #p1 .res-wide td, #p3 .res-wide td { background:transparent; white-space:normal; }
   #p1 .res-wide .res-main td, #p3 .res-wide .res-main td { padding:14px 10px; border-bottom:1px solid color-mix(in srgb,var(--grounds) 55%,transparent); }
+  /* 寬表（≥641px）：稀疏 4 欄不要均分全寬。公司／漲幅／為什麼入選各有固定角色，數字靠右對齊。 */
+  @media(min-width:641px){
+    #p1 .res-wide table,#p3 .res-wide table{table-layout:fixed}
+    #p1 .res-wide th,#p3 .res-wide th{white-space:normal}
+    #p1 .res-wide th:nth-child(1),#p1 .res-wide .res-main td:nth-child(1),
+    #p3 .res-wide th:nth-child(1),#p3 .res-wide .res-main td:nth-child(1){width:24%;text-align:left}
+    #p1 .res-wide th:nth-child(2),#p1 .res-wide .res-main td:nth-child(2),
+    #p1 .res-wide th:nth-child(3),#p1 .res-wide .res-main td:nth-child(3),
+    #p3 .res-wide th:nth-child(2),#p3 .res-wide .res-main td:nth-child(2),
+    #p3 .res-wide th:nth-child(3),#p3 .res-wide .res-main td:nth-child(3){width:9.75rem;text-align:right;font-variant-numeric:tabular-nums}
+    #p1 .res-wide th:nth-child(4),#p1 .res-wide .res-main td:nth-child(4),
+    #p3 .res-wide th:nth-child(4),#p3 .res-wide .res-main td:nth-child(4){width:auto;text-align:left}
+    #p1 .res-wide .res-why,#p3 .res-wide .res-why{max-width:none}
+  }
   .res-co { display:flex; flex-direction:column; gap:2px; text-decoration:none; color:inherit; }
   .res-co b { font-family:var(--font-num); font-size:15px; color:var(--espresso); }
   .res-co span { font-size:13px; color:var(--mocha); font-weight:600; }
@@ -7081,18 +7096,26 @@ try {
     #p1,#pstructure,#pind,#pstock{max-width:1180px;margin-left:auto;margin-right:auto}
     #p1>.pgintro,#pstructure>.pgintro,#pind>.pgintro,#pstock>.pgintro{max-width:760px}
 
-    /* 強勢股篩選：四組條件並列成可掃讀的兩欄工作區，結果表格吃滿整個可用寬度。 */
-    #p1>.screen-summary,#p1>.screen-presets,#p1>.screen-grid,#p1>.screen-advanced,
-    #p1>.screen-tools,#p1>.screen-runbar,#p1>.status,#p1>#result1{max-width:none}
+    /* 強勢股篩選：四組條件並列成可掃讀的兩欄工作區，結果表格吃滿整個可用寬度。
+       標題／說明／篩選／結果共用同一條工作區左緣，避免 760 與 1180 兩套寬度錯位。 */
+    #p1>.ptitle,#p1>.pgintro,#p1>.screen-summary,#p1>.screen-presets,#p1>.screen-grid,#p1>.screen-advanced,
+    #p1>.screen-tools,#p1>.screen-runbar,#p1>.status,#p1>#result1{max-width:none;margin-left:0;margin-right:0}
     #p1>.screen-summary[style]{display:block!important}
-    #p1>.screen-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-    #p1>.screen-grid>.card{max-width:none;min-height:184px}
+    #p1>.screen-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+    #p1>.screen-grid>.card{max-width:none;min-width:0;min-height:184px}
+    #p1>.screen-grid>.card label.opt{max-width:100%}
+    #p1>.screen-grid .screen-select{width:100%;max-width:none}
     #p1>#modeCard{grid-column:1/-1}
-    #p1>.screen-advanced .pgintro-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
-    #p1>.screen-advanced .pgintro-b>div{grid-column:1/-1}
+    /* 進階條件：不要用 2 欄 grid 把 Round 3 大 pill 拉成半寬長條。 */
+    #p1>.screen-advanced .pgintro-b{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start}
+    #p1>.screen-advanced .pgintro-b>.opt{max-width:100%}
+    #p1>.screen-advanced .pgintro-b>div{flex:1 1 100%}
     #p1>.screen-runbar{justify-content:flex-end}
     #p1>.screen-runbar .gobtn{flex:0 1 360px}
-    #p1>#result1 .resfilter{padding:0 2px}
+    #p1>#result1 .resfilter{padding:0}
+    #p1>#result1 .resfilter-primary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;align-items:center}
+    #p1>#result1 .resfilter .rfgroup{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 10px;min-width:0}
+    #p1>#result1 .resfilter select{width:100%;min-width:0;max-width:none}
 
     /* ⚠ 飆股結構桌機：控制列四欄、主按鈕靠右、結果全寬；價格口徑維持窄欄閱讀。勿改回窄欄。 */
     #pstructure>.card,.structure-screen-controls{max-width:none}
