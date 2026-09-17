@@ -13,4 +13,4 @@ RUN chmod +x scripts/seed_volume.sh \
     && mkdir -p /app/data/tw /app/data/us
 
 EXPOSE 8080
-CMD sh scripts/seed_volume.sh && gunicorn app:app --workers 1 --threads 8 --timeout 1800 --bind 0.0.0.0:${PORT:-8080}
+CMD sh scripts/seed_volume.sh && gunicorn account_bootstrap:app --workers 1 --threads 8 --timeout 1800 --bind 0.0.0.0:${PORT:-8080}
