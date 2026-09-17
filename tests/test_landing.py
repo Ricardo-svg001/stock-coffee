@@ -37,6 +37,11 @@ def test_landing_html_overlay_buttons():
     assert "width: 13.2%" in html
     assert "height: 15.2%" in html
     assert "width: 11.8%" in html
+    # Desktop landscape type sits on the wall boards; keep it readable.
+    assert "clamp(8px, 0.82vw, 11px)" not in html
+    assert "clamp(15px, 15cqw, 30px)" in html
+    assert "container-type: inline-size" in html
+    assert 'class="flag"' in html
     assert "aspect-ratio: 1280 / 862" in html
     assert "bottom: 26%" in html
     assert "width: 100vw" in html
