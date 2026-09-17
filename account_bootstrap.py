@@ -28,15 +28,17 @@ attach_member_api(_tw_module.app, market="tw", market_module=_tw_module)
 class MemberClientInjector:
     """Inject small market clients after prefix rewriting/compression.
 
-    Taiwan keeps the account/cloud-sync clients. Both Taiwan and US receive the
-    PR #35 return-shape enhancer. US also receives a lightweight member-status
-    client so the sidebar can show the same Firebase session without adding a
-    second login entry point on the market page.
+    Taiwan keeps the account/cloud-sync clients and receives menu actions for
+    signed-in benefits / signed-out return-to-login behavior. Both Taiwan and
+    US receive the PR #35 return-shape enhancer. US also receives a lightweight
+    member-status client so the sidebar can show the same Firebase session
+    without adding a second login entry point on the market page.
     """
 
     TW_SCRIPTS = (
         b'<script type="module" src="/static/account.js?v=20260917-menu-status-2"></script>'
         b'<script type="module" src="/static/account-alerts.js?v=20260917-menu-status-2"></script>'
+        b'<script type="module" src="/static/account-tw-menu-actions.js?v=20260917-tw-menu-actions-1"></script>'
     )
     US_SCRIPTS = (
         b'<script type="module" src="/static/account-us-menu.js?v=20260917-us-menu-1"></script>'
