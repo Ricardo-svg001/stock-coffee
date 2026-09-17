@@ -1,15 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import {
-  createUserWithEmailAndPassword,
   getAuth,
-  getRedirectResult,
-  GoogleAuthProvider,
   onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
 const PREFIX = "/tw";
@@ -83,98 +75,8 @@ async function api(path, options = {}) {
   return data;
 }
 
-function isIOSLike() {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent)
-    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-}
-
-function escapeHTML(value) {
-  return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
-}
-
-function injectUI() {
-  if (document.getElementById("scAccountBtn")) return;
-  const style = document.createElement("style");
-  style.textContent = `
-#scAccountBtn{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));z-index:2147483000;border:1px solid #8A4F2D;background:#F3EBDD;color:#2F4A3A;border-radius:999px;padding:8px 12px;font:700 13px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 4px 18px #0002;cursor:pointer;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#scAccountBtn[data-signed="1"]{background:#2F4A3A;color:#F3EBDD;border-color:#2F4A3A}
-#scAccountModal{position:fixed;inset:0;z-index:2147483100;background:#0008;display:none;align-items:center;justify-content:center;padding:18px}
-#scAccountModal.open{display:flex}
-#scAccountCard{width:min(430px,100%);max-height:min(760px,92vh);overflow:auto;background:#F7F1E6;color:#2F3028;border-radius:20px;padding:22px;box-shadow:0 20px 80px #0006;font:14px/1.55 system-ui,-apple-system,sans-serif}
-#scAccountCard h2{margin:0 0 6px;color:#2F4A3A}#scAccountCard p{margin:6px 0 14px;color:#6D6257}
-#scAccountCard input{box-sizing:border-box;width:100%;padding:11px 12px;margin:5px 0;border:1px solid #CDBFAE;border-radius:10px;background:#fff;color:#222;font-size:16px}
-#scAccountCard button{border:0;border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:700}
-.sc-ac-primary{width:100%;background:#2F4A3A;color:#fff;margin-top:7px}.sc-ac-google{width:100%;background:#fff;color:#333;border:1px solid #CDBFAE!important;margin:8px 0 12px}
-.sc-ac-row{display:flex;gap:8px}.sc-ac-row button{flex:1;background:#E9DFD0;color:#4A392E}.sc-ac-meta{border-top:1px solid #D8CCBC;margin-top:15px;padding-top:12px;font-size:13px}
-.sc-ac-close{float:right;background:transparent!important;color:#6D6257!important;font-size:18px;padding:2px 6px!important}.sc-ac-status{min-height:20px;margin-top:8px;color:#8A4F2D;font-size:13px}
-.sc-ac-user{display:flex;gap:10px;align-items:center;margin:8px 0 14px}.sc-ac-user img{width:38px;height:38px;border-radius:50%;object-fit:cover}.sc-ac-note{background:#EFE6D6;border-radius:12px;padding:10px;margin:10px 0}
-@media(max-width:600px){#scAccountBtn{right:8px;top:max(8px,env(safe-area-inset-top));padding:7px 10px}}
-`;
-  document.head.appendChild(style);
-
-  const button = document.createElement("button");
-  button.id = "scAccountBtn";
-  button.type = "button";
-  button.textContent = "登入";
-  button.setAttribute("aria-label", "Stock Coffee 帳號");
-  document.body.appendChild(button);
-
-  const modal = document.createElement("div");
-  modal.id = "scAccountModal";
-  modal.innerHTML = `
-<div id="scAccountCard" role="dialog" aria-modal="true" aria-labelledby="scAccountTitle">
-  <button class="sc-ac-close" id="scAccountClose" aria-label="關閉">✕</button>
-  <h2 id="scAccountTitle">Stock Coffee 帳號</h2>
-  <p>登入後可同步自選股、風控設定、篩選條件與到價提醒。</p>
-  <div id="scAccountSignedOut">
-    <button class="sc-ac-google" id="scGoogleLogin">使用 Google 登入</button>
-    <input id="scEmail" type="email" autocomplete="email" placeholder="Email">
-    <input id="scPassword" type="password" autocomplete="current-password" placeholder="密碼（至少 6 碼）">
-    <button class="sc-ac-primary" id="scEmailLogin">Email 登入</button>
-    <div class="sc-ac-row"><button id="scEmailSignup">建立帳號</button><button id="scResetPassword">忘記密碼</button></div>
-  </div>
-  <div id="scAccountSignedIn" style="display:none">
-    <div class="sc-ac-user" id="scAccountUser"></div>
-    <div class="sc-ac-note">✓ 已啟用跨裝置同步。原本存在這台裝置的自選股與篩選條件會自動合併到帳號。</div>
-    <button class="sc-ac-primary" id="scSyncNow">立即同步</button>
-    <button class="sc-ac-google" id="scLogout">登出</button>
-  </div>
-  <div class="sc-ac-status" id="scAccountStatus"></div>
-  <div class="sc-ac-meta">核心研究功能仍可免登入使用；帳號主要用來保存與同步個人資料。</div>
-</div>`;
-  document.body.appendChild(modal);
-
-  const close = () => modal.classList.remove("open");
-  button.addEventListener("click", () => modal.classList.add("open"));
-  modal.addEventListener("click", (event) => { if (event.target === modal) close(); });
-  document.getElementById("scAccountClose").addEventListener("click", close);
-}
-
 function setStatus(message, isError = false) {
-  const el = document.getElementById("scAccountStatus");
-  if (!el) return;
-  el.textContent = message || "";
-  el.style.color = isError ? "#A33A2B" : "#8A4F2D";
-}
-
-function renderAccount() {
-  const button = document.getElementById("scAccountBtn");
-  const signedOut = document.getElementById("scAccountSignedOut");
-  const signedIn = document.getElementById("scAccountSignedIn");
-  const box = document.getElementById("scAccountUser");
-  if (!button || !signedOut || !signedIn || !box) return;
-  if (!state.user) {
-    button.textContent = "登入"; button.dataset.signed = "0";
-    signedOut.style.display = ""; signedIn.style.display = "none"; box.innerHTML = ""; return;
-  }
-  const label = state.user.displayName || state.user.email || "我的帳號";
-  button.textContent = label; button.dataset.signed = "1";
-  signedOut.style.display = "none"; signedIn.style.display = "";
-  const photo = state.user.photoURL ? `<img src="${escapeHTML(state.user.photoURL)}" alt="">` : "";
-  const plan = state.profile?.plan || "free";
-  box.innerHTML = `${photo}<div><b>${escapeHTML(label)}</b><br><small>${escapeHTML(state.user.email || "")} · ${escapeHTML(plan)}</small></div>`;
+  if (message) console[isError ? "warn" : "info"](`[Stock Coffee] ${message}`);
 }
 
 async function syncWatchlist() {
@@ -260,63 +162,28 @@ function installAlertFetchBridge() {
 }
 
 async function initializeAuth() {
-  injectUI(); installAlertFetchBridge();
+  installAlertFetchBridge();
   let cfgResponse;
   try {
     const response = await rawFetch(`${PREFIX}/api/account/config`, { cache: "no-store" });
     cfgResponse = await response.json();
-  } catch (_) { setStatus("登入服務暫時無法連線", true); return; }
-  if (!cfgResponse.enabled) { setStatus("登入功能尚未完成 Firebase 環境設定"); return; }
+  } catch (_) { setStatus("帳號服務暫時無法連線", true); return; }
+  if (!cfgResponse.enabled) return;
 
   const app = initializeApp(cfgResponse.firebase);
   state.auth = getAuth(app);
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  const email = () => document.getElementById("scEmail").value.trim();
-  const password = () => document.getElementById("scPassword").value;
-
-  document.getElementById("scGoogleLogin").addEventListener("click", async () => {
-    setStatus("開啟 Google 登入…");
-    try {
-      if (isIOSLike()) { await signInWithRedirect(state.auth, provider); return; }
-      await signInWithPopup(state.auth, provider);
-    } catch (error) {
-      if (["auth/popup-blocked", "auth/cancelled-popup-request"].includes(error.code)) { await signInWithRedirect(state.auth, provider); return; }
-      setStatus(`Google 登入失敗：${error.message}`, true);
-    }
-  });
-  document.getElementById("scEmailLogin").addEventListener("click", async () => {
-    try { setStatus("登入中…"); await signInWithEmailAndPassword(state.auth, email(), password()); }
-    catch (error) { setStatus(`登入失敗：${error.message}`, true); }
-  });
-  document.getElementById("scEmailSignup").addEventListener("click", async () => {
-    try { setStatus("建立帳號中…"); await createUserWithEmailAndPassword(state.auth, email(), password()); }
-    catch (error) { setStatus(`建立帳號失敗：${error.message}`, true); }
-  });
-  document.getElementById("scResetPassword").addEventListener("click", async () => {
-    if (!email()) { setStatus("請先輸入 Email", true); return; }
-    try { await sendPasswordResetEmail(state.auth, email()); setStatus("✓ 密碼重設信已寄出"); }
-    catch (error) { setStatus(`無法寄送重設信：${error.message}`, true); }
-  });
-  document.getElementById("scLogout").addEventListener("click", async () => {
-    await signOut(state.auth); document.getElementById("scAccountModal").classList.remove("open");
-  });
-  document.getElementById("scSyncNow").addEventListener("click", () => syncAll(true));
-
-  try { await getRedirectResult(state.auth); }
-  catch (error) { setStatus(`登入失敗：${error.message}`, true); }
 
   onAuthStateChanged(state.auth, async (user) => {
-    state.user = user || null; state.profile = null; state.ready = false; renderAccount();
-    if (!user) { setStatus(""); return; }
+    state.user = user || null; state.profile = null; state.ready = false;
+    if (!user) return;
     try {
       const me = await api("/me");
       state.profile = { ...(me.user || {}), limits: me.limits || {} };
-      renderAccount(); await syncAll(false); setStatus("✓ 已登入並啟用雲端同步");
+      await syncAll(false); setStatus("已登入並啟用雲端同步");
     } catch (error) { setStatus(`帳號初始化失敗：${error.message}`, true); }
   });
 
   setInterval(() => { pushWatchlistIfChanged(); pushScreenersIfChanged(); }, 1800);
 }
 
-initializeAuth().catch((error) => { injectUI(); setStatus(`登入模組載入失敗：${error.message}`, true); });
+initializeAuth().catch((error) => { setStatus(`帳號模組載入失敗：${error.message}`, true); });

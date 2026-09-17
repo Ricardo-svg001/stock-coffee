@@ -4,7 +4,7 @@
 
 ## 已實作
 
-- Firebase Authentication：Google + Email/Password
+- Firebase Authentication：Google（入口首頁登入）
 - Cloud Watchlist：同步 `tw_watch` 與風控 `tw_risk_positions`
 - Saved Screener：同步 `tw-screen-presets-v1`
 - Price Alerts：登入後改用帳號綁定的 PostgreSQL 提醒資料
@@ -14,7 +14,7 @@
 
 1. 到 Firebase Console 建立專案。
 2. 新增 Web App。
-3. Authentication -> Sign-in method：開啟 Google 與 Email/Password。
+3. Authentication -> Sign-in method：開啟 Google；Email/Password 不需要啟用。
 4. Authentication -> Settings -> Authorized domains：加入 `stock-coffee.com`。
 5. Project settings -> General -> Your apps：取得 Web App config。
 6. Project settings -> Service accounts：建立私鑰 JSON，完整 JSON 內容放到 Zeabur Secret，不要 commit 到 GitHub。

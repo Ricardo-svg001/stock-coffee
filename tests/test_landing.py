@@ -50,6 +50,14 @@ def test_landing_html_overlay_buttons():
     assert "max(100vw" in html
     assert "min(100vw" not in html
     assert "overflow: hidden" in html
+    # Account entry belongs to this landing template, below the market choices.
+    assert 'src="/static/account-landing.js"' in html
+    assert 'id="scLandingAccountButton"' in html
+    assert 'id="scLandingAccountStatus"' in html
+    account_css = html[html.index(".landing-account {"):html.index("  .doors a {", html.index(".landing-account {"))]
+    assert "position: absolute" in account_css
+    assert "position: fixed" not in account_css
+    assert "bottom: max(14px, env(safe-area-inset-bottom))" in account_css
     # Default <img> must not point at the heavy GIF (that caused buttons-first flash).
     assert 'src="__LANDSCAPE_MOTION__"' not in html
     assert 'srcset="__PORTRAIT_MOTION__"' not in html
@@ -81,6 +89,7 @@ def test_landing_images_are_long_cached_and_html_is_not():
     html = html_resp.get_data(as_text=True)
     assert "?v=" in html
     assert "Date.now(" not in html
+    assert 'src="/static/account-landing.js"' in html
     for name in (
         "landing-landscape.gif",
         "landing-portrait.gif",

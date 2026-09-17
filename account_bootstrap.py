@@ -2,7 +2,7 @@
 
 The original ``app:app`` remains untouched.  This module imports it, attaches
 Firebase-backed APIs to the Taiwan Flask child app, then wraps the final WSGI
-application to add the small account client to Taiwan HTML responses.
+application to add the Taiwan-only cloud-sync client to its HTML responses.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ attach_member_api(_tw_module.app, market="tw", market_module=_tw_module)
 
 
 class MemberClientInjector:
-    """Add the account clients after market prefix rewriting/compression.
+    """Add the Taiwan cloud-sync clients after prefix rewriting/compression.
 
     The Taiwan app currently returns a large, server-rendered HTML document and
     may gzip it before the gateway sees it.  Wrapping the final WSGI app keeps
@@ -33,7 +33,6 @@ class MemberClientInjector:
     SCRIPTS = (
         b'<script type="module" src="/static/account.js"></script>'
         b'<script type="module" src="/static/account-alerts.js"></script>'
-        b'<script src="/static/account-ui-fix.js"></script>'
     )
 
     def __init__(self, wrapped):
