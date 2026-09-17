@@ -7033,6 +7033,8 @@ try {
   .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
   .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
   .home-actions,.home-action-panel .home-actions{grid-template-columns:1fr;gap:14px}
+  /* Keep the strong-stock card full-width on desktop; the mobile 560px limit is not a desktop layout rule. */
+  .home-action-panel .home-screen{box-sizing:border-box;width:100%;max-width:none;margin:0}
   .card,.market-data-card,.market-now-hero,.home-screen,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}
   .market-chart-card,.market-now-hero,.market-data-card{padding:18px}
   .market-chart-card{min-height:300px}.market-chart-card #homeIndexChart{margin-top:12px}
