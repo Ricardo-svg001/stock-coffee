@@ -93,6 +93,20 @@ class MobileBottomNavTests(unittest.TestCase):
         self.assertIn('const START_PAGE = "pstructure"', html)
         self.assertIn('START_PAGE === "pstructure" || START_PAGE === "p3"', html)
 
+    def test_sidebar_puts_language_toggle_in_former_support_slot(self):
+        html = self.client.get("/").get_data(as_text=True)
+        start = html.index('<nav id="sidebar">')
+        sidebar = html[start:html.index('</nav>', start)]
+        self.assertIn('id="menuLangBtn"', sidebar)
+        self.assertIn('class="navitem menu-action nav-lang"', sidebar)
+        self.assertIn("中文 / English", sidebar)
+        self.assertIn("function toggleLang()", html)
+        self.assertEqual(sidebar.count('id="menuLangBtn"'), 1)
+        self.assertNotIn("nav-support", sidebar)
+        self.assertNotIn("支持本站", sidebar)
+        self.assertLess(sidebar.index('id="menuLangBtn"'), sidebar.index("選股"))
+        self.assertLess(sidebar.index('id="menuLangBtn"'), sidebar.index("更多"))
+
 
 if __name__ == "__main__":
     unittest.main()

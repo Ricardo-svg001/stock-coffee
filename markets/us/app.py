@@ -59,7 +59,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.16.1"
+APP_VERSION = "2026.09.17.1"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -6454,9 +6454,9 @@ __SEO_HEAD__
             width:22px; margin-right:8px; text-align:center; font-size:15px; }
   .navitem b { font-weight:inherit; font-family:inherit; }
   .navitem small { padding-left:30px; }
-  .navitem.nav-support{margin:8px 12px 12px;padding:10px 12px;border:1px solid #8A4F2D;border-radius:12px;background:#F3EBDD;color:#2F4A3A}
-  .navitem.nav-support:hover{border-color:#2F4A3A;background:#E8DCC8;color:#2F4A3A}
-  .navitem.nav-support small{padding-left:30px;color:#2F4A3A;opacity:.8}
+  .navitem.nav-lang{margin:8px 12px 12px;padding:10px 12px;border:1px solid #8A4F2D;border-radius:12px;background:#F3EBDD;color:#2F4A3A}
+  .navitem.nav-lang:hover{border-color:#2F4A3A;background:#E8DCC8;color:#2F4A3A}
+  .navitem.nav-lang small{padding-left:30px;color:#2F4A3A;opacity:.8}
   /* 首頁：科斯托蘭尼名言卡 */
   .updnote { width:100%; max-width:920px; margin:0 auto 14px; padding:14px 18px;
             background:var(--foam); border:1px solid var(--grounds); border-radius:10px;
@@ -7181,10 +7181,7 @@ __SEO_HEAD__
     <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.home">今日市場</b><small data-i18n="nav.home.sub">今天適合出手嗎</small></a>
     <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
-  <a class="navitem nav-support" href="__BUY_ME_A_COFFEE_URL__" target="_blank" rel="noopener noreferrer">
-    <i aria-hidden="true">☕</i><b><span class="q-zh">支持這家咖啡館</span><span class="q-en" style="display:none">Support this café</span></b>
-    <small><span class="q-zh">完全自願，不影響網站功能</span><span class="q-en" style="display:none">Optional; site features stay free</span></small>
-  </a>
+  <button class="navitem menu-action nav-lang" id="menuLangBtn" type="button"><i>EN</i><b>Language</b><small><span class="q-zh">中文 / English</span><span class="q-en" style="display:none">English / 中文</span></small></button>
   <a class="navitem" href="__TW_URL__"><i>🇹🇼</i><b><span class="q-zh">台股咖啡館</span><span class="q-en" style="display:none">Taiwan Stock Café</span></b><small><span class="q-zh">同一套菜單的另一間店</span><span class="q-en" style="display:none">The Taiwan-market sister café</span></small></a>
   <div class="nav-section"><span class="q-zh">選股</span><span class="q-en" style="display:none">Picks</span></div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="p1.title">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
@@ -7206,7 +7203,6 @@ __SEO_HEAD__
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="p7.title">我的績效</b><small data-i18n="nav.twr.sub">TWR 報酬率試算</small></a>
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="p12.title">同期比較</b><small data-i18n="nav.compare.sub">如果當初買了別檔</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b><span class="q-zh">外觀</span><span class="q-en" style="display:none">Theme</span></b><small><span class="q-zh">切換店面配色</span><span class="q-en" style="display:none">Change the café palette</span></small></button>
-  <button class="navitem menu-action" id="menuLangBtn" type="button"><i>EN</i><b>Language</b><small><span class="q-zh">中文 / English</span><span class="q-en" style="display:none">English / 中文</span></small></button>
   </details>
 </nav>
 
@@ -8304,6 +8300,7 @@ if ($("#menuLangBtn")) $("#menuLangBtn").addEventListener("click", e => {
   toggleLang();
 });
 document.querySelectorAll(".navitem").forEach(i => i.onclick = () => {
+  if (i.classList.contains("menu-action")) return;
   sidebar.classList.remove("open"); overlay.classList.remove("show");
 });
 

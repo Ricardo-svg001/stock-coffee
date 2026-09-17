@@ -11,8 +11,10 @@ class SupportAndIndustryLayoutTests(unittest.TestCase):
         self.assertIn('BUY_ME_A_COFFEE_URL = _buy_me_a_coffee_url()', APP_SOURCE)
         self.assertIn('html_escape(BUY_ME_A_COFFEE_URL, quote=True)', APP_SOURCE)
         self.assertGreaterEqual(
-            APP_SOURCE.count('target="_blank" rel="noopener noreferrer"'), 3
+            APP_SOURCE.count('target="_blank" rel="noopener noreferrer"'), 2
         )
+        self.assertIn('class="support-cafe-link"', APP_SOURCE)
+        self.assertIn('☕ 支持本站 / Support', APP_SOURCE)
 
     def test_homepage_support_copy_and_palette_remain(self):
         self.assertIn('所有主要功能免費提供；支持完全自願，不影響任何功能、權限或投資建議。', APP_SOURCE)
@@ -30,15 +32,22 @@ class SupportAndIndustryLayoutTests(unittest.TestCase):
             APP_SOURCE,
         )
 
-    def test_taiwan_cafe_link_is_directly_below_support(self):
-        sidebar = APP_SOURCE[
-            APP_SOURCE.index('<nav id="sidebar">'):APP_SOURCE.index('</nav>')
-        ]
-        support = sidebar.index('class="navitem nav-support"')
+    def test_language_toggle_occupies_former_support_slot_above_taiwan_cafe(self):
+        start = APP_SOURCE.index('<nav id="sidebar">')
+        sidebar = APP_SOURCE[start:APP_SOURCE.index('</nav>', start)]
+        lang = sidebar.index('id="menuLangBtn"')
         taiwan_cafe = sidebar.index('href="__TW_URL__"')
         picks = sidebar.index('<div class="nav-section"><span class="q-zh">選股')
-        self.assertLess(support, taiwan_cafe)
+        more = sidebar.index('class="nav-more"')
+        self.assertEqual(sidebar.count('id="menuLangBtn"'), 1)
+        self.assertIn('class="navitem menu-action nav-lang"', sidebar)
+        self.assertIn("中文 / English", sidebar)
+        self.assertNotIn("nav-support", sidebar)
+        self.assertNotIn("支持本站", sidebar)
+        self.assertNotIn("支持這家咖啡館", sidebar)
+        self.assertLess(lang, taiwan_cafe)
         self.assertLess(taiwan_cafe, picks)
+        self.assertLess(lang, more)
 
     def test_industry_filters_open_above_rankings_on_desktop(self):
         self.assertIn(
