@@ -7021,6 +7021,9 @@ try {
   .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
   .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
   .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
+  /* Desktop island panel: follow the strong-stock card's live content width.
+     Never cap this panel with a fixed size; it must expand with the user's desktop viewport. */
+  .home-dashboard .home-industry{box-sizing:border-box;width:100%;max-width:none;margin:0 0 14px;justify-self:stretch}
   .home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard .market-chart-card,.home-dashboard .home-industry,.home-dashboard #baroBox{grid-column:1/-1}
   #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #marketDetails{display:none!important}
   #home.market-data-view #baroBox{display:block;pointer-events:auto}
