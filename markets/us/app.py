@@ -6498,6 +6498,8 @@ __SEO_HEAD__
   .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
   .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
   .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
+  /* Match the Taiwan homepage: this summary must not shrink to the width of its text. */
+  .home-dashboard .home-industry{box-sizing:border-box;width:min(560px,100%);max-width:560px;margin:0 auto 14px;justify-self:center}
   .home-dashboard .market-now-hero,
   .home-dashboard .market-returns-card,
   .home-dashboard .market-breadth-card,
