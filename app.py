@@ -90,81 +90,6 @@ TW_PAGES = [
 ]
 US_HEAD = '<link rel="stylesheet" href="/static/us-unique.css">\n'
 
-BROAD_INFLATION_HEAD = r"""
-<style>
-#broadInflationCard .broad-inflation-stat .mv{margin-bottom:10px}
-#broadInflationCard .broad-source-line{
-  display:block;
-  margin-top:4px;
-  font-size:13px;
-  line-height:1.45;
-  font-weight:800;
-  letter-spacing:.01em;
-  color:var(--espresso,#33241a);
-}
-</style>
-<script>
-(function(){
-  const MARKET = location.pathname.startsWith('/us') ? 'us' : 'tw';
-  let loading = false;
-  function pct(v){ return Number.isFinite(Number(v)) ? Number(v).toFixed(2) + '%' : '—'; }
-  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
-  async function renderBroadInflation(){
-    const box=document.getElementById('macroBox');
-    if(!box || loading || box.querySelector('#broadInflationCard')) return;
-    if(!box.querySelector('.card')) return;
-    loading=true;
-    try{
-      const res=await fetch(location.origin+'/api/broad-inflation?market='+MARKET,{cache:'no-store'});
-      if(!res.ok) throw new Error('broad inflation unavailable');
-      const d=await res.json();
-      const rows=(d.periods||[]).map(p =>
-        '<div class="mstat broad-inflation-stat">'+
-          '<div class="ml">'+esc(p.label)+'</div>'+
-          '<div class="mv">'+pct(p.broad)+'</div>'+
-          '<div class="broad-source-line">CPI '+pct(p.cpi)+'</div>'+
-          '<div class="broad-source-line">住宅價格 '+pct(p.housing)+'</div>'+
-        '</div>'
-      ).join('');
-      if(!rows) return;
-      const card=document.createElement('div');
-      card.className='card';
-      card.id='broadInflationCard';
-      card.innerHTML =
-        '<h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2>'+
-        '<div class="macro-grid">'+rows+'</div>'+
-        '<p style="margin:12px 0 0;font-size:12px;line-height:1.7;opacity:.78">'+
-          'CPI 75% + 住宅價格 25%，採幾何加權：[(1+CPI)<sup>0.75</sup> × (1+住宅價格)<sup>0.25</sup>] − 1。'+
-          '資料以 CPI 與住宅價格都有的最新共同期間對齊；這是 Stock Coffee 研究型購買力指標，不是官方 CPI。'+
-          '住宅價格已反映土地與建物成交價，不另加土地價格。'+
-        '</p>'+
-        '<div class="msub" style="margin-top:8px">'+esc(d.source_note||'')+' · 最新共同期間 '+esc(d.source_period||'')+'</div>';
-      const status=box.querySelector(':scope > .status:last-child');
-      box.insertBefore(card,status||null);
-    }catch(e){
-      const box=document.getElementById('macroBox');
-      if(box && !box.querySelector('#broadInflationError')){
-        const note=document.createElement('div');
-        note.className='card';note.id='broadInflationError';
-        note.innerHTML='<h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2>'+
-          '<div class="status">推估通膨資料暫時無法完成計算；官方 CPI 仍可正常使用。</div>';
-        const status=box.querySelector(':scope > .status:last-child');
-        box.insertBefore(note,status||null);
-      }
-    }finally{ loading=false; }
-  }
-  function arm(){
-    const box=document.getElementById('macroBox');
-    if(!box) return;
-    new MutationObserver(renderBroadInflation).observe(box,{childList:true,subtree:false});
-    renderBroadInflation();
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',arm);
-  else arm();
-})();
-</script>
-"""
-
 VERSION_UPDATES_HEAD = r"""
 <style>
 .sc-version-modal[hidden]{display:none}
@@ -506,20 +431,34 @@ def _tw_broad_inflation_payload():
 
 
 def _broad_inflation_payload(market):
-    data = _us_broad_inflation_payload() if market == "us" else _tw_broad_inflation_payload()
-    # 相容第一版前端欄位：主畫面取「近一年」。
-    current = next((row for row in data["periods"] if row["label"] == "近一年"), data["periods"][0])
-    data.update({
+    """Compatibility API backed by each market's native macro implementation."""
+    module_name = "stockcoffee_us" if market == "us" else "stockcoffee_tw"
+    mod = sys.modules.get(module_name)
+    if mod is None:
+        raise RuntimeError("%s macro source unavailable" % market.upper())
+    if market == "us":
+        data = mod._us_rate_inflation_data()
+        broad = data.get("broad_inflation")
+        if not broad:
+            broad = mod._us_broad_inflation_data(
+                mod._cached_bls_cpi_series(), mod._cached_us_hpi_series())
+    else:
+        broad = mod._tw_broad_inflation_data()
+    if not broad or not broad.get("periods"):
+        raise RuntimeError("%s broad inflation unavailable" % market.upper())
+    result = dict(broad)
+    result["market"] = market
+    current = next((row for row in result["periods"]
+                    if row.get("label") == "近一年"), result["periods"][0])
+    result.update({
         "cpi_yoy": current["cpi"],
         "housing_yoy": current["housing"],
         "broad_yoy": current["broad"],
         "cpi_period": current["latest"],
-        "housing_period": data["source_period"],
-        "weights": {"cpi": 0.75, "housing": 0.25},
+        "housing_period": result.get("source_period"),
         "method": "[(1+CPI)^0.75 * (1+HPI)^0.25] - 1",
-        "estimated": True,
     })
-    return data
+    return result
 
 
 @gateway.get("/api/broad-inflation")
