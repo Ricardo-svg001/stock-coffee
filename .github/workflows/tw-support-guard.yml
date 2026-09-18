@@ -5,6 +5,10 @@ on:
     paths:
       - "markets/tw/**"
       - "markets/us/**"
+      - "app.py"
+      - "tests/test_broad_inflation.py"
+      - "app.py"
+      - "tests/test_broad_inflation.py"
       - "AGENTS.md"
       - ".github/workflows/tw-support-guard.yml"
   push:
@@ -49,3 +53,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest tests.test_support_and_industry_layout
+
+
+  macro-parity:
+    name: TW/US macro parity regression check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m py_compile app.py markets/tw/app.py markets/us/app.py
+      - run: python -m unittest tests.test_broad_inflation markets.tw.tests.test_yield_period_change markets.us.tests.test_yield_period_change
