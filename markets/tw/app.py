@@ -6145,6 +6145,19 @@ try {
              gap:2px; font-size:11px; font-weight:700; cursor:pointer; }
   .app-tab i { font-style:normal; font-size:20px; line-height:1; }
   .app-tab.active { color:var(--caramel-2); background:rgba(198,138,62,.12); }
+  .stock-lookup-card{max-width:760px;margin:0 auto}
+  .stock-lookup-label{display:block;margin-bottom:8px;color:var(--mocha);font-size:12px;font-weight:800}
+  .stock-lookup-input{width:100%;min-height:50px;box-sizing:border-box;border:1.5px solid var(--grounds);border-radius:14px;background:var(--foam);color:var(--espresso);padding:12px 14px;font:700 16px var(--font-body);outline:none}
+  .stock-lookup-input:focus{border-color:var(--caramel-2);box-shadow:0 0 0 3px rgba(198,138,62,.12)}
+  .stock-lookup-status{min-height:22px;margin:9px 2px;color:var(--mocha);font-size:12px;line-height:1.6}
+  .stock-lookup-results{display:grid;gap:8px}
+  .stock-lookup-result{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:58px;padding:10px 12px;border:1px solid var(--grounds);border-radius:13px;background:var(--foam);color:inherit;text-decoration:none}
+  .stock-lookup-result:active{transform:translateY(1px)}
+  .stock-lookup-rank{font:700 12px var(--font-num);color:var(--mocha)}
+  .stock-lookup-company{min-width:0}.stock-lookup-company b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 15px var(--font-head);color:var(--espresso)}.stock-lookup-company small{display:block;margin-top:2px;color:var(--mocha);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stock-lookup-code{margin-right:7px;color:var(--caramel-2);font-family:var(--font-num)}
+  .stock-lookup-arrow{color:var(--caramel-2);font-size:20px}
+  .structure-stock-link{display:inline-block;max-width:100%;color:inherit;text-decoration:none}.structure-stock-link:hover{text-decoration:underline;text-underline-offset:3px}
   h1, .ptitle { text-align:center; font-family:var(--font-head); font-weight:900; font-size:24px;
        color:var(--espresso); letter-spacing:.04em; margin:0 0 6px; }
   h1::after, .ptitle::after { content:"☕"; display:block; font-size:16px; margin-top:2px; opacity:.7; }
@@ -8626,6 +8639,19 @@ try {
   </div>
 </div>
 
+
+<div class="page" id="psearch">
+  <div class="pgintro">
+    <h1><span class="q-zh">股票查詢</span><span class="q-en" style="display:none">Stock Search</span></h1>
+    <p><span class="q-zh">輸入股票代號或公司名稱，查詢目前市值前 300 大台股。點選結果可直接進入個股頁面。</span><span class="q-en" style="display:none">Search the current top 300 Taiwan stocks by ticker or company name, then open the stock page directly.</span></p>
+  </div>
+  <div class="card stock-lookup-card">
+    <label class="stock-lookup-label" for="stockLookupInput"><span class="q-zh">代號或公司名稱</span><span class="q-en" style="display:none">Ticker or company name</span></label>
+    <input id="stockLookupInput" class="stock-lookup-input" type="search" autocomplete="off" inputmode="search" placeholder="例如 2330 或 台積電">
+    <div id="stockLookupStatus" class="stock-lookup-status" aria-live="polite">輸入關鍵字後，下方會列出符合的市值前 300 大個股。</div>
+    <div id="stockLookupResults" class="stock-lookup-results"></div>
+  </div>
+</div>
 </div>
 
 <footer class="site-footer">
@@ -8640,7 +8666,7 @@ try {
 <nav class="app-tabs" aria-label="App 快捷列">
   <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">今天</span></a>
   <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.tab.picks">選股</span></a>
-  <a class="app-tab" data-tab="learn" href="/member"><i>📚</i><span data-i18n="nav.tab.learn">教學</span></a>
+  <a class="app-tab" data-tab="search" href="/search"><i>🔎</i><span class="q-zh">查詢</span><span class="q-en" style="display:none">Search</span></a>
   <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
 </nav>
 
@@ -9128,6 +9154,7 @@ function applyLang(){
            en:'Pullback Entry Screener｜Taiwan Stocks Back Within ±3% of a Moving Average' },
     pstructure:{ zh:'飆股結構回測｜台股結構階段與圖形型態篩選',
            en:'Breakout Structure Backtest｜Structure Stages & Optional Pattern Filters' },
+    psearch:{ zh:'股票查詢｜市值前 300 大台股', en:'Stock Search｜Top 300 Taiwan Stocks' },
     p11: { zh:'強勢股整理觀察｜整理、轉強與突破候選清單',
            en:'Strong-stock Consolidation Watch｜Turning and Breakout Candidates' },
     pmac:{ zh:'利率與購買力｜台美日公債、台灣本年度／近五年／近十年累積 CPI',
@@ -9436,7 +9463,7 @@ if ($('#appMoreBtn')) $('#appMoreBtn').onclick = () => {
 /* 分頁 id ↔ 網址路徑。每個功能頁都有自己的網址，伺服器只送出該頁的 HTML（各網址內容獨立，
    避免所有網址內文重複、被搜尋引擎判定為同一頁）。選單是真實連結，直接導覽。 */
 const PAGE_PATH = { home:'/', p1:'/screener', p3:'/pullback', pstructure:'/breakout-structure', p11:'/consolidation',
-                    pmac:'/macro', pind:'/industries', pstock:'/stock', p7:'/twr', p12:'/comparison', p4:'/alerts', p8:'/risk', pm:'/member',
+                    pmac:'/macro', pind:'/industries', pstock:'/stock', psearch:'/search', p7:'/twr', p12:'/comparison', p4:'/alerts', p8:'/risk', pm:'/member',
                     p5:'/pro', p9:'/pro/rs', p6:'/about' };
 
 /* 載入後啟動該頁需要的資料（頁面本身已由伺服器標成 show） */
@@ -9457,6 +9484,7 @@ function goPage(pageId){
   if (pageId === 'pind'){ loadIndustries(); }
   if (pageId === 'pstructure'){ loadBreakoutStructureScreen(); }
   if (pageId === 'pstock'){ loadStockDetail(); }
+  if (pageId === 'psearch'){ initStockLookup(); }
   if (pageId === 'pgrow'){ loadGrowth(); }
   if (pageId === 'pm'){ loadArticles(); }
 }
@@ -9525,7 +9553,7 @@ fetch('/api/stocklist').then(r=>r.json()).then(list=>{rememberStocks(list);if(LA
 const activeTab = START_PAGE === 'home' ? 'market'
                 : (START_PAGE === 'p1' || START_PAGE === 'pind'
                    || START_PAGE === 'pstructure' || START_PAGE === 'p3') ? 'screen'
-                : START_PAGE === 'pm' ? 'learn' : 'more';
+                : START_PAGE === 'psearch' ? 'search' : 'more';
 document.querySelectorAll('.app-tab').forEach(el =>
   el.classList.toggle('active', el.dataset.tab === activeTab));
 
@@ -10467,17 +10495,17 @@ function initStructureChart(box){
     const highLine=Number.isFinite(high)&&high>=lo&&high<=hi?`<line x1="${L}" x2="${W-R}" y1="${y(high)}" y2="${y(high)}" stroke="#a66b45" stroke-width="1.2" stroke-dasharray="6 4"/><text x="${W-R-3}" y="${y(high)-4}" text-anchor="end" font-size="10" fill="#a66b45">${LANG==='en'?'Prior high':'前高'} ${high}</text>`:'';
     const markerSpec=[['peak','前高','#a66b45'],['trough','低點','#3d8b67'],['development','發展中','#b4672a'],['warning','預警','#d39a2c'],['confirmation','確認','#2f7657']];let marks='';markerSpec.forEach(([key,zh,color])=>{const i=nearestDate(markers[key],start,start+win);if(i>=start&&i<start+win){const v=Number(rows[i][1]);marks+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${color}" stroke="#fff" stroke-width="1.5"/><text x="${x(i)}" y="${Math.max(11,y(v)-7)}" text-anchor="middle" font-size="9.5" fill="${color}">${LANG==='en'?{peak:'High',trough:'Low',development:'Developing',warning:'Warning',confirmation:'Confirmed'}[key]:zh}</text>`}});
     box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="${LANG==='en'?'Draggable pre-breakout closing-price chart':'可拖曳的飆股前期收盤價圖'}">${grid}${highLine}<polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${marks}<line class="structure-guide" y1="${T}" y2="${H-B}" stroke="var(--espresso)" opacity="0"/><circle class="structure-dot" r="4" fill="var(--caramel-2)" stroke="#fff" stroke-width="1.5" opacity="0"/><text x="${L}" y="${H-6}" font-size="10" fill="var(--mocha)">${visible[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="var(--mocha)">${visible.at(-1)[0].slice(0,7)}</text></svg>`;
-    range.textContent=`${visible[0][0].slice(0,7)} — ${visible.at(-1)[0].slice(0,7)}`;wire();
+    range.textContent=`${visible[0][0].slice(0,7)} — ${visible.at(-1)[0].slice(0,7)}`;if(read&&!read.dataset.inspected)read.textContent=LANG==='en'?'Hover or tap the line to inspect date and close.':'滑鼠移到折線上，或手機點一下，即可查看日期與收盤價';wire();
   }
   function wire(){const svg=box.querySelector('svg'),guide=svg.querySelector('.structure-guide'),dot=svg.querySelector('.structure-dot');
-    const inspect=clientX=>{const r=svg.getBoundingClientRect(),px=(clientX-r.left)/r.width*W;let i=Math.round(start+(px-L)/(W-L-R)*(win-1));i=Math.max(start,Math.min(start+win-1,i));const xx=L+(i-start)/Math.max(1,win-1)*(W-L-R),visible=rows.slice(start,start+win),vals=visible.map(q=>Number(q[1]));let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.08,hi*.01,.01);lo-=pad;hi+=pad;if(Number.isFinite(high)&&high>=lo*.92&&high<=hi*1.08){lo=Math.min(lo,high-pad*.2);hi=Math.max(hi,high+pad*.2)}const yy=T+(hi-Number(rows[i][1]))/Math.max(.01,hi-lo)*(H-T-B);guide.setAttribute('x1',xx);guide.setAttribute('x2',xx);guide.setAttribute('opacity','.4');dot.setAttribute('cx',xx);dot.setAttribute('cy',yy);dot.setAttribute('opacity','1');read.textContent=`${rows[i][0]}  $${Number(rows[i][1]).toLocaleString()}`};
+    const inspect=clientX=>{const r=svg.getBoundingClientRect(),px=(clientX-r.left)/r.width*W;let i=Math.round(start+(px-L)/(W-L-R)*(win-1));i=Math.max(start,Math.min(start+win-1,i));const xx=L+(i-start)/Math.max(1,win-1)*(W-L-R),visible=rows.slice(start,start+win),vals=visible.map(q=>Number(q[1]));let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.08,hi*.01,.01);lo-=pad;hi+=pad;if(Number.isFinite(high)&&high>=lo*.92&&high<=hi*1.08){lo=Math.min(lo,high-pad*.2);hi=Math.max(hi,high+pad*.2)}const yy=T+(hi-Number(rows[i][1]))/Math.max(.01,hi-lo)*(H-T-B);guide.setAttribute('x1',xx);guide.setAttribute('x2',xx);guide.setAttribute('opacity','.4');dot.setAttribute('cx',xx);dot.setAttribute('cy',yy);dot.setAttribute('opacity','1');read.dataset.inspected='1';read.textContent=`${rows[i][0]}  ${Number(rows[i][1]).toLocaleString()}`};
     const panTo=clientX=>{const r=box.getBoundingClientRect(),shift=Math.round((clientX-drag.x)/r.width*win);start=drag.start-shift;draw()};
     box.onpointerdown=e=>{e.preventDefault();drag={x:e.clientX,start};box.setPointerCapture(e.pointerId);svg.classList.add('dragging');inspect(e.clientX)};
-    box.onpointermove=e=>{if(drag&&box.hasPointerCapture(e.pointerId))panTo(e.clientX);else if(e.pointerType==='mouse')inspect(e.clientX)};
+    box.onpointermove=e=>{if(drag&&box.hasPointerCapture(e.pointerId))panTo(e.clientX);else inspect(e.clientX)};
     const release=e=>{drag=null;const current=box.querySelector('svg');if(current)current.classList.remove('dragging');if(box.hasPointerCapture(e.pointerId))box.releasePointerCapture(e.pointerId)};box.onpointerup=release;box.onpointercancel=release;
     // 部分 WebView／自動化環境只發 mouse event；桌面滑鼠保留一條後備路徑。
     box.onmousedown=e=>{if(e.button===0&&!drag){drag={x:e.clientX,start};const current=box.querySelector('svg');if(current)current.classList.add('dragging')}};
-    box.onmousemove=e=>{if(drag&&e.buttons===1)panTo(e.clientX)};
+    box.onmousemove=e=>{if(drag&&e.buttons===1)panTo(e.clientX);else inspect(e.clientX)};
     box.onmouseup=()=>{drag=null;const current=box.querySelector('svg');if(current)current.classList.remove('dragging')};
     svg.addEventListener('wheel',e=>{e.preventDefault();const center=start+win/2;win=Math.round(win*(e.deltaY>0?1.22:.82));clamp();start=Math.round(center-win/2);draw()},{passive:false});
   }
@@ -10520,7 +10548,7 @@ function renderBreakoutStructureScreen(data){
   if(!rows.length){box.innerHTML=`<div class="ui-state ui-empty">${LANG==='en'?'No candidate matches all selected filters.':'沒有同時符合目前完成程度、型態與產業的候選。'}</div>`;return}
   box.innerHTML=rows.map(r=>{
     const state=r.structure_status||structureState(r),label=state==='matched'?(LANG==='en'?'Structure match':'結構符合'):state==='developing'?(LANG==='en'?'Structure developing':'結構發展中'):(LANG==='en'?'Nearly complete':'結構接近完成');
-    return `<article class="structure-screen-item" data-code="${screenEsc(r.code)}" data-status="${state}" data-industry="${screenEsc(r.industry||'')}" data-patterns="${screenEsc((r.structure.pattern_labels||[]).join(','))}"><div class="structure-screen-head"><div><small>${LANG==='en'?'Cap rank':'市值排名'}</small><b>#${r.rank||'—'}</b></div><div class="structure-screen-company"><small>${LANG==='en'?'Company':'公司名稱'}</small><b><span>${screenEsc(r.code)}</span>${screenEsc(stockName(r))}</b></div><div class="structure-screen-industry"><small>${LANG==='en'?'Industry':'產業'}</small><b>${screenEsc(industryName(r.industry))}</b></div><span class="structure-screen-badge ${state}">${label}</span></div>${structurePanel(r)}</article>`;
+    return `<article class="structure-screen-item" data-code="${screenEsc(r.code)}" data-status="${state}" data-industry="${screenEsc(r.industry||'')}" data-patterns="${screenEsc((r.structure.pattern_labels||[]).join(','))}"><div class="structure-screen-head"><div><small>${LANG==='en'?'Cap rank':'市值排名'}</small><b>#${r.rank||'—'}</b></div><div class="structure-screen-company"><small>${LANG==='en'?'Company':'公司名稱'}</small><a class="structure-stock-link" href="/stock?code=${encodeURIComponent(r.code)}"><b><span>${screenEsc(r.code)}</span>${screenEsc(stockName(r))}</b></a></div><div class="structure-screen-industry"><small>${LANG==='en'?'Industry':'產業'}</small><b>${screenEsc(industryName(r.industry))}</b></div><span class="structure-screen-badge ${state}">${label}</span></div>${structurePanel(r)}</article>`;
   }).join('');
   setupStructureCharts(box);
 }
@@ -12074,6 +12102,22 @@ if ($('#dedBtn')){
   });
 }
 
+/* ---- 手機底欄：市值前 300 大個股查詢 ---- */
+let stockLookupRows=[],stockLookupLoaded=false;
+function stockLookupName(s){return stockName(s)}
+function stockLookupRender(){
+  const input=$('#stockLookupInput'),box=$('#stockLookupResults'),status=$('#stockLookupStatus');if(!input||!box||!status)return;
+  const raw=(input.value||'').trim(),kw=raw.toLowerCase();input.placeholder=LANG==='en'?'e.g. 2330 or TSMC':'例如 2330 或 台積電';
+  if(!stockLookupLoaded){status.textContent=LANG==='en'?'Loading the current top 300 stocks…':'正在載入目前市值前 300 大個股…';box.innerHTML='';return}
+  if(!raw){status.textContent=LANG==='en'?'Type a ticker or company name. Results will appear below.':'輸入股票代號或公司名稱，查詢結果會列在下方。';box.innerHTML='';return}
+  const hit=stockLookupRows.filter(s=>stockMatches(s,kw)).slice(0,50);
+  status.textContent=hit.length?(LANG==='en'?(hit.length+' matches in the top 300'):('找到 '+hit.length+' 檔符合結果（市值前 300 大）')):(LANG==='en'?'No matching stock in the current top 300.':'目前市值前 300 大中找不到符合的股票。');
+  box.innerHTML=hit.map(s=>'<a class="stock-lookup-result" href="/stock?code='+encodeURIComponent(s.code)+'"><span class="stock-lookup-rank">#'+s._rank+'</span><span class="stock-lookup-company"><b><span class="stock-lookup-code">'+screenEsc(s.code)+'</span>'+screenEsc(stockLookupName(s))+'</b><small>'+screenEsc(industryName(s.industry||''))+'</small></span><span class="stock-lookup-arrow">›</span></a>').join('');
+}
+async function initStockLookup(){
+  const input=$('#stockLookupInput');if(!input)return;if(!input.dataset.bound){input.dataset.bound='1';input.addEventListener('input',stockLookupRender);input.addEventListener('search',stockLookupRender)}if(stockLookupLoaded){stockLookupRender();return}
+  try{const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});if(!r.ok)throw new Error('stock list '+r.status);stockLookupRows=(await r.json()).map((s,i)=>Object.assign({_rank:i+1},s));rememberStocks(stockLookupRows);stockLookupLoaded=true;stockLookupRender()}catch(e){const status=$('#stockLookupStatus');if(status)status.textContent=LANG==='en'?'Could not load the stock list. Please refresh and try again.':'股票清單載入失敗，請重新整理後再試。'}
+}
 /* ---- 全部宣告都就緒後，才啟動目前這一頁 ---- */
 if (START_PAGE && $('#' + START_PAGE)) goPage(START_PAGE);
 document.querySelectorAll('#sidebar details.nav-more').forEach(d=>{
@@ -12322,6 +12366,11 @@ PAGE_ROUTES = {
     #    noindex 的是 comparison／alerts／pro／pro-rs：個人操作頁或測試／試作頁，
     #    被收錄會拉低整站品質評價，但一樣有網址可以直接連過去、也可以分享。
     #    ⚠️ risk 是 index=True，它有完整的 ATR／波動率／Beta 內容，不在此列。
+    "search": {
+        "page": "psearch", "index": False,
+        "zh": ("股票查詢｜市值前 300 大台股", "輸入股票代號或公司名稱，查詢目前市值前 300 大台股並直接進入個股頁面。"),
+        "en": ("Stock Search｜Top 300 Taiwan Stocks", "Search the current top 300 Taiwan stocks by ticker or company name and open the stock page directly."),
+    },
     "risk": {
         "page": "p8", "index": True,
         "zh": ("風控管理｜自選股 ATR、波動率、均線趨勢、換手率與 Beta",
