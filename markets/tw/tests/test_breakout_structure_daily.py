@@ -201,6 +201,7 @@ class BreakoutStructureDailyRebuildTest(unittest.TestCase):
             result = app._prefetch_breakout_structure(stocks=stocks)
         self.assertTrue(result["rebuilt"])
         self.assertIn("2303", result["missing"])
+        self.assertIn("2303", result["stale_codes"])
         payload = json.loads(
             pathlib.Path(app.CACHE_DIR, app.BREAKOUT_STRUCTURE_CACHE)
             .read_text(encoding="utf-8"))
@@ -250,6 +251,7 @@ class BreakoutStructureDailyRebuildTest(unittest.TestCase):
             "source": "test",
             "period_sessions": dict(app.STRUCTURE_PERIODS),
             "missing": ["2303"],
+            "stale_codes": ["2303"],
             "rows": {
                 "2303": {"available": True, "matched": False,
                          "periods": {"5y": {"available": True, "matched": False}}},
@@ -268,6 +270,7 @@ class BreakoutStructureDailyRebuildTest(unittest.TestCase):
         self.assertEqual(row["actual"], "2026-09-14")
         self.assertEqual(row["status"], "partial")
         self.assertEqual(row["missing_count"], 1)
+        self.assertEqual(row["stale_count"], 1)
         self.assertTrue(any("飆股結構" in text for text in health["warnings_zh"]))
 
 
