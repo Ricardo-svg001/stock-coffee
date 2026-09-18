@@ -103,7 +103,7 @@ BROAD_INFLATION_HEAD = r"""
     if(!box.querySelector('.card')) return;
     loading=true;
     try{
-      const res=await fetch('/'+'api/broad-inflation?market='+MARKET,{cache:'no-store'});
+      const res=await fetch(location.origin+'/api/broad-inflation?market='+MARKET,{cache:'no-store'});
       if(!res.ok) throw new Error('broad inflation unavailable');
       const d=await res.json();
       const rows=(d.periods||[]).map(p =>
