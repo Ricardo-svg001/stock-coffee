@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "number": 55,
+      "title": "美債時間軸同步顯示 2Y／10Y／30Y 區間變化",
+      "body": "## 這次更新\n\n- 美股「利率與購買力」頁面的美債 2Y／10Y／30Y 走勢圖，3 個月／1 年／3 年按鈕現在不只切換折線圖時間範圍，也會同步顯示該區間的殖利率變化。\n- 每個期限會顯示：\n  - 區間起點殖利率\n  - 最新殖利率\n  - 淨變化（bp，基點）\n- 計算口徑：最新有效殖利率 − 該選定區間第一筆有效殖利率；1 個百分點 = 100 bp。\n- 顯示範例：`2Y 3.85% → 4.12%（+27 bp）`。\n- 3 個月／1 年／3 年沿用現有約 63／252／756 個交易日切片，圖與數值使用完全相同的資料範圍。\n- 手機版將 2Y／10Y／30Y 變化改成直向排列，避免數值過度擁擠。\n- 美股 APP_VERSION 更新為 `2026.09.18.1`。\n- 新增回歸測試，固定 bp 計算、起終點殖利率顯示及時間軸互動。\n\n## 使用者可見變化\n\n切換「3 個月／1 年／3 年」後，除了看到曲線縮放，也可以直接讀出 2Y、10Y、30Y 在該期間究竟上升或下降多少基點。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/55"
+    },
+    {
       "number": 54,
       "title": "恢復四期廣義通膨資料並強化卡片資訊層級",
       "body": "## 這次更新\n\n- 恢復「廣義購買力通膨」原本四個期間：\n  - 近一年\n  - 本年度\n  - 近五年\n  - 近十年\n- 每張卡片的大型粗體百分比維持作為「廣義購買力通膨」的主要結論。\n- 下方資料來源改成兩行，不再擠在同一行：\n  - CPI x.xx%\n  - 住宅價格 x.xx%\n- CPI 與住宅價格兩行都改成粗體小字，讓結論與來源的資訊層級更清楚。\n- 保留既有 CPI 75% + 住宅價格 25% 幾何加權算法與資料來源。\n- 更新回歸測試，固定四期顯示與兩行粗體來源格式。\n\n## 使用者可見變化\n\n每格會呈現「期間名稱 → 大型推估通膨結論 → CPI → 住宅價格」，閱讀上不再把結論與來源混在一起。",
@@ -62,13 +69,6 @@
       "body": "## 目的\n在不破壞目前免登入免費功能的前提下，加入第一版帳號層。\n\n## 內容\n- Firebase Authentication：Google + Email/Password\n- Firebase ID Token 後端驗證\n- PostgreSQL member users / subscriptions schema\n- Cloud Watchlist：登入後同步既有 `tw_watch` + `tw_risk_positions`\n- Saved Screener：登入後同步既有 `tw-screen-presets-v1`\n- Account Price Alerts：登入後價格提醒改綁 `user_id`，不再只靠瀏覽器 cid\n- 保留未登入使用者原本 LocalStorage / cid 行為\n- 新增收盤後帳號提醒 cron endpoint\n- 新增 Zeabur/Firebase 設定文件與基本單元測試\n\n## 部署前必要設定\n見 `MEMBER_SETUP.md`。Firebase 與 Zeabur Secret 尚未設定完成前，前端會顯示「登入功能尚未完成 Firebase 環境設定」，不會影響原本研究功能。\n\n## 回退\nGunicorn 入口由 `account_bootstrap:app` 改回 `app:app` 即可停用整個會員層，不需要刪除資料表。\n\n## 尚未包含\n- 真正的付費金流\n- Pro entitlement 正式規則\n- RS / 均線 / 創新高 / 產業條件提醒\n\n這些會在會員基礎穩定後再接。",
       "date": "2026-09-17",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/44"
-    },
-    {
-      "number": 43,
-      "title": "Put ZH/EN toggle in the former support menu slot",
-      "body": "## Why\nLanguage switching was buried under **更多**, while 「支持本站」 occupied the high-visibility hamburger slot. Make ZH/EN obvious on both TW and US menus.\n\n## What changed\n- Removed the sidebar/hamburger support CTA from **Taiwan** and **US** menus.\n- Moved the existing `#menuLangBtn` toggle (`toggleLang` / `.q-zh` / `.q-en`) into that same prominent slot, with the previous support-card styling.\n- Left a single language control in each menu (no duplicate under More).\n- Cross-market café links stay immediately below the language slot and before **選股**.\n- Support remains on homepage, About (TW), and footer. Buy Me a Coffee destination, new-tab attributes, voluntary copy, and palette are unchanged.\n- Bumped `APP_VERSION` on both markets (`2026.09.17.2` TW, `2026.09.17.1` US).\n- Updated sidebar/support/nav tests and `AGENTS.md` to match this menu layout.\n\n## Tests\n- `markets/tw/tests/test_about_sponsor.py`\n- `markets/tw/tests/test_sidebar_market_switch.py`\n- `markets/tw/tests/test_home_island_layout.py`\n- `markets/us/tests/test_support_and_industry_layout.py`\n- `markets/us/tests/test_mobile_bottom_nav.py`\n\nParent can squash-merge to `main` for Zeabur auto-deploy.",
-      "date": "2026-09-17",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/43"
     }
   ]
 }
