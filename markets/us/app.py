@@ -59,7 +59,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.18.1"
+APP_VERSION = "2026.09.18.2"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -2947,7 +2947,7 @@ def get_growth():
 
 
 NASDAQ_FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=NASDAQCOM"
-MACRO_CACHE_FILE = "us_rate_inflation_v6.json"   # v6: 日債改用每日檔，並納入每小時新鮮度檢查
+MACRO_CACHE_FILE = "us_rate_inflation_v7.json"   # v7: 內建廣義購買力通膨，避免舊快取缺欄位
 TREASURY_XML = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
 JGB_DAILY_CSV = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv"
 JGB_HISTORY_CSV = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv"
@@ -3103,6 +3103,99 @@ def _fred_series_raw(series_id, years=3):
         except (TypeError, ValueError):
             continue
     return [row for row in rows if len(row[0]) == 10]
+
+
+_US_BROAD_FALLBACK = {
+    # FRED/BLS CPIAUCSL + FHFA HPIPONM226S，固定到 2026-06 的共同月份。
+    # 只作首次部署／FRED 機房封鎖時的必要錨點；正常情況由最新網路資料覆蓋。
+    "cpi": {
+        "2016-06": 240.222,
+        "2021-06": 270.654,
+        "2025-06": 321.435,
+        "2025-12": 326.031,
+        "2026-06": 332.568,
+    },
+    "hpi": {
+        "2016-06": 226.57,
+        "2021-06": 336.42,
+        "2025-06": 432.56,
+        "2025-12": 439.97,
+        "2026-06": 442.53,
+    },
+}
+
+
+def _cached_us_hpi_series():
+    """FHFA Purchase-Only HPI：24h 快取 → 舊快取 → 部署錨點。"""
+    cached = _load_cache("us_hpi_index_v1.json", 24)
+    if cached is not None:
+        return [(str(date), float(value)) for date, value in cached]
+    try:
+        rows = _fred_series_raw("HPIPONM226S", years=12)
+    except Exception:
+        rows = []
+    if rows:
+        _save_cache("us_hpi_index_v1.json", rows)
+        return rows
+    stale = _load_cache("us_hpi_index_v1.json", None)
+    if stale:
+        return [(str(date), float(value)) for date, value in stale]
+    return [(key + "-01", value) for key, value in sorted(_US_BROAD_FALLBACK["hpi"].items())]
+
+
+def _broad_growth(series, latest, base):
+    if latest not in series or base not in series or not series.get(base):
+        return None
+    return (float(series[latest]) / float(series[base]) - 1.0) * 100.0
+
+
+def _broad_rate(cpi_rate, housing_rate):
+    if cpi_rate is None or housing_rate is None:
+        return None
+    return ((1 + cpi_rate / 100.0) ** 0.75
+            * (1 + housing_rate / 100.0) ** 0.25 - 1) * 100.0
+
+
+def _us_broad_inflation_data(cpi_rows, hpi_rows):
+    cpi = {str(date)[:7]: float(value) for date, value in (cpi_rows or [])}
+    hpi = {str(date)[:7]: float(value) for date, value in (hpi_rows or [])}
+    if not cpi:
+        cpi.update(_US_BROAD_FALLBACK["cpi"])
+    else:
+        for key, value in _US_BROAD_FALLBACK["cpi"].items():
+            cpi.setdefault(key, value)
+    for key, value in _US_BROAD_FALLBACK["hpi"].items():
+        hpi.setdefault(key, value)
+    common = sorted(set(cpi) & set(hpi))
+    if not common:
+        return None
+    latest = common[-1]
+    year, month = map(int, latest.split("-"))
+    periods = []
+    for label, base in (
+        ("近一年", "%04d-%02d" % (year - 1, month)),
+        ("本年度", "%04d-12" % (year - 1)),
+        ("近五年", "%04d-%02d" % (year - 5, month)),
+        ("近十年", "%04d-%02d" % (year - 10, month)),
+    ):
+        cpi_rate = _broad_growth(cpi, latest, base)
+        housing_rate = _broad_growth(hpi, latest, base)
+        broad = _broad_rate(cpi_rate, housing_rate)
+        if broad is not None:
+            periods.append({
+                "label": label, "latest": latest, "base": base,
+                "cpi": round(cpi_rate, 2), "housing": round(housing_rate, 2),
+                "broad": round(broad, 2),
+            })
+    if not periods:
+        return None
+    return {
+        "source_period": latest,
+        "source_note": "BLS CPI + FHFA Purchase-Only HPI（FRED 月資料）",
+        "periods": periods,
+        "weights": {"cpi": 0.75, "housing": 0.25},
+        "estimated": True,
+    }
 
 
 def _fred_policy_series_raw():
@@ -3766,10 +3859,11 @@ def _us_rate_inflation_data(force=False):
         return previous_data
 
     now = datetime.utcnow()
-    with ThreadPoolExecutor(max_workers=3) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:
         treasury_future = ex.submit(_treasury_yields)
         jgb_future = ex.submit(_jgb_yields)
         cpi_future = ex.submit(_cached_bls_cpi_series)
+        hpi_future = ex.submit(_cached_us_hpi_series)
         try:
             treasury = treasury_future.result(timeout=40)
         except Exception:
@@ -3782,6 +3876,15 @@ def _us_rate_inflation_data(force=False):
             cpi = cpi_future.result(timeout=60)
         except Exception:
             cpi = []
+        try:
+            hpi = hpi_future.result(timeout=60)
+        except Exception:
+            hpi = []
+
+    try:
+        broad_inflation = _us_broad_inflation_data(cpi, hpi)
+    except Exception:
+        broad_inflation = None
 
     items = []
     if treasury:
@@ -3850,8 +3953,10 @@ def _us_rate_inflation_data(force=False):
         old_jp = previous_data.get("jp_yield_history", [])
         if old_jp and (not jp_history or jp_history[-1].get("date", "") < old_jp[-1].get("date", "")):
             jp_history = old_jp
+        if not broad_inflation:
+            broad_inflation = previous_data.get("broad_inflation")
     data = {"items": items, "yield_history": history, "jp_yield_history": jp_history,
-            "yield_conclusions": conclusions,
+            "yield_conclusions": conclusions, "broad_inflation": broad_inflation,
             "updated": now.strftime("%Y-%m-%d"),
             "fetched_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC")}
     if items:
@@ -5991,6 +6096,8 @@ __SEO_HEAD__
   .yield-change-key { font-size:12px; font-weight:800; color:var(--mocha); }
   .yield-change-value { font-family:var(--font-num); font-size:17px; color:var(--espresso); }
   .yield-change-range { display:block; margin-top:2px; font-family:var(--font-num); font-size:11px; color:var(--mocha); white-space:nowrap; }
+  .broad-inflation-stat .mv { margin-bottom:10px; }
+  .broad-source-line { display:block; margin-top:4px; font-size:13px; line-height:1.45; font-weight:800; color:var(--espresso); }
   @media(max-width:520px){
     .yield-change-grid { grid-template-columns:1fr; gap:7px; }
     .yield-change-item { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
@@ -10681,6 +10788,15 @@ function setupYieldHover(svg,rows){
   svg.addEventListener("pointermove",show);svg.addEventListener("pointerdown",show);
   svg.addEventListener("pointerleave",()=>hover.setAttribute("visibility","hidden"));
 }
+function broadInflationCard(data){
+  if(!data || !data.periods || !data.periods.length){
+    return '<div class="card"><h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2><div class="status">推估通膨資料暫時無法完成計算；官方 CPI 仍可正常使用。</div></div>';
+  }
+  const rows=data.periods.map(p=>`<div class="mstat broad-inflation-stat"><div class="ml">${p.label}</div><div class="mv">${Number(p.broad).toFixed(2)}%</div><div class="broad-source-line">CPI ${Number(p.cpi).toFixed(2)}%</div><div class="broad-source-line">住宅價格 ${Number(p.housing).toFixed(2)}%</div></div>`).join("");
+  const title=LANG==="en"?"Broad purchasing-power inflation":"廣義購買力通膨";
+  const estimate=LANG==="en"?"estimate":"推估值";
+  return `<div class="card"><h2>${title} <small style="font-size:.72em;font-weight:600;opacity:.72">${estimate}</small></h2><div class="macro-grid">${rows}</div><p style="margin:12px 0 0;font-size:12px;line-height:1.7;opacity:.78">CPI 75% + 住宅價格 25%，採幾何加權；這是 Stock Coffee 研究型購買力指標，不是官方 CPI。</p><div class="msub" style="margin-top:8px">${data.source_note||""} · 最新共同期間 ${data.source_period||""}</div></div>`;
+}
 let MACRO_CACHE=null;
 async function loadMacro(cachedData=null){
   const box = $("#macroBox");
@@ -10702,6 +10818,7 @@ async function loadMacro(cachedData=null){
     };
     let html = `<div class="macro-countries">${groups.slice(0,2).map(card).join("")}</div>`;
     html += card(groups[2]);
+    html += broadInflationCard(data.broad_inflation);
     html += `<div class="macro-yields">${yieldChart(data.yield_history,"us",US_YIELD_DAYS)}${yieldChart(data.jp_yield_history,"jp")}</div>`;
     if (data.yield_conclusions && data.yield_conclusions.length){
       html += `<div class="card"><h2>${LANG==="en"?"Yield curve reading":"殖利率判讀卡"}</h2><div class="reading-card"><div class="reading-row"><b>${LANG==="en"?"Data":"數據"}</b><span>${LANG==="en"?`Checked ${data.updated||"—"}; latest available closing yields.`:`資料檢查日 ${data.updated||"—"}；顯示最近可用收盤殖利率。`}</span></div><div class="reading-row"><b>${LANG==="en"?"Reading":"解讀"}</b><ul class="yield-findings">${data.yield_conclusions.map(c=>`<li class="${c.level||""}">${c.text}</li>`).join("")}</ul></div><div class="reading-row"><b>${LANG==="en"?"Limit":"限制"}</b><span>${LANG==="en"?"Rule-based review of past reversals, percentiles and curve spreads; it cannot predict the next rate move.":"依過去反轉、百分位與曲線利差整理，不能據此預測下一次利率方向。"}</span></div></div></div>`;
