@@ -64,7 +64,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.17.2"
+APP_VERSION = "2026.09.18.1"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -3062,8 +3062,71 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
     payload = {"as_of": meta.get("as_of"), "universe": meta.get("universe") or len(seeded),
             "period": period, "status_filter": status, "pattern_filter": pattern,
             "industry_filter": industry, "status_counts": counts,
-            "industries": industries, "results": results}
+            "industries": industries, "results": results,
+            "freshness": _breakout_structure_freshness(meta)}
     return _stamp_name_en_tree(payload)
+
+
+def get_breakout_structure_diagnostic(code, period="5y", status="all_stages",
+                                      pattern="u_or_cup"):
+    """Explain why one top-300 stock is or is not visible under current filters."""
+    code = str(code or "").strip()
+    period = period if period in STRUCTURE_PERIODS else "5y"
+    status = status if status in ("matched", "near", "developing", "qualified",
+                                  "all_stages") else "all_stages"
+    pattern = pattern if pattern in ("u", "cup", "u_or_cup") else "u_or_cup"
+    seeded, meta = _load_breakout_structure_seed()
+    freshness = _breakout_structure_freshness(meta)
+    source = seeded.get(code)
+    base = {
+        "code": code,
+        "period": period,
+        "status_filter": status,
+        "pattern_filter": pattern,
+        "seed_as_of": str(meta.get("as_of") or "").replace("/", "-")[:10],
+        "target_as_of": freshness.get("target_as_of"),
+        "freshness": freshness,
+    }
+    if not source:
+        return dict(base, in_universe=False, included=False,
+                    explanation=["目前飆股結構種子沒有這檔股票；可能已不在市值前 300 大，或種子建立不完整。"])
+
+    value = breakout_structure_period_result(source, period)
+    state = breakout_structure_status(value)
+    labels = list(value.get("pattern_labels") or [])
+    status_pass = breakout_structure_filter_pass(value, status)
+    pattern_pass = breakout_pattern_filter_pass(value, pattern)
+    stock_as_of = str(value.get("as_of") or source.get("_input_as_of") or "")
+    stock_as_of = stock_as_of.replace("/", "-")[:10]
+    explanation = []
+    if source.get("_reused_previous"):
+        explanation.append("本檔沿用前一次結構結果：%s" %
+                           (source.get("_source_note") or "最新長期股價不足"))
+    if (freshness.get("target_as_of") and stock_as_of and
+            stock_as_of < freshness["target_as_of"]):
+        explanation.append("本檔股價只到 %s，落後目前應到的 %s。" %
+                           (stock_as_of, freshness["target_as_of"]))
+    if not status_pass:
+        explanation.append("完成程度為 %s，不符合目前完成程度篩選 %s。" %
+                           (state, status))
+    if not pattern_pass:
+        explanation.append("型態標籤為 %s，未通過目前型態篩選 %s。" %
+                           ("、".join(labels) if labels else "未辨識到 U 型底／杯柄", pattern))
+    if value.get("reason"):
+        explanation.append(str(value.get("reason")))
+    included = bool(status_pass and pattern_pass)
+    if included and not explanation:
+        explanation.append("符合目前完成程度與型態篩選，應出現在候選清單。")
+    return dict(base, in_universe=True, included=included,
+                name=source.get("name") or code, rank=source.get("rank"),
+                industry=source.get("industry") or "-",
+                structure_status=state, pattern_labels=labels,
+                status_filter_pass=status_pass, pattern_filter_pass=pattern_pass,
+                stock_as_of=stock_as_of,
+                reused_previous=bool(source.get("_reused_previous")),
+                source_note=source.get("_source_note") or "",
+                reason=value.get("reason") or "",
+                explanation=explanation)
 
 
 def _breakout_structure_seed_paths():
@@ -3087,7 +3150,7 @@ def _read_breakout_structure_file(path):
         raise ValueError("empty breakout-structure seed")
     meta = {k: payload.get(k) for k in
             ("version", "generated_at", "as_of", "universe", "source",
-             "period_sessions")}
+             "period_sessions", "missing", "stale_codes", "counts")}
     return rows, meta
 
 
@@ -3110,6 +3173,36 @@ def _load_breakout_structure_seed():
                                         meta=meta)
         return rows, meta
     return {}, {}
+
+
+def _breakout_structure_freshness(meta=None):
+    """Compare the structure seed with the latest locally cached market session."""
+    if meta is None:
+        _rows, meta = _load_breakout_structure_seed()
+    meta = meta or {}
+    actual = str(meta.get("as_of") or "").replace("/", "-")[:10]
+    target = str(_structure_session_as_of() or "").replace("/", "-")[:10]
+    missing = [str(code) for code in (meta.get("missing") or [])]
+    stale_codes = [str(code) for code in (meta.get("stale_codes") or [])]
+    if not actual:
+        status = "missing"
+    elif target and actual < target:
+        status = "stale"
+    elif stale_codes:
+        status = "partial"
+    else:
+        status = "fresh"
+    return {
+        "status": status,
+        "as_of": actual,
+        "target_as_of": target,
+        "missing_count": len(missing),
+        "stale_count": len(stale_codes),
+        "missing": missing[:30],
+        "stale_codes": stale_codes[:30],
+        "generated_at": meta.get("generated_at"),
+        "source": meta.get("source"),
+    }
 
 
 def _structure_session_as_of():
@@ -3185,7 +3278,9 @@ def _structure_payload_row(series, rank, name, industry):
         periods[key] = result
     row = dict(periods.get("5y") or next(iter(periods.values()), {}))
     row.update(rank=rank, name=name, industry=industry or "-",
-               periods=periods, status=breakout_structure_status(row))
+               periods=periods, status=breakout_structure_status(row),
+               _input_as_of=str(series.index[-1])[:10] if len(series) else "",
+               _reused_previous=False, _source_note="")
     return row
 
 
@@ -3223,23 +3318,52 @@ def _write_breakout_structure_cache(payload):
 
 
 def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
-    """用已快取的長期收盤重算飆股結構種子。不連網；失敗則保留上一份。"""
+    """Rebuild the structure seed from local long-close/day caches only.
+
+    A seed-level as_of is not enough: each stock must also reach the target session.
+    Stocks whose input is stale are explicitly marked/reused and listed in
+    payload["stale_codes"] instead of silently masquerading as current.
+    """
     target = _structure_session_as_of()
     prev_rows, prev_meta = _load_breakout_structure_seed()
+    prev_missing = list(prev_meta.get("missing") or [])
+    prev_stale = list(prev_meta.get("stale_codes") or [])
     if (not force and target and prev_meta.get("as_of") == target and
             int(prev_meta.get("version") or 0) == STRUCTURE_VERSION
-            and prev_rows):
+            and prev_rows and not prev_stale):
         return {"as_of": target, "rebuilt": False, "universe": len(prev_rows),
-                "missing": prev_meta.get("missing") or []}
+                "missing": prev_missing, "stale_codes": []}
     try:
         stocks = list(stocks if stocks is not None else get_top_stocks(300))
-    except Exception:
+    except Exception as exc:
         stocks = []
+        stock_error = "%s: %s" % (type(exc).__name__, str(exc)[:100])
+    else:
+        stock_error = ""
     if not stocks:
         return {"as_of": prev_meta.get("as_of"), "rebuilt": False,
-                "universe": len(prev_rows), "missing": []}
-    rows, missing, rebuilt_n = {}, [], 0
+                "universe": len(prev_rows), "missing": prev_missing,
+                "stale_codes": prev_stale,
+                "reason": "top-stock universe unavailable" +
+                          (": " + stock_error if stock_error else "")}
+
+    rows, missing, stale_codes, rebuilt_n = {}, [], [], 0
     total = len(stocks)
+
+    def keep_previous(code, rank, name, industry, reason, input_as_of=""):
+        if code in prev_rows:
+            kept = dict(prev_rows[code], rank=rank, name=name,
+                        industry=industry or "-")
+            reused = True
+        else:
+            kept = _unavailable_structure_row(rank, name, industry, reason)
+            reused = False
+        kept["_reused_previous"] = reused
+        kept["_source_note"] = reason
+        kept["_input_as_of"] = (input_as_of or kept.get("_input_as_of") or
+                                  str(kept.get("as_of") or "").replace("/", "-")[:10])
+        return kept
+
     for i, row in enumerate(stocks):
         code, name, _cap, industry, _en = _stock_parts(row)
         code = str(code)
@@ -3247,28 +3371,39 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
             status_cb("重算飆股結構... %d/%d" % (i + 1, total),
                       int((i + 1) / total * 100) if total else None)
         raw = _overlay_cached_day_closes(code, _long_close_raw_from_disk(code))
+        input_as_of = str(raw.index[-1])[:10] if len(raw) else ""
         if len(raw) < 60:
             missing.append(code)
-            rows[code] = (dict(prev_rows[code], rank=i + 1, name=name,
-                               industry=industry or "-")
-                          if code in prev_rows else
-                          _unavailable_structure_row(i + 1, name, industry))
+            if code in prev_rows:
+                stale_codes.append(code)
+            rows[code] = keep_previous(
+                code, i + 1, name, industry, "長期股價快取不足", input_as_of)
+            continue
+        if target and (not input_as_of or input_as_of < target):
+            missing.append(code)
+            stale_codes.append(code)
+            rows[code] = keep_previous(
+                code, i + 1, name, industry,
+                "個股股價只到 %s，最新交易日應到 %s" %
+                (input_as_of or "無日期", target), input_as_of)
             continue
         try:
             series = adjust_close_series(raw, code)
             rows[code] = _structure_payload_row(series, i + 1, name, industry)
             rebuilt_n += 1
-        except Exception:
+        except Exception as exc:
             missing.append(code)
-            rows[code] = (dict(prev_rows[code], rank=i + 1, name=name,
-                               industry=industry or "-")
-                          if code in prev_rows else
-                          _unavailable_structure_row(i + 1, name, industry,
-                                                     "結構重算失敗"))
+            stale_codes.append(code)
+            rows[code] = keep_previous(
+                code, i + 1, name, industry,
+                "結構重算失敗：%s" % type(exc).__name__, input_as_of)
+
     if rebuilt_n < max(1, int(total * 0.2)):
         return {"as_of": prev_meta.get("as_of"), "rebuilt": False,
-                "universe": len(prev_rows), "missing": missing,
+                "universe": len(prev_rows), "missing": sorted(set(missing)),
+                "stale_codes": sorted(set(stale_codes)),
                 "reason": "long-close cache too thin to rebuild"}
+
     counts = {"matched": 0, "near": 0, "developing": 0,
               "none": 0, "unavailable": 0}
     for source in rows.values():
@@ -3276,8 +3411,10 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
             breakout_structure_period_result(source, "5y"))
         counts[state] = counts.get(state, 0) + 1
     as_of = target or max(
-        (str(v.get("as_of") or "").replace("/", "-")[:10] for v in rows.values()),
-        default="")
+        (str(v.get("_input_as_of") or v.get("as_of") or "")
+         .replace("/", "-")[:10] for v in rows.values()), default="")
+    missing = sorted(set(missing))
+    stale_codes = sorted(set(stale_codes))
     payload = {
         "version": STRUCTURE_VERSION,
         "generated_at": _tpe_now().strftime("%Y-%m-%dT%H:%M:%S+08:00"),
@@ -3287,13 +3424,13 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
                    " + corporate-action factors"),
         "period_sessions": dict(STRUCTURE_PERIODS),
         "missing": missing,
+        "stale_codes": stale_codes,
         "counts": counts,
         "rows": rows,
     }
     _write_breakout_structure_cache(payload)
     return {"as_of": as_of, "rebuilt": True, "universe": len(rows),
-            "missing": missing, "counts": counts}
-
+            "missing": missing, "stale_codes": stale_codes, "counts": counts}
 
 def get_breakout_structures(codes, status_cb=None):
     """只在使用者勾選時取得長期收盤，避免拖慢預設篩選。"""
@@ -7922,6 +8059,20 @@ try {
     <label><span data-i18n="structureScreen.pattern">型態</span><select id="structurePattern" class="screen-select"><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" selected data-i18n="structureScreen.both">U 型底或杯柄</option></select></label>
     <label><span data-i18n="structureScreen.industry">產業分類</span><select id="structureIndustry" class="screen-select"><option value="" selected data-i18n="structureScreen.allIndustries">全部產業</option></select></label>
   </div>
+  <div class="card" id="structureDiagnoseCard" style="margin-top:12px">
+    <div style="font-size:13px;line-height:1.7;margin-bottom:8px">
+      <span class="q-zh"><b>查單股未入選原因</b>：輸入股票代號，直接檢查這檔的資料日期、結構階段與型態標籤，不會重新抓行情。</span>
+      <span class="q-en" style="display:none"><b>Explain one stock</b>: enter a ticker to inspect its data date, structure stage and pattern labels without fetching market data.</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input id="structureDiagnoseCode" inputmode="numeric" maxlength="6" autocomplete="off"
+             placeholder="例如 2303" style="flex:1;min-width:140px;padding:11px 12px;border:1px solid #d8cbbb;border-radius:10px;font-size:15px">
+      <button type="button" class="gobtn" id="structureDiagnoseRun" style="width:auto;margin:0;padding:10px 16px">
+        <span class="q-zh">檢查未入選原因</span><span class="q-en" style="display:none">Explain</span>
+      </button>
+    </div>
+    <div id="structureDiagnoseResult" style="font-size:13px;line-height:1.75;margin-top:8px;color:var(--mocha)"></div>
+  </div>
   <button class="gobtn" id="structureRun" data-i18n="structureScreen.run">開始回測篩選</button>
   <div class="status" id="structureScreenStatus"></div>
   <div id="structureScreenResult" class="structure-screen-list"></div>
@@ -10211,9 +10362,15 @@ function renderBreakoutStructureScreen(data){
   const box=$('#structureScreenResult'),status=$('#structureScreenStatus');if(!box)return;
   const rows=data.results||[],periodNames={"6m":LANG==='en'?'6 months':'6 個月',"1y":LANG==='en'?'1 year':'1 年',"2y":LANG==='en'?'2 years':'2 年',"5y":LANG==='en'?'5 years':'5 年'};
   const industryLabel=data.industry_filter?industryName(data.industry_filter):(LANG==='en'?'all industries':'全部產業');
-  status.textContent=LANG==='en'
+  const fresh=data.freshness||{},freshState=fresh.status||'';
+  const freshNote=freshState==='stale'
+    ?(LANG==='en'? ` · ⚠ structure should reach ${fresh.target_as_of||'—'}` : `・⚠ 應更新至 ${fresh.target_as_of||'—'}`)
+    :freshState==='partial'
+      ?(LANG==='en'? ` · ⚠ ${fresh.stale_count||0} stocks using older data` : `・⚠ ${fresh.stale_count||0} 檔資料落後／沿用舊結果`)
+      :'';
+  status.textContent=(LANG==='en'
     ?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${industryLabel} · as of ${data.as_of||'—'}`
-    :`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${industryLabel}・資料截至 ${data.as_of||'—'}`;
+    :`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${industryLabel}・資料截至 ${data.as_of||'—'}`)+freshNote;
   if(!rows.length){box.innerHTML=`<div class="ui-state ui-empty">${LANG==='en'?'No candidate matches all selected filters.':'沒有同時符合目前完成程度、型態與產業的候選。'}</div>`;return}
   box.innerHTML=rows.map(r=>{
     const state=r.structure_status||structureState(r),label=state==='matched'?(LANG==='en'?'Structure match':'結構符合'):state==='developing'?(LANG==='en'?'Structure developing':'結構發展中'):(LANG==='en'?'Nearly complete':'結構接近完成');
@@ -10231,8 +10388,32 @@ async function loadBreakoutStructureScreen(force=false){
   try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&industry=${encodeURIComponent(industry)}`,{headers:{'X-App-Token':APP_TOKEN}}));if(!d.ok)throw Error(d.error||'No data');STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}
   catch(e){status.textContent='';box.innerHTML=`<div class="ui-state ui-error">${LANG==='en'?'Structure data is temporarily unavailable.':'飆股結構資料暫時無法使用。'}</div>`}
 }
+async function diagnoseBreakoutStructure(){
+  const input=$('#structureDiagnoseCode'),box=$('#structureDiagnoseResult');if(!input||!box)return;
+  const code=(input.value||'').trim(),period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'u_or_cup';
+  if(!/^\d{4,6}$/.test(code)){box.textContent=LANG==='en'?'Enter a valid Taiwan stock code.':'請輸入有效股票代號。';return}
+  box.textContent=LANG==='en'?'Checking cached structure data…':'檢查目前結構快取中…';
+  try{
+    const d=await readJson(await fetch(`/api/breakout-structure/diagnose?code=${encodeURIComponent(code)}&period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}`,{headers:{'X-App-Token':APP_TOKEN}}));
+    if(!d.ok)throw Error(d.error||'No data');
+    if(!d.in_universe){
+      box.innerHTML='<b>'+screenEsc(code)+'</b> · '+screenEsc((d.explanation||[]).join(' '));
+      return;
+    }
+    const labels=(d.pattern_labels||[]).length?(d.pattern_labels||[]).join('、'):(LANG==='en'?'none':'未辨識');
+    const stateMap={matched:LANG==='en'?'matched':'結構符合',near:LANG==='en'?'near':'接近完成',developing:LANG==='en'?'developing':'發展中',none:LANG==='en'?'none':'未形成',unavailable:LANG==='en'?'unavailable':'資料不足'};
+    const verdict=d.included?(LANG==='en'?'✓ Included by current filters':'✓ 依目前篩選條件應列出'):(LANG==='en'?'✕ Excluded by current filters':'✕ 依目前篩選條件未入選');
+    const freshness=(d.stock_as_of||'—')+(d.target_as_of&&d.stock_as_of&&d.stock_as_of<d.target_as_of?(LANG==='en'? ` (target ${d.target_as_of})`:`（應到 ${d.target_as_of}）`):'');
+    box.innerHTML='<div><b>'+screenEsc(d.code)+' '+screenEsc(stockName(d))+'</b> · #'+screenEsc(d.rank||'—')+' · '+screenEsc(industryName(d.industry||'-'))+'</div>'
+      +'<div>'+screenEsc(verdict)+' · '+(LANG==='en'?'stage ':'階段 ')+screenEsc(stateMap[d.structure_status]||d.structure_status||'—')+' · '+(LANG==='en'?'patterns ':'型態 ')+screenEsc(labels)+'</div>'
+      +'<div>'+(LANG==='en'?'Stock data ':'個股資料 ')+screenEsc(freshness)+' · '+(LANG==='en'?'seed ':'整體種子 ')+screenEsc(d.seed_as_of||'—')+'</div>'
+      +((d.explanation||[]).length?'<div style="margin-top:4px">→ '+(d.explanation||[]).map(screenEsc).join('<br>→ ')+'</div>':'');
+  }catch(e){box.textContent=LANG==='en'?'Unable to read the diagnostic right now.':'目前無法讀取單股診斷。'}
+}
 if($('#structureIndustry') && STRUCTURE_SCREEN_DATA)fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);
 if($('#structureRun'))$('#structureRun').onclick=()=>loadBreakoutStructureScreen(true);
+if($('#structureDiagnoseRun'))$('#structureDiagnoseRun').onclick=diagnoseBreakoutStructure;
+if($('#structureDiagnoseCode'))$('#structureDiagnoseCode').addEventListener('keydown',e=>{if(e.key==='Enter')diagnoseBreakoutStructure()});
 
 /* 創新高 → 豆子強度（濃/中/淡） */
 function beansHigh(label){
@@ -12244,17 +12425,30 @@ def _data_health_snapshot():
     breadth = _load_cache("breadth_ma_v3.json", None) or {}
     breadth_date = str((breadth.get("recent_returns") or {}).get("as_of") or
                        breadth.get("date") or "").replace("/", "-")
+    try:
+        _structure_rows, structure_meta = _load_breakout_structure_seed()
+    except Exception:
+        structure_meta = {}
+    structure_actual = str(structure_meta.get("as_of") or "").replace("/", "-")[:10]
+    structure_missing = list(structure_meta.get("missing") or [])
+    structure_stale = list(structure_meta.get("stale_codes") or [])
     items = {
         "market_close": {"actual": last_key("taiex.json"), "expected": expected_close},
         "market_breadth": {"actual": breadth_date, "expected": expected_close},
+        "breakout_structure": {"actual": structure_actual, "expected": expected_close,
+                               "missing_count": len(structure_missing),
+                               "stale_count": len(structure_stale)},
         "margin": {"actual": last_key("margin.json"), "expected": expected_margin},
     }
     warnings_zh, warnings_en = [], []
     labels = {"market_close": ("大盤收盤", "market close"),
               "market_breadth": ("市場寬度", "market breadth"),
+              "breakout_structure": ("飆股結構", "breakout structure"),
               "margin": ("融資張數", "margin balance")}
     now = _tpe_now()
-    failed_hint = str((globals().get("PREFETCH_STATE") or {}).get("stage") or "")
+    prefetch_state = globals().get("PREFETCH_STATE") or {}
+    failed_hint = str(prefetch_state.get("stage") or "")
+    breakout_failed = bool(prefetch_state.get("breakout_structure_error"))
 
     def quality(actual, expected, publish_hour, failed=False):
         expected_day = datetime.strptime(expected, "%Y-%m-%d").date()
@@ -12272,16 +12466,22 @@ def _data_health_snapshot():
 
     for key, row in items.items():
         publish_hour = 22 if key == "margin" else 15
+        failed = (breakout_failed if key == "breakout_structure" else
+                  ("失敗" in failed_hint or "failed" in failed_hint.lower()))
         status, zh_text, en_text, severity, lag = quality(
-            row["actual"], row["expected"], publish_hour,
-            "失敗" in failed_hint or "failed" in failed_hint.lower())
+            row["actual"], row["expected"], publish_hour, failed)
+        if key == "breakout_structure" and row.get("stale_count") and status in ("fresh", "pending"):
+            status, zh_text, en_text, severity = (
+                "partial", "部分個股沿用舊結構", "Some stocks are using older structure data", "warn")
         row.update(status=status, status_zh=zh_text, status_en=en_text,
                    severity=severity, business_days_behind=lag,
                    label_zh=labels[key][0], label_en=labels[key][1])
-        if status in ("failed", "overdue"):
+        if status in ("failed", "overdue", "partial"):
             zh, en = labels[key]
-            warnings_zh.append("%s：%s（目前 %s，應至 %s）" % (zh, zh_text, row["actual"] or "無資料", row["expected"]))
-            warnings_en.append("%s: %s (current %s, expected %s)" % (en, en_text, row["actual"] or "missing", row["expected"]))
+            extra_zh = ("，%d 檔沿用舊結果" % row.get("stale_count", 0)) if row.get("stale_count") else ""
+            extra_en = (", %d stocks using older results" % row.get("stale_count", 0)) if row.get("stale_count") else ""
+            warnings_zh.append("%s：%s（目前 %s，應至 %s%s）" % (zh, zh_text, row["actual"] or "無資料", row["expected"], extra_zh))
+            warnings_en.append("%s: %s (current %s, expected %s%s)" % (en, en_text, row["actual"] or "missing", row["expected"], extra_en))
     macro = _load_cache(MACRO_CACHE_FILE, None) or {}
     macro_items = {x.get("key"): x for x in (macro.get("items") or [])}
     bond_failed = "失敗" in failed_hint or "failed" in failed_hint.lower()
@@ -12570,6 +12770,22 @@ def api_breakout_structure():
     if not data.get("universe"):
         return jsonify(ok=False, error="飆股結構資料尚未建立"), 503
     return jsonify(ok=True, **data)
+
+
+@app.route("/api/breakout-structure/diagnose")
+@guard
+def api_breakout_structure_diagnose():
+    """Explain one stock's structure/filter decision without fetching the network."""
+    code = str(request.args.get("code") or "").strip()
+    if not re.fullmatch(r"\d{4,6}", code):
+        return jsonify(ok=False, error="請輸入有效股票代號"), 400
+    data = get_breakout_structure_diagnostic(
+        code,
+        request.args.get("period", "5y"),
+        request.args.get("status", "all_stages"),
+        request.args.get("pattern", "u_or_cup"),
+    )
+    return jsonify(ok=True, **_stamp_name_en_tree(data))
 
 
 @app.route("/api/stock-detail")
@@ -14845,11 +15061,22 @@ def _prefetch_stocks(force=False):
             # HTTP 請求路徑仍然只讀檔，不在這裡連網重抓 300 檔。
             _stage("飆股結構回測（依最新收盤重算）")
             try:
-                _prefetch_breakout_structure(
+                structure_result = _prefetch_breakout_structure(
                     stocks=stocks,
                     status_cb=lambda msg, pct=None: _stage(msg))
-            except Exception:
-                pass
+                PREFETCH_STATE["breakout_structure"] = structure_result
+                PREFETCH_STATE["breakout_structure_missing"] = len(
+                    structure_result.get("missing") or [])
+                PREFETCH_STATE["breakout_structure_stale"] = len(
+                    structure_result.get("stale_codes") or [])
+                if structure_result.get("reason"):
+                    PREFETCH_STATE["breakout_structure_error"] = structure_result["reason"]
+                else:
+                    PREFETCH_STATE.pop("breakout_structure_error", None)
+            except Exception as exc:
+                PREFETCH_STATE["breakout_structure_error"] = (
+                    "%s: %s" % (type(exc).__name__, str(exc)[:160]))
+                _stage("飆股結構回測失敗：%s" % str(exc)[:80])
         # ⚠️ 必須排在「RS 歷史收盤（251 個交易日）」之後 ——
         #    年線要 240 天，而首頁本身只抓 130 天。順序顛倒會算不出年線。
         _stage("均線家數統計（季線／半年線／年線）")
