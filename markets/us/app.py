@@ -59,18 +59,19 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.18.2"
+APP_VERSION = "2026.09.18.3"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 BREAKOUT_STRUCTURE_FILE = os.path.join(BASE_DIR, "breakout_structure_seed.json")
+BREAKOUT_STRUCTURE_CACHE = "breakout_structure_seed_v4.json"
 INDUSTRY_TAXONOMY_FILE = os.path.join(BASE_DIR, "industry_taxonomy_seed.json")
 DEDUCTION_INDEX_SEED_FILE = os.path.join(BASE_DIR, "deduction_index_10y_seed.json")
 _INDUSTRY_TAXONOMY_MEMO = {"mtime": None, "data": None}
 STRUCTURE_VERSION = 4
 STRUCTURE_REBASE_MIN_SESSIONS = 20
 STRUCTURE_PERIODS = {"6m": 126, "1y": 252, "2y": 504, "5y": 1260}
-_BREAKOUT_STRUCTURE_MEMO = {"mtime": None, "rows": {}, "meta": {}}
+_BREAKOUT_STRUCTURE_MEMO = {"mtime": None, "path": None, "rows": {}, "meta": {}}
 
 
 def _build_info():
@@ -2139,28 +2140,231 @@ def breakout_structure_status(data):
     return "none"
 
 
-def _load_breakout_structure_seed():
-    """讀取離線建立的前 300 大結構回測，HTTP 請求期間不批次連網。"""
-    try:
-        mtime = os.path.getmtime(BREAKOUT_STRUCTURE_FILE)
-    except OSError:
-        return {}, {}
-    if _BREAKOUT_STRUCTURE_MEMO["mtime"] == mtime:
-        return _BREAKOUT_STRUCTURE_MEMO["rows"], _BREAKOUT_STRUCTURE_MEMO["meta"]
-    try:
-        with open(BREAKOUT_STRUCTURE_FILE, "r", encoding="utf-8") as f:
-            payload = json.load(f)
-        if int(payload.get("version", 0)) != STRUCTURE_VERSION:
-            raise ValueError("unsupported breakout-structure seed")
-        rows = {str(k): v for k, v in (payload.get("rows") or {}).items()
-                if isinstance(v, dict)}
-        meta = {k: payload.get(k) for k in
-                ("version", "generated_at", "as_of", "universe", "source",
-                 "period_sessions")}
-    except Exception:
-        return {}, {}
-    _BREAKOUT_STRUCTURE_MEMO.update(mtime=mtime, rows=rows, meta=meta)
+def _breakout_structure_seed_paths():
+    """持久化每日重建優先；部署內建 seed 作為冷啟動後備。"""
+    return (os.path.join(CACHE_DIR, BREAKOUT_STRUCTURE_CACHE),
+            BREAKOUT_STRUCTURE_FILE)
+
+
+def _invalidate_breakout_structure_memo():
+    _BREAKOUT_STRUCTURE_MEMO.update(mtime=None, path=None, rows={}, meta={})
+
+
+def _read_breakout_structure_file(path):
+    with open(path, "r", encoding="utf-8") as f:
+        payload = json.load(f)
+    if int(payload.get("version", 0)) != STRUCTURE_VERSION:
+        raise ValueError("unsupported breakout-structure seed")
+    rows = {str(k): v for k, v in (payload.get("rows") or {}).items()
+            if isinstance(v, dict)}
+    if not rows:
+        raise ValueError("empty breakout-structure seed")
+    meta = {k: payload.get(k) for k in
+            ("version", "generated_at", "as_of", "universe", "source",
+             "period_sessions", "missing", "stale_codes", "counts")}
     return rows, meta
+
+
+def _load_breakout_structure_seed():
+    """讀取前 300 大結構結果；每日快取優先，部署 seed 作為 fallback。"""
+    for path in _breakout_structure_seed_paths():
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            continue
+        if (_BREAKOUT_STRUCTURE_MEMO.get("path") == path and
+                _BREAKOUT_STRUCTURE_MEMO.get("mtime") == mtime):
+            return (_BREAKOUT_STRUCTURE_MEMO["rows"],
+                    _BREAKOUT_STRUCTURE_MEMO["meta"])
+        try:
+            rows, meta = _read_breakout_structure_file(path)
+        except Exception:
+            continue
+        _BREAKOUT_STRUCTURE_MEMO.update(
+            mtime=mtime, path=path, rows=rows, meta=meta)
+        return rows, meta
+    return {}, {}
+
+
+def _structure_session_as_of(histories=None):
+    """美股結構資料應對齊的最新交易日；優先使用本輪 300 檔歷史。"""
+    dates = []
+    for rows in (histories or {}).values():
+        if rows:
+            dates.append(str(rows[-1][0])[:10])
+    if dates:
+        return max(dates)
+    breadth = _load_cache("breadth.json", None) or {}
+    if isinstance(breadth, dict) and breadth:
+        return max(str(k)[:10] for k in breadth)
+    home = _load_cache("home_screen.json", None) or {}
+    return str(home.get("as_of") or "")[:10]
+
+
+def _breakout_structure_freshness(meta=None, histories=None):
+    if meta is None:
+        _rows, meta = _load_breakout_structure_seed()
+    meta = meta or {}
+    actual = str(meta.get("as_of") or "")[:10]
+    target = _structure_session_as_of(histories)
+    stale_codes = [str(s) for s in (meta.get("stale_codes") or [])]
+    missing = [str(s) for s in (meta.get("missing") or [])]
+    if not actual:
+        status = "missing"
+    elif target and actual < target:
+        status = "stale"
+    elif stale_codes:
+        status = "partial"
+    else:
+        status = "fresh"
+    return {
+        "status": status, "as_of": actual, "target_as_of": target,
+        "missing_count": len(missing), "stale_count": len(stale_codes),
+        "missing": missing[:30], "stale_codes": stale_codes[:30],
+        "generated_at": meta.get("generated_at"), "source": meta.get("source"),
+    }
+
+
+def _structure_payload_row(rows, rank, meta):
+    periods = {}
+    for key, sessions in STRUCTURE_PERIODS.items():
+        result = analyze_breakout_structure(rows, lookback_sessions=sessions)
+        result["status"] = breakout_structure_status(result)
+        periods[key] = result
+    row = dict(periods.get("5y") or next(iter(periods.values()), {}))
+    row.update(
+        rank=rank,
+        name=meta.get("name") or meta.get("symbol"),
+        name_zh=zh_company(meta.get("symbol") or "", meta.get("name") or meta.get("symbol") or ""),
+        sector=meta.get("sector") or "—",
+        sector_zh=zh_sector(meta.get("sector") or "—"),
+        industry=meta.get("industry") or "—",
+        periods=periods,
+        status=breakout_structure_status(row),
+        _input_as_of=str(rows[-1][0])[:10] if rows else "",
+        _reused_previous=False,
+        _source_note="",
+    )
+    return row
+
+
+def _unavailable_structure_row(rank, meta, reason):
+    empty = {"available": False, "matched": False, "reason": reason,
+             "chart": [], "status": "unavailable"}
+    periods = {key: dict(empty) for key in STRUCTURE_PERIODS}
+    row = dict(empty)
+    row.update(
+        rank=rank,
+        name=meta.get("name") or meta.get("symbol"),
+        name_zh=zh_company(meta.get("symbol") or "", meta.get("name") or meta.get("symbol") or ""),
+        sector=meta.get("sector") or "—",
+        sector_zh=zh_sector(meta.get("sector") or "—"),
+        industry=meta.get("industry") or "—",
+        periods=periods,
+        _input_as_of="",
+        _reused_previous=False,
+        _source_note=reason,
+    )
+    return row
+
+
+def _write_breakout_structure_cache(payload):
+    _save_cache(BREAKOUT_STRUCTURE_CACHE, payload)
+    _invalidate_breakout_structure_memo()
+
+
+def _prefetch_breakout_structure(universe, histories, force=False):
+    """使用本輪已抓好的 300 檔 hist 重建結構，不新增任何外部請求。"""
+    prev_rows, prev_meta = _load_breakout_structure_seed()
+    target = _structure_session_as_of(histories)
+    prev_stale = list(prev_meta.get("stale_codes") or [])
+    if (not force and target and prev_meta.get("as_of") == target and
+            prev_rows and not prev_stale):
+        return {"as_of": target, "rebuilt": False,
+                "universe": len(prev_rows), "stale_codes": []}
+
+    rows, missing, stale_codes, rebuilt_n = {}, [], [], 0
+
+    def keep_previous(symbol, rank, meta, reason, input_as_of=""):
+        if symbol in prev_rows:
+            kept = dict(prev_rows[symbol])
+            kept.update(
+                rank=rank,
+                name=meta.get("name") or symbol,
+                name_zh=zh_company(symbol, meta.get("name") or symbol),
+                sector=meta.get("sector") or "—",
+                sector_zh=zh_sector(meta.get("sector") or "—"),
+                industry=meta.get("industry") or "—",
+                _reused_previous=True,
+                _source_note=reason,
+                _input_as_of=input_as_of or prev_rows[symbol].get("_input_as_of") or "",
+            )
+            return kept
+        row = _unavailable_structure_row(rank, meta, reason)
+        row["_input_as_of"] = input_as_of
+        return row
+
+    for rank, meta in enumerate(list(universe)[:300], 1):
+        symbol = str(meta.get("symbol") or "").upper()
+        hist = list((histories or {}).get(symbol) or [])
+        if not hist:
+            hist = _load_cache("hist_%s.json" % symbol, None) or []
+        input_as_of = str(hist[-1][0])[:10] if hist else ""
+        if len(hist) < 60:
+            missing.append(symbol)
+            rows[symbol] = keep_previous(
+                symbol, rank, meta, "五年歷史股價快取不足", input_as_of)
+            continue
+        if target and input_as_of < target:
+            stale_codes.append(symbol)
+            rows[symbol] = keep_previous(
+                symbol, rank, meta,
+                "個股股價只到 %s，最新交易日應到 %s" % (input_as_of, target),
+                input_as_of)
+            continue
+        try:
+            rows[symbol] = _structure_payload_row(hist, rank, meta)
+            rebuilt_n += 1
+        except Exception as exc:
+            stale_codes.append(symbol)
+            rows[symbol] = keep_previous(
+                symbol, rank, meta,
+                "結構重算失敗：%s" % type(exc).__name__, input_as_of)
+
+    total = min(300, len(universe))
+    if rebuilt_n < max(1, int(total * .2)):
+        return {
+            "as_of": prev_meta.get("as_of"), "rebuilt": False,
+            "universe": len(prev_rows), "missing": sorted(set(missing)),
+            "stale_codes": sorted(set(stale_codes)),
+            "reason": "hist cache too thin to rebuild",
+        }
+
+    counts = {"matched": 0, "near": 0, "developing": 0,
+              "none": 0, "unavailable": 0}
+    for source in rows.values():
+        state = breakout_structure_status(
+            breakout_structure_period_result(source, "5y"))
+        counts[state] = counts.get(state, 0) + 1
+
+    payload = {
+        "version": STRUCTURE_VERSION,
+        "generated_at": _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "as_of": target,
+        "universe": len(rows),
+        "source": "daily Nasdaq history cache; no extra network requests",
+        "period_sessions": dict(STRUCTURE_PERIODS),
+        "missing": sorted(set(missing)),
+        "stale_codes": sorted(set(stale_codes)),
+        "counts": counts,
+        "rows": rows,
+    }
+    _write_breakout_structure_cache(payload)
+    return {
+        "as_of": target, "rebuilt": True, "universe": len(rows),
+        "missing": payload["missing"], "stale_codes": payload["stale_codes"],
+        "counts": counts,
+    }
 
 
 def breakout_structure_period_result(row, period):
@@ -2242,7 +2446,8 @@ def get_breakout_structure_screen(period="5y", status="all_stages", pattern="u_o
     return {"as_of": meta.get("as_of"), "universe": meta.get("universe") or len(seeded),
             "period": period, "status_filter": status, "pattern_filter": pattern,
             "sector_filter": sector, "sectors": sectors,
-            "status_counts": counts, "results": results}
+            "status_counts": counts, "results": results,
+            "freshness": _breakout_structure_freshness(meta)}
 
 
 def get_breakout_structures(symbols, histories=None, status_cb=None):
@@ -5418,6 +5623,11 @@ def _prefetch_impl(universe_n=300, force=False):
         PREFETCH_STATE["stage"] = "讀取股價資料 %d / %d" % (i, total)
     syms = [u["symbol"] for u in uni]
     histories = load_histories(syms, status_cb=cb, force=force)
+    PREFETCH_STATE["stage"] = "重算飆股結構"
+    try:
+        _prefetch_breakout_structure(uni, histories, force=force)
+    except Exception:
+        pass
     # RS 最長需要 251 個收盤；hist 本來就保留 1,260 日。這裡一次算好四種
     # 百分位並寫快取，使用者開 RS 頁時不必再掃 300 檔 × 250 日。
     PREFETCH_STATE["stage"] = "計算 RS 排名"
@@ -8950,7 +9160,8 @@ function renderBreakoutStructureScreen(data){
   const sectorLabel=(!data.sector_filter||data.sector_filter==="all")
     ?(LANG==="en"?"All sectors":"全部產業")
     :(LANG==="en"?data.sector_filter:((data.sectors||[]).find(s=>s.id===data.sector_filter)||{}).name_zh||data.sector_filter);
-  status.textContent=LANG==="en"?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${sectorLabel} · as of ${data.as_of||"—"}`:`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${sectorLabel}・資料截至 ${data.as_of||"—"}`;
+  const fresh=data.freshness||{},freshNote=fresh.status==="partial"?(LANG==="en"?` · ${fresh.stale_count||0} stocks still using older history`:`・${fresh.stale_count||0} 檔仍沿用較舊歷史`):fresh.status==="stale"?(LANG==="en"?" · structure cache is behind latest session":"・結構快取落後最新交易日"):"";
+  status.textContent=(LANG==="en"?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${sectorLabel} · as of ${data.as_of||"—"}`:`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${sectorLabel}・資料截至 ${data.as_of||"—"}`)+freshNote;
   if(!rows.length){box.innerHTML=`<div class="ui-state ui-empty">${LANG==="en"?"No candidate matches all selected filters.":"沒有同時符合目前完成程度、型態與產業的候選。"}</div>`;return}
   box.innerHTML=rows.map(r=>{const state=r.structure_status,label=state==="matched"?(LANG==="en"?"Structure match":"結構符合"):state==="developing"?(LANG==="en"?"Structure developing":"結構發展中"):(LANG==="en"?"Nearly complete":"結構接近完成"),name=LANG==="en"?r.name:(r.name_zh||r.name),sector=LANG==="en"?r.sector:(r.sector_zh||r.sector);return `<article class="structure-screen-item"><div class="structure-screen-head"><div><small>${LANG==="en"?"Cap rank":"市值排名"}</small><b>#${r.rank||"—"}</b></div><div class="structure-screen-company"><small>${LANG==="en"?"Company":"公司名稱"}</small><b><span>${screenEsc(r.symbol)}</span>${screenEsc(name)}</b></div><div class="structure-screen-sector"><small>${LANG==="en"?"Sector":"產業"}</small><b>${screenEsc(sector)}</b></div><span class="structure-screen-badge ${state}">${label}</span></div>${structurePanel({structure:r.structure})}</article>`}).join("");
   setupStructureCharts(box);
