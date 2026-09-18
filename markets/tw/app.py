@@ -3102,7 +3102,8 @@ def get_breakout_structure_diagnostic(code, period="5y", status="all_stages",
     if source.get("_reused_previous"):
         explanation.append("本檔沿用前一次結構結果：%s" %
                            (source.get("_source_note") or "最新長期股價不足"))
-    if freshness.get("target_as_of") and stock_as_of and             stock_as_of < freshness["target_as_of"]:
+    if (freshness.get("target_as_of") and stock_as_of and
+            stock_as_of < freshness["target_as_of"]):
         explanation.append("本檔股價只到 %s，落後目前應到的 %s。" %
                            (stock_as_of, freshness["target_as_of"]))
     if not status_pass:
@@ -12445,7 +12446,9 @@ def _data_health_snapshot():
               "breakout_structure": ("飆股結構", "breakout structure"),
               "margin": ("融資張數", "margin balance")}
     now = _tpe_now()
-    failed_hint = str((globals().get("PREFETCH_STATE") or {}).get("stage") or "")
+    prefetch_state = globals().get("PREFETCH_STATE") or {}
+    failed_hint = str(prefetch_state.get("stage") or "")
+    breakout_failed = bool(prefetch_state.get("breakout_structure_error"))
 
     def quality(actual, expected, publish_hour, failed=False):
         expected_day = datetime.strptime(expected, "%Y-%m-%d").date()
@@ -12463,9 +12466,10 @@ def _data_health_snapshot():
 
     for key, row in items.items():
         publish_hour = 22 if key == "margin" else 15
+        failed = (breakout_failed if key == "breakout_structure" else
+                  ("失敗" in failed_hint or "failed" in failed_hint.lower()))
         status, zh_text, en_text, severity, lag = quality(
-            row["actual"], row["expected"], publish_hour,
-            "失敗" in failed_hint or "failed" in failed_hint.lower())
+            row["actual"], row["expected"], publish_hour, failed)
         if key == "breakout_structure" and row.get("stale_count") and status in ("fresh", "pending"):
             status, zh_text, en_text, severity = (
                 "partial", "部分個股沿用舊結構", "Some stocks are using older structure data", "warn")
