@@ -64,7 +64,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.18.4"
+APP_VERSION = "2026.09.18.5"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -9460,6 +9460,18 @@ if ($('#menuCloseBtn')) $('#menuCloseBtn').onclick = () => {
 if ($('#appMoreBtn')) $('#appMoreBtn').onclick = () => {
   sidebar.classList.add('open'); overlay.classList.add('show');
 };
+/* 桌面側欄「更多」：顯式切換 details，避免桌面瀏覽器／覆蓋層攔截 native summary 點擊。 */
+document.querySelectorAll('#sidebar details.nav-more > summary').forEach(summary => {
+  summary.setAttribute('role','button');
+  summary.setAttribute('aria-expanded', String(summary.parentElement.open));
+  summary.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const details = summary.parentElement;
+    details.open = !details.open;
+    summary.setAttribute('aria-expanded', String(details.open));
+  });
+});
 /* 分頁 id ↔ 網址路徑。每個功能頁都有自己的網址，伺服器只送出該頁的 HTML（各網址內容獨立，
    避免所有網址內文重複、被搜尋引擎判定為同一頁）。選單是真實連結，直接導覽。 */
 const PAGE_PATH = { home:'/', p1:'/screener', p3:'/pullback', pstructure:'/breakout-structure', p11:'/consolidation',
@@ -10090,7 +10102,27 @@ function stockChart(rows){
   if(!rows||rows.length<2)return '';
   const W=560,H=190,L=42,R=8,T=10,B=22,vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
   const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B),pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r[1]).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 ${W} ${H}" aria-label="近半年收盤走勢"><text x="${L-5}" y="15" text-anchor="end" font-size="9" fill="#888">${hi.toFixed(0)}</text><text x="${L-5}" y="${H-B}" text-anchor="end" font-size="9" fill="#888">${lo.toFixed(0)}</text><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#d9c9b3"/><polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><text x="${L}" y="${H-5}" font-size="9" fill="#888">${rows[0][0]}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#888">${rows.at(-1)[0]}</text></svg>`;
+  return `<svg class="stock-detail-price-chart" viewBox="0 0 ${W} ${H}" aria-label="近半年收盤走勢" style="touch-action:none;cursor:crosshair"><text x="${L-5}" y="15" text-anchor="end" font-size="9" fill="#888">${hi.toFixed(0)}</text><text x="${L-5}" y="${H-B}" text-anchor="end" font-size="9" fill="#888">${lo.toFixed(0)}</text><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#d9c9b3"/><polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><line class="stock-chart-guide" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--mocha)" stroke-dasharray="3 3" opacity="0"/><circle class="stock-chart-dot" cx="0" cy="0" r="4" fill="var(--caramel-2)" stroke="var(--milk)" stroke-width="2" opacity="0"/><text x="${L}" y="${H-5}" font-size="9" fill="#888">${rows[0][0]}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#888">${rows.at(-1)[0]}</text></svg><div class="stock-chart-hover-read" style="min-height:22px;margin-top:6px;font:700 12px var(--font-num);color:var(--mocha)">${LANG==='en'?'Hover the line to see date and close.':'滑鼠移到折線上可查看日期與收盤價。'}</div>`;
+}
+function initStockChartHover(svg,rows){
+  if(!svg||!rows||rows.length<2||svg.dataset.hoverReady==='1')return;
+  svg.dataset.hoverReady='1';
+  const W=560,H=190,L=42,R=8,T=10,B=22,vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
+  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B);
+  const guide=svg.querySelector('.stock-chart-guide'),dot=svg.querySelector('.stock-chart-dot'),read=svg.nextElementSibling;
+  const show=clientX=>{
+    const rect=svg.getBoundingClientRect();
+    const local=(clientX-rect.left)/Math.max(1,rect.width)*W;
+    let i=Math.round((local-L)/Math.max(1,W-L-R)*(rows.length-1));
+    i=Math.max(0,Math.min(rows.length-1,i));
+    const price=Number(rows[i][1]),xx=x(i),yy=y(price);
+    guide.setAttribute('x1',xx);guide.setAttribute('x2',xx);guide.setAttribute('opacity','.55');
+    dot.setAttribute('cx',xx);dot.setAttribute('cy',yy);dot.setAttribute('opacity','1');
+    if(read) read.textContent=`${rows[i][0]}　${LANG==='en'?'Close':'收盤價'} ${price.toLocaleString()}`;
+  };
+  svg.addEventListener('pointermove',e=>show(e.clientX));
+  svg.addEventListener('pointerdown',e=>{e.preventDefault();show(e.clientX)});
+  svg.addEventListener('mouseleave',()=>{guide.setAttribute('opacity','0');dot.setAttribute('opacity','0')});
 }
 async function loadStockDetail(){
   const box=$('#stockDetail'),st=$('#stockStatus');if(!box)return;
@@ -10108,6 +10140,7 @@ async function loadStockDetail(){
       <div class="card stock-industry-card"><h2>${t('stock.sectorPos','所屬產業位置')}</h2><div class="stock-facts"><div><span>${t('stock.industry','產業')}</span><b>${industryName(d.industry)}</b></div><div><span>${t('stock.ind20','產業 20 日中位')}</span><b>${stockPct(ind.median20)}</b></div><div><span>${t('stock.ind60','產業 60 日中位')}</span><b>${stockPct(ind.median60)}</b></div><div><span>${t('stock.above60','站上季線比例')}</span><b>${ind.above60_pct==null?'—':ind.above60_pct+'%'}</b></div></div></div>
       <div class="card stock-fundamentals-card"><h2>${t('stock.fund','基本面摘要')}</h2><div class="stock-facts"><div><span>${t('stock.per','本益比')}</span><b>${f.per??'—'}</b></div><div><span>${t('stock.yield','殖利率')}</span><b>${f.yield==null?'—':f.yield+'%'}</b></div><div><span>${t('stock.revM','月營收年增')}</span><b>${stockPct(f.revenue_m)}</b></div><div><span>${t('stock.revAcc','累計營收年增')}</span><b>${stockPct(f.revenue_acc)}</b></div><div><span>${f.eps_label||'最近半年'} ${t('stock.epsYoY','EPS 年增')}</span><b>${stockPct(f.eps_half)}</b></div></div></div>
       <div class="card stock-peers-card"><h2>${t('stock.peers','同產業 60 日比較')}</h2>${(d.peers||[]).map(p=>`<a class="stock-peer" href="/stock?code=${p.code}"><span><b>${p.code}</b> ${stockName(p)}</span><span>${stockPct(p.ret60)}</span></a>`).join('')||'<div class="status">'+t('stock.noPeers','同產業樣本不足')+'</div>'}</div>`;
+    initStockChartHover(box.querySelector('.stock-detail-price-chart'), d.chart);
   }catch(e){st.textContent=e.message||t('stock.fail','個股資料讀取失敗');}
 }
 
