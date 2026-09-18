@@ -8046,6 +8046,20 @@ try {
     <label><span data-i18n="structureScreen.pattern">型態</span><select id="structurePattern" class="screen-select"><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" selected data-i18n="structureScreen.both">U 型底或杯柄</option></select></label>
     <label><span data-i18n="structureScreen.industry">產業分類</span><select id="structureIndustry" class="screen-select"><option value="" selected data-i18n="structureScreen.allIndustries">全部產業</option></select></label>
   </div>
+  <div class="card" id="structureDiagnoseCard" style="margin-top:12px">
+    <div style="font-size:13px;line-height:1.7;margin-bottom:8px">
+      <span class="q-zh"><b>查單股未入選原因</b>：輸入股票代號，直接檢查這檔的資料日期、結構階段與型態標籤，不會重新抓行情。</span>
+      <span class="q-en" style="display:none"><b>Explain one stock</b>: enter a ticker to inspect its data date, structure stage and pattern labels without fetching market data.</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input id="structureDiagnoseCode" inputmode="numeric" maxlength="6" autocomplete="off"
+             placeholder="例如 2303" style="flex:1;min-width:140px;padding:11px 12px;border:1px solid #d8cbbb;border-radius:10px;font-size:15px">
+      <button type="button" class="gobtn" id="structureDiagnoseRun" style="width:auto;margin:0;padding:10px 16px">
+        <span class="q-zh">檢查未入選原因</span><span class="q-en" style="display:none">Explain</span>
+      </button>
+    </div>
+    <div id="structureDiagnoseResult" style="font-size:13px;line-height:1.75;margin-top:8px;color:var(--mocha)"></div>
+  </div>
   <button class="gobtn" id="structureRun" data-i18n="structureScreen.run">開始回測篩選</button>
   <div class="status" id="structureScreenStatus"></div>
   <div id="structureScreenResult" class="structure-screen-list"></div>
@@ -10335,9 +10349,15 @@ function renderBreakoutStructureScreen(data){
   const box=$('#structureScreenResult'),status=$('#structureScreenStatus');if(!box)return;
   const rows=data.results||[],periodNames={"6m":LANG==='en'?'6 months':'6 個月',"1y":LANG==='en'?'1 year':'1 年',"2y":LANG==='en'?'2 years':'2 年',"5y":LANG==='en'?'5 years':'5 年'};
   const industryLabel=data.industry_filter?industryName(data.industry_filter):(LANG==='en'?'all industries':'全部產業');
-  status.textContent=LANG==='en'
+  const fresh=data.freshness||{},freshState=fresh.status||'';
+  const freshNote=freshState==='stale'
+    ?(LANG==='en'? ` · ⚠ structure should reach ${fresh.target_as_of||'—'}` : `・⚠ 應更新至 ${fresh.target_as_of||'—'}`)
+    :freshState==='partial'
+      ?(LANG==='en'? ` · ⚠ ${fresh.missing_count||0} stocks using older data` : `・⚠ ${fresh.missing_count||0} 檔資料待補／沿用舊結果`)
+      :'';
+  status.textContent=(LANG==='en'
     ?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${industryLabel} · as of ${data.as_of||'—'}`
-    :`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${industryLabel}・資料截至 ${data.as_of||'—'}`;
+    :`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${industryLabel}・資料截至 ${data.as_of||'—'}`)+freshNote;
   if(!rows.length){box.innerHTML=`<div class="ui-state ui-empty">${LANG==='en'?'No candidate matches all selected filters.':'沒有同時符合目前完成程度、型態與產業的候選。'}</div>`;return}
   box.innerHTML=rows.map(r=>{
     const state=r.structure_status||structureState(r),label=state==='matched'?(LANG==='en'?'Structure match':'結構符合'):state==='developing'?(LANG==='en'?'Structure developing':'結構發展中'):(LANG==='en'?'Nearly complete':'結構接近完成');
@@ -10355,8 +10375,32 @@ async function loadBreakoutStructureScreen(force=false){
   try{const d=await readJson(await fetch(`/api/breakout-structure?period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}&industry=${encodeURIComponent(industry)}`,{headers:{'X-App-Token':APP_TOKEN}}));if(!d.ok)throw Error(d.error||'No data');STRUCTURE_SCREEN_DATA=d;STRUCTURE_SCREEN_SIGNATURE=sig;renderBreakoutStructureScreen(d)}
   catch(e){status.textContent='';box.innerHTML=`<div class="ui-state ui-error">${LANG==='en'?'Structure data is temporarily unavailable.':'飆股結構資料暫時無法使用。'}</div>`}
 }
+async function diagnoseBreakoutStructure(){
+  const input=$('#structureDiagnoseCode'),box=$('#structureDiagnoseResult');if(!input||!box)return;
+  const code=(input.value||'').trim(),period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'u_or_cup';
+  if(!/^\d{4,6}$/.test(code)){box.textContent=LANG==='en'?'Enter a valid Taiwan stock code.':'請輸入有效股票代號。';return}
+  box.textContent=LANG==='en'?'Checking cached structure data…':'檢查目前結構快取中…';
+  try{
+    const d=await readJson(await fetch(`/api/breakout-structure/diagnose?code=${encodeURIComponent(code)}&period=${encodeURIComponent(period)}&status=${encodeURIComponent(statusFilter)}&pattern=${encodeURIComponent(pattern)}`,{headers:{'X-App-Token':APP_TOKEN}}));
+    if(!d.ok)throw Error(d.error||'No data');
+    if(!d.in_universe){
+      box.innerHTML='<b>'+screenEsc(code)+'</b> · '+screenEsc((d.explanation||[]).join(' '));
+      return;
+    }
+    const labels=(d.pattern_labels||[]).length?(d.pattern_labels||[]).join('、'):(LANG==='en'?'none':'未辨識');
+    const stateMap={matched:LANG==='en'?'matched':'結構符合',near:LANG==='en'?'near':'接近完成',developing:LANG==='en'?'developing':'發展中',none:LANG==='en'?'none':'未形成',unavailable:LANG==='en'?'unavailable':'資料不足'};
+    const verdict=d.included?(LANG==='en'?'✓ Included by current filters':'✓ 依目前篩選條件應列出'):(LANG==='en'?'✕ Excluded by current filters':'✕ 依目前篩選條件未入選');
+    const freshness=(d.stock_as_of||'—')+(d.target_as_of&&d.stock_as_of&&d.stock_as_of<d.target_as_of?(LANG==='en'? ` (target ${d.target_as_of})`:`（應到 ${d.target_as_of}）`):'');
+    box.innerHTML='<div><b>'+screenEsc(d.code)+' '+screenEsc(stockName(d))+'</b> · #'+screenEsc(d.rank||'—')+' · '+screenEsc(industryName(d.industry||'-'))+'</div>'
+      +'<div>'+screenEsc(verdict)+' · '+(LANG==='en'?'stage ':'階段 ')+screenEsc(stateMap[d.structure_status]||d.structure_status||'—')+' · '+(LANG==='en'?'patterns ':'型態 ')+screenEsc(labels)+'</div>'
+      +'<div>'+(LANG==='en'?'Stock data ':'個股資料 ')+screenEsc(freshness)+' · '+(LANG==='en'?'seed ':'整體種子 ')+screenEsc(d.seed_as_of||'—')+'</div>'
+      +((d.explanation||[]).length?'<div style="margin-top:4px">→ '+(d.explanation||[]).map(screenEsc).join('<br>→ ')+'</div>':'');
+  }catch(e){box.textContent=LANG==='en'?'Unable to read the diagnostic right now.':'目前無法讀取單股診斷。'}
+}
 if($('#structureIndustry') && STRUCTURE_SCREEN_DATA)fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);
 if($('#structureRun'))$('#structureRun').onclick=()=>loadBreakoutStructureScreen(true);
+if($('#structureDiagnoseRun'))$('#structureDiagnoseRun').onclick=diagnoseBreakoutStructure;
+if($('#structureDiagnoseCode'))$('#structureDiagnoseCode').addEventListener('keydown',e=>{if(e.key==='Enter')diagnoseBreakoutStructure()});
 
 /* 創新高 → 豆子強度（濃/中/淡） */
 function beansHigh(label){
