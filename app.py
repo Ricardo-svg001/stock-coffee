@@ -146,7 +146,6 @@ BROAD_INFLATION_HEAD = r"""
 
 VERSION_UPDATES_HEAD = r"""
 <style>
-.sc-version-link{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .sc-version-modal[hidden]{display:none}
 .sc-version-modal{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(27,18,12,.58);backdrop-filter:blur(3px)}
 .sc-version-panel{width:min(760px,100%);max-height:min(82vh,760px);overflow:auto;border:1px solid var(--grounds,#e4d7c1);border-radius:18px;background:var(--foam,#fbf6ec);color:var(--espresso,#33241a);box-shadow:0 24px 70px rgba(0,0,0,.28)}
@@ -173,8 +172,8 @@ VERSION_UPDATES_HEAD = r"""
     const linksRow=rows.length>1?rows[1]:footer.querySelector('div');
     if(!linksRow) return;
     linksRow.append(document.createTextNode(' · '));
-    const btn=document.createElement('button');
-    btn.type='button';btn.id='scVersionLink';btn.className='sc-version-link';
+    const btn=document.createElement('a');
+    btn.href='#version-updates';btn.id='scVersionLink';
     btn.innerHTML='<span class="q-zh">版本更新</span><span class="q-en" style="display:none">Updates</span>';
     linksRow.append(btn);
 
@@ -187,14 +186,32 @@ VERSION_UPDATES_HEAD = r"""
     modal.querySelector('.sc-version-close').addEventListener('click',close);
     modal.addEventListener('click',e=>{if(e.target===modal)close();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();});
-    btn.addEventListener('click',async()=>{
+    btn.addEventListener('click',async(e)=>{
+      e.preventDefault();
       modal.hidden=false;document.body.style.overflow='hidden';
       const list=document.getElementById('scVersionList');
       list.innerHTML='<div class="sc-version-status">讀取更新紀錄…</div>';
-      try{
+      async function fromSite(){
         const res=await fetch(location.origin+'/api/version-updates',{cache:'no-store'});
-        if(!res.ok) throw new Error('request failed');
-        const data=await res.json(), items=data.items||[];
+        if(!res.ok) throw new Error('site changelog request failed');
+        return await res.json();
+      }
+      async function fromGithub(){
+        const res=await fetch('https://api.github.com/repos/Ricardo-svg001/stock-coffee/pulls?state=closed&sort=updated&direction=desc&per_page=40',{
+          headers:{'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
+          cache:'no-store'
+        });
+        if(!res.ok) throw new Error('github changelog request failed');
+        const rows=await res.json();
+        return {items:rows.filter(pr=>pr.merged_at).sort((a,b)=>String(b.merged_at).localeCompare(String(a.merged_at))).slice(0,10).map(pr=>({
+          number:pr.number,title:pr.title||'',body:pr.body||'',date:String(pr.merged_at||'').slice(0,10),url:pr.html_url
+        }))};
+      }
+      try{
+        let data;
+        try{ data=await fromSite(); }
+        catch(siteError){ data=await fromGithub(); }
+        const items=data.items||[];
         if(!items.length){list.innerHTML='<div class="sc-version-status">目前沒有可顯示的更新紀錄。</div>';return;}
         list.innerHTML='';
         items.forEach(it=>{
@@ -520,7 +537,10 @@ def _github_version_updates(limit=10):
         params={"state": "closed", "sort": "updated", "direction": "desc", "per_page": 40},
         headers={
             "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": "Stock-Coffee-Version-Updates",
+            **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]}
+               if os.environ.get("GITHUB_TOKEN") else {}),
         },
         timeout=12,
     )

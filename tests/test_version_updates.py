@@ -26,3 +26,12 @@ def test_project_requires_pull_request_workflow():
     guardrails = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     assert "All product/code changes must go through a pull request" in guardrails
     assert "Never commit feature or fix work directly to `main`" in guardrails
+
+
+def test_footer_trigger_is_a_real_anchor_and_has_github_fallback():
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "document.createElement('a')" in source
+    assert "btn.href='#version-updates'" in source
+    assert "async function fromGithub()" in source
+    assert "api.github.com/repos/Ricardo-svg001/stock-coffee/pulls" in source
+    assert "X-GitHub-Api-Version" in source
