@@ -34,5 +34,6 @@ All product/code changes must go through a pull request before reaching `main`.
 - Never commit feature or fix work directly to `main`.
 - Create a dedicated branch, make and review the changes there, open a PR, then merge that PR into `main`.
 - Write every PR title and body as user-facing release notes: clearly state what changed, any important behavior or data-source changes, and notable limitations.
-- The site footer's 「版本更新」 modal reads the latest 10 merged PRs from GitHub and displays the PR title, body, merge date, and PR link. Keep PR descriptions suitable for end users.
-- Do not bypass the PR workflow for "small" changes; the changelog depends on merged PR history.
+- The site footer's 「版本更新」 modal reads `version_updates.json`, which must contain the latest 10 merged PR release notes (PR number, title, body, date, URL).
+- Every PR must update `version_updates.json` before merge: add that PR as the newest entry, use the PR title/body as the user-facing release note, use the PR/merge date, and trim the file back to 10 entries. Tool-generated PR footer markup may be omitted.
+- Do not bypass the PR workflow for "small" changes; the public changelog depends on this file being updated inside each PR.
