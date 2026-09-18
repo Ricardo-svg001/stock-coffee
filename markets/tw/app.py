@@ -64,7 +64,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.18.2"
+APP_VERSION = "2026.09.18.3"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -6219,6 +6219,19 @@ try {
   .yield-periods button.on { background:var(--espresso); color:#fff; }
   .yield-legend { display:flex; gap:16px; flex-wrap:wrap; margin:8px 0 2px; font-size:12px; color:var(--mocha); }
   .yield-legend i { display:inline-block; width:18px; height:3px; margin-right:5px; vertical-align:middle; border-radius:2px; }
+  .yield-period-change { margin:10px 0 4px; padding:10px 12px; border:1px solid var(--grounds); border-radius:12px; background:var(--milk); }
+  .yield-period-change-title { font-size:11.5px; font-weight:800; color:var(--mocha); margin-bottom:7px; }
+  .yield-change-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .yield-change-item { min-width:0; }
+  .yield-change-main { display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
+  .yield-change-key { font-size:12px; font-weight:800; color:var(--mocha); }
+  .yield-change-value { font-family:var(--font-num); font-size:17px; color:var(--espresso); }
+  .yield-change-range { display:block; margin-top:2px; font-family:var(--font-num); font-size:11px; color:var(--mocha); white-space:nowrap; }
+  @media(max-width:520px){
+    .yield-change-grid { grid-template-columns:1fr; gap:7px; }
+    .yield-change-item { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+    .yield-change-range { margin-top:0; }
+  }
   .yield-findings { margin:8px 0 0; padding-left:20px; }
   .yield-findings li { color:#555; line-height:1.7; margin:5px 0; }
   .yield-findings li.alert { color:#9b3f2d; font-weight:700; }
@@ -9630,6 +9643,13 @@ function macroTile(it){
   return `<div class="mstat"><div class="ml">${macroName(it.key, it.label)}</div><div class="mv">${it.value}${unit}</div>${note}<div class="msub">${sub}</div></div>`;
 }
 let US_YIELD_DAYS = 756;
+function yieldPeriodChange(rows,key){
+  const valid=(rows||[]).filter(r=>Number.isFinite(Number(r[key])));
+  if(valid.length<2)return null;
+  const first=valid[0],last=valid[valid.length-1];
+  const start=Number(first[key]),end=Number(last[key]);
+  return {start,end,bp:(end-start)*100,startDate:first.date,endDate:last.date};
+}
 function yieldChart(rows, market='us', days=756){
   if (!rows || rows.length < 2) return '';
   rows = market==='us' ? rows.slice(-Math.min(rows.length, Number(days)||756)) : rows;
@@ -9646,7 +9666,8 @@ function yieldChart(rows, market='us', days=756){
   const country=market==='jp'?(LANG==='en'?'Japan government bond yields — 3 years':'日圓利率｜日債 2Y／10Y／30Y 三年走勢'):(LANG==='en'?`US Treasury yields — ${period}`:`美債 2Y／10Y／30Y ${period}走勢`);
   const aria=market==='jp'?'Japan government bond 2, 10 and 30 year yield chart':'US Treasury 2, 10 and 30 year yield chart';
   const controls=market==='us'?`<div class="yield-periods" role="group" aria-label="${LANG==='en'?'Chart period':'圖表週期'}">${[[63,LANG==='en'?'3M':'3個月'],[252,LANG==='en'?'1Y':'1年'],[756,LANG==='en'?'3Y':'3年']].map(([value,label])=>`<button type="button" class="${Number(days)===value?'on':''}" data-yield-days="${value}">${label}</button>`).join('')}</div>`:'';
-  return `<div class="card yield-card" data-yield-card="${market}"><div class="yield-chart-head"><h2>${country}</h2>${controls}</div><div class="yield-legend"><span><i style="background:${colors[keys[0]]}"></i>2Y</span><span><i style="background:${colors[keys[1]]}"></i>10Y</span><span><i style="background:${colors[keys[2]]}"></i>30Y</span></div><svg class="yield-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}" data-market="${market}" data-min="${min}" data-max="${max}">${grid}${paths}${ticks}<g class="yield-hover" visibility="hidden" pointer-events="none"><line class="yield-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>${keys.map(k=>`<circle data-key="${k}" r="5" fill="${colors[k]}" stroke="white" stroke-width="2"/>`).join('')}<g class="yield-tip"><rect width="220" height="124" rx="10" fill="var(--espresso)" opacity=".96"/><text x="15" y="27" fill="white" font-size="18" font-weight="700"></text><text data-key="${keys[0]}" x="15" y="56" fill="white" font-size="18"></text><text data-key="${keys[1]}" x="15" y="84" fill="white" font-size="18"></text><text data-key="${keys[2]}" x="15" y="112" fill="white" font-size="18"></text></g></g><rect class="yield-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg><div class="status">${LANG==='en'?'Hover or drag to inspect daily yields.':'將滑鼠移到圖上，或用手指拖曳，可查看每日利率。'}</div></div>`;
+  const changeStrip=market==='us'?`<div class="yield-period-change"><div class="yield-period-change-title">${LANG==='en'?period+' change':period+'殖利率變化'}（${rows[0].date} → ${rows[rows.length-1].date}）</div><div class="yield-change-grid">${keys.map(k=>{const ch=yieldPeriodChange(rows,k);if(!ch)return'';const bp=(ch.bp>0?'+':'')+ch.bp.toFixed(0);return `<div class="yield-change-item"><div class="yield-change-main"><span class="yield-change-key">${k.slice(2).toUpperCase()}</span><b class="yield-change-value">${bp} bp</b></div><span class="yield-change-range">${ch.start.toFixed(2)}% → ${ch.end.toFixed(2)}%</span></div>`;}).join('')}</div></div>`:'';
+  return `<div class="card yield-card" data-yield-card="${market}"><div class="yield-chart-head"><h2>${country}</h2>${controls}</div><div class="yield-legend"><span><i style="background:${colors[keys[0]]}"></i>2Y</span><span><i style="background:${colors[keys[1]]}"></i>10Y</span><span><i style="background:${colors[keys[2]]}"></i>30Y</span></div>${changeStrip}<svg class="yield-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}" data-market="${market}" data-min="${min}" data-max="${max}">${grid}${paths}${ticks}<g class="yield-hover" visibility="hidden" pointer-events="none"><line class="yield-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>${keys.map(k=>`<circle data-key="${k}" r="5" fill="${colors[k]}" stroke="white" stroke-width="2"/>`).join('')}<g class="yield-tip"><rect width="220" height="124" rx="10" fill="var(--espresso)" opacity=".96"/><text x="15" y="27" fill="white" font-size="18" font-weight="700"></text><text data-key="${keys[0]}" x="15" y="56" fill="white" font-size="18"></text><text data-key="${keys[1]}" x="15" y="84" fill="white" font-size="18"></text><text data-key="${keys[2]}" x="15" y="112" fill="white" font-size="18"></text></g></g><rect class="yield-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg><div class="status">${LANG==='en'?'Hover or drag to inspect daily yields.':'將滑鼠移到圖上，或用手指拖曳，可查看每日利率。'}</div></div>`;
 }
 function setupYieldHover(svg, rows){
   if(!svg || !rows || rows.length<2) return;
