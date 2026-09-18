@@ -242,6 +242,18 @@ class BreakoutStructureDailyRebuildTest(unittest.TestCase):
         self.assertEqual(diag["stock_as_of"], "2026-09-14")
         self.assertTrue(any("型態" in line for line in diag["explanation"]))
 
+        default_diag = app.get_breakout_structure_diagnostic(
+            "2303", "5y", "all_stages")
+        self.assertEqual(default_diag["pattern_filter"], "all")
+        self.assertTrue(default_diag["pattern_filter_pass"])
+        self.assertTrue(default_diag["included"])
+        self.assertTrue(any("附加分類" in line
+                            for line in default_diag["explanation"]))
+
+        screen = app.get_breakout_structure_screen("5y", "all_stages")
+        self.assertEqual(screen["pattern_filter"], "all")
+        self.assertIn("2303", [row["code"] for row in screen["results"]])
+
     def test_data_health_includes_partial_breakout_structure(self):
         app._write_breakout_structure_cache({
             "version": app.STRUCTURE_VERSION,
