@@ -10365,7 +10365,7 @@ function renderBreakoutStructureScreen(data){
   const freshNote=freshState==='stale'
     ?(LANG==='en'? ` · ⚠ structure should reach ${fresh.target_as_of||'—'}` : `・⚠ 應更新至 ${fresh.target_as_of||'—'}`)
     :freshState==='partial'
-      ?(LANG==='en'? ` · ⚠ ${fresh.missing_count||0} stocks using older data` : `・⚠ ${fresh.missing_count||0} 檔資料待補／沿用舊結果`)
+      ?(LANG==='en'? ` · ⚠ ${fresh.stale_count||0} stocks using older data` : `・⚠ ${fresh.stale_count||0} 檔資料落後／沿用舊結果`)
       :'';
   status.textContent=(LANG==='en'
     ?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${industryLabel} · as of ${data.as_of||'—'}`
