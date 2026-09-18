@@ -96,3 +96,5 @@ def test_privacy_policy_covers_google_sign_in_and_member_data():
     assert "policies.google.com/privacy" in policy
     assert "firebase.google.com/support/privacy" in policy
     assert "_tw_module.PRIVACY_PAGE = CURRENT_PRIVACY_PAGE" in bootstrap
+    assert 'sys.modules.get("stockcoffee_us")' in bootstrap
+    assert "_us_module.PRIVACY_PAGE = CURRENT_PRIVACY_PAGE" in bootstrap
