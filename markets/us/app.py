@@ -7357,6 +7357,19 @@ __SEO_HEAD__
   html[data-theme="c"] .app-tabs { background:rgba(23,37,43,.96); box-shadow:0 -8px 30px rgba(0,0,0,.35); }
   html[data-theme="c"] .app-tab.active { color:var(--caramel-2); background:rgba(210,166,95,.16); }
   html[data-theme="d"] .app-tabs { background:rgba(255,249,245,.96); }
+  .stock-lookup-card{max-width:760px;margin:0 auto}
+  .stock-lookup-label{display:block;margin-bottom:8px;color:var(--mocha);font-size:12px;font-weight:800}
+  .stock-lookup-input{width:100%;min-height:50px;box-sizing:border-box;border:1.5px solid var(--grounds);border-radius:14px;background:var(--foam);color:var(--espresso);padding:12px 14px;font:700 16px var(--font-body);outline:none}
+  .stock-lookup-input:focus{border-color:var(--caramel-2);box-shadow:0 0 0 3px rgba(198,138,62,.12)}
+  .stock-lookup-status{min-height:22px;margin:9px 2px;color:var(--mocha);font-size:12px;line-height:1.6}
+  .stock-lookup-results{display:grid;gap:8px}
+  .stock-lookup-result{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:58px;padding:10px 12px;border:1px solid var(--grounds);border-radius:13px;background:var(--foam);color:inherit;text-decoration:none}
+  .stock-lookup-result:active{transform:translateY(1px)}
+  .stock-lookup-rank{font:700 12px var(--font-num);color:var(--mocha)}
+  .stock-lookup-company{min-width:0}.stock-lookup-company b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 15px var(--font-head);color:var(--espresso)}.stock-lookup-company small{display:block;margin-top:2px;color:var(--mocha);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stock-lookup-code{margin-right:7px;color:var(--caramel-2);font-family:var(--font-num)}
+  .stock-lookup-arrow{color:var(--caramel-2);font-size:20px}
+  .structure-stock-link{display:inline-block;max-width:100%;color:inherit;text-decoration:none}.structure-stock-link:hover{text-decoration:underline;text-underline-offset:3px}
   @media(max-width:760px){
     .app-tabs { display:grid; position:fixed; z-index:90; left:0; right:0; bottom:0;
                 grid-template-columns:repeat(4,1fr); min-height:62px;
@@ -8169,6 +8182,19 @@ __FED_POLICY_PANEL__
   </div>
 </div>
 
+
+<div class="page" id="psearch">
+  <div class="pgintro">
+    <h1><span class="q-zh">股票查詢</span><span class="q-en" style="display:none">Stock Search</span></h1>
+    <p><span class="q-zh">輸入股票代號或公司名稱，查詢目前市值前 300 大美股。點選結果可直接進入個股頁面。</span><span class="q-en" style="display:none">Search the current top 300 US stocks by ticker or company name, then open the stock page directly.</span></p>
+  </div>
+  <div class="card stock-lookup-card">
+    <label class="stock-lookup-label" for="stockLookupInput"><span class="q-zh">代號或公司名稱</span><span class="q-en" style="display:none">Ticker or company name</span></label>
+    <input id="stockLookupInput" class="stock-lookup-input" type="search" autocomplete="off" inputmode="search" placeholder="例如 AAPL 或 Apple">
+    <div id="stockLookupStatus" class="stock-lookup-status" aria-live="polite">輸入關鍵字後，下方會列出符合的市值前 300 大個股。</div>
+    <div id="stockLookupResults" class="stock-lookup-results"></div>
+  </div>
+</div>
 </div><!-- /wrap -->
 
 <footer class="site-footer">
@@ -8182,7 +8208,7 @@ __FED_POLICY_PANEL__
 <nav class="app-tabs" aria-label="App 快捷列">
   <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">今天</span></a>
   <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.tab.picks">選股</span></a>
-  <a class="app-tab" data-tab="learn" href="/articles"><i>📚</i><span data-i18n="nav.tab.learn">教學</span></a>
+  <a class="app-tab" data-tab="search" href="/search"><i>🔎</i><span class="q-zh">查詢</span><span class="q-en" style="display:none">Search</span></a>
   <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
 </nav>
 
@@ -9121,16 +9147,16 @@ function initStructureChart(box){
     const highLine=Number.isFinite(high)&&high>=lo&&high<=hi?`<line x1="${L}" x2="${W-R}" y1="${y(high)}" y2="${y(high)}" stroke="#a66b45" stroke-width="1.2" stroke-dasharray="6 4"/><text x="${W-R-3}" y="${y(high)-4}" text-anchor="end" font-size="10" fill="#a66b45">${LANG==="en"?"Prior high":"前高"} ${high}</text>`:"";
     const markerSpec=[["peak","前高","#a66b45"],["trough","低點","#3d8b67"],["development","發展中","#b4672a"],["warning","預警","#d39a2c"],["confirmation","確認","#2f7657"]];let marks="";markerSpec.forEach(([key,zh,color])=>{const i=nearestDate(markers[key],start,start+win);if(i>=start&&i<start+win){const v=Number(rows[i][1]);marks+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${color}" stroke="#fff" stroke-width="1.5"/><text x="${x(i)}" y="${Math.max(11,y(v)-7)}" text-anchor="middle" font-size="9.5" fill="${color}">${LANG==="en"?{peak:"High",trough:"Low",development:"Developing",warning:"Warning",confirmation:"Confirmed"}[key]:zh}</text>`}});
     box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="${LANG==="en"?"Draggable pre-breakout closing-price chart":"可拖曳的飆股前期收盤價圖"}">${grid}${highLine}<polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${marks}<line class="structure-guide" y1="${T}" y2="${H-B}" stroke="var(--espresso)" opacity="0"/><circle class="structure-dot" r="4" fill="var(--caramel-2)" stroke="#fff" stroke-width="1.5" opacity="0"/><text x="${L}" y="${H-6}" font-size="10" fill="var(--mocha)">${visible[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="var(--mocha)">${visible.at(-1)[0].slice(0,7)}</text></svg>`;
-    range.textContent=`${visible[0][0].slice(0,7)} — ${visible.at(-1)[0].slice(0,7)}`;wire();
+    range.textContent=`${visible[0][0].slice(0,7)} — ${visible.at(-1)[0].slice(0,7)}`;if(read&&!read.dataset.inspected)read.textContent=LANG==="en"?"Hover or tap the line to inspect date and close.":"滑鼠移到折線上，或手機點一下，即可查看日期與收盤價";wire();
   }
   function wire(){const svg=box.querySelector("svg"),guide=svg.querySelector(".structure-guide"),dot=svg.querySelector(".structure-dot");
-    const inspect=clientX=>{const r=svg.getBoundingClientRect(),px=(clientX-r.left)/r.width*W;let i=Math.round(start+(px-L)/(W-L-R)*(win-1));i=Math.max(start,Math.min(start+win-1,i));const xx=L+(i-start)/Math.max(1,win-1)*(W-L-R),visible=rows.slice(start,start+win),vals=visible.map(q=>Number(q[1]));let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.08,hi*.01,.01);lo-=pad;hi+=pad;if(Number.isFinite(high)&&high>=lo*.92&&high<=hi*1.08){lo=Math.min(lo,high-pad*.2);hi=Math.max(hi,high+pad*.2)}const yy=T+(hi-Number(rows[i][1]))/Math.max(.01,hi-lo)*(H-T-B);guide.setAttribute("x1",xx);guide.setAttribute("x2",xx);guide.setAttribute("opacity",".4");dot.setAttribute("cx",xx);dot.setAttribute("cy",yy);dot.setAttribute("opacity","1");read.textContent=`${rows[i][0]}  $${Number(rows[i][1]).toLocaleString()}`};
+    const inspect=clientX=>{const r=svg.getBoundingClientRect(),px=(clientX-r.left)/r.width*W;let i=Math.round(start+(px-L)/(W-L-R)*(win-1));i=Math.max(start,Math.min(start+win-1,i));const xx=L+(i-start)/Math.max(1,win-1)*(W-L-R),visible=rows.slice(start,start+win),vals=visible.map(q=>Number(q[1]));let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.08,hi*.01,.01);lo-=pad;hi+=pad;if(Number.isFinite(high)&&high>=lo*.92&&high<=hi*1.08){lo=Math.min(lo,high-pad*.2);hi=Math.max(hi,high+pad*.2)}const yy=T+(hi-Number(rows[i][1]))/Math.max(.01,hi-lo)*(H-T-B);guide.setAttribute("x1",xx);guide.setAttribute("x2",xx);guide.setAttribute("opacity",".4");dot.setAttribute("cx",xx);dot.setAttribute("cy",yy);dot.setAttribute("opacity","1");read.dataset.inspected="1";read.textContent=`${rows[i][0]}  ${Number(rows[i][1]).toLocaleString()}`};
     const panTo=clientX=>{const r=box.getBoundingClientRect(),shift=Math.round((clientX-drag.x)/r.width*win);start=drag.start-shift;draw()};
     box.onpointerdown=e=>{e.preventDefault();drag={x:e.clientX,start};box.setPointerCapture(e.pointerId);svg.classList.add("dragging");inspect(e.clientX)};
-    box.onpointermove=e=>{if(drag&&box.hasPointerCapture(e.pointerId))panTo(e.clientX);else if(e.pointerType==="mouse")inspect(e.clientX)};
+    box.onpointermove=e=>{if(drag&&box.hasPointerCapture(e.pointerId))panTo(e.clientX);else inspect(e.clientX)};
     const release=e=>{drag=null;const current=box.querySelector("svg");if(current)current.classList.remove("dragging");if(box.hasPointerCapture(e.pointerId))box.releasePointerCapture(e.pointerId)};box.onpointerup=release;box.onpointercancel=release;
     box.onmousedown=e=>{if(e.button===0&&!drag){drag={x:e.clientX,start};const current=box.querySelector("svg");if(current)current.classList.add("dragging")}};
-    box.onmousemove=e=>{if(drag&&e.buttons===1)panTo(e.clientX)};box.onmouseup=()=>{drag=null;const current=box.querySelector("svg");if(current)current.classList.remove("dragging")};
+    box.onmousemove=e=>{if(drag&&e.buttons===1)panTo(e.clientX);else inspect(e.clientX)};box.onmouseup=()=>{drag=null;const current=box.querySelector("svg");if(current)current.classList.remove("dragging")};
     svg.addEventListener("wheel",e=>{e.preventDefault();const center=start+win/2;win=Math.round(win*(e.deltaY>0?1.22:.82));clamp();start=Math.round(center-win/2);draw()},{passive:false});
   }
   buttons.forEach(b=>b.onclick=e=>{e.preventDefault();win=Math.min(maxWindow,Number(b.dataset.weeks));start=maxWindow-win;buttons.forEach(q=>q.classList.toggle("on",q===b));draw()});draw();
@@ -9163,7 +9189,7 @@ function renderBreakoutStructureScreen(data){
   const fresh=data.freshness||{},freshNote=fresh.status==="partial"?(LANG==="en"?` · ${fresh.stale_count||0} stocks still using older history`:`・${fresh.stale_count||0} 檔仍沿用較舊歷史`):fresh.status==="stale"?(LANG==="en"?" · structure cache is behind latest session":"・結構快取落後最新交易日"):"";
   status.textContent=(LANG==="en"?`${rows.length} candidates from ${data.universe||300} stocks · ${periodNames[data.period]||data.period} · ${sectorLabel} · as of ${data.as_of||"—"}`:`市值前 ${data.universe||300} 大中找到 ${rows.length} 檔候選・回測 ${periodNames[data.period]||data.period}・${sectorLabel}・資料截至 ${data.as_of||"—"}`)+freshNote;
   if(!rows.length){box.innerHTML=`<div class="ui-state ui-empty">${LANG==="en"?"No candidate matches all selected filters.":"沒有同時符合目前完成程度、型態與產業的候選。"}</div>`;return}
-  box.innerHTML=rows.map(r=>{const state=r.structure_status,label=state==="matched"?(LANG==="en"?"Structure match":"結構符合"):state==="developing"?(LANG==="en"?"Structure developing":"結構發展中"):(LANG==="en"?"Nearly complete":"結構接近完成"),name=LANG==="en"?r.name:(r.name_zh||r.name),sector=LANG==="en"?r.sector:(r.sector_zh||r.sector);return `<article class="structure-screen-item"><div class="structure-screen-head"><div><small>${LANG==="en"?"Cap rank":"市值排名"}</small><b>#${r.rank||"—"}</b></div><div class="structure-screen-company"><small>${LANG==="en"?"Company":"公司名稱"}</small><b><span>${screenEsc(r.symbol)}</span>${screenEsc(name)}</b></div><div class="structure-screen-sector"><small>${LANG==="en"?"Sector":"產業"}</small><b>${screenEsc(sector)}</b></div><span class="structure-screen-badge ${state}">${label}</span></div>${structurePanel({structure:r.structure})}</article>`}).join("");
+  box.innerHTML=rows.map(r=>{const state=r.structure_status,label=state==="matched"?(LANG==="en"?"Structure match":"結構符合"):state==="developing"?(LANG==="en"?"Structure developing":"結構發展中"):(LANG==="en"?"Nearly complete":"結構接近完成"),name=LANG==="en"?r.name:(r.name_zh||r.name),sector=LANG==="en"?r.sector:(r.sector_zh||r.sector);return `<article class="structure-screen-item"><div class="structure-screen-head"><div><small>${LANG==="en"?"Cap rank":"市值排名"}</small><b>#${r.rank||"—"}</b></div><div class="structure-screen-company"><small>${LANG==="en"?"Company":"公司名稱"}</small><a class="structure-stock-link" href="/stock?code=${encodeURIComponent(r.symbol)}"><b><span>${screenEsc(r.symbol)}</span>${screenEsc(name)}</b></a></div><div class="structure-screen-sector"><small>${LANG==="en"?"Sector":"產業"}</small><b>${screenEsc(sector)}</b></div><span class="structure-screen-badge ${state}">${label}</span></div>${structurePanel({structure:r.structure})}</article>`}).join("");
   setupStructureCharts(box);
 }
 async function loadBreakoutStructureScreen(force=false){
@@ -11198,6 +11224,22 @@ async function loadGrowth(){
   }
 }
 
+/* ---- Mobile bottom tab: top-300 stock search ---- */
+let stockLookupRows=[],stockLookupLoaded=false;
+function stockLookupName(s){return LANG==='en'?(s.name||s.code):(s.name_zh||s.name||s.code)}
+function stockLookupRender(){
+  const input=$('#stockLookupInput'),box=$('#stockLookupResults'),status=$('#stockLookupStatus');if(!input||!box||!status)return;
+  const raw=(input.value||'').trim(),kw=raw.toUpperCase();input.placeholder=LANG==='en'?'e.g. AAPL or Apple':'例如 AAPL 或 Apple';
+  if(!stockLookupLoaded){status.textContent=LANG==='en'?'Loading the current top 300 stocks…':'正在載入目前市值前 300 大個股…';box.innerHTML='';return}
+  if(!raw){status.textContent=LANG==='en'?'Type a ticker or company name. Results will appear below.':'輸入股票代號或公司名稱，查詢結果會列在下方。';box.innerHTML='';return}
+  const hit=stockLookupRows.filter(s=>String(s.code||'').toUpperCase().startsWith(kw)||String(s.name||'').toUpperCase().includes(kw)||String(s.name_zh||'').includes(raw)).slice(0,50);
+  status.textContent=hit.length?(LANG==='en'?(hit.length+' matches in the top 300'):('找到 '+hit.length+' 檔符合結果（市值前 300 大）')):(LANG==='en'?'No matching stock in the current top 300.':'目前市值前 300 大中找不到符合的股票。');
+  box.innerHTML=hit.map(s=>'<a class="stock-lookup-result" href="/stock?code='+encodeURIComponent(s.code)+'"><span class="stock-lookup-rank">#'+s._rank+'</span><span class="stock-lookup-company"><b><span class="stock-lookup-code">'+screenEsc(s.code)+'</span>'+screenEsc(stockLookupName(s))+'</b><small>'+(LANG==='en'?'Open stock page':'進入個股頁面')+'</small></span><span class="stock-lookup-arrow">›</span></a>').join('');
+}
+async function initStockLookup(){
+  const input=$('#stockLookupInput');if(!input)return;if(!input.dataset.bound){input.dataset.bound='1';input.addEventListener('input',stockLookupRender);input.addEventListener('search',stockLookupRender)}if(stockLookupLoaded){stockLookupRender();return}
+  try{const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});if(!r.ok)throw new Error('stock list '+r.status);stockLookupRows=(await r.json()).map((s,i)=>Object.assign({_rank:i+1},s));stockLookupLoaded=true;stockLookupRender()}catch(e){const status=$('#stockLookupStatus');if(status)status.textContent=LANG==='en'?'Could not load the stock list. Please refresh and try again.':'股票清單載入失敗，請重新整理後再試。'}
+}
 /* ---- 依網址開對應分頁 ---- */
 if (START_PAGE && $("#" + START_PAGE)){
   document.querySelectorAll(".page").forEach(p => p.classList.remove("show"));
@@ -11211,7 +11253,7 @@ const activeTab = START_PAGE === "home" ? "market"
                 : (START_PAGE === "p1" || START_PAGE === "pind"
                    || START_PAGE === "pstructure" || START_PAGE === "p3"
                    || START_PAGE === "p5" || START_PAGE === "p9") ? "screen"
-                : START_PAGE === "pm" ? "learn" : "more";
+                : START_PAGE === "psearch" ? "search" : "more";
 document.querySelectorAll(".app-tab").forEach(el =>
   el.classList.toggle("active", el.dataset.tab === activeTab));
 if (START_PAGE === "p7") buildTwTable();
@@ -11220,6 +11262,7 @@ if (START_PAGE === "pmac") loadMacro();
 if (START_PAGE === "pgrow") loadGrowth();
 if (START_PAGE === "pind") loadIndustries();
 if (START_PAGE === "pstructure") loadBreakoutStructureScreen();
+if (START_PAGE === "psearch") initStockLookup();
 loadHomeIndustryBrief();
 applyCafeTheme(document.documentElement.dataset.theme||'b');
 const themePicker=$("#themePicker");if(themePicker){themePicker.onclick=e=>e.stopPropagation();document.querySelectorAll('[data-theme-choice]').forEach(el=>el.onclick=()=>{applyCafeTheme(el.dataset.themeChoice);closeThemePicker()});document.addEventListener('click',closeThemePicker);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeThemePicker()})}
@@ -11400,6 +11443,11 @@ PAGE_ROUTES = {
     },
     # ⚠️ `risk` 在 2026-08-07 功能完成後改成 index=True。
     #    comparison 是個人操作頁；alerts 測試中；pro 兩頁仍是功能試作，全部 noindex。
+    "search": {
+        "page": "psearch", "index": False,
+        "zh": ("股票查詢｜市值前 300 大美股", "輸入股票代號或公司名稱，查詢目前市值前 300 大美股並直接進入個股頁面。"),
+        "en": ("Stock Search｜Top 300 US Stocks", "Search the current top 300 US stocks by ticker or company name and open the stock page directly."),
+    },
     "risk": {
         "page": "p8", "index": True,
         "zh": ("風控管理｜自選股 ATR、波動率、均線趨勢與 Beta",
