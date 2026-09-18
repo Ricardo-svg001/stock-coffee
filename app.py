@@ -245,13 +245,13 @@ tw_app = PrefixMiddleware(
     _load_flask_app(ROOT / "markets/tw/app.py", "stockcoffee_tw", TW_CACHE),
     "/tw",
     PUBLIC_ORIGIN,
-    extra_head=BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD,
+    extra_head=VERSION_UPDATES_HEAD,
 )
 us_app = PrefixMiddleware(
     _load_flask_app(ROOT / "markets/us/app.py", "stockcoffee_us", US_CACHE),
     "/us",
     PUBLIC_ORIGIN,
-    extra_head=US_HEAD + BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD,
+    extra_head=US_HEAD + VERSION_UPDATES_HEAD,
 )
 
 # static_folder=None: Flask's built-in /static uses no-cache and would
