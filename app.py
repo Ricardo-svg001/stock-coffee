@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import requests
 from datetime import date
 from pathlib import Path
 
@@ -89,16 +90,66 @@ TW_PAGES = [
 ]
 US_HEAD = '<link rel="stylesheet" href="/static/us-unique.css">\n'
 
+BROAD_INFLATION_HEAD = r"""
+<script>
+(function(){
+  const MARKET = location.pathname.startsWith('/us') ? 'us' : 'tw';
+  let loading = false;
+  function pct(v){ return Number.isFinite(Number(v)) ? Number(v).toFixed(2) + '%' : '—'; }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+  async function renderBroadInflation(){
+    const box=document.getElementById('macroBox');
+    if(!box || loading || box.querySelector('#broadInflationCard')) return;
+    if(!box.querySelector('.card')) return;
+    loading=true;
+    try{
+      const res=await fetch('/'+'api/broad-inflation?market='+MARKET,{cache:'no-store'});
+      if(!res.ok) throw new Error('broad inflation unavailable');
+      const d=await res.json();
+      const card=document.createElement('div');
+      card.className='card';
+      card.id='broadInflationCard';
+      card.innerHTML =
+        '<h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2>'+
+        '<div class="macro-grid">'+
+          '<div class="mstat"><div class="ml">官方 CPI 年增率</div><div class="mv">'+pct(d.cpi_yoy)+'</div><div class="msub">'+esc(d.cpi_period||'')+'</div></div>'+
+          '<div class="mstat"><div class="ml">住宅價格年增率</div><div class="mv">'+pct(d.housing_yoy)+'</div><div class="msub">'+esc(d.housing_period||'')+'</div></div>'+
+          '<div class="mstat"><div class="ml">廣義購買力通膨</div><div class="mv">'+pct(d.broad_yoy)+'</div><div class="msub">CPI 75% · 住宅 25%</div></div>'+
+        '</div>'+
+        '<p style="margin:12px 0 0;font-size:12px;line-height:1.7;opacity:.78">'+
+          '研究型指標，不是官方通膨率。公式：[(1+CPI)<sup>0.75</sup> × (1+住宅價格)<sup>0.25</sup>] − 1。'+
+          '住宅價格已包含土地與建物的成交價影響，因此不再另外加入土地價格，避免重複計算。'+
+        '</p>';
+      const status=box.querySelector(':scope > .status:last-child');
+      box.insertBefore(card,status||null);
+    }catch(e){
+      /* 官方來源暫時失敗時，不用錯誤卡破壞原有 CPI 頁面。 */
+    }finally{ loading=false; }
+  }
+  function arm(){
+    const box=document.getElementById('macroBox');
+    if(!box) return;
+    new MutationObserver(renderBroadInflation).observe(box,{childList:true,subtree:false});
+    renderBroadInflation();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',arm);
+  else arm();
+})();
+</script>
+"""
+
+
 tw_app = PrefixMiddleware(
     _load_flask_app(ROOT / "markets/tw/app.py", "stockcoffee_tw", TW_CACHE),
     "/tw",
     PUBLIC_ORIGIN,
+    extra_head=BROAD_INFLATION_HEAD,
 )
 us_app = PrefixMiddleware(
     _load_flask_app(ROOT / "markets/us/app.py", "stockcoffee_us", US_CACHE),
     "/us",
     PUBLIC_ORIGIN,
-    extra_head=US_HEAD,
+    extra_head=US_HEAD + BROAD_INFLATION_HEAD,
 )
 
 # static_folder=None: Flask's built-in /static uses no-cache and would
@@ -163,6 +214,103 @@ def _cache_versioned_landing_images(resp):
     if path.startswith("/static/") and _is_versioned_landing_image(name):
         resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
     return resp
+
+
+
+_BROAD_INFLATION_FALLBACK_TW = {
+    "housing_yoy": -3.48,
+    "housing_period": "2026 Q1（內政部住宅價格指數）",
+}
+
+
+def _growth_rate_12m(rows):
+    """Return latest 12-month growth from [(YYYY-MM-DD, value), ...]."""
+    if not rows:
+        return None, None
+    points = {str(d)[:10]: float(v) for d, v in rows}
+    latest_date = max(points)
+    year, month = int(latest_date[:4]), int(latest_date[5:7])
+    base_date = f"{year - 1:04d}-{month:02d}-01"
+    base = points.get(base_date)
+    if not base:
+        return None, latest_date
+    return (points[latest_date] / base - 1.0) * 100.0, latest_date
+
+
+def _tw_housing_yoy():
+    """Latest nationwide MOI housing-price YoY; keep an official Q1 seed as fallback."""
+    url = "https://pip.moi.gov.tw/Publicize/Info/E1060"
+    try:
+        r = requests.get(url, timeout=12, headers={
+            "User-Agent": "Mozilla/5.0 StockCoffee/1.0",
+            "Accept-Language": "zh-TW,zh;q=0.9",
+        })
+        r.raise_for_status()
+        text = re.sub(r"<[^>]+>", " ", r.text)
+        text = re.sub(r"\s+", " ", text)
+        m = re.search(
+            r"本季（(\d+)年第(\d)季）全國住宅價格指數為[\d.]+，"
+            r"較上季(?:上漲|下跌)[\d.]+%，較(\d+)年同季(上漲|下跌)([\d.]+)%",
+            text,
+        )
+        if m:
+            roc_year, quarter, _prev_year, direction, raw = m.groups()
+            value = float(raw) * (-1 if direction == "下跌" else 1)
+            return value, f"{int(roc_year) + 1911} Q{quarter}（內政部住宅價格指數）"
+    except Exception:
+        pass
+    seed = _BROAD_INFLATION_FALLBACK_TW
+    return seed["housing_yoy"], seed["housing_period"]
+
+
+def _broad_inflation_payload(market):
+    if market == "us":
+        mod = sys.modules.get("stockcoffee_us")
+        if mod is None or not hasattr(mod, "_fred_series_raw"):
+            raise RuntimeError("US macro source unavailable")
+        cpi_rows = mod._fred_series_raw("CPIAUCSL", years=3)
+        housing_rows = mod._fred_series_raw("HPIPONM226S", years=3)
+        cpi_yoy, cpi_date = _growth_rate_12m(cpi_rows)
+        housing_yoy, housing_date = _growth_rate_12m(housing_rows)
+        if cpi_yoy is None or housing_yoy is None:
+            raise RuntimeError("US inflation series incomplete")
+        cpi_period = cpi_date[:7] + "（BLS CPI / FRED）"
+        housing_period = housing_date[:7] + "（FHFA Purchase-Only HPI / FRED）"
+    else:
+        mod = sys.modules.get("stockcoffee_tw")
+        if mod is None or not hasattr(mod, "_tw_cpi"):
+            raise RuntimeError("TW CPI source unavailable")
+        cpi = mod._tw_cpi()
+        if not cpi:
+            raise RuntimeError("TW CPI unavailable")
+        cpi_period, cpi_yoy = cpi
+        cpi_period = str(cpi_period).replace("M", "-") + "（主計總處 CPI）"
+        housing_yoy, housing_period = _tw_housing_yoy()
+
+    broad = ((1.0 + float(cpi_yoy) / 100.0) ** 0.75
+             * (1.0 + float(housing_yoy) / 100.0) ** 0.25 - 1.0) * 100.0
+    return {
+        "market": market,
+        "cpi_yoy": round(float(cpi_yoy), 2),
+        "cpi_period": cpi_period,
+        "housing_yoy": round(float(housing_yoy), 2),
+        "housing_period": housing_period,
+        "broad_yoy": round(broad, 2),
+        "weights": {"cpi": 0.75, "housing": 0.25},
+        "method": "[(1+CPI)^0.75 * (1+HPI)^0.25] - 1",
+        "estimated": True,
+    }
+
+
+@gateway.get("/api/broad-inflation")
+def broad_inflation():
+    market = (request.args.get("market") or "tw").lower()
+    if market not in ("tw", "us"):
+        return {"error": "market must be tw or us"}, 400
+    try:
+        return _broad_inflation_payload(market)
+    except Exception as exc:
+        return {"error": str(exc), "market": market}, 503
 
 
 @gateway.get("/healthz")
@@ -358,7 +506,7 @@ _legacy_redirects(gateway)
 app = HostRedirect(ApiMarketFallback(DispatcherMiddleware(gateway, {
     "/tw": tw_app,
     "/us": us_app,
-})), PUBLIC_ORIGIN)
+}), skip_prefixes=("/api/catalog", "/api/broad-inflation")), PUBLIC_ORIGIN)
 
 
 if __name__ == "__main__":
