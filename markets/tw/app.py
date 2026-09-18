@@ -64,7 +64,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.18.5"
+APP_VERSION = "2026.09.18.6"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -6221,6 +6221,11 @@ try {
   .screen-presets button:hover,.screen-presets button.on { border-color:var(--caramel); background:var(--milk); color:var(--espresso); }
   .screen-grid { max-width:560px; margin:0 auto 14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .screen-grid .card { margin:0; min-width:0; }
+  /* 拉回篩選：桌面版使用寬版雙欄，善用左右空間；手機維持單欄。 */
+  #p3 .pullback-screen-grid { max-width:920px; gap:14px; }
+  #p3 .pullback-screen-grid > .card { height:100%; }
+  #p3 .screen-summary, #p3 .screen-tools { max-width:920px; }
+  @media(max-width:760px){ #p3 .pullback-screen-grid { grid-template-columns:1fr; max-width:560px; } }
   .screen-sub { margin:12px 0 6px; font-size:12px; color:var(--mocha); font-weight:700; }
   .screen-select { width:100%; max-width:360px; min-height:44px; padding:9px 12px;
            border:1.5px solid var(--grounds); background:var(--foam); color:var(--espresso);
@@ -7289,6 +7294,11 @@ try {
   .nav-more>summary::-webkit-details-marker{display:none}
   .nav-more>summary::after{content:" ▾"}
   .nav-more[open]>summary{margin-bottom:2px}
+  .nav-more-toggle{width:100%;appearance:none;border:0;background:transparent;text-align:left;cursor:pointer;padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
+  .nav-more-toggle::after{content:" ▾"}
+  .nav-more.open>.nav-more-toggle::after{content:" ▴"}
+  .nav-more-body{display:none}
+  .nav-more.open>.nav-more-body{display:block}
   .navitem,.menu-action{width:100%;padding:10px 8px;border:0;border-left:0;border-radius:12px;background:transparent;text-align:left;text-decoration:none;font:inherit}
   .navitem:hover{background:#F4EAD8}.navitem.active{background:#24362C;color:#F7F1E6;border-left:0}
   .navitem.active small{color:#F7F1E6;opacity:.78}
@@ -7832,8 +7842,9 @@ try {
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="nav.pull">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
   <div class="nav-section" data-i18n="nav.sec.learn">教學</div>
   <a class="navitem" data-page="pm" href="/member"><i>💬</i><b data-i18n="nav.member">文章區</b><small data-i18n="nav.member.sub">投資教學與交流</small></a>
-  <details class="nav-more">
-  <summary data-i18n="nav.more">更多</summary>
+  <div class="nav-more">
+  <button class="nav-more-toggle" type="button" aria-expanded="false" data-i18n="nav.more">更多</button>
+  <div class="nav-more-body">
   <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="nav.alert">到價提醒</b><small data-i18n="nav.alert.sub">收盤價提醒・測試中</small></a>
   <a class="navitem" data-page="p10" href="/deduction"><i>📐</i><b data-i18n="nav.deduct">均線扣抵法</b><small data-i18n="nav.deduct.sub">季線與半年線何時追上</small></a>
   <a class="navitem" data-page="pmac" href="/macro"><i>🏦</i><b data-i18n="nav.macro">利率與購買力</b><small data-i18n="nav.macro.sub">台美日公債・台灣 CPI</small></a>
@@ -7845,7 +7856,8 @@ try {
   <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b data-i18n="nav.theme">外觀</b><small data-i18n="nav.theme.sub">切換店面配色</small></button>
   <button id="installPwaNav" class="navitem" type="button"><i>📲</i><b data-i18n="nav.install">安裝手機 App</b><small data-i18n="nav.install.sub">加入主畫面，像 App 一樣開啟</small></button>
-  </details>
+  </div>
+  </div>
 </nav>
 
 <div id="installModal" hidden role="dialog" aria-modal="true" aria-labelledby="installTitle">
@@ -8150,6 +8162,7 @@ try {
   </details>
   <div class="screen-summary" style="display:block" data-i18n="price.basisNote">價格口徑：目前收盤價保留證交所原始值；均線、近期報酬與 RS 使用官方公司行動因子還原後的收盤價。</div>
 
+  <div class="screen-grid pullback-screen-grid">
   <div class="card"><h2><span class="stepno">01</span><span data-i18n="step.universe">股票範圍</span></h2>
     <label class="opt"><input type="radio" name="universe3" value="150" checked><span data-i18n="opt.u150">市值前150大</span></label>
     <label class="opt"><input type="radio" name="universe3" value="300"><span data-i18n="opt.u300">市值前300大</span></label>
@@ -8181,6 +8194,7 @@ try {
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的官方因子還原收盤價圖。長期資料只在勾選後載入。</div>
   </div>
 
+  </div>
   <div class="screen-tools" id="screenTools3"></div>
   <button class="gobtn" id="go3" data-i18n="btn.screen">開始篩選</button>
   <div class="status" id="status3"></div>
@@ -9460,16 +9474,12 @@ if ($('#menuCloseBtn')) $('#menuCloseBtn').onclick = () => {
 if ($('#appMoreBtn')) $('#appMoreBtn').onclick = () => {
   sidebar.classList.add('open'); overlay.classList.add('show');
 };
-/* 桌面側欄「更多」：顯式切換 details，避免桌面瀏覽器／覆蓋層攔截 native summary 點擊。 */
-document.querySelectorAll('#sidebar details.nav-more > summary').forEach(summary => {
-  summary.setAttribute('role','button');
-  summary.setAttribute('aria-expanded', String(summary.parentElement.open));
-  summary.addEventListener('click', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    const details = summary.parentElement;
-    details.open = !details.open;
-    summary.setAttribute('aria-expanded', String(details.open));
+/* 桌面側欄「更多」：不用原生 details，直接切換 class，避免桌面瀏覽器事件衝突。 */
+document.querySelectorAll('#sidebar .nav-more-toggle').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    const more=btn.closest('.nav-more'), open=!more.classList.contains('open');
+    more.classList.toggle('open',open); btn.setAttribute('aria-expanded',String(open));
   });
 });
 /* 分頁 id ↔ 網址路徑。每個功能頁都有自己的網址，伺服器只送出該頁的 HTML（各網址內容獨立，
