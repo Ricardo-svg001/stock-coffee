@@ -59,7 +59,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.18.4"
+APP_VERSION = "2026.09.18.5"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -6173,6 +6173,11 @@ __SEO_HEAD__
             border:1.5px solid var(--caramel); border-radius:8px; padding:1px 7px; margin-right:9px; }
   .screen-grid { max-width:560px; margin:0 auto 14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .screen-grid .card { margin:0; min-width:0; }
+  /* 拉回篩選：桌面版使用寬版雙欄，善用左右空間；手機維持單欄。 */
+  #p3 .pullback-screen-grid { max-width:920px; gap:14px; }
+  #p3 .pullback-screen-grid > .card { height:100%; }
+  #p3 .screen-summary, #p3 .screen-tools { max-width:920px; }
+  @media(max-width:760px){ #p3 .pullback-screen-grid { grid-template-columns:1fr; max-width:560px; } }
   .screen-advanced { max-width:560px; margin:0 auto 14px; }
   @media(max-width:600px){ .screen-grid { grid-template-columns:1fr; } }
   /* 豆子強度 */
@@ -7275,7 +7280,7 @@ __SEO_HEAD__
   .nav-more{margin:4px 0 0;padding:0;border:0;background:transparent}
   .nav-more>summary{list-style:none;cursor:pointer;padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
   .nav-more>summary::-webkit-details-marker{display:none}
-  .nav-more>summary::after{content:" ▾"}
+  .nav-more>summary::after{content:" ▾"}.nav-more-toggle{width:100%;appearance:none;border:0;background:transparent;text-align:left;cursor:pointer;padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}.nav-more-toggle::after{content:" ▾"}.nav-more.open>.nav-more-toggle::after{content:" ▴"}.nav-more-body{display:none}.nav-more.open>.nav-more-body{display:block}
   .navitem,.menu-action{display:block;width:100%;padding:10px 8px;border:0;border-left:0;border-radius:12px;background:transparent;color:var(--espresso);text-align:left;text-decoration:none;font:inherit}
   .navitem:hover,.menu-action:hover{background:#F4EAD8}
   html[data-theme="c"] .navitem:hover,html[data-theme="c"] .menu-action:hover{background:#2b4249;color:#f5ead7}
@@ -7511,8 +7516,9 @@ __SEO_HEAD__
   <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
   <div class="nav-section"><span class="q-zh">教學</span><span class="q-en" style="display:none">Learn</span></div>
   <a class="navitem" data-page="pm" href="/articles"><i>📚</i><b data-i18n="pm.title">文章區</b><small data-i18n="pm.sub">美股大盤與動量交易教學</small></a>
-  <details class="nav-more">
-  <summary><span class="q-zh">更多</span><span class="q-en" style="display:none">More</span></summary>
+  <div class="nav-more">
+  <button class="nav-more-toggle" type="button" aria-expanded="false"><span class="q-zh">更多</span><span class="q-en" style="display:none">More</span></button>
+  <div class="nav-more-body">
   <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="p4.title">到價提醒</b><small data-i18n="nav.alert.sub">收盤到價提醒（測試中）</small></a>
   <a class="navitem" data-page="p10" href="/deduction"><i>📐</i><b data-i18n="nav.deduct">均線扣抵法</b><small data-i18n="nav.deduct.sub">50／100／150MA 何時追上</small></a>
   <a class="navitem" data-page="pmac" href="/macro"><i>🏦</i><b data-i18n="pmac.title">利率與購買力</b><small data-i18n="nav.macro.sub">美債 2Y・10Y・CPI</small></a>
@@ -7522,7 +7528,8 @@ __SEO_HEAD__
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="p7.title">我的績效</b><small data-i18n="nav.twr.sub">TWR 報酬率試算</small></a>
   <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="p12.title">同期比較</b><small data-i18n="nav.compare.sub">如果當初買了別檔</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b><span class="q-zh">外觀</span><span class="q-en" style="display:none">Theme</span></b><small><span class="q-zh">切換店面配色</span><span class="q-en" style="display:none">Change the café palette</span></small></button>
-  </details>
+  </div>
+  </div>
 </nav>
 
 <div class="wrap">
@@ -7701,6 +7708,7 @@ __FED_POLICY_PANEL__
     </div>
   </details>
 
+  <div class="screen-grid pullback-screen-grid">
   <div class="card"><h2><span class="stepno">01</span><span data-i18n="step.universe">股票範圍</span></h2>
     <label class="opt"><input type="radio" name="universe3" value="150" checked><span data-i18n="opt.u150">市值前150大</span></label>
     <label class="opt"><input type="radio" name="universe3" value="300"><span data-i18n="opt.u300">市值前300大</span></label>
@@ -7732,6 +7740,7 @@ __FED_POLICY_PANEL__
     <div style="font-size:12px;color:var(--mocha);margin-top:4px;line-height:1.7" data-i18n="screen.structureNote">回溯前高、最大回落、整理月數與突破時點，並顯示可拖曳平移的長期收盤價圖。美股使用既有五年收盤快取。</div>
   </div>
 
+  </div>
   <div class="screen-tools" id="screenTools3"></div>
   <button class="gobtn" id="go3" data-i18n="btn.screen">開始篩選</button>
   <div class="status" id="status3"></div>
@@ -8622,16 +8631,12 @@ if ($("#menuCloseBtn")) $("#menuCloseBtn").onclick = () => {
 if ($("#appMoreBtn")) $("#appMoreBtn").onclick = () => {
   sidebar.classList.add("open"); overlay.classList.add("show");
 };
-/* 桌面側欄「更多」：顯式切換 details，避免桌面瀏覽器／覆蓋層攔截 native summary 點擊。 */
-document.querySelectorAll("#sidebar details.nav-more > summary").forEach(summary => {
-  summary.setAttribute("role","button");
-  summary.setAttribute("aria-expanded", String(summary.parentElement.open));
-  summary.addEventListener("click", e => {
-    e.preventDefault();
-    e.stopPropagation();
-    const details = summary.parentElement;
-    details.open = !details.open;
-    summary.setAttribute("aria-expanded", String(details.open));
+/* 桌面側欄「更多」：不用原生 details，直接切換 class，避免桌面瀏覽器事件衝突。 */
+document.querySelectorAll("#sidebar .nav-more-toggle").forEach(btn => {
+  btn.addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation();
+    const more=btn.closest(".nav-more"), open=!more.classList.contains("open");
+    more.classList.toggle("open",open); btn.setAttribute("aria-expanded",String(open));
   });
 });
 if ($("#menuThemeBtn")) $("#menuThemeBtn").addEventListener("click", e => {
@@ -11259,7 +11264,10 @@ if (START_PAGE && $("#" + START_PAGE)){
   document.querySelectorAll(".navitem").forEach(i =>
     i.classList.toggle("active", i.dataset.page === START_PAGE));
   const activeNav = document.querySelector(`.navitem[data-page="${START_PAGE}"]`);
-  if (activeNav && activeNav.closest("details")) activeNav.closest("details").open = true;
+  if (activeNav && activeNav.closest(".nav-more")) {
+    const more=activeNav.closest(".nav-more"); more.classList.add("open");
+    more.querySelector(".nav-more-toggle")?.setAttribute("aria-expanded","true");
+  }
 }
 const activeTab = START_PAGE === "home" ? "market"
                 : (START_PAGE === "p1" || START_PAGE === "pind"
