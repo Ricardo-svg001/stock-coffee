@@ -40,11 +40,11 @@ def test_broad_inflation_failure_is_visible_instead_of_silent():
     assert "推估通膨資料暫時無法完成計算" in source
 
 
-def test_requested_four_broad_inflation_fields():
+def test_broad_inflation_cards_restore_four_periods_with_two_bold_source_lines():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert "本年度廣義購買力通膨" in source
-    assert "本年度住宅價格" in source
-    assert "近十年廣義購買力通膨" in source
-    assert "近十年度住宅價格" in source
-    assert "p.label==='近一年'" not in source
-    assert "p.label==='近五年'" not in source
+    assert "const rows=(d.periods||[]).map(p =>" in source
+    assert '<div class="broad-source-line">CPI ' in source
+    assert '<div class="broad-source-line">住宅價格 ' in source
+    assert "font-weight:800" in source
+    assert "本年度廣義購買力通膨" not in source
+    assert "近十年度住宅價格" not in source

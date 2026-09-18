@@ -91,6 +91,18 @@ TW_PAGES = [
 US_HEAD = '<link rel="stylesheet" href="/static/us-unique.css">\n'
 
 BROAD_INFLATION_HEAD = r"""
+<style>
+#broadInflationCard .broad-inflation-stat .mv{margin-bottom:10px}
+#broadInflationCard .broad-source-line{
+  display:block;
+  margin-top:4px;
+  font-size:13px;
+  line-height:1.45;
+  font-weight:800;
+  letter-spacing:.01em;
+  color:var(--espresso,#33241a);
+}
+</style>
 <script>
 (function(){
   const MARKET = location.pathname.startsWith('/us') ? 'us' : 'tw';
@@ -106,20 +118,12 @@ BROAD_INFLATION_HEAD = r"""
       const res=await fetch(location.origin+'/api/broad-inflation?market='+MARKET,{cache:'no-store'});
       if(!res.ok) throw new Error('broad inflation unavailable');
       const d=await res.json();
-      const periods=d.periods||[];
-      const ytd=periods.find(p=>p.label==='本年度');
-      const ten=periods.find(p=>p.label==='近十年');
-      const tiles=[
-        ytd && {label:'本年度廣義購買力通膨',value:ytd.broad,sub:'CPI 75% · 住宅 25%'},
-        ytd && {label:'本年度住宅價格',value:ytd.housing,sub:(ytd.base||'')+' → '+(ytd.latest||'')},
-        ten && {label:'近十年廣義購買力通膨',value:ten.broad,sub:'CPI 75% · 住宅 25%'},
-        ten && {label:'近十年度住宅價格',value:ten.housing,sub:(ten.base||'')+' → '+(ten.latest||'')}
-      ].filter(Boolean);
-      const rows=tiles.map(p =>
-        '<div class="mstat">'+
+      const rows=(d.periods||[]).map(p =>
+        '<div class="mstat broad-inflation-stat">'+
           '<div class="ml">'+esc(p.label)+'</div>'+
-          '<div class="mv">'+pct(p.value)+'</div>'+
-          '<div class="msub">'+esc(p.sub)+'</div>'+
+          '<div class="mv">'+pct(p.broad)+'</div>'+
+          '<div class="broad-source-line">CPI '+pct(p.cpi)+'</div>'+
+          '<div class="broad-source-line">住宅價格 '+pct(p.housing)+'</div>'+
         '</div>'
       ).join('');
       if(!rows) return;

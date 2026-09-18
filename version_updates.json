@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "number": 54,
+      "title": "恢復四期廣義通膨資料並強化卡片資訊層級",
+      "body": "## 這次更新\n\n- 恢復「廣義購買力通膨」原本四個期間：\n  - 近一年\n  - 本年度\n  - 近五年\n  - 近十年\n- 每張卡片的大型粗體百分比維持作為「廣義購買力通膨」的主要結論。\n- 下方資料來源改成兩行，不再擠在同一行：\n  - CPI x.xx%\n  - 住宅價格 x.xx%\n- CPI 與住宅價格兩行都改成粗體小字，讓結論與來源的資訊層級更清楚。\n- 保留既有 CPI 75% + 住宅價格 25% 幾何加權算法與資料來源。\n- 更新回歸測試，固定四期顯示與兩行粗體來源格式。\n\n## 使用者可見變化\n\n每格會呈現「期間名稱 → 大型推估通膨結論 → CPI → 住宅價格」，閱讀上不再把結論與來源混在一起。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/54"
+    },
+    {
       "number": 51,
       "title": "調整廣義購買力通膨為本年度與近十年四欄",
       "body": "## 這次更新\n\n- 將「廣義購買力通膨」卡片改成四個固定欄位：\n  - 本年度廣義購買力通膨\n  - 本年度住宅價格\n  - 近十年廣義購買力通膨\n  - 近十年度住宅價格\n- 不再顯示近一年與近五年欄位。\n- 廣義購買力通膨仍使用 CPI 75% + 住宅價格 25% 的幾何加權。\n- 住宅價格欄位直接顯示該期間住宅價格指數的累積變動百分比。\n- 本次只調整台股／美股共用的前端呈現，既有資料來源與計算方式不變。\n- 新增回歸測試，固定四個欄位名稱與版面需求。\n\n## 使用者可見變化\n\n「利率與購買力」頁面的推估通膨區塊會只保留本年度與近十年兩個時間尺度，並將廣義通膨與住宅價格拆開顯示。",
@@ -62,13 +69,6 @@
       "body": "## Why\nLanguage switching was buried under **更多**, while 「支持本站」 occupied the high-visibility hamburger slot. Make ZH/EN obvious on both TW and US menus.\n\n## What changed\n- Removed the sidebar/hamburger support CTA from **Taiwan** and **US** menus.\n- Moved the existing `#menuLangBtn` toggle (`toggleLang` / `.q-zh` / `.q-en`) into that same prominent slot, with the previous support-card styling.\n- Left a single language control in each menu (no duplicate under More).\n- Cross-market café links stay immediately below the language slot and before **選股**.\n- Support remains on homepage, About (TW), and footer. Buy Me a Coffee destination, new-tab attributes, voluntary copy, and palette are unchanged.\n- Bumped `APP_VERSION` on both markets (`2026.09.17.2` TW, `2026.09.17.1` US).\n- Updated sidebar/support/nav tests and `AGENTS.md` to match this menu layout.\n\n## Tests\n- `markets/tw/tests/test_about_sponsor.py`\n- `markets/tw/tests/test_sidebar_market_switch.py`\n- `markets/tw/tests/test_home_island_layout.py`\n- `markets/us/tests/test_support_and_industry_layout.py`\n- `markets/us/tests/test_mobile_bottom_nav.py`\n\nParent can squash-merge to `main` for Zeabur auto-deploy.",
       "date": "2026-09-17",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/43"
-    },
-    {
-      "number": 42,
-      "title": "Fix TW screener desktop alignment and landing door type",
-      "body": "Two desktop layout fixes on current `main` only. Round 3 café chrome, large filter pills, and the sparse 公司／漲幅／為什麼入選 table stay in place.\n\n## 1. TW 強勢股篩選 alignment\nOn ≥1024px (and the 641px+ wide table), `table-layout:auto` plus `td:nth-child(-n+4) { text-align:left }` treated all four sparse columns as equal left-aligned blocks. Returns sat in large empty gaps. The intro stayed at 760px while filters/results used 1180px, so left edges did not line up. The advanced-filter 2-column grid also stretched Round 3 chips into half-width bars.\n\n**Fix** (`markets/tw/app.py` CSS):\n- Shared 1180px left edge for title, intro, chips, tools, and results\n- Fixed 4-column wide table: company ~24%, compact right-aligned 20/60-day returns, why-selected takes the rest\n- Desktop result filters as a 3-column toolbar\n- Chips stay inside the 2×2 card grid (`max-width:100%`); advanced options wrap instead of stretching\n\n## 2. Landing chalkboard door type\nDesktop landscape 台股／美股 door labels were clamped to 8–11px again. That enlarge never merged from draft PR 15. Ported onto today’s `static/landing.html`: `clamp(15px, 15cqw, 30px)`, stacked flag/title, English subtitle scaled. Buttons stay pinned on the wall boards. No about-page/sponsor work.\n\n## Version / tests\n- TW `APP_VERSION` → `2026.09.17.1` (one bump; US untouched)\n- `markets/tw/tests/test_round3_screener_ux.py` and `test_home_market_dashboard.py` cover screener/wide layout\n- `tests/test_landing.py` asserts the tiny 8–11px clamp is gone\n\nBase is current `main` (`7bf9edf`). Not stacked on older layout PRs.",
-      "date": "2026-09-17",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/42"
     }
   ]
 }
