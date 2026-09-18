@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "number": 57,
+      "title": "台股同步顯示美債 2Y／10Y／30Y 區間變化",
+      "body": "## 這次更新\n\n- 將 PR #55 的美債時間軸區間變化完整同步到台股「利率與購買力」頁。\n- 點選 3 個月／1 年／3 年後，除了切換折線圖時間範圍，也會同步顯示：\n  - 2Y 起點殖利率 → 最新殖利率\n  - 10Y 起點殖利率 → 最新殖利率\n  - 30Y 起點殖利率 → 最新殖利率\n  - 各期限淨變化（bp）\n- 計算方式與美股一致：選定區間第一筆有效值至最新有效值，1 個百分點 = 100 bp。\n- 手機版改為直向排列，避免三組數值過度擁擠。\n- 台股 APP_VERSION 更新為 2026.09.18.3。\n- 新增台股回歸測試，避免之後再次只更新美股而漏掉台股。\n\n## 使用者可見變化\n\n台股與美股的美債時間軸互動規格現在一致。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/57"
+    },
+    {
       "number": 53,
       "title": "讓飆股結構以結構階段為核心，型態改為附加篩選",
       "body": "## 這次調整\n\n- 「飆股結構回測」改成以結構階段作為核心入選條件：結構發展中、接近完成、結構符合會直接依完成程度顯示。\n- 圖形型態改為附加分類，預設選項改成「全部型態」；股票不會再因為沒有被辨識成 U 型底或杯柄而從主清單消失。\n- 保留 U 型底、杯柄、U 型底或杯柄三個型態選項，使用者主動選擇後才套用型態篩選。\n- 單股診斷 API 與頁面跟著新邏輯調整：預設診斷不再把「未辨識 U 型底／杯柄」視為未入選原因。\n- API 的預設 pattern 從 `u_or_cup` 改為 `all`，無效 pattern 也回退到 `all`。\n- 更新中英文頁面說明與 SEO，明確區分「結構階段」與「圖形型態」。\n\n## 對聯電 2303 的影響\n\n若聯電仍是「結構符合」，即使型態顯示「未辨識」，在預設「全部型態」下也會出現在飆股結構主頁。只有使用者主動切換到 U 型底／杯柄相關篩選時才會被排除。\n\n## 測試\n\n- 保留既有測試：指定 `u_or_cup` 時，非 U 型底／杯柄仍會被正確排除。\n- 新增預設 `all` 測試：同一檔股票應通過型態層並出現在主頁結果。",
@@ -62,13 +69,6 @@
       "body": "## 這次更新\n\n- 台股與美股行情頁面最下方新增「版本更新」連結，位置接在「隱私權政策 · ☕ 支持本站 · 聯絡我們」之後。\n- 點擊後以彈出視窗顯示最近 10 個已合併 PR。\n- 每筆更新顯示 PR 合併日期、PR 編號、標題與 PR 內容，可直接點進 GitHub PR。\n- 更新紀錄由 GitHub merged PR 自動產生，不需要另外維護一份 changelog。\n- GitHub API 暫時失敗時，伺服器可沿用最近一次快取結果。\n- 新增專案守則：之後所有功能與修正都必須先開 branch / PR，完成後才能 merge main；PR 標題與內容同時作為網站更新紀錄。\n- 新增回歸測試，防止版本更新入口、API 或 PR-only 工作流程被移除。\n\n## 使用者可見變化\n\n頁尾將顯示：\n「隱私權政策 · ☕ 支持本站 · 聯絡我們 · 版本更新」\n\n「版本更新」視窗會顯示最近 10 次合併更新的日期與內容。",
       "date": "2026-09-18",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/46"
-    },
-    {
-      "number": 45,
-      "title": "修正 iPhone Google 登入返回後仍未登入",
-      "body": "iPhone Chrome 與主畫面 App 原本強制使用 redirect，但正式環境 authDomain 為 stock-coffee.firebaseapp.com，與網站不同網域，符合 Firebase 官方所述的儲存分割風險。本 PR 處理這條失敗路徑；尚未實機證實根因或登入成功。\n\n改動：\n- 新增固定 Firebase project 的 /__/auth/ 代理，提供 handler、iframe 與 JS，不轉送網站 Cookie／Authorization，不快取回呼內容，限制請求大小與逾時。\n- iPhone 僅在 authDomain 與目前網站相同時使用 redirect；尚未完成設定時使用 popup，遭封鎖時不回退到有問題的跨網域 redirect。\n- 明確設定持久登入、避免重複點擊、記錄非敏感 redirect 旗標，返回卻無使用者時顯示失敗提示。\n- 更新首頁腳本版本與 MEMBER_SETUP.md 的部署、OAuth 登記、驗收及回退步驟。\n\n驗證：15 個 Python 測試及 6 個 Node controller 測試全部通過；涵蓋既有會員 API／入口、代理 payload 與憑證隔離、失敗與重試、登入還原及登出。\n\n部署次序：\n1. 合併並部署，保留既有 FIREBASE_AUTH_DOMAIN，先啟用 popup 修正。\n2. 在目前 Firebase Google provider 使用的 Web OAuth client 新增 https://stock-coffee.com/__/auth/handler，確認 Firebase authorized domains 包含 stock-coffee.com。\n3. 確認代理路徑可用且 CDN 不快取，再把 Zeabur FIREBASE_AUTH_DOMAIN 改為 stock-coffee.com 並重啟。\n4. 在 iPhone Chrome 與主畫面 App 分別驗證登入、重開、台股頁與登出。\n\n沒有修改正式環境控制台或合併部署；實機 OAuth 驗收待完成。",
-      "date": "2026-09-17",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/45"
     }
   ]
 }
