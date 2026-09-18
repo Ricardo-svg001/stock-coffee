@@ -76,3 +76,23 @@ def test_market_html_receives_only_the_clients_it_needs():
     assert "market_specific = self.TW_SCRIPTS if is_tw else self.US_SCRIPTS" in source
     assert "self.MARKET_SCRIPTS + market_specific" in source
     assert "account-ui-fix.js" not in source
+
+
+def test_privacy_policy_covers_google_sign_in_and_member_data():
+    policy = (ROOT / "privacy_policy.py").read_text(encoding="utf-8")
+    bootstrap = (ROOT / "account_bootstrap.py").read_text(encoding="utf-8")
+
+    assert "Firebase Authentication" in policy
+    assert "Firebase UID" in policy
+    assert "Google 帳號電子郵件地址" in policy
+    assert "Google 顯示名稱" in policy
+    assert "Google 個人頭像網址" in policy
+    assert "不會取得或保存你的 Google 密碼" in policy
+    assert "台股自選股清單與風控狀態" in policy
+    assert "已儲存的篩選條件" in policy
+    assert "價格提醒設定" in policy
+    assert "核心工具可在不登入的情況下使用" in policy
+    assert "2026 年 9 月 18 日" in policy
+    assert "policies.google.com/privacy" in policy
+    assert "firebase.google.com/support/privacy" in policy
+    assert "_tw_module.PRIVACY_PAGE = CURRENT_PRIVACY_PAGE" in bootstrap
