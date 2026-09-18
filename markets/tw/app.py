@@ -64,7 +64,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.18.3"
+APP_VERSION = "2026.09.18.4"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -848,7 +848,7 @@ def _stale_age(name, hours, settle_hour=TW_SETTLE_HOUR):
 
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 TREASURY_XML = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
-MACRO_CACHE_FILE = "risk_free_rates_v7.json"   # v7: 美債改接財政部每日資料，避免 FRED 發布延遲
+MACRO_CACHE_FILE = "risk_free_rates_v8.json"   # v8: macro payload 內建廣義購買力通膨
 JGB_DAILY_CSV = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv"
 JGB_HISTORY_CSV = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv"
 MACRO_REFRESH_HOURS = 1          # 日債每日檔 09:30 日本時間發布；落後時每小時重試
@@ -1463,6 +1463,107 @@ def _tw_treasury_yields():
     return {key: (date, value) for key, value in values.items()}
 
 
+_TW_HPI_FALLBACK = {
+    "2016Q1": 99.32,
+    "2021Q1": 110.61,
+    "2025Q1": 149.03,
+    "2025Q4": 145.52,
+    "2026Q1": 143.85,
+}
+
+
+def _tw_housing_index_series():
+    """內政部全國住宅價格季指數；新資料失敗時沿用舊快取與官方錨點。"""
+    cached = _load_cache("tw_housing_index_v1.json", 24)
+    values = dict(cached) if isinstance(cached, dict) else {}
+    if not values:
+        try:
+            r = requests.get(
+                "https://pip.moi.gov.tw/Publicize/Info/E1060",
+                timeout=15,
+                headers={"User-Agent": "Mozilla/5.0 StockCoffee/1.0",
+                         "Accept-Language": "zh-TW,zh;q=0.9"},
+            )
+            r.raise_for_status()
+            text = re.sub(r"<[^>]+>", " ", r.text)
+            text = re.sub(r"&nbsp;|&#160;", " ", text)
+            text = re.sub(r"\s+", " ", text)
+            for roc_year, quarter, raw in re.findall(
+                    r"(?<!\d)(1\d{2})\s*年第\s*([1-4])\s*季\s+([0-9]+(?:\.[0-9]+)?)",
+                    text):
+                value = float(raw)
+                if 50 <= value <= 250:
+                    values["%04dQ%s" % (int(roc_year) + 1911, quarter)] = value
+            if values:
+                _save_cache("tw_housing_index_v1.json", values)
+        except Exception:
+            stale = _load_cache("tw_housing_index_v1.json", None)
+            if isinstance(stale, dict):
+                values.update(stale)
+    for key, value in _TW_HPI_FALLBACK.items():
+        values.setdefault(key, value)
+    return values
+
+
+def _broad_growth(series, latest, base):
+    if latest not in series or base not in series or not series.get(base):
+        return None
+    return (float(series[latest]) / float(series[base]) - 1.0) * 100.0
+
+
+def _broad_rate(cpi_rate, housing_rate):
+    if cpi_rate is None or housing_rate is None:
+        return None
+    return ((1 + cpi_rate / 100.0) ** 0.75
+            * (1 + housing_rate / 100.0) ** 0.25 - 1) * 100.0
+
+
+def _tw_broad_inflation_data():
+    cpi = {}
+    for period, value in (_tw_cpi_index_series() or {}).items():
+        m = re.fullmatch(r"(\d{4})M(\d{2})", str(period))
+        if m:
+            cpi["%s-%s" % (m.group(1), m.group(2))] = float(value)
+
+    housing = {}
+    usable = []
+    for qkey, value in _tw_housing_index_series().items():
+        m = re.fullmatch(r"(\d{4})Q([1-4])", str(qkey))
+        if not m:
+            continue
+        month_key = "%04d-%02d" % (int(m.group(1)), int(m.group(2)) * 3)
+        housing[month_key] = float(value)
+        if month_key in cpi:
+            usable.append((qkey, month_key))
+    if not usable:
+        return None
+
+    latest_q, latest = max(usable)
+    year, month = map(int, latest.split("-"))
+    periods = []
+    for label, base in (
+        ("近一年", "%04d-%02d" % (year - 1, month)),
+        ("本年度", "%04d-12" % (year - 1)),
+        ("近五年", "%04d-%02d" % (year - 5, month)),
+        ("近十年", "%04d-%02d" % (year - 10, month)),
+    ):
+        cpi_rate = _broad_growth(cpi, latest, base)
+        housing_rate = _broad_growth(housing, latest, base)
+        broad = _broad_rate(cpi_rate, housing_rate)
+        if broad is not None:
+            periods.append({"label": label, "latest": latest, "base": base,
+                            "cpi": round(cpi_rate, 2),
+                            "housing": round(housing_rate, 2),
+                            "broad": round(broad, 2)})
+    return {
+        "source_period": latest_q,
+        "source_note": "主計總處 CPI（月）+ 內政部全國住宅價格指數（季），以季末月份對齊",
+        "periods": periods,
+        "weights": {"cpi": 0.75, "housing": 0.25},
+        "estimated": True,
+    } if periods else None
+
+
 def _macro_data(force=False):
     """組裝台美日公債殖利率、CPI 與美日近三年曲線。"""
     previous = _load_cache(MACRO_CACHE_FILE, None)
@@ -1557,6 +1658,11 @@ def _macro_data(force=False):
     jp_history = [{"date": row["date"], "jp2y": row["us2y"],
                    "jp10y": row["us10y"], "jp30y": row["us30y"]}
                   for row in jp_history]
+    try:
+        broad_inflation = _tw_broad_inflation_data()
+    except Exception:
+        broad_inflation = None
+
     # 單一來源暫時失敗時保留上一版該市場，不讓一次網路錯誤清掉可用內容。
     if previous:
         fresh_keys = {it.get("key") for it in items}
@@ -1566,8 +1672,10 @@ def _macro_data(force=False):
             conclusions = previous.get("yield_conclusions", [])
         if not jp_history:
             jp_history = previous.get("jp_yield_history", [])
+        if not broad_inflation:
+            broad_inflation = previous.get("broad_inflation")
     data = {"items": items, "yield_history": history, "jp_yield_history": jp_history,
-            "yield_conclusions": conclusions,
+            "yield_conclusions": conclusions, "broad_inflation": broad_inflation,
             "updated": now.strftime("%Y-%m-%d"),
             "fetched_at": _tpe_now().strftime("%Y-%m-%d %H:%M")}
     if items:
@@ -6232,6 +6340,8 @@ try {
     .yield-change-item { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
     .yield-change-range { margin-top:0; }
   }
+  .broad-inflation-stat .mv { margin-bottom:10px; }
+  .broad-source-line { display:block; margin-top:4px; font-size:13px; line-height:1.45; font-weight:800; color:var(--espresso); }
   .yield-findings { margin:8px 0 0; padding-left:20px; }
   .yield-findings li { color:#555; line-height:1.7; margin:5px 0; }
   .yield-findings li.alert { color:#9b3f2d; font-weight:700; }
@@ -9686,6 +9796,13 @@ function setupYieldHover(svg, rows){
   svg.addEventListener('pointermove',show); svg.addEventListener('pointerdown',show);
   svg.addEventListener('pointerleave',()=>hover.setAttribute('visibility','hidden'));
 }
+function broadInflationCard(data){
+  if(!data || !data.periods || !data.periods.length){
+    return '<div class="card"><h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2><div class="status">推估通膨資料暫時無法完成計算；官方 CPI 仍可正常使用。</div></div>';
+  }
+  const rows=data.periods.map(p=>`<div class="mstat broad-inflation-stat"><div class="ml">${p.label}</div><div class="mv">${Number(p.broad).toFixed(2)}%</div><div class="broad-source-line">CPI ${Number(p.cpi).toFixed(2)}%</div><div class="broad-source-line">住宅價格 ${Number(p.housing).toFixed(2)}%</div></div>`).join('');
+  return `<div class="card broad-inflation-card"><h2>${LANG==='en'?'Broad purchasing-power inflation':'廣義購買力通膨'} <small style="font-size:.72em;font-weight:600;opacity:.72">${LANG==='en'?'estimate':'推估值'}</small></h2><div class="macro-grid">${rows}</div><p style="margin:12px 0 0;font-size:12px;line-height:1.7;opacity:.78">CPI 75% + 住宅價格 25%，採幾何加權；這是 Stock Coffee 研究型購買力指標，不是官方 CPI。</p><div class="msub" style="margin-top:8px">${data.source_note||''} · 最新共同期間 ${data.source_period||''}</div></div>`;
+}
 function renderMacro(d, box){
   if (!d.items || !d.items.length){ box.innerHTML = '<div class="status">' + t('msg.noData','暫時無法取得資料，稍後再試。') + '</div>'; return; }
   macroLoaded = true; MACRO_DATA = d;
@@ -9700,6 +9817,7 @@ function renderMacro(d, box){
   };
   let html = `<div class="macro-countries">${groups.slice(0,3).map(card).join('')}</div>`;
   html += card(groups[3]);
+  html += broadInflationCard(d.broad_inflation);
   html += `<div class="macro-yields">${yieldChart(d.yield_history, 'us', US_YIELD_DAYS)}${yieldChart(d.jp_yield_history, 'jp')}</div>`;
   if (d.yield_conclusions && d.yield_conclusions.length){
     html += `<div class="card"><h2>${LANG==='en'?'Yield curve reading':'殖利率判讀卡'}</h2><div class="reading-card"><div class="reading-row"><b>${LANG==='en'?'Data':'數據'}</b><span>${LANG==='en'?`Checked ${d.updated}; latest available closing yields.`:`資料檢查日 ${d.updated}；顯示最近可用收盤殖利率。`}</span></div><div class="reading-row"><b>${LANG==='en'?'Reading':'解讀'}</b><ul class="yield-findings">${d.yield_conclusions.map(c=>`<li class="${c.level||''}">${macroConclusion(c.text)}</li>`).join('')}</ul></div><div class="reading-row"><b>${LANG==='en'?'Limit':'限制'}</b><span>${LANG==='en'?'Rule-based review of past reversals, percentiles and curve spreads; it cannot predict the next rate move.':'依過去反轉、百分位與曲線利差整理，不能據此預測下一次利率方向。'}</span></div></div></div>`;
