@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "number": 48,
+      "title": "改用內建 changelog 修正版更新讀取失敗",
+      "body": "## 這次修正\n\n- 移除版本更新功能對 GitHub Runtime API 的依賴。\n- 新增部署包內的 `version_updates.json`，直接保存最近 10 個已合併 PR 的 PR 編號、標題、內容、日期與連結。\n- `/api/version-updates` 改成只讀本機 JSON，不再由 Zeabur 即時連 GitHub，因此不受 GitHub rate limit、機房網路或瀏覽器 CORS 影響。\n- 前端也移除 GitHub API fallback，只讀同網域 `/api/version-updates`。\n- 將現有最近 10 個 merged PR 寫入 changelog。\n- 更新專案規則：之後每支 PR 在 merge 前都必須把自己的 PR 標題、內容、日期與連結加入 `version_updates.json`，並維持只保留最新 10 筆。\n- 保留頁尾「版本更新」與其他 footer 連結相同的文字與字型樣式。\n\n## 使用者可見變化\n\n點擊「版本更新」後不再依賴 GitHub 即時連線，而是直接顯示隨網站一起部署的最近 10 筆更新，因此 Zeabur 重新部署後應可穩定顯示。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/48"
+    },
+    {
       "number": 47,
       "title": "修正版更新連結樣式與 GitHub 讀取失敗問題",
       "body": "## 這次修正\n\n- 將頁尾「版本更新」從 button 改成真正的 `<a>` 連結，直接繼承 footer 既有連結樣式，讓字型、字重、顏色與「隱私權政策／☕ 支持本站／聯絡我們」保持一致。\n- 修正版本更新視窗在 Zeabur 顯示「暫時無法取得版本更新」的問題。\n- 讀取流程改成雙路徑：\n  1. 先讀本站 `/api/version-updates`\n  2. 若 Zeabur 後端連 GitHub API 失敗，瀏覽器直接讀 GitHub 公開 Pull Requests API\n- GitHub API 加上正式 API version header；若未來 Zeabur 設定 `GITHUB_TOKEN`，後端也會自動使用 token，提高 rate limit。\n- 保留既有最近 10 個 merged PR、日期、標題、PR 內容與連結顯示方式。\n- 新增回歸測試，避免之後再次改成 button 或移除 fallback。\n\n## 使用者可見變化\n\n頁尾四個連結視覺會一致：\n「隱私權政策 · ☕ 支持本站 · 聯絡我們 · 版本更新」\n\n即使 Zeabur 後端暫時無法連 GitHub，版本更新視窗仍可由瀏覽器直接取得最近 10 個已合併 PR。",
@@ -62,13 +69,6 @@
       "body": "Round 3 UX on `/tw/` and `/us/` after the café landing door. Rounds 1–2 stay in place (naming/filter/table copy; first-screen collapse; TWSE+TPEX top-300 rising-count). This is presentation only — data APIs are unchanged. Merge to `main` deploys via Zeabur.\n\n## What changed\n\n**Café visual continuity.** Market home and screener results keep cream/caramel paper, grain overlay, and warm table chrome instead of jumping to a cold spreadsheet. `static/landing.html` is untouched.\n\n**Screener controls.** Primary filters (industry, recent return, sort) are larger chips/pills. Advanced options sit in a disclosure so six tiny selects are not the first row. Round 1 `.rfgroup` integrity is preserved (label stays with its value).\n\n**Sparse results.** Default columns are company (code + name), the return(s) that matter for that screen, and a short 「為什麼入選」. RS, structure, EPS YoY, valuation, and similar fields stay behind row expand (or the existing stock page). Default first impression is no longer a 10+ column horizontal scroll.\n\n**Badges.** 「短中期同步強勢」 and similar pills are hidden when they apply to ≥70% of the current result set, so the default momentum screen does not stamp every row with the same decorative badge. The why-selected cell then uses the actual screen criteria instead.\n\n**Round 2 home structure kept.** First screen is still battle status + today’s 強勢股篩選 card; heavy stats stay behind 「展開市場狀態」. Nav is still 今天／選股／教學／更多. Title stays 強勢股篩選. TW rising-count universe remains 上市+上櫃 top 300.\n\n## Tests\n\n- New `markets/tw/tests/test_round3_screener_ux.py` and `markets/us/tests/test_round3_screener_ux.py` cover grain/warm chrome, large pills + `.rfgroup`, sparse why/expand table, and Round 2 fold/nav.\n- Existing home dashboard and YoY opt-in tests updated for the sparse table (dense fields gated, not deleted).\n\nAPP_VERSION: `2026.09.15.7`.",
       "date": "2026-09-15",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/39"
-    },
-    {
-      "number": 38,
-      "title": "Round 2：首頁第一屏只留戰況＋強勢股篩選，台股上漲家數分母拉回 300",
-      "body": "## 這次改什麼\n\n同一支 PR 做兩件事：先把 PR 36 的台股上市＋上櫃前 300 管線帶進 main，再做 Round 2 首頁 UX。合進 `main` 後由 Zeabur 自動部署。\n\n**已併入 PR 36 的資料管線**（cherry-pick：`Count TW homepage advancers from listed plus OTC top 300`、`Stitch OTC as-of closes into the TW homepage advancer sample`）。市值前 300 是**上市＋上櫃合併**後再取前 300；舊日檔只有上市收盤時，上櫃會掉出樣本，分母才會看起來像 ~249。Round 1（PR 37）把它寫成「完整 20／60 日收盤的 N 檔」，那是錯的。本 PR 把那套訪客文案改掉。\n\n資料齊時，上漲家數分母就是 **300**。只有新上市、停牌或歷史真的不夠，N 才會略少於 300，並用一句話說明原因。解讀列改回「市值前 300 檔中位報酬…上漲家數…」。\n\n## Round 2 第一屏\n\n- **預設只看到**：今日市場徽章＋一句戰況、今天的強勢股篩選符合數／預覽、以及「展開市場狀態」。\n- **按鈕之後才出現**：產業卡、近期選股環境（σ／IQR／峰度／偏態）、市場寬度、指數圖（台股還有融資；美股還有聯準會流動性）。不重整頁面。\n- 漢堡與底欄改成 **今天／選股／教學／更多**；功能沒拿掉，其餘進「更多」。\n- 首頁數字旁連到新手文：台股 `recent-stock-selection-market-guide`、美股 `us-recent-stock-selection-market-guide`。\n- 峰度：報酬還在記憶體時就算 1%／99% 截尾峰度，並點名極端股；舊快取若 |峰度|≥10 也會說明可能被少數檔拉高。\n- 美股 Fed／流動性：中文主標用 Fed 總資產、財政部現金、隔夜逆回購、Fed 持有證券、銀行準備金；FRED 代碼留在次要 `<code>`。公式寫「淨流動性＝Fed 總資產 − 財政部現金 − 隔夜逆回購」。\n\n沒有做 Round 3 視覺重做。Café 登陸頁與 Round 1 命名（強勢股篩選）維持不變。\n\n## 驗證\n\n- 台股：`tests.test_home_market_dashboard`、`tests.test_top_stocks_universe`（含 PR 36 OTC stitch）。\n- 美股：首頁儀表板、手機順序、底欄、Fed 面板。\n- 分母文案測試以 `base=300` 為齊資料；`N<300` 只走「新上市／停牌／歷史不足」。\n- 第一屏測試確認 σ／IQR／峰度／寬度／指數／產業在未展開時隱藏。\n\n部署路徑：合進 `main` 後由 Zeabur 自動部署。版本號 `2026.09.15.6`。",
-      "date": "2026-09-15",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/38"
     }
   ]
 }
