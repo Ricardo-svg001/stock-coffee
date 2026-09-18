@@ -59,7 +59,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.18.3"
+APP_VERSION = "2026.09.18.4"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -8622,6 +8622,18 @@ if ($("#menuCloseBtn")) $("#menuCloseBtn").onclick = () => {
 if ($("#appMoreBtn")) $("#appMoreBtn").onclick = () => {
   sidebar.classList.add("open"); overlay.classList.add("show");
 };
+/* 桌面側欄「更多」：顯式切換 details，避免桌面瀏覽器／覆蓋層攔截 native summary 點擊。 */
+document.querySelectorAll("#sidebar details.nav-more > summary").forEach(summary => {
+  summary.setAttribute("role","button");
+  summary.setAttribute("aria-expanded", String(summary.parentElement.open));
+  summary.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const details = summary.parentElement;
+    details.open = !details.open;
+    summary.setAttribute("aria-expanded", String(details.open));
+  });
+});
 if ($("#menuThemeBtn")) $("#menuThemeBtn").addEventListener("click", e => {
   e.preventDefault(); e.stopPropagation();
   sidebar.classList.remove("open"); overlay.classList.remove("show");
