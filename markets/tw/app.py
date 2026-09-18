@@ -3149,7 +3149,7 @@ def _read_breakout_structure_file(path):
         raise ValueError("empty breakout-structure seed")
     meta = {k: payload.get(k) for k in
             ("version", "generated_at", "as_of", "universe", "source",
-             "period_sessions", "missing", "counts")}
+             "period_sessions", "missing", "stale_codes", "counts")}
     return rows, meta
 
 
@@ -3182,11 +3182,12 @@ def _breakout_structure_freshness(meta=None):
     actual = str(meta.get("as_of") or "").replace("/", "-")[:10]
     target = str(_structure_session_as_of() or "").replace("/", "-")[:10]
     missing = [str(code) for code in (meta.get("missing") or [])]
+    stale_codes = [str(code) for code in (meta.get("stale_codes") or [])]
     if not actual:
         status = "missing"
     elif target and actual < target:
         status = "stale"
-    elif missing:
+    elif stale_codes:
         status = "partial"
     else:
         status = "fresh"
@@ -3195,7 +3196,9 @@ def _breakout_structure_freshness(meta=None):
         "as_of": actual,
         "target_as_of": target,
         "missing_count": len(missing),
+        "stale_count": len(stale_codes),
         "missing": missing[:30],
+        "stale_codes": stale_codes[:30],
         "generated_at": meta.get("generated_at"),
         "source": meta.get("source"),
     }
@@ -3317,17 +3320,18 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
     """Rebuild the structure seed from local long-close/day caches only.
 
     A seed-level as_of is not enough: each stock must also reach the target session.
-    Stocks whose long-price input is stale are explicitly marked/reused and listed in
-    payload["missing"] instead of silently masquerading as current.
+    Stocks whose input is stale are explicitly marked/reused and listed in
+    payload["stale_codes"] instead of silently masquerading as current.
     """
     target = _structure_session_as_of()
     prev_rows, prev_meta = _load_breakout_structure_seed()
     prev_missing = list(prev_meta.get("missing") or [])
+    prev_stale = list(prev_meta.get("stale_codes") or [])
     if (not force and target and prev_meta.get("as_of") == target and
             int(prev_meta.get("version") or 0) == STRUCTURE_VERSION
-            and prev_rows and not prev_missing):
+            and prev_rows and not prev_stale):
         return {"as_of": target, "rebuilt": False, "universe": len(prev_rows),
-                "missing": []}
+                "missing": prev_missing, "stale_codes": []}
     try:
         stocks = list(stocks if stocks is not None else get_top_stocks(300))
     except Exception as exc:
@@ -3338,10 +3342,11 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
     if not stocks:
         return {"as_of": prev_meta.get("as_of"), "rebuilt": False,
                 "universe": len(prev_rows), "missing": prev_missing,
+                "stale_codes": prev_stale,
                 "reason": "top-stock universe unavailable" +
                           (": " + stock_error if stock_error else "")}
 
-    rows, missing, rebuilt_n = {}, [], 0
+    rows, missing, stale_codes, rebuilt_n = {}, [], [], 0
     total = len(stocks)
 
     def keep_previous(code, rank, name, industry, reason, input_as_of=""):
@@ -3368,11 +3373,14 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
         input_as_of = str(raw.index[-1])[:10] if len(raw) else ""
         if len(raw) < 60:
             missing.append(code)
+            if code in prev_rows:
+                stale_codes.append(code)
             rows[code] = keep_previous(
                 code, i + 1, name, industry, "長期股價快取不足", input_as_of)
             continue
         if target and (not input_as_of or input_as_of < target):
             missing.append(code)
+            stale_codes.append(code)
             rows[code] = keep_previous(
                 code, i + 1, name, industry,
                 "個股股價只到 %s，最新交易日應到 %s" %
@@ -3384,6 +3392,7 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
             rebuilt_n += 1
         except Exception as exc:
             missing.append(code)
+            stale_codes.append(code)
             rows[code] = keep_previous(
                 code, i + 1, name, industry,
                 "結構重算失敗：%s" % type(exc).__name__, input_as_of)
@@ -3391,6 +3400,7 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
     if rebuilt_n < max(1, int(total * 0.2)):
         return {"as_of": prev_meta.get("as_of"), "rebuilt": False,
                 "universe": len(prev_rows), "missing": sorted(set(missing)),
+                "stale_codes": sorted(set(stale_codes)),
                 "reason": "long-close cache too thin to rebuild"}
 
     counts = {"matched": 0, "near": 0, "developing": 0,
@@ -3403,6 +3413,7 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
         (str(v.get("_input_as_of") or v.get("as_of") or "")
          .replace("/", "-")[:10] for v in rows.values()), default="")
     missing = sorted(set(missing))
+    stale_codes = sorted(set(stale_codes))
     payload = {
         "version": STRUCTURE_VERSION,
         "generated_at": _tpe_now().strftime("%Y-%m-%dT%H:%M:%S+08:00"),
@@ -3412,12 +3423,13 @@ def _prefetch_breakout_structure(stocks=None, status_cb=None, force=False):
                    " + corporate-action factors"),
         "period_sessions": dict(STRUCTURE_PERIODS),
         "missing": missing,
+        "stale_codes": stale_codes,
         "counts": counts,
         "rows": rows,
     }
     _write_breakout_structure_cache(payload)
     return {"as_of": as_of, "rebuilt": True, "universe": len(rows),
-            "missing": missing, "counts": counts}
+            "missing": missing, "stale_codes": stale_codes, "counts": counts}
 
 def get_breakout_structures(codes, status_cb=None):
     """只在使用者勾選時取得長期收盤，避免拖慢預設篩選。"""
@@ -12418,11 +12430,13 @@ def _data_health_snapshot():
         structure_meta = {}
     structure_actual = str(structure_meta.get("as_of") or "").replace("/", "-")[:10]
     structure_missing = list(structure_meta.get("missing") or [])
+    structure_stale = list(structure_meta.get("stale_codes") or [])
     items = {
         "market_close": {"actual": last_key("taiex.json"), "expected": expected_close},
         "market_breadth": {"actual": breadth_date, "expected": expected_close},
         "breakout_structure": {"actual": structure_actual, "expected": expected_close,
-                               "missing_count": len(structure_missing)},
+                               "missing_count": len(structure_missing),
+                               "stale_count": len(structure_stale)},
         "margin": {"actual": last_key("margin.json"), "expected": expected_margin},
     }
     warnings_zh, warnings_en = [], []
@@ -12452,7 +12466,7 @@ def _data_health_snapshot():
         status, zh_text, en_text, severity, lag = quality(
             row["actual"], row["expected"], publish_hour,
             "失敗" in failed_hint or "failed" in failed_hint.lower())
-        if key == "breakout_structure" and row.get("missing_count") and status in ("fresh", "pending"):
+        if key == "breakout_structure" and row.get("stale_count") and status in ("fresh", "pending"):
             status, zh_text, en_text, severity = (
                 "partial", "部分個股沿用舊結構", "Some stocks are using older structure data", "warn")
         row.update(status=status, status_zh=zh_text, status_en=en_text,
@@ -12460,8 +12474,8 @@ def _data_health_snapshot():
                    label_zh=labels[key][0], label_en=labels[key][1])
         if status in ("failed", "overdue", "partial"):
             zh, en = labels[key]
-            extra_zh = ("，%d 檔待補" % row.get("missing_count", 0)) if row.get("missing_count") else ""
-            extra_en = (", %d stocks pending" % row.get("missing_count", 0)) if row.get("missing_count") else ""
+            extra_zh = ("，%d 檔沿用舊結果" % row.get("stale_count", 0)) if row.get("stale_count") else ""
+            extra_en = (", %d stocks using older results" % row.get("stale_count", 0)) if row.get("stale_count") else ""
             warnings_zh.append("%s：%s（目前 %s，應至 %s%s）" % (zh, zh_text, row["actual"] or "無資料", row["expected"], extra_zh))
             warnings_en.append("%s: %s (current %s, expected %s%s)" % (en, en_text, row["actual"] or "missing", row["expected"], extra_en))
     macro = _load_cache(MACRO_CACHE_FILE, None) or {}
@@ -15049,6 +15063,8 @@ def _prefetch_stocks(force=False):
                 PREFETCH_STATE["breakout_structure"] = structure_result
                 PREFETCH_STATE["breakout_structure_missing"] = len(
                     structure_result.get("missing") or [])
+                PREFETCH_STATE["breakout_structure_stale"] = len(
+                    structure_result.get("stale_codes") or [])
                 if structure_result.get("reason"):
                     PREFETCH_STATE["breakout_structure_error"] = structure_result["reason"]
                 else:
