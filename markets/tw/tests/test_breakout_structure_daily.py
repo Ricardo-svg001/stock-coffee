@@ -168,5 +168,108 @@ class BreakoutStructureDailyRebuildTest(unittest.TestCase):
         self.assertEqual(data["universe"], 300)
 
 
+    def test_stale_single_stock_is_marked_partial_instead_of_current(self):
+        stale = _rounded_base(end="2026-08-27")
+        fresh = _rounded_base(end="2026-09-14")
+        self._write_long_close("2303", stale)
+        self._write_long_close("2330", fresh)
+        app._write_breakout_structure_cache({
+            "version": app.STRUCTURE_VERSION,
+            "generated_at": "2026-08-27T16:00:00+08:00",
+            "as_of": "2026-08-27",
+            "universe": 1,
+            "source": "previous",
+            "period_sessions": dict(app.STRUCTURE_PERIODS),
+            "rows": {
+                "2303": {
+                    "rank": 1, "name": "聯電", "industry": "半導體",
+                    "available": True, "matched": True, "as_of": "2026/08/27",
+                    "pattern_labels": ["U 型底"],
+                    "periods": {"5y": {"available": True, "matched": True,
+                                        "as_of": "2026/08/27",
+                                        "pattern_labels": ["U 型底"]}},
+                }
+            },
+        })
+        app._save_cache("taiex.json", {"2026-09-14": 23000})
+        stocks = [
+            ["2303", "聯電", 100, "半導體", "UMC"],
+            ["2330", "台積電", 90, "半導體", "TSMC"],
+        ]
+        with patch.object(app, "_tpe_now",
+                          return_value=datetime(2026, 9, 14, 16, 0, 0)):
+            result = app._prefetch_breakout_structure(stocks=stocks)
+        self.assertTrue(result["rebuilt"])
+        self.assertIn("2303", result["missing"])
+        payload = json.loads(
+            pathlib.Path(app.CACHE_DIR, app.BREAKOUT_STRUCTURE_CACHE)
+            .read_text(encoding="utf-8"))
+        umc = payload["rows"]["2303"]
+        self.assertTrue(umc["_reused_previous"])
+        self.assertEqual(umc["_input_as_of"], "2026-08-27")
+        self.assertIn("2026-09-14", umc["_source_note"])
+        fresh_state = app._breakout_structure_freshness(payload)
+        self.assertEqual(fresh_state["status"], "partial")
+        self.assertEqual(fresh_state["missing_count"], 1)
+
+    def test_diagnostic_explains_pattern_filter_rejection(self):
+        app._write_breakout_structure_cache({
+            "version": app.STRUCTURE_VERSION,
+            "generated_at": "2026-09-14T16:00:00+08:00",
+            "as_of": "2026-09-14",
+            "universe": 1,
+            "source": "test",
+            "period_sessions": dict(app.STRUCTURE_PERIODS),
+            "missing": [],
+            "rows": {
+                "2303": {
+                    "rank": 12, "name": "聯電", "industry": "半導體",
+                    "_input_as_of": "2026-09-14",
+                    "periods": {"5y": {"available": True, "matched": True,
+                                        "as_of": "2026/09/14",
+                                        "pattern_labels": ["長期橫盤"]}},
+                }
+            },
+        })
+        app._save_cache("taiex.json", {"2026-09-14": 23000})
+        diag = app.get_breakout_structure_diagnostic(
+            "2303", "5y", "all_stages", "u_or_cup")
+        self.assertTrue(diag["in_universe"])
+        self.assertTrue(diag["status_filter_pass"])
+        self.assertFalse(diag["pattern_filter_pass"])
+        self.assertFalse(diag["included"])
+        self.assertEqual(diag["stock_as_of"], "2026-09-14")
+        self.assertTrue(any("型態" in line for line in diag["explanation"]))
+
+    def test_data_health_includes_partial_breakout_structure(self):
+        app._write_breakout_structure_cache({
+            "version": app.STRUCTURE_VERSION,
+            "generated_at": "2026-09-14T16:00:00+08:00",
+            "as_of": "2026-09-14",
+            "universe": 2,
+            "source": "test",
+            "period_sessions": dict(app.STRUCTURE_PERIODS),
+            "missing": ["2303"],
+            "rows": {
+                "2303": {"available": True, "matched": False,
+                         "periods": {"5y": {"available": True, "matched": False}}},
+                "2330": {"available": True, "matched": True,
+                         "periods": {"5y": {"available": True, "matched": True}}},
+            },
+        })
+        app._save_cache("taiex.json", {"2026-09-14": 23000})
+        with patch.object(app, "_expected_last_session",
+                          return_value="2026-09-14"), \
+             patch.object(app, "_business_days_behind", return_value=0), \
+             patch.object(app, "_tpe_now",
+                          return_value=datetime(2026, 9, 14, 16, 0, 0)):
+            health = app._data_health_snapshot()
+        row = health["items"]["breakout_structure"]
+        self.assertEqual(row["actual"], "2026-09-14")
+        self.assertEqual(row["status"], "partial")
+        self.assertEqual(row["missing_count"], 1)
+        self.assertTrue(any("飆股結構" in text for text in health["warnings_zh"]))
+
+
 if __name__ == "__main__":
     unittest.main()
