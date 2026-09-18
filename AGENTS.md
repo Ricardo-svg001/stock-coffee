@@ -25,3 +25,14 @@ The US market site follows the same voluntary support flow.
 - On desktop, the Taiwan and US homepage industry panels must span the same responsive content width as the strong-stock card. Do not cap them with fixed dimensions or allow short content to shrink them.
 
 The regression check is `markets/us/tests/test_support_and_industry_layout.py`. Run it whenever changing `markets/us/app.py`, the US support experience, or industry-page desktop CSS.
+
+
+## Pull request workflow and public changelog
+
+All product/code changes must go through a pull request before reaching `main`.
+
+- Never commit feature or fix work directly to `main`.
+- Create a dedicated branch, make and review the changes there, open a PR, then merge that PR into `main`.
+- Write every PR title and body as user-facing release notes: clearly state what changed, any important behavior or data-source changes, and notable limitations.
+- The site footer's 「版本更新」 modal reads the latest 10 merged PRs from GitHub and displays the PR title, body, merge date, and PR link. Keep PR descriptions suitable for end users.
+- Do not bypass the PR workflow for "small" changes; the changelog depends on merged PR history.
