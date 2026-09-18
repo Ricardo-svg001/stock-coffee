@@ -14,6 +14,7 @@ import sys
 import app as base
 from member_system import attach_member_api
 from firebase_auth_proxy import attach_firebase_auth_proxy
+from privacy_policy import PRIVACY_PAGE as CURRENT_PRIVACY_PAGE
 
 attach_firebase_auth_proxy(base.gateway)
 
@@ -21,6 +22,10 @@ attach_firebase_auth_proxy(base.gateway)
 _tw_module = sys.modules.get("stockcoffee_tw")
 if _tw_module is None or not hasattr(_tw_module, "app"):
     raise RuntimeError("Taiwan market app is not loaded")
+
+# The legacy market module owns the /privacy route. Keep the route stable while
+# replacing its page body with the current account-aware policy.
+_tw_module.PRIVACY_PAGE = CURRENT_PRIVACY_PAGE
 
 attach_member_api(_tw_module.app, market="tw", market_module=_tw_module)
 
