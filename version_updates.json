@@ -1,0 +1,74 @@
+{
+  "items": [
+    {
+      "number": 48,
+      "title": "改用內建 changelog 修正版更新讀取失敗",
+      "body": "## 這次修正\n\n- 移除版本更新功能對 GitHub Runtime API 的依賴。\n- 新增部署包內的 `version_updates.json`，直接保存最近 10 個已合併 PR 的 PR 編號、標題、內容、日期與連結。\n- `/api/version-updates` 改成只讀本機 JSON，不再由 Zeabur 即時連 GitHub，因此不受 GitHub rate limit、機房網路或瀏覽器 CORS 影響。\n- 前端也移除 GitHub API fallback，只讀同網域 `/api/version-updates`。\n- 將現有最近 10 個 merged PR 寫入 changelog。\n- 更新專案規則：之後每支 PR 在 merge 前都必須把自己的 PR 標題、內容、日期與連結加入 `version_updates.json`，並維持只保留最新 10 筆。\n- 保留頁尾「版本更新」與其他 footer 連結相同的文字與字型樣式。\n\n## 使用者可見變化\n\n點擊「版本更新」後不再依賴 GitHub 即時連線，而是直接顯示隨網站一起部署的最近 10 筆更新，因此 Zeabur 重新部署後應可穩定顯示。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/48"
+    },
+    {
+      "number": 47,
+      "title": "修正版更新連結樣式與 GitHub 讀取失敗問題",
+      "body": "## 這次修正\n\n- 將頁尾「版本更新」從 button 改成真正的 `<a>` 連結，直接繼承 footer 既有連結樣式，讓字型、字重、顏色與「隱私權政策／☕ 支持本站／聯絡我們」保持一致。\n- 修正版本更新視窗在 Zeabur 顯示「暫時無法取得版本更新」的問題。\n- 讀取流程改成雙路徑：\n  1. 先讀本站 `/api/version-updates`\n  2. 若 Zeabur 後端連 GitHub API 失敗，瀏覽器直接讀 GitHub 公開 Pull Requests API\n- GitHub API 加上正式 API version header；若未來 Zeabur 設定 `GITHUB_TOKEN`，後端也會自動使用 token，提高 rate limit。\n- 保留既有最近 10 個 merged PR、日期、標題、PR 內容與連結顯示方式。\n- 新增回歸測試，避免之後再次改成 button 或移除 fallback。\n\n## 使用者可見變化\n\n頁尾四個連結視覺會一致：\n「隱私權政策 · ☕ 支持本站 · 聯絡我們 · 版本更新」\n\n即使 Zeabur 後端暫時無法連 GitHub，版本更新視窗仍可由瀏覽器直接取得最近 10 個已合併 PR。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/47"
+    },
+    {
+      "number": 46,
+      "title": "新增頁尾版本更新視窗與 PR 更新紀錄",
+      "body": "## 這次更新\n\n- 台股與美股行情頁面最下方新增「版本更新」連結，位置接在「隱私權政策 · ☕ 支持本站 · 聯絡我們」之後。\n- 點擊後以彈出視窗顯示最近 10 個已合併 PR。\n- 每筆更新顯示 PR 合併日期、PR 編號、標題與 PR 內容，可直接點進 GitHub PR。\n- 更新紀錄由 GitHub merged PR 自動產生，不需要另外維護一份 changelog。\n- GitHub API 暫時失敗時，伺服器可沿用最近一次快取結果。\n- 新增專案守則：之後所有功能與修正都必須先開 branch / PR，完成後才能 merge main；PR 標題與內容同時作為網站更新紀錄。\n- 新增回歸測試，防止版本更新入口、API 或 PR-only 工作流程被移除。\n\n## 使用者可見變化\n\n頁尾將顯示：\n「隱私權政策 · ☕ 支持本站 · 聯絡我們 · 版本更新」\n\n「版本更新」視窗會顯示最近 10 次合併更新的日期與內容。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/46"
+    },
+    {
+      "number": 45,
+      "title": "修正 iPhone Google 登入返回後仍未登入",
+      "body": "iPhone Chrome 與主畫面 App 原本強制使用 redirect，但正式環境 authDomain 為 stock-coffee.firebaseapp.com，與網站不同網域，符合 Firebase 官方所述的儲存分割風險。本 PR 處理這條失敗路徑；尚未實機證實根因或登入成功。\n\n改動：\n- 新增固定 Firebase project 的 /__/auth/ 代理，提供 handler、iframe 與 JS，不轉送網站 Cookie／Authorization，不快取回呼內容，限制請求大小與逾時。\n- iPhone 僅在 authDomain 與目前網站相同時使用 redirect；尚未完成設定時使用 popup，遭封鎖時不回退到有問題的跨網域 redirect。\n- 明確設定持久登入、避免重複點擊、記錄非敏感 redirect 旗標，返回卻無使用者時顯示失敗提示。\n- 更新首頁腳本版本與 MEMBER_SETUP.md 的部署、OAuth 登記、驗收及回退步驟。\n\n驗證：15 個 Python 測試及 6 個 Node controller 測試全部通過；涵蓋既有會員 API／入口、代理 payload 與憑證隔離、失敗與重試、登入還原及登出。\n\n部署次序：\n1. 合併並部署，保留既有 FIREBASE_AUTH_DOMAIN，先啟用 popup 修正。\n2. 在目前 Firebase Google provider 使用的 Web OAuth client 新增 https://stock-coffee.com/__/auth/handler，確認 Firebase authorized domains 包含 stock-coffee.com。\n3. 確認代理路徑可用且 CDN 不快取，再把 Zeabur FIREBASE_AUTH_DOMAIN 改為 stock-coffee.com 並重啟。\n4. 在 iPhone Chrome 與主畫面 App 分別驗證登入、重開、台股頁與登出。\n\n沒有修改正式環境控制台或合併部署；實機 OAuth 驗收待完成。",
+      "date": "2026-09-17",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/45"
+    },
+    {
+      "number": 44,
+      "title": "會員系統 v1：Firebase 登入、雲端自選股、篩選條件與價格提醒",
+      "body": "## 目的\n在不破壞目前免登入免費功能的前提下，加入第一版帳號層。\n\n## 內容\n- Firebase Authentication：Google + Email/Password\n- Firebase ID Token 後端驗證\n- PostgreSQL member users / subscriptions schema\n- Cloud Watchlist：登入後同步既有 `tw_watch` + `tw_risk_positions`\n- Saved Screener：登入後同步既有 `tw-screen-presets-v1`\n- Account Price Alerts：登入後價格提醒改綁 `user_id`，不再只靠瀏覽器 cid\n- 保留未登入使用者原本 LocalStorage / cid 行為\n- 新增收盤後帳號提醒 cron endpoint\n- 新增 Zeabur/Firebase 設定文件與基本單元測試\n\n## 部署前必要設定\n見 `MEMBER_SETUP.md`。Firebase 與 Zeabur Secret 尚未設定完成前，前端會顯示「登入功能尚未完成 Firebase 環境設定」，不會影響原本研究功能。\n\n## 回退\nGunicorn 入口由 `account_bootstrap:app` 改回 `app:app` 即可停用整個會員層，不需要刪除資料表。\n\n## 尚未包含\n- 真正的付費金流\n- Pro entitlement 正式規則\n- RS / 均線 / 創新高 / 產業條件提醒\n\n這些會在會員基礎穩定後再接。",
+      "date": "2026-09-17",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/44"
+    },
+    {
+      "number": 43,
+      "title": "Put ZH/EN toggle in the former support menu slot",
+      "body": "## Why\nLanguage switching was buried under **更多**, while 「支持本站」 occupied the high-visibility hamburger slot. Make ZH/EN obvious on both TW and US menus.\n\n## What changed\n- Removed the sidebar/hamburger support CTA from **Taiwan** and **US** menus.\n- Moved the existing `#menuLangBtn` toggle (`toggleLang` / `.q-zh` / `.q-en`) into that same prominent slot, with the previous support-card styling.\n- Left a single language control in each menu (no duplicate under More).\n- Cross-market café links stay immediately below the language slot and before **選股**.\n- Support remains on homepage, About (TW), and footer. Buy Me a Coffee destination, new-tab attributes, voluntary copy, and palette are unchanged.\n- Bumped `APP_VERSION` on both markets (`2026.09.17.2` TW, `2026.09.17.1` US).\n- Updated sidebar/support/nav tests and `AGENTS.md` to match this menu layout.\n\n## Tests\n- `markets/tw/tests/test_about_sponsor.py`\n- `markets/tw/tests/test_sidebar_market_switch.py`\n- `markets/tw/tests/test_home_island_layout.py`\n- `markets/us/tests/test_support_and_industry_layout.py`\n- `markets/us/tests/test_mobile_bottom_nav.py`\n\nParent can squash-merge to `main` for Zeabur auto-deploy.",
+      "date": "2026-09-17",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/43"
+    },
+    {
+      "number": 42,
+      "title": "Fix TW screener desktop alignment and landing door type",
+      "body": "Two desktop layout fixes on current `main` only. Round 3 café chrome, large filter pills, and the sparse 公司／漲幅／為什麼入選 table stay in place.\n\n## 1. TW 強勢股篩選 alignment\nOn ≥1024px (and the 641px+ wide table), `table-layout:auto` plus `td:nth-child(-n+4) { text-align:left }` treated all four sparse columns as equal left-aligned blocks. Returns sat in large empty gaps. The intro stayed at 760px while filters/results used 1180px, so left edges did not line up. The advanced-filter 2-column grid also stretched Round 3 chips into half-width bars.\n\n**Fix** (`markets/tw/app.py` CSS):\n- Shared 1180px left edge for title, intro, chips, tools, and results\n- Fixed 4-column wide table: company ~24%, compact right-aligned 20/60-day returns, why-selected takes the rest\n- Desktop result filters as a 3-column toolbar\n- Chips stay inside the 2×2 card grid (`max-width:100%`); advanced options wrap instead of stretching\n\n## 2. Landing chalkboard door type\nDesktop landscape 台股／美股 door labels were clamped to 8–11px again. That enlarge never merged from draft PR 15. Ported onto today’s `static/landing.html`: `clamp(15px, 15cqw, 30px)`, stacked flag/title, English subtitle scaled. Buttons stay pinned on the wall boards. No about-page/sponsor work.\n\n## Version / tests\n- TW `APP_VERSION` → `2026.09.17.1` (one bump; US untouched)\n- `markets/tw/tests/test_round3_screener_ux.py` and `test_home_market_dashboard.py` cover screener/wide layout\n- `tests/test_landing.py` asserts the tiny 8–11px clamp is gone\n\nBase is current `main` (`7bf9edf`). Not stacked on older layout PRs.",
+      "date": "2026-09-17",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/42"
+    },
+    {
+      "number": 41,
+      "title": "Show mean return beside 20D/60D median and add σ hover tip",
+      "body": "台股與美股首頁「過去 20／60 個交易日」格子原本只顯示中位報酬。現在同一格追加算術平均報酬，並在 σ／報酬標準差加上 hover／focus 說明。PR 34 是疊在較舊的 live tree 上，這次把行為重放到目前 `main`（Rounds 1–3 + restore PR 40），不改 café Round 3 chrome，也不動「展開市場狀態」收合。\n\n## What changed\n- Prefetch stores `mean_return` next to `median_return` for the current top 300.\n- Homepage median cell stacks **中位報酬** then **平均報酬**; each keeps its own up/down color.\n- Old cache without `mean_return` still shows median only until the next prefetch.\n- Applies to BOTH TW and US homepage 近期選股環境 cards (still behind 「展開市場狀態」).\n- σ／報酬標準差 hover/focus tooltip copy: 把 300 檔的報酬攤開，看大家離「平均那檔」有多遠。數字愈大，檔與檔之間愈不齊。\n- TW 上漲家數分母仍是上市＋上櫃 top 300.\n- `APP_VERSION` → `2026.09.16.1`.\n\n## Tests\n- TW/US homepage dashboard tests cover arithmetic mean, stacked labels, and std hover `title` / `aria-label` plus CSS hover/focus selectors.\n\nDeploy path is merge to `main` (Zeabur auto-deploy).",
+      "date": "2026-09-16",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/41"
+    },
+    {
+      "number": 40,
+      "title": "Restore US market-status expand, TW margin fill, and daily 飆股結構 rebuild",
+      "body": "Live reproduction on stock-coffee.com (do not re-guess):\n\n1. **US `/us/` 「展開市場狀態」** — click left the button label unchanged; market cards and Fed panel never appeared. Inner 「流動性走勢」 / 「政策與財政詳細數據」 were in the DOM behind the unopened parent.\n2. **TW `/tw/` 「大盤融資張數」** — outer expand worked; the inner `<details>` opened, but status/result stayed blank (fill/fetch missing after open).\n3. **`/tw/breakout-structure`** still shows baked seed `資料截至 2026-08-27` until this lands. Prefetch rebuild is included so `as_of` can track the latest session.\n\n## Root cause\n\nRound 2 hides `.market-chart-card` until expand. Page-load `drawHomeIndex()` still ran, `getBoundingClientRect().width` was 0, and `rows[i]` threw.\n\n- On `/us/` that throw happened **before** the `#marketViewBtn` binder, so the outer toggle never attached.\n- On `/tw/` the outer binder already ran, so expand worked; the throw happened **before** the `/api/baro` listener, so opening 融資張數 showed an empty content area.\n\n## Fix\n\n- Guard chart hover/index reads when width &lt; 2 and wrap the page-load `drawHomeIndex()` in try/catch.\n- Bind the US outer toggle **before** the page-load draw; redraw charts after expand.\n- Named `loadBaroDetails()` on `toggle` plus `click`+rAF backup so `/api/baro` fills `#status2` / `#result2` after open.\n- Native `<details>` for inner Fed / margin controls (no `preventDefault` hijack).\n- PR 33 daily rebuild: after new-high warmup, prefetch rewrites `breakout_structure_seed_v4.json` in `CACHE_DIR` from cached long-close + official `day_*.json`. HTTP stays cache-only; skip when `as_of` is current.\n\n## What did not change\n\n- Round 2 first-fold (battle status + today’s 強勢股篩選; heavy stats behind 「展開市場狀態」)\n- Round 3 café chrome, large filter pills, sparse why-selected results\n- No UX redesign\n\n## Tests\n\n- `markets/tw/tests/test_home_nested_expand.py` / `markets/us/tests/test_home_nested_expand.py` — zero-width guard, US binder before draw, TW `loadBaroDetails`, Round 2 fold kept\n- `markets/tw/tests/test_breakout_structure_daily.py` (PR 33)\n- TW: nested expand + market dashboard + breakout daily + data contract OK. US: nested expand + market dashboard OK.\n\nAPP_VERSION: `2026.09.15.9`.\n\nMerge to `main` deploys via Zeabur. No screenshots or videos.",
+      "date": "2026-09-15",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/40"
+    },
+    {
+      "number": 39,
+      "title": "Round 3: café continuity, larger filter pills, sparse why-selected results",
+      "body": "Round 3 UX on `/tw/` and `/us/` after the café landing door. Rounds 1–2 stay in place (naming/filter/table copy; first-screen collapse; TWSE+TPEX top-300 rising-count). This is presentation only — data APIs are unchanged. Merge to `main` deploys via Zeabur.\n\n## What changed\n\n**Café visual continuity.** Market home and screener results keep cream/caramel paper, grain overlay, and warm table chrome instead of jumping to a cold spreadsheet. `static/landing.html` is untouched.\n\n**Screener controls.** Primary filters (industry, recent return, sort) are larger chips/pills. Advanced options sit in a disclosure so six tiny selects are not the first row. Round 1 `.rfgroup` integrity is preserved (label stays with its value).\n\n**Sparse results.** Default columns are company (code + name), the return(s) that matter for that screen, and a short 「為什麼入選」. RS, structure, EPS YoY, valuation, and similar fields stay behind row expand (or the existing stock page). Default first impression is no longer a 10+ column horizontal scroll.\n\n**Badges.** 「短中期同步強勢」 and similar pills are hidden when they apply to ≥70% of the current result set, so the default momentum screen does not stamp every row with the same decorative badge. The why-selected cell then uses the actual screen criteria instead.\n\n**Round 2 home structure kept.** First screen is still battle status + today’s 強勢股篩選 card; heavy stats stay behind 「展開市場狀態」. Nav is still 今天／選股／教學／更多. Title stays 強勢股篩選. TW rising-count universe remains 上市+上櫃 top 300.\n\n## Tests\n\n- New `markets/tw/tests/test_round3_screener_ux.py` and `markets/us/tests/test_round3_screener_ux.py` cover grain/warm chrome, large pills + `.rfgroup`, sparse why/expand table, and Round 2 fold/nav.\n- Existing home dashboard and YoY opt-in tests updated for the sparse table (dense fields gated, not deleted).\n\nAPP_VERSION: `2026.09.15.7`.",
+      "date": "2026-09-15",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/39"
+    }
+  ]
+}
