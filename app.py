@@ -8,7 +8,7 @@ import os
 import re
 import sys
 import requests
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from flask import Flask, Response, redirect, request, send_from_directory
@@ -144,18 +144,92 @@ BROAD_INFLATION_HEAD = r"""
 </script>
 """
 
+VERSION_UPDATES_HEAD = r"""
+<style>
+.sc-version-link{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.sc-version-modal[hidden]{display:none}
+.sc-version-modal{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(27,18,12,.58);backdrop-filter:blur(3px)}
+.sc-version-panel{width:min(760px,100%);max-height:min(82vh,760px);overflow:auto;border:1px solid var(--grounds,#e4d7c1);border-radius:18px;background:var(--foam,#fbf6ec);color:var(--espresso,#33241a);box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.sc-version-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border-bottom:1px solid var(--grounds,#e4d7c1);background:var(--foam,#fbf6ec)}
+.sc-version-head h2{margin:0;font-size:20px}
+.sc-version-close{border:1px solid var(--grounds,#e4d7c1);border-radius:999px;background:transparent;color:inherit;width:36px;height:36px;font-size:22px;cursor:pointer}
+.sc-version-list{padding:6px 18px 18px}
+.sc-version-item{padding:16px 0;border-bottom:1px solid var(--grounds,#e4d7c1)}
+.sc-version-item:last-child{border-bottom:0}
+.sc-version-meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12px;opacity:.72;margin-bottom:6px}
+.sc-version-title{font-weight:800;font-size:16px;line-height:1.5}
+.sc-version-body{margin-top:7px;white-space:pre-wrap;font-size:13px;line-height:1.7;opacity:.9}
+.sc-version-pr{font-weight:700;color:var(--caramel,#a56c24);text-decoration:none}
+.sc-version-status{padding:24px 0;text-align:center;opacity:.75}
+@media(max-width:600px){.sc-version-modal{padding:0;align-items:end}.sc-version-panel{max-height:88vh;border-radius:18px 18px 0 0}.sc-version-list{padding-left:15px;padding-right:15px}}
+</style>
+<script>
+(function(){
+  function escText(value){ return String(value == null ? '' : value); }
+  function ensureUi(){
+    const footer=document.querySelector('footer.site-footer');
+    if(!footer || document.getElementById('scVersionLink')) return;
+    const rows=footer.querySelectorAll(':scope > div');
+    const linksRow=rows.length>1?rows[1]:footer.querySelector('div');
+    if(!linksRow) return;
+    linksRow.append(document.createTextNode(' · '));
+    const btn=document.createElement('button');
+    btn.type='button';btn.id='scVersionLink';btn.className='sc-version-link';
+    btn.innerHTML='<span class="q-zh">版本更新</span><span class="q-en" style="display:none">Updates</span>';
+    linksRow.append(btn);
+
+    const modal=document.createElement('div');
+    modal.className='sc-version-modal';modal.id='scVersionModal';modal.hidden=true;
+    modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','scVersionTitle');
+    modal.innerHTML='<section class="sc-version-panel"><div class="sc-version-head"><h2 id="scVersionTitle"><span class="q-zh">版本更新</span><span class="q-en" style="display:none">Version updates</span></h2><button type="button" class="sc-version-close" aria-label="關閉">×</button></div><div class="sc-version-list" id="scVersionList"><div class="sc-version-status">讀取更新紀錄…</div></div></section>';
+    document.body.append(modal);
+    const close=()=>{modal.hidden=true;document.body.style.overflow='';btn.focus();};
+    modal.querySelector('.sc-version-close').addEventListener('click',close);
+    modal.addEventListener('click',e=>{if(e.target===modal)close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();});
+    btn.addEventListener('click',async()=>{
+      modal.hidden=false;document.body.style.overflow='hidden';
+      const list=document.getElementById('scVersionList');
+      list.innerHTML='<div class="sc-version-status">讀取更新紀錄…</div>';
+      try{
+        const res=await fetch(location.origin+'/api/version-updates',{cache:'no-store'});
+        if(!res.ok) throw new Error('request failed');
+        const data=await res.json(), items=data.items||[];
+        if(!items.length){list.innerHTML='<div class="sc-version-status">目前沒有可顯示的更新紀錄。</div>';return;}
+        list.innerHTML='';
+        items.forEach(it=>{
+          const article=document.createElement('article');article.className='sc-version-item';
+          const meta=document.createElement('div');meta.className='sc-version-meta';
+          const date=document.createElement('span');date.textContent=escText(it.date||'');
+          const pr=document.createElement('a');pr.className='sc-version-pr';pr.target='_blank';pr.rel='noopener noreferrer';pr.href=it.url||'#';pr.textContent='PR #'+escText(it.number||'');
+          meta.append(date,pr);
+          const title=document.createElement('div');title.className='sc-version-title';title.textContent=escText(it.title||'');
+          const body=document.createElement('div');body.className='sc-version-body';body.textContent=escText(it.body||'沒有補充說明。');
+          article.append(meta,title,body);list.append(article);
+        });
+      }catch(e){
+        list.innerHTML='<div class="sc-version-status">暫時無法取得版本更新，請稍後再試。</div>';
+      }
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensureUi);else ensureUi();
+})();
+</script>
+"""
+
+
 
 tw_app = PrefixMiddleware(
     _load_flask_app(ROOT / "markets/tw/app.py", "stockcoffee_tw", TW_CACHE),
     "/tw",
     PUBLIC_ORIGIN,
-    extra_head=BROAD_INFLATION_HEAD,
+    extra_head=BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD,
 )
 us_app = PrefixMiddleware(
     _load_flask_app(ROOT / "markets/us/app.py", "stockcoffee_us", US_CACHE),
     "/us",
     PUBLIC_ORIGIN,
-    extra_head=US_HEAD + BROAD_INFLATION_HEAD,
+    extra_head=US_HEAD + BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD,
 )
 
 # static_folder=None: Flask's built-in /static uses no-cache and would
@@ -431,6 +505,57 @@ def broad_inflation():
         return {"error": str(exc), "market": market}, 503
 
 
+
+_VERSION_UPDATES_CACHE = {"expires": None, "items": []}
+
+
+def _github_version_updates(limit=10):
+    """Return the latest merged PRs as the public changelog source."""
+    now = datetime.now(timezone.utc)
+    if (_VERSION_UPDATES_CACHE["items"] and _VERSION_UPDATES_CACHE["expires"]
+            and now < _VERSION_UPDATES_CACHE["expires"]):
+        return _VERSION_UPDATES_CACHE["items"][:limit]
+    r = requests.get(
+        "https://api.github.com/repos/Ricardo-svg001/stock-coffee/pulls",
+        params={"state": "closed", "sort": "updated", "direction": "desc", "per_page": 40},
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "Stock-Coffee-Version-Updates",
+        },
+        timeout=12,
+    )
+    r.raise_for_status()
+    merged = []
+    for pr in r.json():
+        merged_at = pr.get("merged_at")
+        if not merged_at:
+            continue
+        merged.append({
+            "number": pr.get("number"),
+            "title": (pr.get("title") or "").strip(),
+            "body": (pr.get("body") or "").strip()[:6000],
+            "date": str(merged_at)[:10],
+            "merged_at": merged_at,
+            "url": pr.get("html_url"),
+        })
+    merged.sort(key=lambda item: item.get("merged_at") or "", reverse=True)
+    items = merged[:limit]
+    _VERSION_UPDATES_CACHE["items"] = items
+    _VERSION_UPDATES_CACHE["expires"] = now + timedelta(minutes=10)
+    return items
+
+
+@gateway.get("/api/version-updates")
+def version_updates():
+    try:
+        return {"items": _github_version_updates(10)}
+    except Exception as exc:
+        stale = _VERSION_UPDATES_CACHE.get("items") or []
+        if stale:
+            return {"items": stale[:10], "stale": True}
+        return {"error": str(exc), "items": []}, 503
+
+
 @gateway.get("/healthz")
 def healthz():
     return {
@@ -624,7 +749,7 @@ _legacy_redirects(gateway)
 app = HostRedirect(ApiMarketFallback(DispatcherMiddleware(gateway, {
     "/tw": tw_app,
     "/us": us_app,
-}), skip_prefixes=("/api/catalog", "/api/broad-inflation")), PUBLIC_ORIGIN)
+}), skip_prefixes=("/api/catalog", "/api/broad-inflation", "/api/version-updates")), PUBLIC_ORIGIN)
 
 
 if __name__ == "__main__":
