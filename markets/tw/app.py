@@ -64,7 +64,7 @@ def _tpe_now():
     return datetime.utcnow() + timedelta(hours=8)
 
 
-APP_VERSION = "2026.09.18.1"
+APP_VERSION = "2026.09.18.2"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = _tpe_now().strftime("%Y-%m-%d %H:%M TPE")
@@ -2994,14 +2994,18 @@ STRUCTURE_PERIODS = {"6m": 126, "1y": 252, "2y": 504, "5y": 1260}
 
 
 def breakout_pattern_filter_pass(data, mode):
-    """獨立回測頁的型態篩選；只承認分析器實際標記的 U 型底／杯柄。"""
-    mode = str(mode or "u_or_cup")
+    """圖形型態是附加分類；all 不影響核心結構階段的入選。"""
+    mode = str(mode or "all")
+    if mode == "all":
+        return True
     labels = set((data or {}).get("pattern_labels") or [])
     if mode == "u":
         return "U 型底" in labels
     if mode == "cup":
         return "杯柄" in labels
-    return bool(labels.intersection(("U 型底", "杯柄")))
+    if mode == "u_or_cup":
+        return bool(labels.intersection(("U 型底", "杯柄")))
+    return True
 
 
 def breakout_structure_period_result(row, period):
@@ -3022,12 +3026,12 @@ def breakout_industry_filter_pass(source, industry):
 
 
 def get_breakout_structure_screen(period="5y", status="all_stages",
-                                  pattern="u_or_cup", industry=""):
+                                  pattern="all", industry=""):
     """獨立飆股結構回測頁；純讀種子（部署檔或每日預抓重算），不在 HTTP 請求中批次抓價。"""
     period = period if period in STRUCTURE_PERIODS else "5y"
     status = status if status in ("matched", "near", "developing", "qualified",
                                   "all_stages") else "all_stages"
-    pattern = pattern if pattern in ("u", "cup", "u_or_cup") else "u_or_cup"
+    pattern = pattern if pattern in ("all", "u", "cup", "u_or_cup") else "all"
     industry = str(industry or "").strip()
     seeded, meta = _load_breakout_structure_seed()
     results = []
@@ -3068,13 +3072,13 @@ def get_breakout_structure_screen(period="5y", status="all_stages",
 
 
 def get_breakout_structure_diagnostic(code, period="5y", status="all_stages",
-                                      pattern="u_or_cup"):
+                                      pattern="all"):
     """Explain why one top-300 stock is or is not visible under current filters."""
     code = str(code or "").strip()
     period = period if period in STRUCTURE_PERIODS else "5y"
     status = status if status in ("matched", "near", "developing", "qualified",
                                   "all_stages") else "all_stages"
-    pattern = pattern if pattern in ("u", "cup", "u_or_cup") else "u_or_cup"
+    pattern = pattern if pattern in ("all", "u", "cup", "u_or_cup") else "all"
     seeded, meta = _load_breakout_structure_seed()
     freshness = _breakout_structure_freshness(meta)
     source = seeded.get(code)
@@ -3116,7 +3120,10 @@ def get_breakout_structure_diagnostic(code, period="5y", status="all_stages",
         explanation.append(str(value.get("reason")))
     included = bool(status_pass and pattern_pass)
     if included and not explanation:
-        explanation.append("符合目前完成程度與型態篩選，應出現在候選清單。")
+        if pattern == "all":
+            explanation.append("符合目前結構階段條件；圖形型態僅為附加分類，應出現在候選清單。")
+        else:
+            explanation.append("符合目前結構階段與型態篩選，應出現在候選清單。")
     return dict(base, in_universe=True, included=included,
                 name=source.get("name") or code, rank=source.get("rank"),
                 industry=source.get("industry") or "-",
@@ -8050,13 +8057,13 @@ try {
   <h2 class="ptitle" data-i18n="structureScreen.title">飆股結構回測</h2>
   <details class="pgintro" open>
     <summary data-i18n="structureScreen.introT">回看前高、深度整理與重新轉強的完整路徑</summary>
-    <div class="pgintro-b" data-i18n-html="structureScreen.intro"><p>從目前市值前 300 大台股中，以證交所公司行動因子還原後的收盤價，回看所選的最近 6 個月、1 年、2 年或 5 年。條件依序尋找重要前高、高點後至少 20% 回落、至少 3 個月整理，以及目前重新接近或突破前高。</p><p>回到前高 80%～90% 先列為橘色「結構發展中」，90%～98% 為黃色「結構接近完成」；到達前高 98% 且近 1～3 個月動能超過 30%，才轉為綠色「結構符合」。首次確認後仍會繼續追蹤；若再創波段高點、回落至少 20%，並隔至少 20 個交易日重新確認，就記為下一輪，不會只保留第一次。</p><p>同時顯示右側低點、波動收縮及 20／60 日均線方向，所有日期都能用逐日無未來資料回放驗證。</p></div>
+    <div class="pgintro-b" data-i18n-html="structureScreen.intro"><p>從目前市值前 300 大台股中，以證交所公司行動因子還原後的收盤價，回看所選的最近 6 個月、1 年、2 年或 5 年。條件依序尋找重要前高、高點後至少 20% 回落、至少 3 個月整理，以及目前重新接近或突破前高。</p><p><b>結構階段是核心判斷：</b>回到前高 80%～90% 先列為橘色「結構發展中」，90%～98% 為黃色「結構接近完成」；到達前高 98% 且近 1～3 個月動能超過 30%，才轉為綠色「結構符合」。首次確認後仍會繼續追蹤；若再創波段高點、回落至少 20%，並隔至少 20 個交易日重新確認，就記為下一輪，不會只保留第一次。</p><p><b>圖形型態是附加分類：</b>預設「全部型態」不會因未辨識成 U 型底或杯柄而排除股票；只有主動選擇 U 型底、杯柄或兩者時，才套用型態篩選。</p><p>同時顯示右側低點、波動收縮及 20／60 日均線方向，所有日期都能用逐日無未來資料回放驗證。</p></div>
   </details>
   <div class="screen-summary" style="display:block" data-i18n="price.basisNote">價格口徑：目前收盤價保留證交所原始值；均線、近期報酬與 RS 使用官方公司行動因子還原後的收盤價。</div>
   <div class="structure-screen-controls">
     <label><span data-i18n="structureScreen.period">回測期間</span><select id="structurePeriod" class="screen-select"><option value="6m" data-i18n="structureScreen.6m">6 個月</option><option value="1y" data-i18n="structureScreen.1y">1 年</option><option value="2y" data-i18n="structureScreen.2y">2 年</option><option value="5y" selected data-i18n="structureScreen.5y">5 年</option></select></label>
     <label><span data-i18n="structureScreen.status">完成程度</span><select id="structureStatus" class="screen-select"><option value="developing" data-i18n="structureScreen.developing">結構發展中</option><option value="near" data-i18n="structureScreen.near">結構接近完成</option><option value="matched" data-i18n="structureScreen.matched">結構符合</option><option value="all_stages" selected data-i18n="structureScreen.allStages">全部結構候選</option><option value="qualified" data-i18n="structureScreen.qualified">符合或接近完成</option></select></label>
-    <label><span data-i18n="structureScreen.pattern">型態</span><select id="structurePattern" class="screen-select"><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" selected data-i18n="structureScreen.both">U 型底或杯柄</option></select></label>
+    <label><span data-i18n="structureScreen.pattern">型態（附加分類）</span><select id="structurePattern" class="screen-select"><option value="all" selected data-i18n="structureScreen.allPatterns">全部型態</option><option value="u" data-i18n="structureScreen.u">U 型底</option><option value="cup" data-i18n="structureScreen.cup">杯柄</option><option value="u_or_cup" data-i18n="structureScreen.both">U 型底或杯柄</option></select></label>
     <label><span data-i18n="structureScreen.industry">產業分類</span><select id="structureIndustry" class="screen-select"><option value="" selected data-i18n="structureScreen.allIndustries">全部產業</option></select></label>
   </div>
   <div class="card" id="structureDiagnoseCard" style="margin-top:12px">
@@ -8696,11 +8703,11 @@ const I18N = {
     "p1.title": "Strong Stock Screener", "p3.title": "Pullback Buy Points",
     "structureScreen.title": "Breakout Structure Backtest",
     "structureScreen.introT": "Trace the full path from a prior high through a deep base and renewed strength",
-  "structureScreen.intro": "<p>Within today’s top 300 Taiwan stocks, use closes adjusted with official TWSE corporate-action factors and inspect the latest 6 months, 1 year, 2 years or 5 years.</p><p>80–90% of the prior high is Structure Developing, 90–98% is Nearly Complete, and green Match requires 98% plus over 30% momentum. Tracking continues after confirmation: a later swing high, a drawdown of at least 20%, at least 20 sessions, and renewed confirmation create another recorded cycle instead of leaving only the first match.</p><p>Higher lows, volatility contraction and rising 20/60-day averages are shown as early diagnostics. Every milestone can be verified by point-in-time replay without future data.</p>",
-    "structureScreen.period": "Backtest window", "structureScreen.status": "Completion", "structureScreen.pattern": "Pattern", "structureScreen.industry": "Industry",
+  "structureScreen.intro": "<p>Within today’s top 300 Taiwan stocks, use closes adjusted with official TWSE corporate-action factors and inspect the latest 6 months, 1 year, 2 years or 5 years.</p><p><b>Structure stage is the core decision:</b> 80–90% of the prior high is Structure Developing, 90–98% is Nearly Complete, and green Match requires 98% plus over 30% momentum. Tracking continues after confirmation: a later swing high, a drawdown of at least 20%, at least 20 sessions, and renewed confirmation create another recorded cycle instead of leaving only the first match.</p><p><b>Chart pattern is an optional classification:</b> the default All patterns view does not exclude a stock just because it is not labelled as a U-base or cup. Pattern filtering is applied only when you choose one.</p><p>Higher lows, volatility contraction and rising 20/60-day averages are shown as early diagnostics. Every milestone can be verified by point-in-time replay without future data.</p>",
+    "structureScreen.period": "Backtest window", "structureScreen.status": "Completion", "structureScreen.pattern": "Pattern (optional)", "structureScreen.industry": "Industry",
     "structureScreen.6m": "6 months", "structureScreen.1y": "1 year", "structureScreen.2y": "2 years", "structureScreen.5y": "5 years",
   "structureScreen.matched": "Structure match", "structureScreen.near": "Nearly complete", "structureScreen.developing": "Structure developing", "structureScreen.allStages": "All structure candidates", "structureScreen.qualified": "Match or nearly complete",
-    "structureScreen.u": "U-base", "structureScreen.cup": "Cup with handle", "structureScreen.both": "U-base or cup",
+    "structureScreen.allPatterns": "All patterns", "structureScreen.u": "U-base", "structureScreen.cup": "Cup with handle", "structureScreen.both": "U-base or cup",
     "structureScreen.allIndustries": "All industries",
     "structureScreen.run": "Run Structure Screen",
     "lev.title": "2x ETF Monthly Performance", "lev.introT": "The realised multiple is never exactly 2x",
@@ -8996,8 +9003,8 @@ function applyLang(){
            en:'Taiwan Stock Screener｜Moving-Average and MA-Alignment Filters' },
     p3:  { zh:'飆股拉回找買點｜收盤回到均線 ±3% 的台股清單',
            en:'Pullback Entry Screener｜Taiwan Stocks Back Within ±3% of a Moving Average' },
-    pstructure:{ zh:'飆股結構回測｜台股 U 型底與杯柄候選篩選',
-           en:'Breakout Structure Backtest｜Taiwan U-base and Cup Candidates' },
+    pstructure:{ zh:'飆股結構回測｜台股結構階段與圖形型態篩選',
+           en:'Breakout Structure Backtest｜Structure Stages & Optional Pattern Filters' },
     p11: { zh:'強勢股整理觀察｜整理、轉強與突破候選清單',
            en:'Strong-stock Consolidation Watch｜Turning and Breakout Candidates' },
     pmac:{ zh:'利率與購買力｜台美日公債、台灣本年度／近五年／近十年累積 CPI',
@@ -10380,7 +10387,7 @@ function renderBreakoutStructureScreen(data){
 }
 async function loadBreakoutStructureScreen(force=false){
   fillStructureIndustryOptions(STRUCTURE_SCREEN_DATA);
-  const period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'u_or_cup',industry=$('#structureIndustry')?.value||'',sig=[period,statusFilter,pattern,industry].join('|');
+  const period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'all',industry=$('#structureIndustry')?.value||'',sig=[period,statusFilter,pattern,industry].join('|');
   if(!force&&STRUCTURE_SCREEN_DATA&&STRUCTURE_SCREEN_SIGNATURE===sig){renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);return}
   const status=$('#structureScreenStatus'),box=$('#structureScreenResult');if(!status||!box)return;
   status.textContent=LANG==='en'?'Reading the offline structure backtest…':'讀取離線飆股結構回測…';box.innerHTML='';
@@ -10390,7 +10397,7 @@ async function loadBreakoutStructureScreen(force=false){
 }
 async function diagnoseBreakoutStructure(){
   const input=$('#structureDiagnoseCode'),box=$('#structureDiagnoseResult');if(!input||!box)return;
-  const code=(input.value||'').trim(),period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'u_or_cup';
+  const code=(input.value||'').trim(),period=$('#structurePeriod')?.value||'5y',statusFilter=$('#structureStatus')?.value||'all_stages',pattern=$('#structurePattern')?.value||'all';
   if(!/^\d{4,6}$/.test(code)){box.textContent=LANG==='en'?'Enter a valid Taiwan stock code.':'請輸入有效股票代號。';return}
   box.textContent=LANG==='en'?'Checking cached structure data…':'檢查目前結構快取中…';
   try{
@@ -12098,10 +12105,10 @@ PAGE_ROUTES = {
     },
     "breakout-structure": {
         "page": "pstructure", "index": True,
-        "zh": ("飆股結構回測｜台股 U 型底與杯柄候選篩選",
-               "以官方因子還原收盤價回測市值前 300 大台股最近 6 個月、1 年、2 年與 5 年，篩選結構符合或接近完成的 U 型底與杯柄候選。"),
-        "en": ("Breakout Structure Backtest｜Taiwan U-base and Cup Candidates",
-               "Backtest the latest 6 months, 1 year, 2 years or 5 years among Taiwan's top 300 stocks and filter matched or nearly complete U-base and cup candidates."),
+        "zh": ("飆股結構回測｜台股結構階段與圖形型態篩選",
+               "以官方因子還原收盤價回測市值前 300 大台股最近 6 個月、1 年、2 年與 5 年；以結構發展中、接近完成、結構符合為核心判斷，U 型底與杯柄只作附加分類。"),
+        "en": ("Breakout Structure Backtest｜Structure Stages & Optional Pattern Filters",
+               "Backtest the latest 6 months, 1 year, 2 years or 5 years among Taiwan's top 300 stocks. Structure stage determines inclusion by default, while U-base and cup labels are optional filters."),
     },
     "growth": {
         "page": "pgrow", "index": True,
@@ -12760,11 +12767,11 @@ def api_industries():
 @app.route("/api/breakout-structure")
 @guard
 def api_breakout_structure():
-    """六個月～五年的 U 型底／杯柄候選；唯讀離線回測種子。"""
+    """六個月～五年的飆股結構候選；型態僅為附加分類，唯讀離線回測種子。"""
     data = get_breakout_structure_screen(
         request.args.get("period", "5y"),
         request.args.get("status", "all_stages"),
-        request.args.get("pattern", "u_or_cup"),
+        request.args.get("pattern", "all"),
         request.args.get("industry", ""),
     )
     if not data.get("universe"):
@@ -12783,7 +12790,7 @@ def api_breakout_structure_diagnose():
         code,
         request.args.get("period", "5y"),
         request.args.get("status", "all_stages"),
-        request.args.get("pattern", "u_or_cup"),
+        request.args.get("pattern", "all"),
     )
     return jsonify(ok=True, **_stamp_name_en_tree(data))
 
