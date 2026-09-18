@@ -129,7 +129,15 @@ BROAD_INFLATION_HEAD = r"""
       const status=box.querySelector(':scope > .status:last-child');
       box.insertBefore(card,status||null);
     }catch(e){
-      /* 來源暫時失敗時保留原有 CPI 卡，不讓整頁一起失敗。 */
+      const box=document.getElementById('macroBox');
+      if(box && !box.querySelector('#broadInflationError')){
+        const note=document.createElement('div');
+        note.className='card';note.id='broadInflationError';
+        note.innerHTML='<h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2>'+
+          '<div class="status">推估通膨資料暫時無法完成計算；官方 CPI 仍可正常使用。</div>';
+        const status=box.querySelector(':scope > .status:last-child');
+        box.insertBefore(note,status||null);
+      }
     }finally{ loading=false; }
   }
   function arm(){
@@ -299,7 +307,13 @@ def _cache_versioned_landing_images(resp):
 
 
 _BROAD_INFLATION_FALLBACK_TW = {
-    # 內政部 115Q1；只在官網暫時無法讀取時保底最新一期。
+    # 內政部住宅價格指數（基期 105 年=100）的必要比較錨點。
+    # Zeabur 若暫時被 pip.moi.gov.tw 擋住，仍可算近一年／本年度／5 年／10 年，
+    # 而不是只保底最新一期、導致所有比較都缺基期。
+    "2016Q1": 99.32,
+    "2021Q1": 110.61,
+    "2025Q1": 149.03,
+    "2025Q4": 145.52,
     "2026Q1": 143.85,
 }
 
