@@ -106,24 +106,30 @@ BROAD_INFLATION_HEAD = r"""
       const res=await fetch('/'+'api/broad-inflation?market='+MARKET,{cache:'no-store'});
       if(!res.ok) throw new Error('broad inflation unavailable');
       const d=await res.json();
+      const rows=(d.periods||[]).map(p =>
+        '<div class="mstat">'+
+          '<div class="ml">'+esc(p.label)+'</div>'+
+          '<div class="mv">'+pct(p.broad)+'</div>'+
+          '<div class="msub">CPI '+pct(p.cpi)+' · 住宅 '+pct(p.housing)+'</div>'+
+        '</div>'
+      ).join('');
+      if(!rows) return;
       const card=document.createElement('div');
       card.className='card';
       card.id='broadInflationCard';
       card.innerHTML =
         '<h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2>'+
-        '<div class="macro-grid">'+
-          '<div class="mstat"><div class="ml">官方 CPI 年增率</div><div class="mv">'+pct(d.cpi_yoy)+'</div><div class="msub">'+esc(d.cpi_period||'')+'</div></div>'+
-          '<div class="mstat"><div class="ml">住宅價格年增率</div><div class="mv">'+pct(d.housing_yoy)+'</div><div class="msub">'+esc(d.housing_period||'')+'</div></div>'+
-          '<div class="mstat"><div class="ml">廣義購買力通膨</div><div class="mv">'+pct(d.broad_yoy)+'</div><div class="msub">CPI 75% · 住宅 25%</div></div>'+
-        '</div>'+
+        '<div class="macro-grid">'+rows+'</div>'+
         '<p style="margin:12px 0 0;font-size:12px;line-height:1.7;opacity:.78">'+
-          '研究型指標，不是官方通膨率。公式：[(1+CPI)<sup>0.75</sup> × (1+住宅價格)<sup>0.25</sup>] − 1。'+
-          '住宅價格已包含土地與建物的成交價影響，因此不再另外加入土地價格，避免重複計算。'+
-        '</p>';
+          'CPI 75% + 住宅價格 25%，採幾何加權：[(1+CPI)<sup>0.75</sup> × (1+住宅價格)<sup>0.25</sup>] − 1。'+
+          '資料以 CPI 與住宅價格都有的最新共同期間對齊；這是 Stock Coffee 研究型購買力指標，不是官方 CPI。'+
+          '住宅價格已反映土地與建物成交價，不另加土地價格。'+
+        '</p>'+
+        '<div class="msub" style="margin-top:8px">'+esc(d.source_note||'')+' · 最新共同期間 '+esc(d.source_period||'')+'</div>';
       const status=box.querySelector(':scope > .status:last-child');
       box.insertBefore(card,status||null);
     }catch(e){
-      /* 官方來源暫時失敗時，不用錯誤卡破壞原有 CPI 頁面。 */
+      /* 來源暫時失敗時保留原有 CPI 卡，不讓整頁一起失敗。 */
     }finally{ loading=false; }
   }
   function arm(){
@@ -218,88 +224,200 @@ def _cache_versioned_landing_images(resp):
 
 
 _BROAD_INFLATION_FALLBACK_TW = {
-    "housing_yoy": -3.48,
-    "housing_period": "2026 Q1（內政部住宅價格指數）",
+    # 內政部 115Q1；只在官網暫時無法讀取時保底最新一期。
+    "2026Q1": 143.85,
 }
 
 
-def _growth_rate_12m(rows):
-    """Return latest 12-month growth from [(YYYY-MM-DD, value), ...]."""
-    if not rows:
-        return None, None
-    points = {str(d)[:10]: float(v) for d, v in rows}
-    latest_date = max(points)
-    year, month = int(latest_date[:4]), int(latest_date[5:7])
-    base_date = f"{year - 1:04d}-{month:02d}-01"
-    base = points.get(base_date)
-    if not base:
-        return None, latest_date
-    return (points[latest_date] / base - 1.0) * 100.0, latest_date
+def _quarter_month(quarter):
+    return int(quarter) * 3
 
 
-def _tw_housing_yoy():
-    """Latest nationwide MOI housing-price YoY; keep an official Q1 seed as fallback."""
+def _growth_between(series, latest_key, base_key):
+    latest = series.get(latest_key)
+    base = series.get(base_key)
+    if latest in (None, 0) or base in (None, 0):
+        return None
+    return (float(latest) / float(base) - 1.0) * 100.0
+
+
+def _fred_monthly_series(mod, series_id, years=12):
+    rows = mod._fred_series_raw(series_id, years=years)
+    return {str(date)[:7]: float(value) for date, value in rows}
+
+
+def _latest_common_month(*series):
+    common = set(series[0])
+    for values in series[1:]:
+        common &= set(values)
+    return max(common) if common else None
+
+
+def _tw_housing_index_series():
+    """內政部全國住宅價格季指數，key=YYYYQn。
+
+    官網的「表2 全國及六都住宅價格指數」自 2012Q3 起提供完整歷史。
+    只抓每列第一個數字（全國），不把六都或土地價格再加一次。
+    """
     url = "https://pip.moi.gov.tw/Publicize/Info/E1060"
+    values = {}
     try:
-        r = requests.get(url, timeout=12, headers={
+        r = requests.get(url, timeout=15, headers={
             "User-Agent": "Mozilla/5.0 StockCoffee/1.0",
             "Accept-Language": "zh-TW,zh;q=0.9",
         })
         r.raise_for_status()
         text = re.sub(r"<[^>]+>", " ", r.text)
+        text = re.sub(r"&nbsp;|&#160;", " ", text)
         text = re.sub(r"\s+", " ", text)
-        m = re.search(
-            r"本季（(\d+)年第(\d)季）全國住宅價格指數為[\d.]+，"
-            r"較上季(?:上漲|下跌)[\d.]+%，較(\d+)年同季(上漲|下跌)([\d.]+)%",
-            text,
-        )
-        if m:
-            roc_year, quarter, _prev_year, direction, raw = m.groups()
-            value = float(raw) * (-1 if direction == "下跌" else 1)
-            return value, f"{int(roc_year) + 1911} Q{quarter}（內政部住宅價格指數）"
+        # 網頁表格列展平後會是「114年第4季 145.52 ...」。
+        for roc_year, quarter, raw in re.findall(
+                r"(?<!\d)(1\d{2})\s*年第\s*([1-4])\s*季\s+([0-9]+(?:\.[0-9]+)?)", text):
+            year = int(roc_year) + 1911
+            value = float(raw)
+            # 排除摘要文字中的季變動率等百分比；住宅價格指數目前合理落在 50~250。
+            if 50 <= value <= 250:
+                values[f"{year}Q{quarter}"] = value
     except Exception:
         pass
-    seed = _BROAD_INFLATION_FALLBACK_TW
-    return seed["housing_yoy"], seed["housing_period"]
+    values.update({k: v for k, v in _BROAD_INFLATION_FALLBACK_TW.items()
+                   if k not in values})
+    return values
+
+
+def _tw_cpi_monthly_series():
+    mod = sys.modules.get("stockcoffee_tw")
+    if mod is None or not hasattr(mod, "_tw_cpi_index_series"):
+        return {}
+    raw = mod._tw_cpi_index_series()
+    out = {}
+    for period, value in raw.items():
+        m = re.fullmatch(r"(\d{4})M(\d{2})", str(period))
+        if m:
+            out[f"{m.group(1)}-{m.group(2)}"] = float(value)
+    return out
+
+
+def _broad_rate(cpi_rate, housing_rate):
+    if cpi_rate is None or housing_rate is None:
+        return None
+    return ((1.0 + float(cpi_rate) / 100.0) ** 0.75
+            * (1.0 + float(housing_rate) / 100.0) ** 0.25 - 1.0) * 100.0
+
+
+def _period_result(label, cpi_series, housing_series, latest_key, base_key):
+    cpi = _growth_between(cpi_series, latest_key, base_key)
+    housing = _growth_between(housing_series, latest_key, base_key)
+    broad = _broad_rate(cpi, housing)
+    if broad is None:
+        return None
+    return {
+        "label": label,
+        "latest": latest_key,
+        "base": base_key,
+        "cpi": round(cpi, 2),
+        "housing": round(housing, 2),
+        "broad": round(broad, 2),
+    }
+
+
+def _us_broad_inflation_payload():
+    mod = sys.modules.get("stockcoffee_us")
+    if mod is None or not hasattr(mod, "_fred_series_raw"):
+        raise RuntimeError("US macro source unavailable")
+    cpi = _fred_monthly_series(mod, "CPIAUCSL", years=12)
+    housing = _fred_monthly_series(mod, "HPIPONM226S", years=12)
+    latest = _latest_common_month(cpi, housing)
+    if not latest:
+        raise RuntimeError("US CPI/HPI common period unavailable")
+    year, month = map(int, latest.split("-"))
+    periods = []
+
+    def add(label, base):
+        row = _period_result(label, cpi, housing, latest, base)
+        if row:
+            periods.append(row)
+
+    add("近一年", f"{year - 1:04d}-{month:02d}")
+    # 本年度以最新共同月份對上一年 12 月；若最新恰為 12 月，本年度就是完整一年。
+    add("本年度", f"{year - 1:04d}-12")
+    add("近五年", f"{year - 5:04d}-{month:02d}")
+    add("近十年", f"{year - 10:04d}-{month:02d}")
+    if not periods:
+        raise RuntimeError("US broad inflation periods incomplete")
+    return {
+        "market": "us",
+        "source_period": latest,
+        "source_note": "BLS CPI + FHFA Purchase-Only HPI（FRED 月資料）",
+        "periods": periods,
+    }
+
+
+def _tw_broad_inflation_payload():
+    cpi_month = _tw_cpi_monthly_series()
+    housing_q = _tw_housing_index_series()
+    if not cpi_month or not housing_q:
+        raise RuntimeError("TW CPI/HPI source unavailable")
+
+    # 以房價最新季為上限，再確認同一季末 CPI 已發布，避免混用不同日期。
+    usable = []
+    for qkey in housing_q:
+        m = re.fullmatch(r"(\d{4})Q([1-4])", qkey)
+        if not m:
+            continue
+        year, quarter = int(m.group(1)), int(m.group(2))
+        month_key = f"{year:04d}-{_quarter_month(quarter):02d}"
+        if month_key in cpi_month:
+            usable.append((qkey, month_key))
+    if not usable:
+        raise RuntimeError("TW CPI/HPI common quarter unavailable")
+    latest_q, latest_m = max(usable)
+    year = int(latest_q[:4])
+    quarter = int(latest_q[-1])
+
+    # 把季 HPI 投影成季末月 key，讓共用的期間計算函式可直接使用。
+    housing_month = {}
+    for qkey, value in housing_q.items():
+        m = re.fullmatch(r"(\d{4})Q([1-4])", qkey)
+        if m:
+            housing_month[f"{int(m.group(1)):04d}-{_quarter_month(int(m.group(2))):02d}"] = value
+
+    periods = []
+    def add(label, base_month):
+        row = _period_result(label, cpi_month, housing_month, latest_m, base_month)
+        if row:
+            periods.append(row)
+
+    add("近一年", f"{year - 1:04d}-{_quarter_month(quarter):02d}")
+    # 季資料無法精確表達 1/1 至當下，採前一年 Q4 作本年度基期。
+    add("本年度", f"{year - 1:04d}-12")
+    add("近五年", f"{year - 5:04d}-{_quarter_month(quarter):02d}")
+    add("近十年", f"{year - 10:04d}-{_quarter_month(quarter):02d}")
+    if not periods:
+        raise RuntimeError("TW broad inflation periods incomplete")
+    return {
+        "market": "tw",
+        "source_period": latest_q,
+        "source_note": "主計總處 CPI（月）+ 內政部全國住宅價格指數（季），以季末月份對齊",
+        "periods": periods,
+    }
 
 
 def _broad_inflation_payload(market):
-    if market == "us":
-        mod = sys.modules.get("stockcoffee_us")
-        if mod is None or not hasattr(mod, "_fred_series_raw"):
-            raise RuntimeError("US macro source unavailable")
-        cpi_rows = mod._fred_series_raw("CPIAUCSL", years=3)
-        housing_rows = mod._fred_series_raw("HPIPONM226S", years=3)
-        cpi_yoy, cpi_date = _growth_rate_12m(cpi_rows)
-        housing_yoy, housing_date = _growth_rate_12m(housing_rows)
-        if cpi_yoy is None or housing_yoy is None:
-            raise RuntimeError("US inflation series incomplete")
-        cpi_period = cpi_date[:7] + "（BLS CPI / FRED）"
-        housing_period = housing_date[:7] + "（FHFA Purchase-Only HPI / FRED）"
-    else:
-        mod = sys.modules.get("stockcoffee_tw")
-        if mod is None or not hasattr(mod, "_tw_cpi"):
-            raise RuntimeError("TW CPI source unavailable")
-        cpi = mod._tw_cpi()
-        if not cpi:
-            raise RuntimeError("TW CPI unavailable")
-        cpi_period, cpi_yoy = cpi
-        cpi_period = str(cpi_period).replace("M", "-") + "（主計總處 CPI）"
-        housing_yoy, housing_period = _tw_housing_yoy()
-
-    broad = ((1.0 + float(cpi_yoy) / 100.0) ** 0.75
-             * (1.0 + float(housing_yoy) / 100.0) ** 0.25 - 1.0) * 100.0
-    return {
-        "market": market,
-        "cpi_yoy": round(float(cpi_yoy), 2),
-        "cpi_period": cpi_period,
-        "housing_yoy": round(float(housing_yoy), 2),
-        "housing_period": housing_period,
-        "broad_yoy": round(broad, 2),
+    data = _us_broad_inflation_payload() if market == "us" else _tw_broad_inflation_payload()
+    # 相容第一版前端欄位：主畫面取「近一年」。
+    current = next((row for row in data["periods"] if row["label"] == "近一年"), data["periods"][0])
+    data.update({
+        "cpi_yoy": current["cpi"],
+        "housing_yoy": current["housing"],
+        "broad_yoy": current["broad"],
+        "cpi_period": current["latest"],
+        "housing_period": data["source_period"],
         "weights": {"cpi": 0.75, "housing": 0.25},
         "method": "[(1+CPI)^0.75 * (1+HPI)^0.25] - 1",
         "estimated": True,
-    }
+    })
+    return data
 
 
 @gateway.get("/api/broad-inflation")
