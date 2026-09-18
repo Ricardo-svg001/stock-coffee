@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "number": 59,
+      "title": "美股飆股結構回測同步每日重建與新鮮度機制",
+      "body": "## 這次更新\n\n- 補齊美股「飆股結構回測」相較台股缺少的每日重建機制。\n- 美股不再只讀部署內建的 `breakout_structure_seed.json`：\n  - 優先讀 Zeabur／持久化快取中的 `breakout_structure_seed_v4.json`\n  - 找不到每日快取時才回退部署 seed。\n- 每次既有美股 prefetch 更新完市值前 300 大的五年歷史後，直接使用同一批 `histories` 重算：\n  - 6 個月\n  - 1 年\n  - 2 年\n  - 5 年\n  的飆股結構，不新增額外 300 次外部股價請求。\n- 逐檔記錄 `_input_as_of`；若個股歷史落後最新交易日：\n  - 優先沿用上一版結構\n  - 標記 `stale_codes`\n  - 不把舊資料假裝成最新資料。\n- API 新增 `freshness`、missing／stale 統計，可判斷整批資料是 fresh、partial 或 stale。\n- 前端狀態列在 partial／stale 時直接提示「仍沿用較舊歷史」或「結構快取落後最新交易日」。\n- 保留既有美股頁面、6M／1Y／2Y／5Y、完成程度、U 型底／杯柄、Sector 篩選與圖表，不重寫已能使用的 UI。\n- 美股 APP_VERSION 更新為 `2026.09.18.3`。\n- 新增回歸測試，避免未來退回「只讀靜態 seed」的狀態。\n\n## 使用者可見變化\n\n美股飆股結構頁會和台股一樣，跟著每日收盤資料重建，而不是長期停留在部署當天的結構結果。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/59"
+    },
+    {
       "number": 58,
       "title": "將台美股廣義購買力通膨原生整合進總經頁",
       "body": "## 這次更新\n\n- 移除廣義購買力通膨對 gateway 外掛式 UI 注入的依賴。\n- 台股改由 `markets/tw/app.py` 自己計算並把 `broad_inflation` 放進 macro payload，再由台股 `renderMacro()` 原生顯示。\n- 美股改由 `markets/us/app.py` 自己計算並把 `broad_inflation` 放進 macro payload，再由美股 `loadMacro()` 原生顯示。\n- 台股資料：\n  - CPI：主計總處月 CPI\n  - 住宅：內政部全國住宅價格季指數\n  - 住宅價格加入 24 小時快取、舊快取與必要官方錨點 fallback。\n- 美股資料：\n  - CPI：沿用既有 BLS CUSR0000SA0，不再額外抓第二套 CPI\n  - 住宅：FHFA Purchase-Only HPI（HPIPONM226S）\n  - HPI 加入 24 小時快取、舊快取與部署錨點 fallback。\n  - CPI 也保留必要期間錨點，避免全新部署時外部來源暫時失敗導致整張卡消失。\n- 台股 macro cache 升為 `risk_free_rates_v8.json`；美股升為 `us_rate_inflation_v7.json`，避免 Zeabur 持久化磁碟沿用缺少新欄位的舊 schema。\n- 廣義通膨固定顯示近一年、本年度、近五年、近十年；每格大型粗體是廣義通膨結論，下方 CPI 與住宅價格各自分行、粗體小字。\n- 保留公式：CPI 75% + 住宅價格 25%，採幾何加權；明確標示為 Stock Coffee 研究型推估值，不是官方 CPI。\n- 更新回歸測試，確認台股、美股都原生擁有廣義通膨資料與 UI，且 gateway 不再注入。\n\n## 使用者可見變化\n\n台股與美股「利率與購買力」頁現在使用同一種資訊架構；美股也會正式顯示廣義購買力通膨，不再依賴額外 API 注入。",
@@ -62,13 +69,6 @@
       "body": "## 這次修正\n\n- 移除版本更新功能對 GitHub Runtime API 的依賴。\n- 新增部署包內的 `version_updates.json`，直接保存最近 10 個已合併 PR 的 PR 編號、標題、內容、日期與連結。\n- `/api/version-updates` 改成只讀本機 JSON，不再由 Zeabur 即時連 GitHub，因此不受 GitHub rate limit、機房網路或瀏覽器 CORS 影響。\n- 前端也移除 GitHub API fallback，只讀同網域 `/api/version-updates`。\n- 將現有最近 10 個 merged PR 寫入 changelog。\n- 更新專案規則：之後每支 PR 在 merge 前都必須把自己的 PR 標題、內容、日期與連結加入 `version_updates.json`，並維持只保留最新 10 筆。\n- 保留頁尾「版本更新」與其他 footer 連結相同的文字與字型樣式。\n\n## 使用者可見變化\n\n點擊「版本更新」後不再依賴 GitHub 即時連線，而是直接顯示隨網站一起部署的最近 10 筆更新，因此 Zeabur 重新部署後應可穩定顯示。",
       "date": "2026-09-18",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/48"
-    },
-    {
-      "number": 47,
-      "title": "修正版更新連結樣式與 GitHub 讀取失敗問題",
-      "body": "## 這次修正\n\n- 將頁尾「版本更新」從 button 改成真正的 `<a>` 連結，直接繼承 footer 既有連結樣式，讓字型、字重、顏色與「隱私權政策／☕ 支持本站／聯絡我們」保持一致。\n- 修正版本更新視窗在 Zeabur 顯示「暫時無法取得版本更新」的問題。\n- 讀取流程改成雙路徑：\n  1. 先讀本站 `/api/version-updates`\n  2. 若 Zeabur 後端連 GitHub API 失敗，瀏覽器直接讀 GitHub 公開 Pull Requests API\n- GitHub API 加上正式 API version header；若未來 Zeabur 設定 `GITHUB_TOKEN`，後端也會自動使用 token，提高 rate limit。\n- 保留既有最近 10 個 merged PR、日期、標題、PR 內容與連結顯示方式。\n- 新增回歸測試，避免之後再次改成 button 或移除 fallback。\n\n## 使用者可見變化\n\n頁尾四個連結視覺會一致：\n「隱私權政策 · ☕ 支持本站 · 聯絡我們 · 版本更新」\n\n即使 Zeabur 後端暫時無法連 GitHub，版本更新視窗仍可由瀏覽器直接取得最近 10 個已合併 PR。",
-      "date": "2026-09-18",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/47"
     }
   ]
 }
