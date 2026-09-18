@@ -191,26 +191,10 @@ VERSION_UPDATES_HEAD = r"""
       modal.hidden=false;document.body.style.overflow='hidden';
       const list=document.getElementById('scVersionList');
       list.innerHTML='<div class="sc-version-status">讀取更新紀錄…</div>';
-      async function fromSite(){
+      try{
         const res=await fetch(location.origin+'/api/version-updates',{cache:'no-store'});
         if(!res.ok) throw new Error('site changelog request failed');
-        return await res.json();
-      }
-      async function fromGithub(){
-        const res=await fetch('https://api.github.com/repos/Ricardo-svg001/stock-coffee/pulls?state=closed&sort=updated&direction=desc&per_page=40',{
-          headers:{'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},
-          cache:'no-store'
-        });
-        if(!res.ok) throw new Error('github changelog request failed');
-        const rows=await res.json();
-        return {items:rows.filter(pr=>pr.merged_at).sort((a,b)=>String(b.merged_at).localeCompare(String(a.merged_at))).slice(0,10).map(pr=>({
-          number:pr.number,title:pr.title||'',body:pr.body||'',date:String(pr.merged_at||'').slice(0,10),url:pr.html_url
-        }))};
-      }
-      try{
-        let data;
-        try{ data=await fromSite(); }
-        catch(siteError){ data=await fromGithub(); }
+        const data=await res.json();
         const items=data.items||[];
         if(!items.length){list.innerHTML='<div class="sc-version-status">目前沒有可顯示的更新紀錄。</div>';return;}
         list.innerHTML='';
@@ -523,57 +507,23 @@ def broad_inflation():
 
 
 
-_VERSION_UPDATES_CACHE = {"expires": None, "items": []}
-
-
-def _github_version_updates(limit=10):
-    """Return the latest merged PRs as the public changelog source."""
-    now = datetime.now(timezone.utc)
-    if (_VERSION_UPDATES_CACHE["items"] and _VERSION_UPDATES_CACHE["expires"]
-            and now < _VERSION_UPDATES_CACHE["expires"]):
-        return _VERSION_UPDATES_CACHE["items"][:limit]
-    r = requests.get(
-        "https://api.github.com/repos/Ricardo-svg001/stock-coffee/pulls",
-        params={"state": "closed", "sort": "updated", "direction": "desc", "per_page": 40},
-        headers={
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "Stock-Coffee-Version-Updates",
-            **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]}
-               if os.environ.get("GITHUB_TOKEN") else {}),
-        },
-        timeout=12,
-    )
-    r.raise_for_status()
-    merged = []
-    for pr in r.json():
-        merged_at = pr.get("merged_at")
-        if not merged_at:
-            continue
-        merged.append({
-            "number": pr.get("number"),
-            "title": (pr.get("title") or "").strip(),
-            "body": (pr.get("body") or "").strip()[:6000],
-            "date": str(merged_at)[:10],
-            "merged_at": merged_at,
-            "url": pr.get("html_url"),
-        })
-    merged.sort(key=lambda item: item.get("merged_at") or "", reverse=True)
-    items = merged[:limit]
-    _VERSION_UPDATES_CACHE["items"] = items
-    _VERSION_UPDATES_CACHE["expires"] = now + timedelta(minutes=10)
-    return items
+VERSION_UPDATES_FILE = ROOT / "version_updates.json"
 
 
 @gateway.get("/api/version-updates")
 def version_updates():
+    """Serve the deploy-bundled changelog; no runtime GitHub dependency."""
     try:
-        return {"items": _github_version_updates(10)}
+        payload = json.loads(VERSION_UPDATES_FILE.read_text(encoding="utf-8"))
+        items = payload.get("items", []) if isinstance(payload, dict) else []
+        resp = Response(
+            json.dumps({"items": items[:10]}, ensure_ascii=False),
+            mimetype="application/json",
+        )
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
     except Exception as exc:
-        stale = _VERSION_UPDATES_CACHE.get("items") or []
-        if stale:
-            return {"items": stale[:10], "stale": True}
-        return {"error": str(exc), "items": []}, 503
+        return {"error": str(exc), "items": []}, 500
 
 
 @gateway.get("/healthz")
