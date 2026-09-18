@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "number": 52,
+      "title": "讓飆股結構以結構階段為核心，型態改為附加篩選",
+      "body": "## 這次調整\n\n- 「飆股結構回測」改成以結構階段作為核心入選條件：結構發展中、接近完成、結構符合會直接依完成程度顯示。\n- 圖形型態改為附加分類，預設選項改成「全部型態」；股票不會再因為沒有被辨識成 U 型底或杯柄而從主清單消失。\n- 保留 U 型底、杯柄、U 型底或杯柄三個型態選項，使用者主動選擇後才套用型態篩選。\n- 單股診斷 API 與頁面跟著新邏輯調整：預設診斷不再把「未辨識 U 型底／杯柄」視為未入選原因。\n- API 的預設 pattern 從 `u_or_cup` 改為 `all`，無效 pattern 也回退到 `all`。\n- 更新中英文頁面說明與 SEO，明確區分「結構階段」與「圖形型態」。\n\n## 對聯電 2303 的影響\n\n若聯電仍是「結構符合」，即使型態顯示「未辨識」，在預設「全部型態」下也會出現在飆股結構主頁。只有使用者主動切換到 U 型底／杯柄相關篩選時才會被排除。\n\n## 測試\n\n- 保留既有測試：指定 `u_or_cup` 時，非 U 型底／杯柄仍會被正確排除。\n- 新增預設 `all` 測試：同一檔股票應通過型態層並出現在主頁結果。",
+      "date": "2026-09-18",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/52"
+    },
+    {
       "number": 50,
       "title": "修正台灣推估通膨因房價歷史基期不足而不顯示",
       "body": "## 這次修正\n\n- 找到台股「廣義購買力通膨」未顯示的根因：Zeabur 若無法即時讀取內政部不動產資訊平台，原本 fallback 只有 2026 Q1 一筆住宅價格指數，缺少近一年、本年度、5 年、10 年的比較基期，因此整個推估 API 失敗。\n- 在程式內建必要的官方住宅價格指數錨點（基期 105 年=100）：\n  - 2016 Q1：99.32\n  - 2021 Q1：110.61\n  - 2025 Q1：149.03\n  - 2025 Q4：145.52\n  - 2026 Q1：143.85\n- 即使內政部網站暫時擋住 Zeabur，也能完成近一年、本年度、近 5 年與近 10 年的住宅價格變化，再與 CPI 以 75% / 25% 幾何加權計算廣義購買力通膨。\n- 新增回歸測試，確認四個期間都有可用的住宅價格基期。\n- 推估資料若未來真的失敗，不再靜默隱藏整張卡，而會顯示明確錯誤提示；官方 CPI 仍維持正常顯示。\n\n## 使用者可見變化\n\n台股「利率與購買力」頁面應重新出現「廣義購買力通膨（推估值）」卡片，顯示近一年、本年度、近五年、近十年，並在各期間同時列出 CPI、住宅價格與推估通膨。",
@@ -62,13 +69,6 @@
       "body": "Two desktop layout fixes on current `main` only. Round 3 café chrome, large filter pills, and the sparse 公司／漲幅／為什麼入選 table stay in place.\n\n## 1. TW 強勢股篩選 alignment\nOn ≥1024px (and the 641px+ wide table), `table-layout:auto` plus `td:nth-child(-n+4) { text-align:left }` treated all four sparse columns as equal left-aligned blocks. Returns sat in large empty gaps. The intro stayed at 760px while filters/results used 1180px, so left edges did not line up. The advanced-filter 2-column grid also stretched Round 3 chips into half-width bars.\n\n**Fix** (`markets/tw/app.py` CSS):\n- Shared 1180px left edge for title, intro, chips, tools, and results\n- Fixed 4-column wide table: company ~24%, compact right-aligned 20/60-day returns, why-selected takes the rest\n- Desktop result filters as a 3-column toolbar\n- Chips stay inside the 2×2 card grid (`max-width:100%`); advanced options wrap instead of stretching\n\n## 2. Landing chalkboard door type\nDesktop landscape 台股／美股 door labels were clamped to 8–11px again. That enlarge never merged from draft PR 15. Ported onto today’s `static/landing.html`: `clamp(15px, 15cqw, 30px)`, stacked flag/title, English subtitle scaled. Buttons stay pinned on the wall boards. No about-page/sponsor work.\n\n## Version / tests\n- TW `APP_VERSION` → `2026.09.17.1` (one bump; US untouched)\n- `markets/tw/tests/test_round3_screener_ux.py` and `test_home_market_dashboard.py` cover screener/wide layout\n- `tests/test_landing.py` asserts the tiny 8–11px clamp is gone\n\nBase is current `main` (`7bf9edf`). Not stacked on older layout PRs.",
       "date": "2026-09-17",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/42"
-    },
-    {
-      "number": 41,
-      "title": "Show mean return beside 20D/60D median and add σ hover tip",
-      "body": "台股與美股首頁「過去 20／60 個交易日」格子原本只顯示中位報酬。現在同一格追加算術平均報酬，並在 σ／報酬標準差加上 hover／focus 說明。PR 34 是疊在較舊的 live tree 上，這次把行為重放到目前 `main`（Rounds 1–3 + restore PR 40），不改 café Round 3 chrome，也不動「展開市場狀態」收合。\n\n## What changed\n- Prefetch stores `mean_return` next to `median_return` for the current top 300.\n- Homepage median cell stacks **中位報酬** then **平均報酬**; each keeps its own up/down color.\n- Old cache without `mean_return` still shows median only until the next prefetch.\n- Applies to BOTH TW and US homepage 近期選股環境 cards (still behind 「展開市場狀態」).\n- σ／報酬標準差 hover/focus tooltip copy: 把 300 檔的報酬攤開，看大家離「平均那檔」有多遠。數字愈大，檔與檔之間愈不齊。\n- TW 上漲家數分母仍是上市＋上櫃 top 300.\n- `APP_VERSION` → `2026.09.16.1`.\n\n## Tests\n- TW/US homepage dashboard tests cover arithmetic mean, stacked labels, and std hover `title` / `aria-label` plus CSS hover/focus selectors.\n\nDeploy path is merge to `main` (Zeabur auto-deploy).",
-      "date": "2026-09-16",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/41"
     }
   ]
 }
