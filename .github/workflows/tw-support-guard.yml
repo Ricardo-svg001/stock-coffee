@@ -63,4 +63,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m py_compile app.py markets/tw/app.py markets/us/app.py
       - run: python -m unittest tests.test_broad_inflation markets.tw.tests.test_yield_period_change markets.us.tests.test_yield_period_change
