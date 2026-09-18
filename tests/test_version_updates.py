@@ -9,17 +9,18 @@ def test_version_updates_modal_is_injected_for_both_markets():
     assert "VERSION_UPDATES_HEAD = r" in source
     assert "版本更新" in source
     assert "/api/version-updates" in source
-    assert "_github_version_updates(10)" in source
+    assert 'VERSION_UPDATES_FILE = ROOT / "version_updates.json"' in source
     assert "extra_head=BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD" in source
     assert "extra_head=US_HEAD + BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD" in source
 
 
-def test_changelog_comes_from_merged_pull_requests():
+def test_changelog_is_deploy_bundled_and_has_ten_entries():
+    import json
     source = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert '"state": "closed"' in source
-    assert 'pr.get("merged_at")' in source
-    assert '"body": (pr.get("body") or "").strip()[:6000]' in source
-    assert '"date": str(merged_at)[:10]' in source
+    data = json.loads((ROOT / "version_updates.json").read_text(encoding="utf-8"))
+    assert "api.github.com/repos/Ricardo-svg001/stock-coffee/pulls" not in source
+    assert len(data["items"]) == 10
+    assert all({"number", "title", "body", "date", "url"} <= set(item) for item in data["items"])
 
 
 def test_project_requires_pull_request_workflow():
@@ -28,10 +29,9 @@ def test_project_requires_pull_request_workflow():
     assert "Never commit feature or fix work directly to `main`" in guardrails
 
 
-def test_footer_trigger_is_a_real_anchor_and_has_github_fallback():
+def test_footer_trigger_is_a_real_anchor_and_uses_same_origin_changelog():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     assert "document.createElement('a')" in source
     assert "btn.href='#version-updates'" in source
-    assert "async function fromGithub()" in source
-    assert "api.github.com/repos/Ricardo-svg001/stock-coffee/pulls" in source
-    assert "X-GitHub-Api-Version" in source
+    assert "location.origin+'/api/version-updates'" in source
+    assert "async function fromGithub()" not in source
