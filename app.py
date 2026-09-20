@@ -19,6 +19,7 @@ from prefix import (
     ApiMarketFallback, HostRedirect, PrefixMiddleware, pwa_market, pwa_root_target,
 )
 import visitor_stats
+from version_history import VersionHistory
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://stock-coffee.com").rstrip("/")
@@ -535,22 +536,23 @@ def broad_inflation():
 
 
 VERSION_UPDATES_FILE = ROOT / "version_updates.json"
+VERSION_HISTORY = VersionHistory(VERSION_UPDATES_FILE)
 
 
 @gateway.get("/api/version-updates")
 def version_updates():
-    """Serve the deploy-bundled changelog; no runtime GitHub dependency."""
+    """Serve recent merged PRs, falling back to the bundled release notes."""
     try:
-        payload = json.loads(VERSION_UPDATES_FILE.read_text(encoding="utf-8"))
-        items = payload.get("items", []) if isinstance(payload, dict) else []
+        payload = VERSION_HISTORY.get()
         resp = Response(
-            json.dumps({"items": items[:10]}, ensure_ascii=False),
+            json.dumps(payload, ensure_ascii=False),
             mimetype="application/json",
         )
         resp.headers["Cache-Control"] = "no-store"
         return resp
     except Exception as exc:
-        return {"error": str(exc), "items": []}, 500
+        gateway.logger.exception("Version history unavailable")
+        return {"error": "Version history unavailable", "items": []}, 503
 
 
 @gateway.get("/healthz")

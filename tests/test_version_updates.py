@@ -18,8 +18,12 @@ def test_changelog_is_deploy_bundled_and_has_ten_entries():
     import json
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     data = json.loads((ROOT / "version_updates.json").read_text(encoding="utf-8"))
-    assert "api.github.com/repos/Ricardo-svg001/stock-coffee/pulls" not in source
+    assert "VERSION_HISTORY.get()" in source
     assert len(data["items"]) == 10
+    assert {60, 61, 62} <= {item["number"] for item in data["items"]}
+    assert all(item.get("merged_at") for item in data["items"])
+    assert [item["merged_at"] for item in data["items"]] == sorted(
+        [item["merged_at"] for item in data["items"]], reverse=True)
     assert all({"number", "title", "body", "date", "url"} <= set(item) for item in data["items"])
 
 
