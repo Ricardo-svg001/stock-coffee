@@ -28,6 +28,10 @@ class SharedDataContractTest(unittest.TestCase):
         self.assertEqual(app.NYFED_EFFR_API, sources["nyfed_effr"]["url"])
         self.assertEqual(app.FISCAL_DATA_API, sources["treasury_fiscal_data"]["url"])
         self.assertEqual(app.FOMC_CALENDAR_URL, sources["fomc_calendar"]["url"])
+        self.assertEqual(app.FINRA_MARGIN_URL, sources["finra_margin"]["url"])
+        self.assertEqual(app.FINRA_MARGIN_HISTORY_URL, sources["finra_margin"]["xlsx_url"])
+        self.assertTrue((pathlib.Path(__file__).resolve().parents[1]
+                         / sources["finra_margin"]["seed_file"]).is_file())
         fn = getattr(app, "_jgb_yield_series_raw", None) or app._jgb_yields_raw
         source = inspect.getsource(fn)
         self.assertIn("JGB_DAILY_CSV", source)
