@@ -3366,13 +3366,13 @@ def _parse_finra_margin_html(text):
     """
     import html as _html
     rows = []
-    for tr in re.findall(r"<tr\\b[^>]*>(.*?)</tr>", text or "", re.I | re.S):
+    for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", text or "", re.I | re.S):
         cells = []
-        for cell in re.findall(r"<t[dh]\\b[^>]*>(.*?)</t[dh]>", tr, re.I | re.S):
+        for cell in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", tr, re.I | re.S):
             plain = re.sub(r"<[^>]+>", " ", cell)
-            plain = re.sub(r"\\s+", " ", _html.unescape(plain)).strip()
+            plain = re.sub(r"\s+", " ", _html.unescape(plain)).strip()
             cells.append(plain)
-        if len(cells) < 4 or not re.fullmatch(r"[A-Za-z]{3}-\\d{2}", cells[0]):
+        if len(cells) < 4 or not re.fullmatch(r"[A-Za-z]{3}-\d{2}", cells[0]):
             continue
         try:
             dt = datetime.strptime(cells[0], "%b-%y")
