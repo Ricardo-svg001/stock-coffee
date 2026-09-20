@@ -3162,6 +3162,7 @@ NYFED_EFFR_API = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/3
 FISCAL_DATA_API = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service"
 FOMC_CALENDAR_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
 FINRA_MARGIN_URL = "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics"
+FINRA_MARGIN_REFRESH_HOURS = 24
 FED_POLICY_REFRESH_HOURS = 1
 MACRO_REFRESH_HOURS = 1
 MAX_BOND_LAG_DAYS = 1
@@ -3710,6 +3711,14 @@ def _fed_treasury_policy_data(force=False):
     started = time.perf_counter()
     series = {}
     errors = []
+    margin_cached = old.get("margin_debt") or {}
+    try:
+        margin_fetched = datetime.strptime(
+            str(margin_cached.get("fetched_at") or ""), "%Y-%m-%d %H:%M UTC"
+        ).replace(tzinfo=timezone.utc)
+        margin_due = (_utcnow() - margin_fetched).total_seconds() >= FINRA_MARGIN_REFRESH_HOURS * 3600
+    except (TypeError, ValueError):
+        margin_due = True
     with ThreadPoolExecutor(max_workers=7) as ex:
         fred_future = ex.submit(_fred_policy_series_raw)
         effr_future = ex.submit(_nyfed_effr_raw)
@@ -3717,7 +3726,7 @@ def _fed_treasury_policy_data(force=False):
         auction_future = ex.submit(_fiscal_auctions_raw)
         fiscal_future = ex.submit(_fiscal_debt_burden_raw)
         fomc_future = ex.submit(_fomc_calendar_raw)
-        margin_future = ex.submit(_finra_margin_statistics_raw)
+        margin_future = ex.submit(_finra_margin_statistics_raw) if margin_due else None
         try:
             series = fred_future.result(timeout=55)
         except Exception as exc:
@@ -3748,10 +3757,13 @@ def _fed_treasury_policy_data(force=False):
             fomc = fomc_future.result(timeout=35)
         except Exception as exc:
             fomc, errors = {}, errors + ["FOMC:%s" % type(exc).__name__]
-        try:
-            margin_debt = margin_future.result(timeout=35)
-        except Exception as exc:
-            margin_debt, errors = {}, errors + ["FINRA-Margin:%s" % type(exc).__name__]
+        if margin_future is None:
+            margin_debt = margin_cached
+        else:
+            try:
+                margin_debt = margin_future.result(timeout=35)
+            except Exception as exc:
+                margin_debt, errors = margin_cached, errors + ["FINRA-Margin:%s" % type(exc).__name__]
 
     # 分批下載仍可能只缺其中一批；針對首頁必要序列改走單序列官方 CSV 補回。
     # 這一步只在缺值時執行，避免平常增加 FRED 請求數。
