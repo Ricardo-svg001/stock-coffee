@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt pytest
       - run: python -m unittest tests.test_support_and_industry_layout
-
-      - run: python -m pip install pytest openpyxl==3.1.5
       - run: python -m pytest tests/test_finra_margin_debt.py -q

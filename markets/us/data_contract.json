@@ -45,6 +45,11 @@
     },
     "fomc_calendar": {
       "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+    },
+    "finra_margin": {
+      "url": "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics",
+      "xlsx_url": "https://www.finra.org/sites/default/files/2021-03/margin-statistics.xlsx",
+      "seed_file": "finra_margin_debt_seed.json"
     }
   },
   "allowed_lag_business_days": {
