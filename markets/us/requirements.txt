@@ -4,3 +4,4 @@ gunicorn
 pywebpush
 psycopg2-binary
 holidays==0.102
+openpyxl==3.1.5

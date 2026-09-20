@@ -59,7 +59,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.20.1"
+APP_VERSION = "2026.09.20.2"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -3162,6 +3162,7 @@ NYFED_EFFR_API = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/3
 FISCAL_DATA_API = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service"
 FOMC_CALENDAR_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
 FINRA_MARGIN_URL = "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics"
+FINRA_MARGIN_HISTORY_URL = "https://www.finra.org/sites/default/files/2021-03/margin-statistics.xlsx"
 FINRA_MARGIN_REFRESH_HOURS = 24
 FED_POLICY_REFRESH_HOURS = 1
 MACRO_REFRESH_HOURS = 1
@@ -3393,11 +3394,53 @@ def _parse_finra_margin_html(text):
     return rows
 
 
+def _parse_finra_margin_xlsx(content):
+    """Official monthly history since Jan 1997; pre-2010 credits were combined."""
+    from io import BytesIO
+    from math import isfinite
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
+    rows = {}
+    try:
+        sheet = workbook.active
+        values = sheet.iter_rows(values_only=True)
+        header = next(values, ())
+        if len(header) < 2 or header[0] != "Year-Month" or not str(header[1]).startswith("Debit Balances"):
+            raise ValueError("FINRA history columns changed")
+        for cells in values:
+            period = cells[0]
+            if not isinstance(period, str) or not re.fullmatch(r"\d{4}-\d{2}", period):
+                continue
+            dt = datetime.strptime(period, "%Y-%m")
+            debit = float(cells[1])
+            if not isfinite(debit) or debit <= 0:
+                raise ValueError("Invalid FINRA debit balance")
+            rows[period] = {"period": period, "label": dt.strftime("%b-%y"),
+                            "debit_million": debit}
+    finally:
+        workbook.close()
+    if not rows or min(rows) != "1997-01":
+        raise ValueError("FINRA full history must start in January 1997")
+    ordered = [rows[key] for key in sorted(rows)]
+    months = [int(row["period"][:4]) * 12 + int(row["period"][5:]) for row in ordered]
+    if any(b - a != 1 for a, b in zip(months, months[1:])):
+        raise ValueError("FINRA history has missing months")
+    return ordered
+
+
 def _finra_margin_statistics_raw():
     """FINRA Rule 4521(d) 客戶融資餘額；官網通常於次月第三週更新。"""
     response = requests.get(FINRA_MARGIN_URL, headers=HEADERS, timeout=30)
     response.raise_for_status()
-    rows = _parse_finra_margin_html(response.text)
+    recent = _parse_finra_margin_html(response.text)
+    history_response = requests.get(FINRA_MARGIN_HISTORY_URL, headers=HEADERS, timeout=30)
+    history_response.raise_for_status()
+    historical = _parse_finra_margin_xlsx(history_response.content)
+    # The webpage can be updated before the workbook; prefer it for overlapping months.
+    by_period = {row["period"]: row for row in historical}
+    by_period.update({row["period"]: row for row in recent})
+    rows = [by_period[key] for key in sorted(by_period)]
     latest = rows[-1]
     previous = rows[-2] if len(rows) >= 2 else None
     latest_dt = datetime.strptime(latest["period"], "%Y-%m")
@@ -3411,10 +3454,7 @@ def _finra_margin_statistics_raw():
             return None
 
     debits = [float(row["debit_million"]) for row in rows if row.get("debit_million") is not None]
-    low, high = (min(debits), max(debits)) if debits else (None, None)
-    range_position = None
-    if low is not None and high is not None and high > low:
-        range_position = round((float(latest["debit_million"]) - low) / (high - low) * 100, 1)
+    high = max(debits) if debits else None
     return {
         "source": "FINRA Rule 4521(d) Margin Statistics",
         "unit": "USD millions",
@@ -3423,8 +3463,9 @@ def _finra_margin_statistics_raw():
                               previous.get("debit_million") if previous else None),
         "yoy_pct": pct_change(latest.get("debit_million"),
                               year_ago.get("debit_million") if year_ago else None),
-        "range_position_pct": range_position,
-        "history": rows[-24:],
+        "distance_from_high_pct": pct_change(latest.get("debit_million"), high),
+        "history_schema": 2,
+        "history": rows,
         "fetched_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC"),
     }
 
@@ -3719,6 +3760,7 @@ def _fed_treasury_policy_data(force=False):
         margin_due = (_utcnow() - margin_fetched).total_seconds() >= FINRA_MARGIN_REFRESH_HOURS * 3600
     except (TypeError, ValueError):
         margin_due = True
+    margin_due = margin_due or margin_cached.get("history_schema") != 2
     with ThreadPoolExecutor(max_workers=7) as ex:
         fred_future = ex.submit(_fred_policy_series_raw)
         effr_future = ex.submit(_nyfed_effr_raw)
@@ -9646,9 +9688,17 @@ document.querySelectorAll('[data-liquidity-days]').forEach(b=>b.onclick=()=>{liq
 document.querySelectorAll('.liquidity-fold').forEach(fold=>fold.addEventListener('toggle',()=>{if(fold.open)drawLiquidityChart()}));
 try{if(document.querySelector('.liquidity-fold')?.open)drawLiquidityChart();}catch(e){}
 
+let marginDebtMonths=0;
+function selectMarginDebtRows(rows,months){
+  if(!rows.length||!months)return rows;
+  const monthIndex=p=>Number(p.slice(0,4))*12+Number(p.slice(5,7))-1;
+  const cutoff=monthIndex(rows.at(-1)[0])-months;
+  return rows.filter(r=>monthIndex(r[0])>=cutoff);
+}
 function drawMarginDebtChart(){
   const box=$("#marginDebtChart");if(!box)return;let rows=[];try{rows=JSON.parse(box.dataset.series||"[]")}catch(e){}
   rows=(rows||[]).map(r=>[String(r[0]||""),Number(r[1])]).filter(r=>r[0]&&Number.isFinite(r[1]));
+  rows=selectMarginDebtRows(rows,marginDebtMonths);
   if(rows.length<2){box.innerHTML="<div class=\"status\">"+(LANG==="en"?"Margin history is being prepared":"融資歷史資料正在整理")+"</div>";return}
   const vals=rows.map(r=>r[1]),W=900,H=190,L=72,R=18,T=10,B=27,lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.08,1000),ylo=lo-pad,yhi=hi+pad,span=Math.max(1,yhi-ylo);
   const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(yhi-v)/span*(H-T-B);
@@ -9661,6 +9711,7 @@ function drawMarginDebtChart(){
   const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i],gx=x(i);read.textContent=row[0]+"　"+(LANG==="en"?"Margin debt":"美股融資餘額")+"　"+money(row[1]);guide.setAttribute("x1",gx);guide.setAttribute("x2",gx);guide.setAttribute("opacity",".45");dot.setAttribute("cx",gx);dot.setAttribute("cy",y(row[1]));dot.setAttribute("opacity","1")};
   svg.addEventListener("pointerdown",e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||svg.hasPointerCapture(e.pointerId))show(e.clientX)});svg.addEventListener("pointerup",e=>{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)});show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
 }
+document.querySelectorAll('[data-margin-months]').forEach(b=>b.onclick=()=>{marginDebtMonths=Number(b.dataset.marginMonths);document.querySelectorAll('[data-margin-months]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});drawMarginDebtChart()});
 document.querySelectorAll(".margin-debt-fold").forEach(fold=>fold.addEventListener("toggle",()=>{if(fold.open)drawMarginDebtChart()}));
 try{if(document.querySelector(".margin-debt-fold")?.open)drawMarginDebtChart();}catch(e){}
 
@@ -12783,9 +12834,7 @@ def _fed_policy_panel_html():
         margin_main_zh = zh_usd_millions(margin_value) if margin_value is not None else "—"
         margin_main_en = ("$%.2fT" % (margin_value / 1e6)
                           if margin_value is not None else "—")
-        range_pos = margin_debt.get("range_position_pct")
-        range_text = ("%.1f%%" % float(range_pos)
-                      if isinstance(range_pos, (int, float)) else "—")
+        high_text = pct_signed(margin_debt.get("distance_from_high_pct"))
         margin_debt_html = (
             '<details class="fed-policy-fold margin-debt-fold"><summary>'
             + bi("美股融資水位<small>FINRA・" + margin_main_zh + "・" + margin_period + "</small>",
@@ -12797,12 +12846,17 @@ def _fed_policy_panel_html():
             + pct_signed(margin_debt.get("mom_pct")) + '</b></div>'
             + '<div><small>' + bi("年增減", "YoY") + '</small><b>'
             + pct_signed(margin_debt.get("yoy_pct")) + '</b></div>'
-            + '<div><small>' + bi("近13月區間位置", "13-month range position") + '</small><b>'
-            + range_text + '</b></div></div>'
+            + '<div><small>' + bi("距歷史高點", "From all-time high") + '</small><b>'
+            + high_text + '</b></div></div>'
+            + '<div class="liquidity-periods" role="group" aria-label="Margin debt period">'
+            + ''.join('<button type="button" data-margin-months="%d" aria-pressed="%s" class="%s">%s</button>'
+                      % (months, "true" if months == 0 else "false", "on" if months == 0 else "", label)
+                      for months, label in [(12, "1Y"), (36, "3Y"), (60, "5Y"), (0, "ALL")])
+            + '</div>'
             + '<div id="marginDebtChart" data-series="' + margin_chart_data + '"></div>'
             + '<p class="margin-debt-note">' + bi(
-                "定義：FINRA Rule 4521(d) 客戶證券融資帳戶的借方餘額合計。FINRA 為月資料，通常在次月第三週公布；絕對金額會隨市場規模長期成長，應搭配月增、年增與市場趨勢判讀，不能單獨當作買賣訊號。",
-                "Definition: aggregate debit balances in customers’ securities margin accounts under FINRA Rule 4521(d). FINRA publishes monthly, generally in the third week of the following month. The nominal balance tends to grow with market size, so read it with MoM/YoY changes and market trend rather than as a standalone signal.")
+                "完整歷史自 1997 年 1 月起；距歷史高點＝（最新餘額／全歷史最高餘額－1）×100%，不隨圖表區間切換。2010 年 2 月起統一彙整會員資料。定義：FINRA Rule 4521(d) 客戶證券融資帳戶的借方餘額合計。FINRA 為月資料，通常在次月第三週公布；絕對金額會隨市場規模長期成長，應搭配月增、年增與市場趨勢判讀，不能單獨當作買賣訊號。",
+                "History starts in January 1997. From all-time high = (latest / full-history maximum − 1) × 100%, independent of the chart period. Reporting was consolidated across member firms in February 2010. Definition: aggregate debit balances in customers’ securities margin accounts under FINRA Rule 4521(d). FINRA publishes monthly, generally in the third week of the following month. The nominal balance tends to grow with market size, so read it with MoM/YoY changes and market trend rather than as a standalone signal.")
             + '</p></div></details>')
 
     liquidity_dashboard = (

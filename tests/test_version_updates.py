@@ -10,8 +10,8 @@ def test_version_updates_modal_is_injected_for_both_markets():
     assert "版本更新" in source
     assert "/api/version-updates" in source
     assert 'VERSION_UPDATES_FILE = ROOT / "version_updates.json"' in source
-    assert "extra_head=BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD" in source
-    assert "extra_head=US_HEAD + BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD" in source
+    assert "extra_head=VERSION_UPDATES_HEAD" in source
+    assert "extra_head=US_HEAD + VERSION_UPDATES_HEAD" in source
 
 
 def test_changelog_is_deploy_bundled_and_has_ten_entries():

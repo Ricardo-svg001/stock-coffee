@@ -8,3 +8,4 @@ pywebpush
 psycopg2-binary
 firebase-admin
 holidays==0.102
+openpyxl==3.1.5
