@@ -59,7 +59,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
-APP_VERSION = "2026.09.18.5"
+APP_VERSION = "2026.09.20.1"
 BUILD_COMMIT = (os.environ.get("RENDER_GIT_COMMIT") or "local")[:12]
 BUILD_BRANCH = os.environ.get("RENDER_GIT_BRANCH") or "local"
 BUILD_STARTED_AT = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -3156,11 +3156,12 @@ MACRO_CACHE_FILE = "us_rate_inflation_v7.json"   # v7: macro payload 內建廣�
 TREASURY_XML = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
 JGB_DAILY_CSV = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv"
 JGB_HISTORY_CSV = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv"
-FED_POLICY_CACHE_FILE = "fed_treasury_policy_v9.json"  # v9: IORB 延伸、實質 GDP 與一年 TGA 備援歷史
+FED_POLICY_CACHE_FILE = "fed_treasury_policy_v10.json"  # v10: 加入 FINRA 美股融資水位
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 NYFED_EFFR_API = "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/30.json"
 FISCAL_DATA_API = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service"
 FOMC_CALENDAR_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+FINRA_MARGIN_URL = "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics"
 FED_POLICY_REFRESH_HOURS = 1
 MACRO_REFRESH_HOURS = 1
 MAX_BOND_LAG_DAYS = 1
@@ -3353,6 +3354,78 @@ def _fred_policy_series_raw():
     if not any(output.values()):
         raise RuntimeError("FRED policy batches returned no observations")
     return output
+
+
+
+def _parse_finra_margin_html(text):
+    """解析 FINRA Margin Statistics 官網表格。
+
+    FINRA 明確說沒有 data feed，因此直接讀官方頁面目前公布的月資料。
+    單位維持 FINRA 原始口徑：百萬美元。period 使用 YYYY-MM，避免把
+    「月底統計」硬塞成一個並不存在的精確日日期。
+    """
+    import html as _html
+    rows = []
+    for tr in re.findall(r"<tr\\b[^>]*>(.*?)</tr>", text or "", re.I | re.S):
+        cells = []
+        for cell in re.findall(r"<t[dh]\\b[^>]*>(.*?)</t[dh]>", tr, re.I | re.S):
+            plain = re.sub(r"<[^>]+>", " ", cell)
+            plain = re.sub(r"\\s+", " ", _html.unescape(plain)).strip()
+            cells.append(plain)
+        if len(cells) < 4 or not re.fullmatch(r"[A-Za-z]{3}-\\d{2}", cells[0]):
+            continue
+        try:
+            dt = datetime.strptime(cells[0], "%b-%y")
+            nums = [float(cells[i].replace(",", "").replace("$", "")) for i in range(1, 4)]
+        except (TypeError, ValueError):
+            continue
+        rows.append({
+            "period": dt.strftime("%Y-%m"),
+            "label": cells[0],
+            "debit_million": nums[0],
+            "cash_credit_million": nums[1],
+            "margin_credit_million": nums[2],
+        })
+    rows.sort(key=lambda row: row["period"])
+    if not rows:
+        raise ValueError("FINRA margin statistics table not found")
+    return rows
+
+
+def _finra_margin_statistics_raw():
+    """FINRA Rule 4521(d) 客戶融資餘額；官網通常於次月第三週更新。"""
+    response = requests.get(FINRA_MARGIN_URL, headers=HEADERS, timeout=30)
+    response.raise_for_status()
+    rows = _parse_finra_margin_html(response.text)
+    latest = rows[-1]
+    previous = rows[-2] if len(rows) >= 2 else None
+    latest_dt = datetime.strptime(latest["period"], "%Y-%m")
+    year_ago_period = "%04d-%02d" % (latest_dt.year - 1, latest_dt.month)
+    year_ago = next((row for row in rows if row["period"] == year_ago_period), None)
+
+    def pct_change(current, prior):
+        try:
+            return round((float(current) / float(prior) - 1) * 100, 2) if float(prior) else None
+        except (TypeError, ValueError, ZeroDivisionError):
+            return None
+
+    debits = [float(row["debit_million"]) for row in rows if row.get("debit_million") is not None]
+    low, high = (min(debits), max(debits)) if debits else (None, None)
+    range_position = None
+    if low is not None and high is not None and high > low:
+        range_position = round((float(latest["debit_million"]) - low) / (high - low) * 100, 1)
+    return {
+        "source": "FINRA Rule 4521(d) Margin Statistics",
+        "unit": "USD millions",
+        "latest": latest,
+        "mom_pct": pct_change(latest.get("debit_million"),
+                              previous.get("debit_million") if previous else None),
+        "yoy_pct": pct_change(latest.get("debit_million"),
+                              year_ago.get("debit_million") if year_ago else None),
+        "range_position_pct": range_position,
+        "history": rows[-24:],
+        "fetched_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC"),
+    }
 
 
 def _fiscal_tga_raw():
@@ -3637,13 +3710,14 @@ def _fed_treasury_policy_data(force=False):
     started = time.perf_counter()
     series = {}
     errors = []
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=7) as ex:
         fred_future = ex.submit(_fred_policy_series_raw)
         effr_future = ex.submit(_nyfed_effr_raw)
         tga_future = ex.submit(_fiscal_tga_raw)
         auction_future = ex.submit(_fiscal_auctions_raw)
         fiscal_future = ex.submit(_fiscal_debt_burden_raw)
         fomc_future = ex.submit(_fomc_calendar_raw)
+        margin_future = ex.submit(_finra_margin_statistics_raw)
         try:
             series = fred_future.result(timeout=55)
         except Exception as exc:
@@ -3674,6 +3748,10 @@ def _fed_treasury_policy_data(force=False):
             fomc = fomc_future.result(timeout=35)
         except Exception as exc:
             fomc, errors = {}, errors + ["FOMC:%s" % type(exc).__name__]
+        try:
+            margin_debt = margin_future.result(timeout=35)
+        except Exception as exc:
+            margin_debt, errors = {}, errors + ["FINRA-Margin:%s" % type(exc).__name__]
 
     # 分批下載仍可能只缺其中一批；針對首頁必要序列改走單序列官方 CSV 補回。
     # 這一步只在缺值時執行，避免平常增加 FRED 請求數。
@@ -3760,7 +3838,7 @@ def _fed_treasury_policy_data(force=False):
                    if x and x.get("date")]
     data = {"policy": policy, "liquidity": liquidity, "balance_sheet": balance,
             "treasury": treasury, "fiscal_health": fiscal_health, "next_fomc": fomc,
-            "liquidity_history": history,
+            "margin_debt": margin_debt, "liquidity_history": history,
             "as_of": max(fresh_dates) if fresh_dates else "",
             "fetched_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC"), "errors": errors}
     # 部分來源失敗時保留前次完整子區塊；不能把正常畫面倒退成空白。
@@ -3776,13 +3854,13 @@ def _fed_treasury_policy_data(force=False):
         if not has_observation((data.get("fiscal_health") or {}).get(subkey)) and old_fiscal.get(subkey):
             data["fiscal_health"][subkey] = old_fiscal[subkey]
     for key in ("policy", "liquidity", "balance_sheet", "treasury", "fiscal_health",
-                "next_fomc", "liquidity_history"):
+                "next_fomc", "margin_debt", "liquidity_history"):
         if not has_observation(data.get(key)) and old.get(key):
             data[key] = old[key]
     if any((data.get("policy"), data.get("liquidity"), data.get("balance_sheet"), data.get("treasury"))):
         _save_cache(FED_POLICY_CACHE_FILE, data)
     outcome = "success" if not errors else ("parse_failed" if not old else "source_not_published")
-    _record_update("聯準會 FRED＋美國財政部 Fiscal Data", data.get("as_of"), outcome,
+    _record_update("聯準會 FRED＋美國財政部 Fiscal Data＋FINRA Margin Statistics", data.get("as_of"), outcome,
                    started, ", ".join(errors))
     return data or old
 
@@ -6892,7 +6970,7 @@ __SEO_HEAD__
   .fed-policy-fold{border:1px solid var(--grounds);border-radius:14px;background:color-mix(in srgb,var(--foam) 92%,var(--grounds));overflow:hidden}.fed-policy-fold+.fed-policy-fold{margin-top:10px}.fed-policy-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;font-family:var(--font-head);font-weight:850;color:var(--espresso)}.fed-policy-fold>summary::-webkit-details-marker{display:none}.fed-policy-fold>summary:after{content:'›';font:700 24px/1 var(--font-num);color:var(--caramel-2);transform:rotate(90deg);transition:transform .18s}.fed-policy-fold[open]>summary:after{transform:rotate(-90deg)}.fed-policy-fold>summary small{margin-left:8px;font:500 11px var(--font-num);color:var(--mocha)}.policy-detail-fold>.policy-board{padding:0 16px 4px}.liquidity-dashboard{padding:0 16px 16px}.liquidity-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:13px;background:linear-gradient(135deg,color-mix(in srgb,var(--caramel) 22%,var(--foam)),color-mix(in srgb,var(--up) 10%,var(--foam)));border:1px solid color-mix(in srgb,var(--caramel) 45%,var(--grounds))}.liquidity-hero small{color:var(--mocha)}.liquidity-hero h3{margin:3px 0 2px;font:850 27px var(--font-num)}.liquidity-delta{white-space:nowrap;padding:6px 9px;border-radius:999px;background:var(--foam);color:var(--up);font:700 12px var(--font-num)}.liquidity-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 16px}.liquidity-metric{min-width:0;padding:12px;border:1px solid var(--grounds);border-radius:12px;background:var(--foam)}.liquidity-metric-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:var(--espresso)}.liquidity-metric code{font-size:9px;color:var(--mocha)}.liquidity-metric>b{display:block;margin:8px 0 1px;font:800 17px var(--font-num);overflow-wrap:anywhere}.liquidity-metric>small{display:block;color:var(--caramel-2);font:700 10px var(--font-num)}.liquidity-metric>p{margin:8px 0 0;color:var(--mocha);font-size:10.5px;line-height:1.45}.liquidity-chart-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}.liquidity-chart-head h3{margin:0;font-size:16px}.liquidity-chart-formula{color:var(--mocha);font:600 10px/1.45 var(--font-num)}.liquidity-chart-head p{margin:2px 0 0;color:var(--mocha);font-size:10px}.liquidity-tabs{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.liquidity-tabs button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:5px 9px;font:700 10px var(--font-num);cursor:pointer}.liquidity-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}#liquidityChart{position:relative;min-height:220px;border:1px solid var(--grounds);border-radius:12px;padding:7px;background:var(--foam)}#liquidityChart svg{display:block;width:100%;height:auto;touch-action:none}.liquidity-chart-read{min-height:18px;padding:2px 5px;color:var(--espresso);font:700 11px var(--font-num)}.liquidity-formula-note{margin:8px 2px 0;color:var(--mocha);font-size:10px;line-height:1.5}
   .policy-rate-history{margin-top:13px;padding-top:10px;border-top:1px dashed var(--grounds)}.policy-rate-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mocha);font-size:10px;font-weight:700}.policy-rate-history-head>span{white-space:nowrap;font:600 9px var(--font-num)}.policy-rate-history-head i{display:inline-block;width:7px;height:2px;margin:0 3px 2px 7px;vertical-align:middle}.policy-rate-history-head i.effr{background:var(--caramel-2)}.policy-rate-history-head i.iorb{background:var(--up)}#policyRateChart{min-height:145px;margin-top:5px}#policyRateChart svg{display:block;width:100%;height:auto;touch-action:none}.policy-rate-read{min-height:17px;color:var(--espresso);font:700 10px var(--font-num)}
   .fiscal-trend{margin-top:13px;padding-top:10px;border-top:1px dashed var(--grounds)}.fiscal-trend-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;color:var(--mocha);font-size:10px;font-weight:700}.fiscal-trend-tabs{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}.fiscal-trend-tabs button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:3px 6px;font:700 9px var(--font-num);cursor:pointer}.fiscal-trend-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}.fiscal-trend-chart{min-height:132px;margin-top:5px}.fiscal-trend-chart svg{display:block;width:100%;height:auto;touch-action:none}.fiscal-trend-read{min-height:17px;color:var(--espresso);font:700 10px var(--font-num)}
-  .fed-policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fed-policy-block{border:1px solid var(--grounds);border-radius:12px;padding:13px 14px;background:color-mix(in srgb,var(--foam) 88%,var(--grounds))}.fed-policy-block h3{font-size:15px;margin:0 0 9px}.policy-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.policy-kpi{min-width:0}.policy-kpi small{display:block;color:var(--mocha);font-size:11px;line-height:1.35}.policy-kpi b{display:block;margin-top:2px;font:700 17px var(--font-num);overflow-wrap:anywhere}.policy-note{margin:9px 0 0;color:var(--mocha);font-size:11px;line-height:1.55}.auction-list{margin:8px 0 0;padding:0;list-style:none;color:var(--mocha);font-size:11px;line-height:1.55}.auction-list b{color:var(--espresso)}.fomc-line{margin-top:10px;padding:10px 13px;border-left:4px solid var(--caramel);background:color-mix(in srgb,var(--foam) 82%,var(--caramel) 18%);font-size:12px}.fed-reading{margin-top:12px}.fed-source{margin-top:10px;color:var(--mocha);font-size:10.5px;line-height:1.5}.fed-source a{color:var(--caramel-2)}
+  .fed-policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fed-policy-block{border:1px solid var(--grounds);border-radius:12px;padding:13px 14px;background:color-mix(in srgb,var(--foam) 88%,var(--grounds))}.fed-policy-block h3{font-size:15px;margin:0 0 9px}.policy-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.policy-kpi{min-width:0}.policy-kpi small{display:block;color:var(--mocha);font-size:11px;line-height:1.35}.policy-kpi b{display:block;margin-top:2px;font:700 17px var(--font-num);overflow-wrap:anywhere}.policy-note{margin:9px 0 0;color:var(--mocha);font-size:11px;line-height:1.55}.auction-list{margin:8px 0 0;padding:0;list-style:none;color:var(--mocha);font-size:11px;line-height:1.55}.auction-list b{color:var(--espresso)}.fomc-line{margin-top:10px;padding:10px 13px;border-left:4px solid var(--caramel);background:color-mix(in srgb,var(--foam) 82%,var(--caramel) 18%);font-size:12px}.fed-reading{margin-top:12px}.fed-source{margin-top:10px;color:var(--mocha);font-size:10.5px;line-height:1.5}.fed-source a{color:var(--caramel-2)}.margin-debt-wrap{padding:0 16px 16px}.margin-debt-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}.margin-debt-kpis>div{padding:11px 12px;border:1px solid var(--grounds);border-radius:12px;background:var(--foam)}.margin-debt-kpis small{display:block;color:var(--mocha);font-size:10.5px}.margin-debt-kpis b{display:block;margin-top:4px;font:800 18px var(--font-num)}#marginDebtChart{border:1px solid var(--grounds);border-radius:12px;padding:7px;background:var(--foam)}#marginDebtChart svg{display:block;width:100%;height:auto;touch-action:none}.margin-debt-read{min-height:18px;padding:2px 5px;color:var(--espresso);font:700 11px var(--font-num)}.margin-debt-note{margin:8px 2px 0;color:var(--mocha);font-size:10.5px;line-height:1.55}@media(max-width:560px){.margin-debt-wrap{padding:0 0 12px}.margin-debt-kpis{grid-template-columns:1fr 1fr}.margin-debt-kpis>div{padding:10px}.margin-debt-kpis b{font-size:16px}}
   .policy-indicator-board{padding:0 14px 16px}.indicator-section{padding:20px 0}.indicator-section+.indicator-section{border-top:1px solid var(--grounds)}.indicator-section-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}.indicator-section-no{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:11px;background:var(--espresso);color:var(--foam);font:800 12px var(--font-num)}.indicator-section-head h3{margin:0;font-size:22px;line-height:1.25}.indicator-section-head p{margin:4px 0 0;color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:11px 13px;border-radius:10px;background:color-mix(in srgb,var(--caramel) 11%,var(--foam));color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary>b{flex:0 0 auto;color:var(--caramel-2)}.indicator-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.indicator-card{min-width:0;padding:17px 18px;border:1px solid var(--grounds);border-radius:14px;background:var(--foam);box-shadow:0 3px 12px rgba(73,49,31,.04)}.indicator-card-wide{grid-column:1/-1}.indicator-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.indicator-card h4{margin:0;font-size:16px;line-height:1.35}.indicator-card header p{margin:3px 0 0;color:var(--mocha);font-size:11px;line-height:1.45}.indicator-model-badge{flex:0 0 auto;padding:4px 7px;border:1px solid color-mix(in srgb,var(--caramel-2) 45%,var(--grounds));border-radius:999px;color:var(--caramel-2);font-size:9px;font-weight:800}.indicator-value{margin:15px 0 2px;font:850 27px/1.15 var(--font-num);white-space:nowrap;color:var(--espresso);overflow-x:auto;scrollbar-width:none}.indicator-value::-webkit-scrollbar{display:none}.indicator-change{margin-top:6px;color:var(--mocha);font:650 11px/1.45 var(--font-num)}.indicator-direction{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 9px;border:1px solid var(--grounds);border-radius:999px;font-size:11px;font-weight:800}.indicator-direction>b{font-size:15px;line-height:1}.indicator-direction.positive{color:#2f7a53;background:color-mix(in srgb,#2f7a53 8%,var(--foam));border-color:color-mix(in srgb,#2f7a53 38%,var(--grounds))}.indicator-direction.negative{color:#b64034;background:color-mix(in srgb,#b64034 8%,var(--foam));border-color:color-mix(in srgb,#b64034 38%,var(--grounds))}.indicator-direction.neutral{color:#8a6514;background:color-mix(in srgb,#b98216 10%,var(--foam));border-color:color-mix(in srgb,#8a6514 35%,var(--grounds))}.indicator-explain{margin:12px 0 0;color:var(--mocha);font-size:12px;line-height:1.65}.indicator-detail-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.indicator-detail-rows>div{padding:9px 10px;border-radius:9px;background:color-mix(in srgb,var(--grounds) 25%,var(--foam))}.indicator-detail-rows span{display:block;color:var(--mocha);font-size:10px}.indicator-detail-rows b{display:block;margin-top:2px;font:800 15px var(--font-num);white-space:nowrap}.indicator-more{margin-top:12px;border-top:1px dashed var(--grounds);padding-top:9px}.indicator-more>summary{cursor:pointer;list-style:none;color:var(--caramel-2);font-size:11px;font-weight:800}.indicator-more>summary::-webkit-details-marker{display:none}.indicator-more>summary:after{content:' ＋';font-family:var(--font-num)}.indicator-more[open]>summary:after{content:' −'}.indicator-more>div{padding-top:9px;color:var(--mocha);font-size:10.5px;line-height:1.65}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}.liquidity-periods{display:flex;justify-content:flex-end;margin:0 0 8px}.liquidity-periods button{border:1px solid var(--grounds);border-right:0;background:var(--foam);padding:6px 12px;cursor:pointer;color:var(--mocha);font:700 10px var(--font-num)}.liquidity-periods button:first-child{border-radius:8px 0 0 8px}.liquidity-periods button:last-child{border-right:1px solid var(--grounds);border-radius:0 8px 8px 0}.liquidity-periods button.on{background:var(--espresso);color:var(--foam)}
   .policy-board{margin:0;padding:0;list-style:none;border-top:1px solid var(--grounds)}.policy-board li{display:grid;grid-template-columns:130px minmax(0,.9fr) minmax(0,1.3fr);align-items:center;gap:14px;padding:12px 2px;border-bottom:1px dashed var(--grounds)}.policy-board li.policy-board-section{display:block;padding:15px 2px 7px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800;color:var(--caramel-2)}.policy-board-section small{margin-left:8px;font-family:var(--font-num);font-weight:500;color:var(--mocha)}.policy-board-label{font-weight:800;color:var(--espresso)}.policy-board-label small{display:block;margin-top:2px;font-size:10px;font-weight:500;color:var(--mocha)}.policy-board-data{font:700 13px/1.55 var(--font-num);color:var(--espresso)}.policy-board-read{font-size:12px;line-height:1.6;color:var(--mocha)}.policy-board-read b{color:var(--caramel-2)}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}
   @media(max-width:900px){.liquidity-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.liquidity-metric:last-child{grid-column:1/-1}.liquidity-chart-head{align-items:flex-start;flex-direction:column}.liquidity-tabs{justify-content:flex-start}}
@@ -9499,6 +9577,7 @@ function revealHomeMarketCharts(){
     const active=document.querySelector(".market-periods button.on");
     try{if(typeof drawHomeIndex==="function") drawHomeIndex(Number(active?.dataset.days||756));}catch(e){}
     try{if(typeof drawLiquidityChart==="function" && document.querySelector(".liquidity-fold")?.open) drawLiquidityChart();}catch(e){}
+    try{if(typeof drawMarginDebtChart==="function" && document.querySelector(".margin-debt-fold")?.open) drawMarginDebtChart();}catch(e){}
     try{if(typeof drawPolicyRateChart==="function") drawPolicyRateChart();}catch(e){}
   });
 }
@@ -9554,6 +9633,25 @@ function drawLiquidityChart(key=liquidityKey,days=liquidityDays){
 document.querySelectorAll('[data-liquidity-days]').forEach(b=>b.onclick=()=>{liquidityDays=Number(b.dataset.liquidityDays);document.querySelectorAll('[data-liquidity-days]').forEach(x=>x.classList.toggle('on',x===b));drawLiquidityChart()});
 document.querySelectorAll('.liquidity-fold').forEach(fold=>fold.addEventListener('toggle',()=>{if(fold.open)drawLiquidityChart()}));
 try{if(document.querySelector('.liquidity-fold')?.open)drawLiquidityChart();}catch(e){}
+
+function drawMarginDebtChart(){
+  const box=$("#marginDebtChart");if(!box)return;let rows=[];try{rows=JSON.parse(box.dataset.series||"[]")}catch(e){}
+  rows=(rows||[]).map(r=>[String(r[0]||""),Number(r[1])]).filter(r=>r[0]&&Number.isFinite(r[1]));
+  if(rows.length<2){box.innerHTML="<div class=\"status\">"+(LANG==="en"?"Margin history is being prepared":"融資歷史資料正在整理")+"</div>";return}
+  const vals=rows.map(r=>r[1]),W=900,H=190,L=72,R=18,T=10,B=27,lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.08,1000),ylo=lo-pad,yhi=hi+pad,span=Math.max(1,yhi-ylo);
+  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(yhi-v)/span*(H-T-B);
+  const money=v=>LANG==="en"?"$"+(v/1e6).toFixed(2)+"T":(v/1e6).toFixed(2)+"兆美元";
+  const ticks=[yhi,(yhi+ylo)/2,ylo],grid=ticks.map(v=>"<line x1=\""+L+"\" x2=\""+(W-R)+"\" y1=\""+y(v)+"\" y2=\""+y(v)+"\" stroke=\"var(--grounds)\" stroke-dasharray=\"4 3\"/><text x=\""+(L-7)+"\" y=\""+(y(v)+3)+"\" text-anchor=\"end\" font-size=\"10\" fill=\"var(--mocha)\">"+money(v)+"</text>").join("");
+  const pts=rows.map((r,i)=>x(i).toFixed(1)+","+y(r[1]).toFixed(1)).join(" ");
+  box.innerHTML="<div class=\"margin-debt-read\"></div><svg viewBox=\"0 0 "+W+" "+H+"\" aria-label=\"FINRA US margin debt\">"+grid+"<polyline points=\""+pts+"\" fill=\"none\" stroke=\"var(--caramel-2)\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><line class=\"margin-debt-guide\" y1=\""+T+"\" y2=\""+(H-B)+"\" stroke=\"var(--mocha)\" opacity=\"0\"/><circle class=\"margin-debt-dot\" r=\"4.5\" fill=\"var(--caramel-2)\" stroke=\"var(--foam)\" stroke-width=\"2\" opacity=\"0\"/><text x=\""+L+"\" y=\""+(H-6)+"\" font-size=\"10\" fill=\"var(--mocha)\">"+rows[0][0]+"</text><text x=\""+(W-R)+"\" y=\""+(H-6)+"\" text-anchor=\"end\" font-size=\"10\" fill=\"var(--mocha)\">"+rows.at(-1)[0]+"</text></svg>";
+  const svg=box.querySelector("svg"),read=box.querySelector(".margin-debt-read"),guide=box.querySelector(".margin-debt-guide"),dot=box.querySelector(".margin-debt-dot");
+  if(!svg||!read||!guide||!dot)return;
+  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i],gx=x(i);read.textContent=row[0]+"　"+(LANG==="en"?"Margin debt":"美股融資餘額")+"　"+money(row[1]);guide.setAttribute("x1",gx);guide.setAttribute("x2",gx);guide.setAttribute("opacity",".45");dot.setAttribute("cx",gx);dot.setAttribute("cy",y(row[1]));dot.setAttribute("opacity","1")};
+  svg.addEventListener("pointerdown",e=>{e.preventDefault();svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||svg.hasPointerCapture(e.pointerId))show(e.clientX)});svg.addEventListener("pointerup",e=>{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)});show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
+}
+document.querySelectorAll(".margin-debt-fold").forEach(fold=>fold.addEventListener("toggle",()=>{if(fold.open)drawMarginDebtChart()}));
+try{if(document.querySelector(".margin-debt-fold")?.open)drawMarginDebtChart();}catch(e){}
+
 
 function drawPolicyRateChart(){
   const box=$("#policyRateChart");if(!box)return;let all={};try{all=JSON.parse(box.dataset.series||"{}")}catch(e){}
@@ -12097,6 +12195,7 @@ def _fed_policy_panel_html():
 
     policy = data.get("policy") or {}; liquid = data.get("liquidity") or {}
     balance = data.get("balance_sheet") or {}; treasury = data.get("treasury") or {}
+    margin_debt = data.get("margin_debt") or {}
     fiscal = data.get("fiscal_health") or {}; debt = fiscal.get("debt") or {}
     interest = fiscal.get("interest") or {}; debt_gdp = fiscal.get("debt_to_gdp") or {}; real_gdp = fiscal.get("real_gdp") or {}
     nominal_gdp = fiscal.get("nominal_gdp") or {}; fiscal_history = fiscal.get("history") or {}
@@ -12651,6 +12750,49 @@ def _fed_policy_panel_html():
                        "4w " + signed(change, 1000 if source_unit == "million" else 1, "B")),
                     bi(read_zh, read_en)))
 
+
+    margin_latest = margin_debt.get("latest") or {}
+    margin_history = margin_debt.get("history") or []
+    margin_chart_data = _h.escape(json.dumps(
+        [[row.get("period"), row.get("debit_million")] for row in margin_history
+         if row.get("period") and row.get("debit_million") is not None],
+        ensure_ascii=False, separators=(",", ":")), quote=True)
+
+    def pct_signed(value):
+        try:
+            return "%+.2f%%" % float(value)
+        except (TypeError, ValueError):
+            return "—"
+
+    margin_debt_html = ""
+    if margin_latest:
+        margin_value = numeric(margin_latest.get("debit_million"))
+        margin_period = _h.escape(str(margin_latest.get("period") or "—"))
+        margin_main_zh = zh_usd_millions(margin_value) if margin_value is not None else "—"
+        margin_main_en = ("$%.2fT" % (margin_value / 1e6)
+                          if margin_value is not None else "—")
+        range_pos = margin_debt.get("range_position_pct")
+        range_text = ("%.1f%%" % float(range_pos)
+                      if isinstance(range_pos, (int, float)) else "—")
+        margin_debt_html = (
+            '<details class="fed-policy-fold margin-debt-fold"><summary>'
+            + bi("美股融資水位<small>FINRA・" + margin_main_zh + "・" + margin_period + "</small>",
+                 "US margin debt<small>FINRA · " + margin_main_en + " · " + margin_period + "</small>")
+            + '</summary><div class="margin-debt-wrap"><div class="margin-debt-kpis">'
+            + '<div><small>' + bi("融資餘額", "Margin debt") + '</small><b>'
+            + bi(margin_main_zh, margin_main_en) + '</b></div>'
+            + '<div><small>' + bi("月增減", "MoM") + '</small><b>'
+            + pct_signed(margin_debt.get("mom_pct")) + '</b></div>'
+            + '<div><small>' + bi("年增減", "YoY") + '</small><b>'
+            + pct_signed(margin_debt.get("yoy_pct")) + '</b></div>'
+            + '<div><small>' + bi("近13月區間位置", "13-month range position") + '</small><b>'
+            + range_text + '</b></div></div>'
+            + '<div id="marginDebtChart" data-series="' + margin_chart_data + '"></div>'
+            + '<p class="margin-debt-note">' + bi(
+                "定義：FINRA Rule 4521(d) 客戶證券融資帳戶的借方餘額合計。FINRA 為月資料，通常在次月第三週公布；絕對金額會隨市場規模長期成長，應搭配月增、年增與市場趨勢判讀，不能單獨當作買賣訊號。",
+                "Definition: aggregate debit balances in customers’ securities margin accounts under FINRA Rule 4521(d). FINRA publishes monthly, generally in the third week of the following month. The nominal balance tends to grow with market size, so read it with MoM/YoY changes and market trend rather than as a standalone signal.")
+            + '</p></div></details>')
+
     liquidity_dashboard = (
         '<div class="liquidity-dashboard"><div class="liquidity-hero"><div><small>'
         + bi("股市實際面對的美元流動性", "Dollar liquidity facing risk assets")
@@ -12701,7 +12843,7 @@ def _fed_policy_panel_html():
         + status("利率", "Rates", str(dff.get("date") or ""), expected_lag=1, publish_hour=10)
         + status("資產負債表", "Balance sheet", str(assets.get("date") or ""), True)
         + status("財政部", "Treasury", str(tga.get("date") or ""), expected_lag=1, publish_hour=16) + '</div></div>'
-        + liquidity_dashboard + liquidity_chart
+        + liquidity_dashboard + margin_debt_html + liquidity_chart
         + '<details class="fed-policy-fold policy-detail-fold"><summary>'
         + bi("政策與財政詳細數據<small>點擊展開</small>",
              "Policy and fiscal detail<small>Tap to expand</small>")
@@ -12709,7 +12851,7 @@ def _fed_policy_panel_html():
         + '<div class="policy-board-meta"><p class="policy-board-limit">'
         + bi("資料截至 " + as_of + "。不同指標的時間尺度不同，任何單一數字都不能預測股市；只有官方明確啟動淨資產購買計畫才標示為QE。",
              "Data as of " + as_of + ". These indicators operate on different horizons and none can forecast stocks alone. QE is shown only for an officially announced net asset-purchase programme.")
-        + '</p><div class="fed-source"><a class="q-zh" href="/article/how-fed-liquidity-debt-and-rates-affect-us-stocks">完整解讀</a><a class="q-en" style="display:none" href="/en/article/how-fed-liquidity-debt-and-rates-affect-us-stocks">Full guide</a> · <a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">Fed / FRED</a> · <a href="https://fiscaldata.treasury.gov/" target="_blank" rel="noopener">Treasury</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">FOMC</a></div></div></section>')
+        + '</p><div class="fed-source"><a class="q-zh" href="/article/how-fed-liquidity-debt-and-rates-affect-us-stocks">完整解讀</a><a class="q-en" style="display:none" href="/en/article/how-fed-liquidity-debt-and-rates-affect-us-stocks">Full guide</a> · <a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">Fed / FRED</a> · <a href="https://fiscaldata.treasury.gov/" target="_blank" rel="noopener">Treasury</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">FOMC</a> · <a href="https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics" target="_blank" rel="noopener">FINRA Margin Statistics</a></div></div></section>')
 
 
 def _update_note_html():
