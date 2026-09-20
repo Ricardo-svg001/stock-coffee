@@ -188,6 +188,36 @@ class FedTreasuryPolicyTest(unittest.TestCase):
         self.assertIn("四層", zh["summary"])
         self.assertIn("four layers", en["html"])
 
+    def test_margin_cache_failure_and_daily_refresh(self):
+        from contextlib import ExitStack
+        for schema, should_fetch in [(1, True), (2, False)]:
+            margin = {"history_schema": schema, "latest": {"period": "2026-08", "debit_million": 150},
+                      "history": [{"period": "1997-01", "debit_million": 100}],
+                      "fetched_at": app._utcnow().strftime("%Y-%m-%d %H:%M UTC")}
+            with ExitStack() as stack:
+                stack.enter_context(mock.patch.object(app, "_load_cache", return_value={"margin_debt": margin}))
+                stack.enter_context(mock.patch.object(app, "_save_cache"))
+                for name in ["_fred_policy_series_raw", "_nyfed_effr_raw", "_fiscal_tga_raw",
+                             "_fiscal_auctions_raw", "_fiscal_debt_burden_raw", "_fomc_calendar_raw"]:
+                    stack.enter_context(mock.patch.object(app, name, side_effect=RuntimeError("offline")))
+                fetch = stack.enter_context(mock.patch.object(app, "_finra_margin_statistics_raw", side_effect=RuntimeError("offline")))
+                result = app._fed_treasury_policy_data(force=True)
+                self.assertEqual(fetch.called, should_fetch)
+                self.assertEqual(result["margin_debt"], margin)
+
+    def test_margin_panel_renders_full_history_and_period_controls(self):
+        margin = {"latest": {"period": "2026-08", "debit_million": 160},
+                  "history": [{"period": "1997-01", "debit_million": 200},
+                              {"period": "2026-08", "debit_million": 160}],
+                  "distance_from_high_pct": -20}
+        with mock.patch.object(app, "_load_cache", return_value={"margin_debt": margin}), mock.patch.object(app.requests, "get", side_effect=AssertionError("page must not fetch")):
+            html = app._fed_policy_panel_html()
+        self.assertIn("1997-01", html)
+        self.assertIn("-20.00%", html)
+        for label in ["1Y", "3Y", "5Y", "ALL"]:
+            self.assertIn(">" + label + "</button>", html)
+        self.assertIn('data-margin-months="0" aria-pressed="true"', html)
+
     def test_series_change(self):
         rows = [("2026-08-%02d" % (index + 1), float(index)) for index in range(21)]
         self.assertEqual(app._series_change(rows, 20), 20.0)
