@@ -17,6 +17,17 @@ class HomeIslandLayoutTests(unittest.TestCase):
             APP_SOURCE,
         )
 
+    def test_cbc_policy_panel_is_wired_into_homepage(self):
+        self.assertIn('__CBC_POLICY_PANEL__', APP_SOURCE)
+        self.assertIn('def _cbc_policy_panel_html():', APP_SOURCE)
+        self.assertIn('def _cbc_policy_snapshot(force=False):', APP_SOURCE)
+        self.assertIn('重貼現率', APP_SOURCE)
+        self.assertIn('擔保放款融通利率', APP_SOURCE)
+        self.assertIn('短期融通利率', APP_SOURCE)
+        self.assertIn('定期存單未到期餘額', APP_SOURCE)
+        self.assertIn('.cbc-policy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}', APP_SOURCE)
+        self.assertIn('@media(max-width:560px){.cbc-policy-panel{padding:16px}', APP_SOURCE)
+
 
 if __name__ == "__main__":
     unittest.main()
