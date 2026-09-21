@@ -29,5 +29,19 @@ class HomeIslandLayoutTests(unittest.TestCase):
         self.assertIn('@media(max-width:560px){.cbc-policy-panel{padding:16px}', APP_SOURCE)
 
 
+    def test_us_japan_yield_spread_chart_has_period_controls_and_hover(self):
+        self.assertIn('function usJapanSpreadRows(usRows,jpRows){', APP_SOURCE)
+        self.assertIn("row['spread'+tenor]", APP_SOURCE)
+        self.assertIn("data-spread-days", APP_SOURCE)
+        self.assertIn("US_JP_SPREAD_DAYS=756", APP_SOURCE.replace(" ", ""))
+        self.assertIn("3個月", APP_SOURCE)
+        self.assertIn("一年", APP_SOURCE)
+        self.assertIn("三年", APP_SOURCE)
+        self.assertIn("function setupSpreadHover(svg,rows){", APP_SOURCE)
+        self.assertIn("美日利差", APP_SOURCE)
+        self.assertIn("美債殖利率 − 日債殖利率", APP_SOURCE)
+
+
+
 if __name__ == "__main__":
     unittest.main()
