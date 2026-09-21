@@ -6537,6 +6537,8 @@ try {
   }
   .broad-inflation-stat .mv { margin-bottom:10px; }
   .broad-source-line { display:block; margin-top:4px; font-size:13px; line-height:1.45; font-weight:800; color:var(--espresso); }
+  .macro-yields>.yield-spread-card { grid-column:1/-1; }
+  .yield-spread-note { margin:8px 0 0; color:var(--mocha); font-size:11px; line-height:1.6; }
   .yield-findings { margin:8px 0 0; padding-left:20px; }
   .yield-findings li { color:#555; line-height:1.7; margin:5px 0; }
   .yield-findings li.alert { color:#9b3f2d; font-weight:700; }
@@ -10045,6 +10047,54 @@ function setupYieldHover(svg, rows){
   svg.addEventListener('pointermove',show); svg.addEventListener('pointerdown',show);
   svg.addEventListener('pointerleave',()=>hover.setAttribute('visibility','hidden'));
 }
+function usJapanSpreadRows(usRows,jpRows){
+  const jpByDate=new Map((jpRows||[]).map(r=>[r.date,r]));
+  return (usRows||[]).map(us=>{
+    const jp=jpByDate.get(us.date); if(!jp)return null;
+    const row={date:us.date};
+    for(const tenor of ['2y','10y','30y']){
+      const a=Number(us['us'+tenor]),b=Number(jp['jp'+tenor]);
+      if(!Number.isFinite(a)||!Number.isFinite(b))return null;
+      row['spread'+tenor]=a-b;
+    }
+    return row;
+  }).filter(Boolean);
+}
+let US_JP_SPREAD_DAYS=756;
+function usJapanSpreadChart(usRows,jpRows,days=756){
+  let rows=usJapanSpreadRows(usRows,jpRows);
+  if(rows.length<2)return '';
+  rows=rows.slice(-Math.min(rows.length,Number(days)||756));
+  const W=900,H=330,L=58,R=18,T=18,B=38,keys=['spread2y','spread10y','spread30y'];
+  const colors={spread2y:'#c87533',spread10y:'#3f718c',spread30y:'#7a5b9e'};
+  const vals=rows.flatMap(r=>keys.map(k=>Number(r[k])).filter(Number.isFinite));
+  let min=Math.floor((Math.min(...vals)-.10)*2)/2,max=Math.ceil((Math.max(...vals)+.10)*2)/2;
+  if(min>0)min=0;if(max<0)max=0;if(max<=min)max=min+1;
+  const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(max-v)*(H-T-B)/(max-min);
+  let grid='';for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,yy=y(v);grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="var(--grounds)"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="var(--mocha)" font-size="11">${v.toFixed(1)} pp</text>`;}
+  if(min<0&&max>0){const zero=y(0);grid+=`<line x1="${L}" y1="${zero}" x2="${W-R}" y2="${zero}" stroke="var(--espresso)" stroke-width="1.2" opacity=".55"/>`;}
+  const paths=keys.map(k=>{let d='';rows.forEach((r,i)=>{if(Number.isFinite(Number(r[k])))d+=(d?'L':'M')+x(i).toFixed(1)+' '+y(Number(r[k])).toFixed(1)+' ';});return `<path d="${d}" fill="none" stroke="${colors[k]}" stroke-width="2.2"/>`;}).join('');
+  const ticks=[0,Math.floor((rows.length-1)/2),rows.length-1].map(i=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="var(--mocha)" font-size="11">${rows[i].date.slice(0,7)}</text>`).join('');
+  const period=Number(days)===63?(LANG==='en'?'3 months':'三個月'):(Number(days)===252?(LANG==='en'?'1 year':'一年'):(LANG==='en'?'3 years':'三年'));
+  const controls=`<div class="yield-periods" role="group" aria-label="${LANG==='en'?'US-Japan spread chart period':'美日利差圖表週期'}">${[[63,LANG==='en'?'3M':'3個月'],[252,LANG==='en'?'1Y':'1年'],[756,LANG==='en'?'3Y':'3年']].map(([value,label])=>`<button type="button" class="${Number(days)===value?'on':''}" data-spread-days="${value}">${label}</button>`).join('')}</div>`;
+  return `<div class="card yield-card yield-spread-card"><div class="yield-chart-head"><h2>${LANG==='en'?`US–Japan yield spread — ${period}`:`美日利差｜美債 − 日債・${period}`}</h2>${controls}</div><div class="yield-legend"><span><i style="background:${colors.spread2y}"></i>2Y</span><span><i style="background:${colors.spread10y}"></i>10Y</span><span><i style="background:${colors.spread30y}"></i>30Y</span></div><svg class="yield-chart spread-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="US minus Japan government bond yield spread chart" data-min="${min}" data-max="${max}">${grid}${paths}${ticks}<g class="yield-hover" visibility="hidden" pointer-events="none"><line class="yield-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>${keys.map(k=>`<circle data-key="${k}" r="5" fill="${colors[k]}" stroke="white" stroke-width="2"/>`).join('')}<g class="yield-tip"><rect width="250" height="136" rx="12" fill="var(--espresso)" stroke="var(--grounds)" stroke-width="2" opacity=".96"/><text x="16" y="29" fill="white" font-size="20" font-weight="700"></text><text data-key="spread2y" x="16" y="60" fill="white" font-size="20"></text><text data-key="spread10y" x="16" y="90" fill="white" font-size="20"></text><text data-key="spread30y" x="16" y="120" fill="white" font-size="20"></text></g></g><rect class="yield-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg><div class="status">${LANG==='en'?'Hover or drag to inspect the date and US-minus-Japan spreads.':'將滑鼠移到圖上，或用手指拖曳，可查看日期與美日利差。'}</div><p class="yield-spread-note">${LANG==='en'?'Spread = US Treasury yield − Japan government-bond yield. 1 percentage point = 100 bp. Exact-date observations are used so both markets refer to the same calendar date.':'利差＝美債殖利率 − 日債殖利率；1 個百分點＝100 bp。僅使用美日兩邊同日期都有資料的觀察值，避免錯配交易日。'}</p></div>`;
+}
+function setupSpreadHover(svg,rows){
+  if(!svg||!rows||rows.length<2)return;
+  const W=900,H=330,L=58,R=18,T=18,B=38,min=Number(svg.dataset.min),max=Number(svg.dataset.max),keys=['spread2y','spread10y','spread30y'];
+  const hover=svg.querySelector('.yield-hover'),cross=svg.querySelector('.yield-cross'),tip=svg.querySelector('.yield-tip');
+  const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(max-v)*(H-T-B)/(max-min);
+  function show(ev){
+    const rect=svg.getBoundingClientRect(),px=(ev.clientX-rect.left)*W/rect.width;
+    const i=Math.max(0,Math.min(rows.length-1,Math.round((px-L)*(rows.length-1)/(W-L-R)))),row=rows[i],xx=x(i);
+    hover.setAttribute('visibility','visible');cross.setAttribute('x1',xx);cross.setAttribute('x2',xx);
+    keys.forEach(k=>{const v=Number(row[k]),c=hover.querySelector(`circle[data-key="${k}"]`);if(Number.isFinite(v)){c.setAttribute('visibility','visible');c.setAttribute('cx',xx);c.setAttribute('cy',y(v));hover.querySelector(`text[data-key="${k}"]`).textContent=`${k.replace('spread','').toUpperCase()}: ${v>=0?'+':''}${v.toFixed(2)} pp (${v>=0?'+':''}${(v*100).toFixed(0)} bp)`;}else{c.setAttribute('visibility','hidden');hover.querySelector(`text[data-key="${k}"]`).textContent=`${k.replace('spread','').toUpperCase()}: —`;}}); 
+    hover.querySelector('text:not([data-key])').textContent=row.date;
+    tip.setAttribute('transform',`translate(${xx>W-275?xx-260:xx+10} ${T+8})`);
+  }
+  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);
+  svg.addEventListener('pointerleave',()=>hover.setAttribute('visibility','hidden'));
+}
 function broadInflationCard(data){
   if(!data || !data.periods || !data.periods.length){
     return '<div class="card"><h2>廣義購買力通膨 <small style="font-size:.72em;font-weight:600;opacity:.72">推估值</small></h2><div class="status">推估通膨資料暫時無法完成計算；官方 CPI 仍可正常使用。</div></div>';
@@ -10067,7 +10117,7 @@ function renderMacro(d, box){
   let html = `<div class="macro-countries">${groups.slice(0,3).map(card).join('')}</div>`;
   html += card(groups[3]);
   html += broadInflationCard(d.broad_inflation);
-  html += `<div class="macro-yields">${yieldChart(d.yield_history, 'us', US_YIELD_DAYS)}${yieldChart(d.jp_yield_history, 'jp')}</div>`;
+  html += `<div class="macro-yields">${yieldChart(d.yield_history, 'us', US_YIELD_DAYS)}${yieldChart(d.jp_yield_history, 'jp')}${usJapanSpreadChart(d.yield_history,d.jp_yield_history,US_JP_SPREAD_DAYS)}</div>`;
   if (d.yield_conclusions && d.yield_conclusions.length){
     html += `<div class="card"><h2>${LANG==='en'?'Yield curve reading':'殖利率判讀卡'}</h2><div class="reading-card"><div class="reading-row"><b>${LANG==='en'?'Data':'數據'}</b><span>${LANG==='en'?`Checked ${d.updated}; latest available closing yields.`:`資料檢查日 ${d.updated}；顯示最近可用收盤殖利率。`}</span></div><div class="reading-row"><b>${LANG==='en'?'Reading':'解讀'}</b><ul class="yield-findings">${d.yield_conclusions.map(c=>`<li class="${c.level||''}">${macroConclusion(c.text)}</li>`).join('')}</ul></div><div class="reading-row"><b>${LANG==='en'?'Limit':'限制'}</b><span>${LANG==='en'?'Rule-based review of past reversals, percentiles and curve spreads; it cannot predict the next rate move.':'依過去反轉、百分位與曲線利差整理，不能據此預測下一次利率方向。'}</span></div></div></div>`;
   }
@@ -10077,6 +10127,11 @@ function renderMacro(d, box){
   box.innerHTML = html;
   setupYieldHover(box.querySelector('.yield-chart[data-market="us"]'), d.yield_history.slice(-Math.min(d.yield_history.length, US_YIELD_DAYS)));
   setupYieldHover(box.querySelector('.yield-chart[data-market="jp"]'), d.jp_yield_history);
+  setupSpreadHover(box.querySelector('.spread-chart'),usJapanSpreadRows(d.yield_history,d.jp_yield_history).slice(-Math.min(usJapanSpreadRows(d.yield_history,d.jp_yield_history).length,US_JP_SPREAD_DAYS)));
+  box.querySelectorAll('[data-spread-days]').forEach(button=>button.addEventListener('click',()=>{
+    US_JP_SPREAD_DAYS=Number(button.dataset.spreadDays)||756;
+    renderMacro(d, box);
+  }));
   box.querySelectorAll('[data-yield-days]').forEach(button=>button.addEventListener('click',()=>{
     US_YIELD_DAYS=Number(button.dataset.yieldDays)||756;
     renderMacro(d, box);
