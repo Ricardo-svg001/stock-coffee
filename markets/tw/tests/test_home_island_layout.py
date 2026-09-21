@@ -17,16 +17,24 @@ class HomeIslandLayoutTests(unittest.TestCase):
             APP_SOURCE,
         )
 
-    def test_cbc_policy_panel_is_wired_into_homepage(self):
+    def test_cbc_policy_panel_is_collapsed_chart_with_official_data_fallback(self):
         self.assertIn('__CBC_POLICY_PANEL__', APP_SOURCE)
         self.assertIn('def _cbc_policy_panel_html():', APP_SOURCE)
         self.assertIn('def _cbc_policy_snapshot(force=False):', APP_SOURCE)
+        self.assertIn('<details class="cbc-policy-panel"', APP_SOURCE)
+        self.assertNotIn('<details class="cbc-policy-panel" open', APP_SOURCE)
+        self.assertIn('rate_history', APP_SOURCE)
+        self.assertIn('https://www.cbc.gov.tw/tw/lp-640-1.html', APP_SOURCE)
+        self.assertIn('function setupCbcPolicyHome(){', APP_SOURCE)
+        self.assertIn('function drawCbcPolicyChart(days,history){', APP_SOURCE)
+        self.assertIn('data-cbc-days="93"', APP_SOURCE)
+        self.assertIn('data-cbc-days="365"', APP_SOURCE)
+        self.assertIn('data-cbc-days="1095"', APP_SOURCE)
+        self.assertIn('央行政策利率走勢', APP_SOURCE)
         self.assertIn('重貼現率', APP_SOURCE)
         self.assertIn('擔保放款融通利率', APP_SOURCE)
         self.assertIn('短期融通利率', APP_SOURCE)
         self.assertIn('定期存單未到期餘額', APP_SOURCE)
-        self.assertIn('.cbc-policy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}', APP_SOURCE)
-        self.assertIn('@media(max-width:560px){.cbc-policy-panel{padding:16px}', APP_SOURCE)
 
 
     def test_us_japan_yield_spread_chart_has_period_controls_and_hover(self):
