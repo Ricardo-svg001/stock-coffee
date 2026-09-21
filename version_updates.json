@@ -1,9 +1,41 @@
 {
   "items": [
     {
+      "number": 68,
+      "title": "台股首頁央行政策改為預設收合與政策利率折線圖",
+      "body": "央行政策區塊改為預設收合，展開後以折線圖呈現重貼現率、擔保放款融通利率與短期融通利率，新增 3 個月／1 年／3 年切換與 hover／觸控查值。政策利率資料改以央行官方歷史表格為主、OpenData 為後備，並加入 seed 避免首次部署顯示空值；定期存單未到期餘額保留在流動性卡片。",
+      "date": "2026-09-21",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/68",
+      "merged_at": "2026-09-21T11:24:15Z"
+    },
+    {
+      "number": 67,
+      "title": "台股與美股利率頁新增美日利差三年走勢",
+      "body": "台股與美股「利率與購買力」新增美日利差折線圖，同圖顯示 2Y／10Y／30Y，提供 3 個月／1 年／3 年切換。Hover／觸控可查看日期、百分點與 bp；利差採同期限美債殖利率減日債殖利率，且只使用美日同日期、三期限皆有效的資料。",
+      "date": "2026-09-21",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/67",
+      "merged_at": "2026-09-21T10:21:35Z"
+    },
+    {
+      "number": 66,
+      "title": "台股首頁新增央行政策與定存單流動性資訊",
+      "body": "台股首頁新增「央行政策與流動性」區塊，加入重貼現率、擔保放款融通利率、短期融通利率，以及央行定期存單未到期餘額。資料納入背景總經更新與快取流程，並提供官方資料來源與中英文顯示。",
+      "date": "2026-09-21",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/66",
+      "merged_at": "2026-09-21T10:17:58Z"
+    },
+    {
+      "number": 64,
+      "title": "自動同步最近十筆已合併版本更新並補齊缺漏",
+      "body": "版本更新視窗改為自動讀取最近 10 個已合併至 main 的 PR，依實際合併時間排序；GitHub API 失敗時顯示部署內的版本紀錄。補齊 #60、#61、#62 缺漏，新增快取、fallback 與回歸檢查。",
+      "date": "2026-09-20",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/64",
+      "merged_at": "2026-09-20T16:11:58Z"
+    },
+    {
       "number": 65,
       "title": "FINRA 融資水位改為 cache／seed 後備，抓取失敗時卡片不再消失",
-      "body": "美股首頁 FINRA 融資水位改為 cache／seed 後備，抓取失敗時卡片不再消失。\n\n- 新增部署包內的 `markets/us/finra_margin_debt_seed.json`：1997-01 至 2026-08 完整月歷史，並含 `latest`（2026-08、融資餘額 1,453,832 百萬美元）。\n- 讀取順序：成功 cache → 背景更新 → 失敗仍用 cache → 再不行用 seed。\n- 只要有資料就永遠渲染卡片。來源是 seed 或超過 24 小時的舊 cache 時，顯示「資料暫時沿用最近成功版本」／ “Temporarily using the last successful version”。\n- 背景仍每 24 小時嘗試更新；成功才覆寫 cache，失敗不清空，也不把 Zeabur／解析失敗標成「官方沒公布」。\n- FINRA 官網與 Excel 目前可連，空白比較像是部署冷啟動或缺 seed，不是官方沒發布。\n- 美股 APP_VERSION 更新為 `2026.09.20.3`。",
+      "body": "美股首頁 FINRA 融資水位加入完整 seed 與 cache／seed 後備。官方抓取失敗時沿用最近成功版本，不再讓整張卡消失；背景每 24 小時持續嘗試更新，成功才覆寫快取。",
       "date": "2026-09-20",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/65",
       "merged_at": "2026-09-20T16:09:59Z"
@@ -11,74 +43,42 @@
     {
       "number": 63,
       "title": "新增 FINRA 美股融資完整歷史與區間切換",
-      "body": "美股首頁「聯準會與財政部・流動性」新增 FINRA 美股融資水位，顯示最新融資餘額、資料月份、月增減、年增減與距歷史高點百分比。\n\n- 從 FINRA 官方 Excel 讀取自 1997 年 1 月起的完整月歷史，合併官網最新月份；相同月份以官網數字為準，保留原始百萬美元單位。\n- 新增 1Y／3Y／5Y／ALL，預設 ALL；以最新資料月份為基準，包含一／三／五年前同月。滑鼠與觸控查值同步使用所選區間。\n- 「距歷史高點」使用（最新餘額／完整歷史最高餘額－1）×100%，創高為 0%，低於高點為負值，不受圖表區間影響。\n- 提供中英文定義、FINRA 來源與歷史統計口徑說明。名目餘額會隨市場規模成長，不能單獨當作買賣訊號。\n- 背景每 24 小時檢查資料，頁面只讀快取。舊格式會重新載入完整歷史；下載或歷史驗證失敗時保留前次成功資料。\n- 美股版本更新為 2026.09.20.2，加入完整歷史、重疊月份、歷史高點、區間邊界與失敗處理回歸測試。\n\nFINRA 為月資料，通常於次月第三週公布，沒有即時 data feed；2010 年 2 月起統一彙整會員資料。\n",
+      "body": "美股首頁新增 FINRA 美股融資水位與自 1997 年起完整月歷史，提供 1Y／3Y／5Y／ALL 區間切換、月增減、年增減與距歷史高點百分比，並保留官方來源與資料口徑說明。",
       "date": "2026-09-20",
-      "merged_at": "2026-09-20T14:38:45Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/63"
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/63",
+      "merged_at": "2026-09-20T14:38:45Z"
     },
     {
       "number": 62,
       "title": "Fix desktop More menu and widen pullback filters",
-      "body": "這次同步修改台股與美股：\n\n- 將側欄「更多」從原生 `<details>/<summary>` 改成一般 button + `.open` class 控制，不再依賴瀏覽器原生 details 展開事件。\n- 保留 `aria-expanded`，進入「更多」內的頁面時會自動展開。\n- 「飆股拉回／拉回找買點」篩選條件改成桌面寬版雙欄配置，最大寬度 920px，善用左右空間。\n- 手機與窄螢幕維持單欄，不影響現有行動版操作。\n- `screen-tools` / 台股價格口徑摘要同步放寬到 920px，讓整個拉回工作台視覺一致。\n- 版本：TW `2026.09.18.6`；US `2026.09.18.5`。\n\nBranch: `fix/nav-more-pullback-desktop-layout`",
+      "body": "同步修改台股與美股：桌面側欄「更多」改為 button + open class 控制；飆股拉回篩選條件改成桌面寬版雙欄配置，手機維持單欄；相關工具區同步放寬。",
       "date": "2026-09-18",
-      "merged_at": "2026-09-18T14:19:20Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/62"
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/62",
+      "merged_at": "2026-09-18T14:19:20Z"
     },
     {
       "number": 61,
       "title": "Fix desktop More menu, version bump, and stock chart hover",
-      "body": "修正使用者回報的三項問題：\n\n- TW/US 桌面側欄「更多」改成顯式切換 `<details>`，避免點擊後無反應。\n- 補版本更新：TW `2026.09.18.4 → 2026.09.18.5`；US `2026.09.18.3 → 2026.09.18.4`，將 PR #60 後的功能納入目前版本。\n- TW 個股頁近半年收盤價折線圖新增 hover / pointer 互動，顯示日期與收盤價，並以垂直指示線與圓點標出目前位置。\n\n另外檢查時發現：PR #60 在美股搜尋／飆股結構產生 `/stock?code=...` 連結，但目前美股程式沒有 `/stock` 個股頁路由。這個缺口未混入本次小修，避免擴大變更範圍，後續應獨立補齊 US 個股頁。\n\nBranch: `fix/desktop-more-version-stock-hover`",
+      "body": "修正台美股桌面側欄「更多」展開問題，補版本更新；台股個股頁近半年收盤價折線圖新增 hover／pointer 互動，可查看日期與收盤價。",
       "date": "2026-09-18",
-      "merged_at": "2026-09-18T13:56:29Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/61"
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/61",
+      "merged_at": "2026-09-18T13:56:29Z"
     },
     {
       "number": 60,
       "title": "Add structure chart hover, stock links, and mobile stock search",
-      "body": "## 內容\n- 台股／美股飆股結構回測折線圖支援 hover / tap 查看日期與收盤價。\n- 台股／美股飆股結構候選的股票名稱可直接點進 `/stock?code=...` 個股頁。\n- 手機底部快捷列將「教學」改為「查詢」，新增 `/search` 頁。\n- 查詢頁沿用現有 `/api/stocklist`，只查目前市值前 300 大；支援股票代號與公司名稱，結果列於下方並可直接進個股頁。\n\n## 同步檢查\n- TW：`markets/tw/app.py`\n- US：`markets/us/app.py`\n- 兩邊皆已加入 search route / page / bottom tab / lookup init / structure stock link / chart inspection。\n\n## 資料與效能\n- 不新增資料庫與行情來源。\n- 重用既有 top-300 stock list API 與既有個股頁，搜尋在瀏覽器端完成。",
+      "body": "台股／美股飆股結構回測折線圖支援 hover／tap 查看日期與收盤價；候選股票名稱可進個股頁；手機底部「教學」改為「查詢」，新增市值前 300 大股票搜尋頁。",
       "date": "2026-09-18",
-      "merged_at": "2026-09-18T12:54:52Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/60"
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/60",
+      "merged_at": "2026-09-18T12:54:52Z"
     },
     {
       "number": 59,
       "title": "美股飆股結構回測同步每日重建與新鮮度機制",
-      "body": "## 這次更新\n\n- 補齊美股「飆股結構回測」相較台股缺少的每日重建機制。\n- 美股不再只讀部署內建的 `breakout_structure_seed.json`：\n  - 優先讀 Zeabur／持久化快取中的 `breakout_structure_seed_v4.json`\n  - 找不到每日快取時才回退部署 seed。\n- 每次既有美股 prefetch 更新完市值前 300 大的五年歷史後，直接使用同一批 `histories` 重算：\n  - 6 個月\n  - 1 年\n  - 2 年\n  - 5 年\n  的飆股結構，不新增額外 300 次外部股價請求。\n- 逐檔記錄 `_input_as_of`；若個股歷史落後最新交易日：\n  - 優先沿用上一版結構\n  - 標記 `stale_codes`\n  - 不把舊資料假裝成最新資料。\n- API 新增 `freshness`、missing／stale 統計，可判斷整批資料是 fresh、partial 或 stale。\n- 前端狀態列在 partial／stale 時直接提示「仍沿用較舊歷史」或「結構快取落後最新交易日」。\n- 保留既有美股頁面、6M／1Y／2Y／5Y、完成程度、U 型底／杯柄、Sector 篩選與圖表，不重寫已能使用的 UI。\n- 美股 APP_VERSION 更新為 `2026.09.18.3`。\n- 新增回歸測試，避免未來退回「只讀靜態 seed」的狀態。\n\n## 使用者可見變化\n\n美股飆股結構頁會和台股一樣，跟著每日收盤資料重建，而不是長期停留在部署當天的結構結果。",
+      "body": "美股飆股結構回測改為跟隨每日收盤資料重建，新增持久化快取、新鮮度狀態與 stale／missing 統計；資料不足時沿用上一版並明確提示，不再長期停留在部署 seed。",
       "date": "2026-09-18",
-      "merged_at": "2026-09-18T09:14:29Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/59"
-    },
-    {
-      "number": 58,
-      "title": "將台美股廣義購買力通膨原生整合進總經頁",
-      "body": "## 這次更新\n\n- 移除廣義購買力通膨對 gateway 外掛式 UI 注入的依賴。\n- 台股改由 `markets/tw/app.py` 自己計算並把 `broad_inflation` 放進 macro payload，再由台股 `renderMacro()` 原生顯示。\n- 美股改由 `markets/us/app.py` 自己計算並把 `broad_inflation` 放進 macro payload，再由美股 `loadMacro()` 原生顯示。\n- 台股資料：\n  - CPI：主計總處月 CPI\n  - 住宅：內政部全國住宅價格季指數\n  - 住宅價格加入 24 小時快取、舊快取與必要官方錨點 fallback。\n- 美股資料：\n  - CPI：沿用既有 BLS CUSR0000SA0，不再額外抓第二套 CPI\n  - 住宅：FHFA Purchase-Only HPI（HPIPONM226S）\n  - HPI 加入 24 小時快取、舊快取與部署錨點 fallback。\n  - CPI 也保留必要期間錨點，避免全新部署時外部來源暫時失敗導致整張卡消失。\n- 台股 macro cache 升為 `risk_free_rates_v8.json`；美股升為 `us_rate_inflation_v7.json`，避免 Zeabur 持久化磁碟沿用缺少新欄位的舊 schema。\n- 廣義通膨固定顯示近一年、本年度、近五年、近十年；每格大型粗體是廣義通膨結論，下方 CPI 與住宅價格各自分行、粗體小字。\n- 保留公式：CPI 75% + 住宅價格 25%，採幾何加權；明確標示為 Stock Coffee 研究型推估值，不是官方 CPI。\n- 更新回歸測試，確認台股、美股都原生擁有廣義通膨資料與 UI，且 gateway 不再注入。\n\n## 使用者可見變化\n\n台股與美股「利率與購買力」頁現在使用同一種資訊架構；美股也會正式顯示廣義購買力通膨，不再依賴額外 API 注入。",
-      "date": "2026-09-18",
-      "merged_at": "2026-09-18T08:53:34Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/58"
-    },
-    {
-      "number": 57,
-      "title": "台股同步顯示美債 2Y／10Y／30Y 區間變化",
-      "body": "## 這次更新\n\n- 將 PR #55 的美債時間軸區間變化完整同步到台股「利率與購買力」頁。\n- 點選 3 個月／1 年／3 年後，除了切換折線圖時間範圍，也會同步顯示：\n  - 2Y 起點殖利率 → 最新殖利率\n  - 10Y 起點殖利率 → 最新殖利率\n  - 30Y 起點殖利率 → 最新殖利率\n  - 各期限淨變化（bp）\n- 計算方式與美股一致：選定區間第一筆有效值至最新有效值，1 個百分點 = 100 bp。\n- 手機版改為直向排列，避免三組數值過度擁擠。\n- 台股 APP_VERSION 更新為 2026.09.18.3。\n- 新增台股回歸測試，避免之後再次只更新美股而漏掉台股。\n\n## 使用者可見變化\n\n台股與美股的美債時間軸互動規格現在一致。",
-      "date": "2026-09-18",
-      "merged_at": "2026-09-18T08:45:03Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/57"
-    },
-    {
-      "number": 53,
-      "title": "讓飆股結構以結構階段為核心，型態改為附加篩選",
-      "body": "## 這次調整\n\n- 「飆股結構回測」改成以結構階段作為核心入選條件：結構發展中、接近完成、結構符合會直接依完成程度顯示。\n- 圖形型態改為附加分類，預設選項改成「全部型態」；股票不會再因為沒有被辨識成 U 型底或杯柄而從主清單消失。\n- 保留 U 型底、杯柄、U 型底或杯柄三個型態選項，使用者主動選擇後才套用型態篩選。\n- 單股診斷 API 與頁面跟著新邏輯調整：預設診斷不再把「未辨識 U 型底／杯柄」視為未入選原因。\n- API 的預設 pattern 從 `u_or_cup` 改為 `all`，無效 pattern 也回退到 `all`。\n- 更新中英文頁面說明與 SEO，明確區分「結構階段」與「圖形型態」。\n\n## 對聯電 2303 的影響\n\n若聯電仍是「結構符合」，即使型態顯示「未辨識」，在預設「全部型態」下也會出現在飆股結構主頁。只有使用者主動切換到 U 型底／杯柄相關篩選時才會被排除。\n\n## 測試\n\n- 保留既有測試：指定 `u_or_cup` 時，非 U 型底／杯柄仍會被正確排除。\n- 新增預設 `all` 測試：同一檔股票應通過型態層並出現在主頁結果。",
-      "date": "2026-09-18",
-      "merged_at": "2026-09-18T08:38:02Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/53"
-    },
-    {
-      "number": 55,
-      "title": "美債時間軸同步顯示 2Y／10Y／30Y 區間變化",
-      "body": "## 這次更新\n\n- 美股「利率與購買力」頁面的美債 2Y／10Y／30Y 走勢圖，3 個月／1 年／3 年按鈕現在不只切換折線圖時間範圍，也會同步顯示該區間的殖利率變化。\n- 每個期限會顯示：\n  - 區間起點殖利率\n  - 最新殖利率\n  - 淨變化（bp，基點）\n- 計算口徑：最新有效殖利率 − 該選定區間第一筆有效殖利率；1 個百分點 = 100 bp。\n- 顯示範例：`2Y 3.85% → 4.12%（+27 bp）`。\n- 3 個月／1 年／3 年沿用現有約 63／252／756 個交易日切片，圖與數值使用完全相同的資料範圍。\n- 手機版將 2Y／10Y／30Y 變化改成直向排列，避免數值過度擁擠。\n- 美股 APP_VERSION 更新為 `2026.09.18.1`。\n- 新增回歸測試，固定 bp 計算、起終點殖利率顯示及時間軸互動。\n\n## 使用者可見變化\n\n切換「3 個月／1 年／3 年」後，除了看到曲線縮放，也可以直接讀出 2Y、10Y、30Y 在該期間究竟上升或下降多少基點。",
-      "date": "2026-09-18",
-      "merged_at": "2026-09-18T05:27:22Z",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/55"
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/59",
+      "merged_at": "2026-09-18T09:14:29Z"
     }
   ]
 }
