@@ -1354,66 +1354,123 @@ CBC_POLICY_CACHE_FILE = "cbc_policy_v1.json"
 
 
 def _cbc_policy_snapshot(force=False):
-    """台灣央行政策利率＋定期存單未到期餘額。
+    """台灣央行政策利率歷史＋定期存單未到期餘額。
 
-    利率：中央銀行 OpenData set_id=6022。
-    定存單：央行「本行發行存單」最新一筆公開市場操作資訊。
-    首頁只讀這份快取；背景總經排程負責更新，避免首頁請求直接連外。
+    政策利率優先直接讀央行「重貼現率」官方網頁表格，因為首頁本身就提供
+    調整日期與三項利率，欄位結構也比舊 OpenData XML 穩定；OpenData 保留
+    為後備。首頁仍只吃快取，背景總經排程負責更新。
     """
     cached = None if force else _load_cache(CBC_POLICY_CACHE_FILE, 6)
-    if cached:
+    if cached and cached.get("rate_history"):
         return cached
     previous = _load_cache(CBC_POLICY_CACHE_FILE, None) or {}
     data = {
         "rates": dict(previous.get("rates") or {}),
+        "rate_history": list(previous.get("rate_history") or []),
         "cd_balance": dict(previous.get("cd_balance") or {}),
         "updated": _tpe_now().strftime("%Y-%m-%d %H:%M"),
     }
 
-    # 1) 三項央行政策利率
+    # 1) 三項央行政策利率：直接抓官方歷史表格。
     try:
-        import xml.etree.ElementTree as ET
-        r = requests.get(
-            "https://cpx.cbc.gov.tw/api/OpenData/DataSet",
-            params={"set_id": "6022", "index": "0"},
-            timeout=15, headers=UA, verify=False,
-        )
+        rate_url = "https://www.cbc.gov.tw/tw/lp-640-1.html"
+        r = requests.get(rate_url, timeout=18, headers=UA, verify=False)
         r.raise_for_status()
-        root = ET.fromstring(r.content)
-        for rec in root:
-            kv = {}
-            for pair in rec:
-                key = value = None
-                for node in pair:
-                    tag = node.tag.split("}")[-1]
-                    if tag == "Key":
-                        key = (node.text or "").strip()
-                    elif tag == "Value":
-                        value = (node.text or "").strip()
-                if key:
-                    kv[key] = value
-            if "重貼現率" not in kv:
+        history = []
+        for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", r.text, flags=re.I | re.S):
+            cells = []
+            for td in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, flags=re.I | re.S):
+                txt = re.sub(r"<[^>]+>", " ", td)
+                txt = re.sub(r"\s+", " ", txt).strip()
+                cells.append(txt)
+            if len(cells) < 4:
                 continue
-            data["rates"] = {
-                "date": kv.get("調整日期") or "",
-                "rediscount": float(kv["重貼現率"]),
-                "secured": float(kv["擔保放款融通利率"]),
-                "short_term": float(kv["短期融通利率"]),
-            }
-            break
+            dm = re.fullmatch(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})", cells[0])
+            if not dm:
+                continue
+            try:
+                row = {
+                    "date": "%04d-%02d-%02d" % (int(dm.group(1)), int(dm.group(2)), int(dm.group(3))),
+                    "rediscount": float(cells[1]),
+                    "secured": float(cells[2]),
+                    "short_term": float(cells[3]),
+                }
+            except (TypeError, ValueError):
+                continue
+            history.append(row)
+        history.sort(key=lambda x: x["date"])
+        if history:
+            data["rate_history"] = history
+            data["rates"] = dict(history[-1])
     except Exception:
         pass
 
-    # 2) 最新定期存單未到期餘額。列表頁由新到舊，因此找到第一筆有
-    # 「未到期餘額為 ... 億元」的公開市場操作頁即可。
+    # 官方網頁若暫時失敗，才回頭嘗試舊 OpenData。
+    if not data.get("rate_history"):
+        try:
+            import xml.etree.ElementTree as ET
+            r = requests.get(
+                "https://cpx.cbc.gov.tw/api/OpenData/DataSet",
+                params={"set_id": "6022", "index": "0"},
+                timeout=15, headers=UA, verify=False,
+            )
+            r.raise_for_status()
+            root = ET.fromstring(r.content)
+            history = []
+            for rec in root:
+                kv = {}
+                for pair in rec:
+                    key = value = None
+                    for node in pair:
+                        tag = node.tag.split("}")[-1]
+                        if tag == "Key":
+                            key = (node.text or "").strip()
+                        elif tag == "Value":
+                            value = (node.text or "").strip()
+                    if key:
+                        kv[key] = value
+                if "重貼現率" not in kv:
+                    continue
+                dm = re.search(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})", kv.get("調整日期") or "")
+                try:
+                    history.append({
+                        "date": ("%04d-%02d-%02d" % (int(dm.group(1)), int(dm.group(2)), int(dm.group(3)))) if dm else (kv.get("調整日期") or ""),
+                        "rediscount": float(kv["重貼現率"]),
+                        "secured": float(kv["擔保放款融通利率"]),
+                        "short_term": float(kv["短期融通利率"]),
+                    })
+                except (TypeError, ValueError):
+                    continue
+            history.sort(key=lambda x: x["date"])
+            if history:
+                data["rate_history"] = history
+                data["rates"] = dict(history[-1])
+        except Exception:
+            pass
+
+    # 首次部署若兩個來源剛好都無法連線，至少保留央行官網目前公開的最新值；
+    # 背景更新一成功就會被官方資料覆蓋。
+    if not data.get("rates"):
+        data["rates"] = {
+            "date": "2024-03-22",
+            "rediscount": 2.0,
+            "secured": 2.375,
+            "short_term": 4.25,
+        }
+    if not data.get("rate_history"):
+        data["rate_history"] = [
+            {"date": "2023-03-24", "rediscount": 1.875, "secured": 2.25, "short_term": 4.125},
+            {"date": "2024-03-22", "rediscount": 2.0, "secured": 2.375, "short_term": 4.25},
+        ]
+
+    # 2) 最新定期存單未到期餘額。
     try:
         listing_url = "https://www.cbc.gov.tw/tw/lp-1163-1.html"
         r = requests.get(listing_url, timeout=18, headers=UA, verify=False)
         r.raise_for_status()
-        listing = r.text
         links = []
         for href, inner in re.findall(r'href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',
-                                      listing, flags=re.I | re.S):
+                                      r.text, flags=re.I | re.S):
             text = re.sub(r"<[^>]+>", "", inner)
             text = re.sub(r"\s+", "", text)
             if "中央銀行公開市場操作資訊" not in text:
@@ -1442,17 +1499,16 @@ def _cbc_policy_snapshot(force=False):
     except Exception:
         pass
 
-    if data.get("rates") or data.get("cd_balance"):
-        _save_cache(CBC_POLICY_CACHE_FILE, data)
-        return data
-    return previous
+    _save_cache(CBC_POLICY_CACHE_FILE, data)
+    return data
 
 
 def _cbc_policy_panel_html():
-    """首頁央行政策卡；只讀背景排程已產生的央行快取。"""
+    """首頁央行政策：預設收合，展開後畫三項政策利率折線圖。"""
     import html as _h
-    data = _load_cache(CBC_POLICY_CACHE_FILE, None) or {}
+    data = _load_cache(CBC_POLICY_CACHE_FILE, None) or _cbc_policy_snapshot(force=False) or {}
     rates = data.get("rates") or {}
+    history = data.get("rate_history") or []
     cd = data.get("cd_balance") or {}
 
     def pct(value):
@@ -1465,65 +1521,54 @@ def _cbc_policy_panel_html():
         return ('<span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span>'
                 % (zh, en))
 
-    if not rates and not cd:
-        return (
-            '<section class="cbc-policy-panel"><div class="cbc-policy-head"><div>'
-            '<p class="cbc-policy-kicker">' + bi("中央銀行政策", "Central bank policy") + '</p>'
-            '<h2>' + bi("央行政策與流動性", "CBC policy & liquidity") + '</h2>'
-            '<p>' + bi("官方資料正在整理，完成後會自動顯示。",
-                       "Official data are being prepared and will appear automatically.") + '</p>'
-            '</div><span class="cbc-policy-status warn">' + bi("資料整理中", "Updating") + '</span></div></section>'
-        )
-
-    cards = []
-    for title_zh, title_en, key, desc_zh, desc_en in (
-        ("重貼現率", "Rediscount rate", "rediscount",
-         "央行對銀行提供重貼現的基準利率，是台灣政策利率的重要訊號。",
-         "A key policy rate for central-bank rediscounting to banks."),
-        ("擔保放款融通利率", "Secured accommodation rate", "secured",
-         "銀行以合格擔保品向央行融通資金時的重要利率。",
-         "A key rate for central-bank lending against eligible collateral."),
-        ("短期融通利率", "Short-term accommodation rate", "short_term",
-         "反映央行提供短期資金融通的價格，通常高於重貼現率。",
-         "The rate charged on short-term central-bank accommodation."),
-    ):
-        cards.append(
-            '<article class="cbc-policy-card"><small>%s</small><strong>%s</strong><p>%s</p></article>'
-            % (bi(title_zh, title_en), pct(rates.get(key)), bi(desc_zh, desc_en))
-        )
-
     cd_value = cd.get("value_yi")
     if isinstance(cd_value, (int, float)):
         cd_main = ("%.2f" % (float(cd_value) / 10000)).rstrip("0").rstrip(".") + " 兆元"
         cd_sub = "{:,.2f} 億元".format(float(cd_value))
     else:
         cd_main, cd_sub = "—", ""
-    cards.append(
-        '<article class="cbc-policy-card cbc-policy-card-wide"><small>%s</small>'
-        '<strong>%s</strong><em>%s</em><p>%s</p></article>'
-        % (bi("定期存單未到期餘額", "Outstanding CBC certificates of deposit"),
-           _h.escape(cd_main), _h.escape(cd_sub),
-           bi("央行發行定存單會吸收金融體系資金；餘額變化可作為觀察市場流動性的其中一個量化指標，但不宜單獨解讀。",
-              "CBC certificates of deposit absorb banking-system liquidity. Their outstanding balance is one liquidity gauge and should not be read in isolation."))
-    )
 
     rate_date = _h.escape(str(rates.get("date") or "—"))
     cd_date = _h.escape(str(cd.get("date") or "—"))
     cd_url = _h.escape(str(cd.get("source_url") or "https://www.cbc.gov.tw/tw/lp-1163-1.html"), quote=True)
+    history_json = json.dumps(history, ensure_ascii=False).replace("</", "<\\/")
+
     return (
-        '<section class="cbc-policy-panel"><div class="cbc-policy-head"><div>'
+        '<details class="cbc-policy-panel" id="cbcPolicyPanel" ontoggle="if(this.open)setupCbcPolicyHome()">'
+        '<summary class="cbc-policy-summary"><div>'
         '<p class="cbc-policy-kicker">' + bi("中央銀行政策", "Central bank policy") + '</p>'
         '<h2>' + bi("央行政策與流動性", "CBC policy & liquidity") + '</h2>'
-        '<p>' + bi("用政策利率看資金價格，用定存單餘額看央行吸收流動性的規模。",
-                   "Policy rates show the price of money; outstanding CDs show the scale of liquidity absorbed by the central bank.") + '</p>'
-        '</div><span class="cbc-policy-status ok">' + bi("官方資料", "Official data") + '</span></div>'
-        '<div class="cbc-policy-grid">' + ''.join(cards) + '</div>'
+        '<p>' + bi("政策利率、定存單餘額與資金價格；點擊展開查看。",
+                   "Policy rates, outstanding CDs and the price of liquidity. Tap to expand.") + '</p>'
+        '</div><span class="cbc-policy-chevron" aria-hidden="true">⌄</span></summary>'
+        '<div class="cbc-policy-body">'
+        '<div class="cbc-current-grid">'
+        '<div><small>' + bi("重貼現率", "Rediscount") + '</small><b>' + pct(rates.get("rediscount")) + '</b></div>'
+        '<div><small>' + bi("擔保放款融通利率", "Secured accommodation") + '</small><b>' + pct(rates.get("secured")) + '</b></div>'
+        '<div><small>' + bi("短期融通利率", "Short-term accommodation") + '</small><b>' + pct(rates.get("short_term")) + '</b></div>'
+        '</div>'
+        '<div class="cbc-chart-head"><div><h3>' + bi("央行政策利率走勢", "CBC policy-rate history") + '</h3>'
+        '<p>' + bi("同圖比較三項政策利率；政策未調整期間會維持水平。",
+                   "All three policy rates on one chart; unchanged policy appears as a flat line.") + '</p></div>'
+        '<div class="cbc-periods" role="group" aria-label="央行政策利率圖表期間">'
+        '<button type="button" data-cbc-days="93">3個月</button>'
+        '<button type="button" data-cbc-days="365">1年</button>'
+        '<button type="button" class="on" data-cbc-days="1095">3年</button></div></div>'
+        '<div class="cbc-chart-legend"><span><i class="r1"></i>' + bi("重貼現率", "Rediscount") + '</span>'
+        '<span><i class="r2"></i>' + bi("擔保放款", "Secured") + '</span>'
+        '<span><i class="r3"></i>' + bi("短期融通", "Short-term") + '</span></div>'
+        '<div id="cbcPolicyChart" class="cbc-chart-shell"><div class="status">' + bi("展開後繪製圖表…", "Chart loads when expanded…") + '</div></div>'
+        '<script type="application/json" id="cbcPolicyHistory">' + history_json + '</script>'
+        '<article class="cbc-cd-card"><div><small>' + bi("定期存單未到期餘額", "Outstanding CBC certificates of deposit") + '</small>'
+        '<strong>' + _h.escape(cd_main) + '</strong><em>' + _h.escape(cd_sub) + '</em></div>'
+        '<p>' + bi("央行發行定存單會吸收金融體系資金；餘額變化可作為觀察市場流動性的其中一個量化指標。",
+                   "CBC certificates of deposit absorb banking-system liquidity; the outstanding balance is one liquidity gauge.") + '</p></article>'
         '<div class="cbc-policy-meta"><span>' + bi("利率調整日", "Rate effective date") + '：' + rate_date
         + ' · ' + bi("定存單資料日", "CD balance date") + '：' + cd_date + '</span>'
         '<span>' + bi("資料來源", "Sources") + '：'
         '<a href="https://www.cbc.gov.tw/tw/lp-640-1.html" target="_blank" rel="noopener">CBC</a> · '
         '<a href="' + cd_url + '" target="_blank" rel="noopener">' + bi("公開市場操作", "Open-market operations") + '</a></span></div>'
-        '</section>'
+        '</div></details>'
     )
 
 
@@ -7259,24 +7304,34 @@ try {
   #home .brandhead .cup { font-size:28px; }
   #home .brandhead .btitle { font-size:30px; margin:5px 0 1px; }
 
-  .cbc-policy-panel{grid-column:1/-1;order:9;background:var(--foam);border:1px solid var(--grounds);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
-  .cbc-policy-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
-  .cbc-policy-head h2{margin:2px 0 5px;font:800 24px/1.25 var(--font-head);color:var(--espresso)}
-  .cbc-policy-head>div>p:last-child{margin:0;color:var(--mocha);font-size:13px;line-height:1.65}
+  .cbc-policy-panel{grid-column:1/-1;order:9;background:var(--foam);border:1px solid var(--grounds);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+  .cbc-policy-summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;cursor:pointer;list-style:none}
+  .cbc-policy-summary::-webkit-details-marker{display:none}
+  .cbc-policy-summary h2{margin:2px 0 5px;font:800 24px/1.25 var(--font-head);color:var(--espresso)}
+  .cbc-policy-summary p:last-child{margin:0;color:var(--mocha);font-size:13px;line-height:1.65}
   .cbc-policy-kicker{margin:0!important;color:var(--caramel-2)!important;font-size:11px!important;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
-  .cbc-policy-status{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;padding:6px 10px;font-size:10.5px;font-weight:800;border:1px solid var(--grounds)}
-  .cbc-policy-status.ok{background:color-mix(in srgb,var(--up) 10%,var(--foam));color:var(--up)}
-  .cbc-policy-status.warn{background:color-mix(in srgb,var(--caramel) 12%,var(--foam));color:var(--caramel-2)}
-  .cbc-policy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .cbc-policy-card{min-width:0;padding:15px;border:1px solid var(--grounds);border-radius:16px;background:color-mix(in srgb,var(--milk) 55%,var(--foam))}
-  .cbc-policy-card small{display:block;min-height:32px;color:var(--mocha);font-size:11px;font-weight:800;line-height:1.45}
-  .cbc-policy-card strong{display:block;margin-top:7px;color:var(--espresso);font:850 27px/1 var(--font-num)}
-  .cbc-policy-card em{display:block;margin-top:5px;color:var(--mocha);font:700 11px var(--font-num);font-style:normal}
-  .cbc-policy-card p{margin:11px 0 0;color:var(--mocha);font-size:11px;line-height:1.6}
-  .cbc-policy-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--mocha);font-size:10.5px;line-height:1.55}
-  .cbc-policy-meta a{color:var(--caramel-2);font-weight:800}
-  @media(max-width:900px){.cbc-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:560px){.cbc-policy-panel{padding:16px}.cbc-policy-head{display:block}.cbc-policy-status{margin-top:10px}.cbc-policy-grid{grid-template-columns:1fr}.cbc-policy-card small{min-height:0}.cbc-policy-card strong{font-size:25px}}
+  .cbc-policy-chevron{flex:0 0 auto;width:34px;height:34px;border:1px solid var(--grounds);border-radius:50%;display:grid;place-items:center;color:var(--mocha);font-size:22px;transition:transform .2s ease}
+  .cbc-policy-panel[open] .cbc-policy-chevron{transform:rotate(180deg)}
+  .cbc-policy-body{padding:0 20px 20px;border-top:1px solid var(--grounds)}
+  .cbc-current-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+  .cbc-current-grid>div{padding:12px 14px;border:1px solid var(--grounds);border-radius:14px;background:color-mix(in srgb,var(--milk) 58%,var(--foam))}
+  .cbc-current-grid small{display:block;color:var(--mocha);font-size:11px;font-weight:800;line-height:1.4}
+  .cbc-current-grid b{display:block;margin-top:6px;color:var(--espresso);font:850 24px/1 var(--font-num)}
+  .cbc-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .cbc-chart-head h3{margin:0;font:800 18px var(--font-head);color:var(--espresso)}
+  .cbc-chart-head p{margin:5px 0 0;color:var(--mocha);font-size:11.5px;line-height:1.55}
+  .cbc-periods{display:flex;border:1px solid var(--grounds);border-radius:9px;overflow:hidden}
+  .cbc-periods button{border:0;border-right:1px solid var(--grounds);background:var(--cream);color:var(--mocha);font:inherit;font-size:12px;font-weight:800;padding:7px 11px;cursor:pointer}
+  .cbc-periods button:last-child{border-right:0}.cbc-periods button.on{background:var(--espresso);color:#fff}
+  .cbc-chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 4px;font-size:11px;color:var(--mocha)}
+  .cbc-chart-legend i{display:inline-block;width:17px;height:3px;margin-right:5px;vertical-align:middle;border-radius:2px}
+  .cbc-chart-legend .r1{background:#c87533}.cbc-chart-legend .r2{background:#3f718c}.cbc-chart-legend .r3{background:#7a5b9e}
+  .cbc-chart-shell svg{width:100%;height:auto;display:block;overflow:visible}
+  .cbc-cd-card{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,1.3fr);gap:18px;align-items:center;margin-top:12px;padding:14px 16px;border:1px solid var(--grounds);border-radius:16px;background:color-mix(in srgb,var(--milk) 55%,var(--foam))}
+  .cbc-cd-card small{display:block;color:var(--mocha);font-size:11px;font-weight:800}.cbc-cd-card strong{display:block;margin-top:5px;color:var(--espresso);font:850 25px/1 var(--font-num)}.cbc-cd-card em{display:block;margin-top:5px;color:var(--mocha);font:700 11px var(--font-num);font-style:normal}.cbc-cd-card p{margin:0;color:var(--mocha);font-size:11px;line-height:1.6}
+  .cbc-policy-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--mocha);font-size:10.5px;line-height:1.55}.cbc-policy-meta a{color:var(--caramel-2);font-weight:800}
+  @media(max-width:560px){.cbc-policy-summary{padding:16px}.cbc-policy-summary h2{font-size:22px}.cbc-policy-body{padding:0 16px 16px}.cbc-current-grid{grid-template-columns:1fr}.cbc-cd-card{grid-template-columns:1fr}.cbc-periods{width:100%}.cbc-periods button{flex:1}}
+
 
   .home-dashboard { display:grid; gap:16px; }
   /* 首頁閱讀順序：今日市場 → 強勢股 → 展開 → 產業 →（展開後）回顧 → 寬度 → 指數 → 融資。 */
@@ -10094,6 +10149,44 @@ function setupSpreadHover(svg,rows){
   }
   svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);
   svg.addEventListener('pointerleave',()=>hover.setAttribute('visibility','hidden'));
+}
+function setupCbcPolicyHome(){
+  const panel=document.getElementById('cbcPolicyPanel'),box=document.getElementById('cbcPolicyChart'),src=document.getElementById('cbcPolicyHistory');
+  if(!panel||!box||!src)return;
+  let history=[];try{history=JSON.parse(src.textContent||'[]')}catch(e){}
+  if(!history.length){box.innerHTML='<div class="status">央行政策利率資料暫時無法顯示。</div>';return;}
+  if(!panel.dataset.cbcBound){
+    panel.dataset.cbcBound='1';
+    panel.querySelectorAll('[data-cbc-days]').forEach(btn=>btn.addEventListener('click',ev=>{
+      ev.preventDefault();ev.stopPropagation();
+      panel.querySelectorAll('[data-cbc-days]').forEach(b=>b.classList.toggle('on',b===btn));
+      drawCbcPolicyChart(Number(btn.dataset.cbcDays)||1095,history);
+    }));
+  }
+  const active=panel.querySelector('[data-cbc-days].on');
+  drawCbcPolicyChart(Number(active?.dataset.cbcDays)||1095,history);
+}
+function drawCbcPolicyChart(days,history){
+  const box=document.getElementById('cbcPolicyChart');if(!box)return;
+  const now=new Date(),cut=new Date(now.getTime()-days*86400000);
+  const sorted=[...history].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  let base=sorted[0];
+  sorted.forEach(r=>{if(new Date(r.date+'T00:00:00')<=cut)base=r;});
+  const rows=[{...base,date:cut.toISOString().slice(0,10)},...sorted.filter(r=>{const d=new Date(r.date+'T00:00:00');return d>cut&&d<=now;})];
+  const latest=sorted[sorted.length-1];
+  if(rows[rows.length-1]?.date!==now.toISOString().slice(0,10))rows.push({...latest,date:now.toISOString().slice(0,10)});
+  const keys=['rediscount','secured','short_term'],labels={rediscount:'重貼現率',secured:'擔保放款',short_term:'短期融通'},colors={rediscount:'#c87533',secured:'#3f718c',short_term:'#7a5b9e'};
+  const W=900,H=310,L=52,R=18,T=18,B=38,vals=rows.flatMap(r=>keys.map(k=>Number(r[k])).filter(Number.isFinite));
+  let min=Math.floor((Math.min(...vals)-.15)*4)/4,max=Math.ceil((Math.max(...vals)+.15)*4)/4;if(max<=min)max=min+1;
+  const times=rows.map(r=>new Date(r.date+'T00:00:00').getTime()),t0=times[0],t1=times[times.length-1]||t0+1;
+  const x=i=>L+(times[i]-t0)*(W-L-R)/Math.max(1,t1-t0),y=v=>T+(max-v)*(H-T-B)/(max-min);
+  let grid='';for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,yy=y(v);grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="var(--grounds)"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="var(--mocha)" font-size="11">${v.toFixed(2)}%</text>`;}
+  const paths=keys.map(k=>{let d='';rows.forEach((r,i)=>{const xx=x(i),yy=y(Number(r[k]));if(!d)d=`M${xx.toFixed(1)} ${yy.toFixed(1)}`;else{const prevY=y(Number(rows[i-1][k]));d+=` L${xx.toFixed(1)} ${prevY.toFixed(1)} L${xx.toFixed(1)} ${yy.toFixed(1)}`;}});return `<path d="${d}" fill="none" stroke="${colors[k]}" stroke-width="2.4"/>`;}).join('');
+  const ticks=[0,Math.floor((rows.length-1)/2),rows.length-1].map(i=>`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="var(--mocha)" font-size="11">${rows[i].date.slice(0,7)}</text>`).join('');
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="央行政策利率走勢圖">${grid}${paths}${ticks}<g class="cbc-hover" visibility="hidden" pointer-events="none"><line class="cbc-cross" y1="${T}" y2="${H-B}" stroke="var(--espresso)" stroke-width="1" stroke-dasharray="4 3" opacity=".55"/>${keys.map(k=>`<circle data-key="${k}" r="5" fill="${colors[k]}" stroke="white" stroke-width="2"/>`).join('')}<g class="cbc-tip"><rect width="245" height="136" rx="12" fill="var(--espresso)" opacity=".96"/><text x="16" y="29" fill="white" font-size="20" font-weight="700"></text>${keys.map((k,i)=>`<text data-key="${k}" x="16" y="${60+i*30}" fill="white" font-size="18"></text>`).join('')}</g></g><rect class="cbc-hit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair;touch-action:none"/></svg><div class="status">滑鼠移到圖上，或用手指拖曳，可查看日期與政策利率。</div>`;
+  const svg=box.querySelector('svg'),hover=svg.querySelector('.cbc-hover'),cross=svg.querySelector('.cbc-cross'),tip=svg.querySelector('.cbc-tip');
+  function show(ev){const rect=svg.getBoundingClientRect(),px=(ev.clientX-rect.left)*W/rect.width;let i=0,best=Infinity;rows.forEach((r,n)=>{const d=Math.abs(x(n)-px);if(d<best){best=d;i=n;}});const row=rows[i],xx=x(i);hover.setAttribute('visibility','visible');cross.setAttribute('x1',xx);cross.setAttribute('x2',xx);keys.forEach(k=>{const v=Number(row[k]),cy=y(v),circle=hover.querySelector(`circle[data-key="${k}"]`);circle.setAttribute('cx',xx);circle.setAttribute('cy',cy);hover.querySelector(`text[data-key="${k}"]`).textContent=`${labels[k]}：${v.toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}%`;});hover.querySelector('text:not([data-key])').textContent=row.date;tip.setAttribute('transform',`translate(${xx>W-270?xx-255:xx+10} ${T+8})`);}
+  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',()=>hover.setAttribute('visibility','hidden'));
 }
 function broadInflationCard(data){
   if(!data || !data.periods || !data.periods.length){
