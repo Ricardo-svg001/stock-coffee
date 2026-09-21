@@ -11474,9 +11474,10 @@ function usJapanSpreadRows(usRows,jpRows){
     const row={date:us.date};
     for(const tenor of ['2y','10y','30y']){
       const a=Number(us['us'+tenor]),b=Number(jp['jp'+tenor]);
-      row['spread'+tenor]=(Number.isFinite(a)&&Number.isFinite(b))?a-b:null;
+      if(!Number.isFinite(a)||!Number.isFinite(b))return null;
+      row['spread'+tenor]=a-b;
     }
-    return Object.values(row).some((v,i)=>i>0&&Number.isFinite(v))?row:null;
+    return row;
   }).filter(Boolean);
 }
 let US_JP_SPREAD_DAYS=756;
