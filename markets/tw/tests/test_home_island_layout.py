@@ -35,6 +35,14 @@ class HomeIslandLayoutTests(unittest.TestCase):
         self.assertIn('擔保放款融通利率', APP_SOURCE)
         self.assertIn('短期融通利率', APP_SOURCE)
         self.assertIn('定期存單未到期餘額', APP_SOURCE)
+        self.assertIn('cd_history', APP_SOURCE)
+        self.assertIn('function drawCbcCdChart(days,history){', APP_SOURCE)
+        self.assertIn('data-cbc-cd-days="93"', APP_SOURCE)
+        self.assertIn('data-cbc-cd-days="365"', APP_SOURCE)
+        self.assertIn('data-cbc-cd-days="1095"', APP_SOURCE)
+        self.assertIn('定期存單未到期餘額走勢', APP_SOURCE)
+        self.assertIn('lp-1163-1-%d-20.html', APP_SOURCE)
+        self.assertIn("scale(.6)", APP_SOURCE)
 
 
     def test_us_japan_yield_spread_chart_has_period_controls_and_hover(self):
