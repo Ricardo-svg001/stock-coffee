@@ -40,6 +40,17 @@ class MemberSystemTests(unittest.TestCase):
         self.assertEqual(member_system._clean_symbol(" 2330 "), "2330")
         self.assertEqual(member_system._clean_symbol("aapl"), "AAPL")
 
+    @patch.dict(os.environ, {"PRIVATE_RESEARCH_EMAILS": "", "PRIVATE_RESEARCH_UIDS": ""}, clear=False)
+    def test_private_research_fails_closed_without_allowlist(self):
+        self.assertFalse(member_system._private_research_configured())
+        self.assertFalse(member_system._private_research_allowed({"email": "owner@example.com", "uid": "owner"}))
+
+    @patch.dict(os.environ, {"PRIVATE_RESEARCH_EMAILS": "Owner@Example.com", "PRIVATE_RESEARCH_UIDS": ""}, clear=False)
+    def test_private_research_email_allowlist_is_case_insensitive(self):
+        self.assertTrue(member_system._private_research_configured())
+        self.assertTrue(member_system._private_research_allowed({"email": "owner@example.com"}))
+        self.assertFalse(member_system._private_research_allowed({"email": "other@example.com"}))
+
 
 if __name__ == "__main__":
     unittest.main()
