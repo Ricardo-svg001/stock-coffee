@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 72,
+      "title": "修正央行定存單歷史快取未建立問題",
+      "body": "修正台股首頁「定期存單未到期餘額走勢」無法建立的快取升級問題：舊快取只有政策利率歷史時，不再提前返回，而會自動補建 cd_history。歷史頁或單篇公告暫時失敗時改為保留已取得資料並繼續處理，避免整批歷史被放棄。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/72",
+      "merged_at": "2026-09-22T01:31:20Z"
+    },
+    {
       "number": 70,
       "title": "央行定存單餘額新增 3M／1Y／3Y 走勢並縮小利率 hover",
       "body": "台股首頁央行政策區塊新增「定期存單未到期餘額」3 個月／1 年／3 年折線圖，支援 hover／觸控查看日期、兆元與億元；首次建立歷史時採每月最後一個公開市場操作日，後續增量更新。央行政策利率走勢的 hover 提示框同步縮小約 60%。",
@@ -71,14 +79,6 @@
       "date": "2026-09-18",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/61",
       "merged_at": "2026-09-18T13:56:29Z"
-    },
-    {
-      "number": 60,
-      "title": "Add structure chart hover, stock links, and mobile stock search",
-      "body": "台股／美股飆股結構回測折線圖支援 hover／tap 查看日期與收盤價；候選股票名稱可進個股頁；手機底部「教學」改為「查詢」，新增市值前 300 大股票搜尋頁。",
-      "date": "2026-09-18",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/60",
-      "merged_at": "2026-09-18T12:54:52Z"
     }
   ]
 }
