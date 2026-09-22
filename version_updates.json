@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 82,
+      "title": "強化美股 EPS 預估抓取與缺值即時補抓",
+      "body": "美股 EPS 預估改為更積極補抓：背景每日預設 100 檔並優先處理尚無 EPS 快取的股票；已授權私人帳戶開啟個股頁時，若該股沒有 estimates，伺服器會立即嘗試 Finnhub → Nasdaq 補抓並寫入快取。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/82",
+      "merged_at": "2026-09-22T15:20:38Z"
+    },
+    {
       "number": 80,
       "title": "美股桌面頂欄新增常駐股票搜尋",
       "body": "美股桌面版頂部品牌列新增常駐股票搜尋框，可搜尋市值前 300 大的股票代號、英文公司名稱或中文名稱，即時顯示最多 8 筆結果並直接進入個股頁。手機維持既有底部「查詢」入口。",
@@ -71,14 +79,6 @@
       "date": "2026-09-21",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/71",
       "merged_at": "2026-09-21T13:45:36Z"
-    },
-    {
-      "number": 70,
-      "title": "央行定存單餘額新增 3M／1Y／3Y 走勢並縮小利率 hover",
-      "body": "台股首頁央行政策區塊新增定期存單未到期餘額 3M／1Y／3Y 折線圖與 hover／觸控查值，並縮小政策利率 hover 提示框。",
-      "date": "2026-09-21",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/70",
-      "merged_at": "2026-09-21T13:44:20Z"
     }
   ]
 }
