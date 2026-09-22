@@ -31,6 +31,8 @@ if _us_module is not None and hasattr(_us_module, "PRIVACY_PAGE"):
     _us_module.PRIVACY_PAGE = CURRENT_PRIVACY_PAGE
 
 attach_member_api(_tw_module.app, market="tw", market_module=_tw_module)
+if _us_module is not None and hasattr(_us_module, "app"):
+    attach_member_api(_us_module.app, market="us", market_module=_us_module)
 
 
 class MemberClientInjector:

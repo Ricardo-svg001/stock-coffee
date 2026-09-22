@@ -62,6 +62,22 @@ class SupportAndIndustryLayoutTests(unittest.TestCase):
         )
 
 
+    def test_us_eps_consensus_tracking_and_stock_page(self):
+        self.assertIn('NASDAQ_EPS_FORECAST = "https://api.nasdaq.com/api/analyst/{sym}/earnings-forecast"', APP_SOURCE)
+        self.assertIn('def _parse_nasdaq_eps_forecast(payload, symbol):', APP_SOURCE)
+        self.assertIn('def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):', APP_SOURCE)
+        self.assertIn('EPS_FORECAST_DAILY_BATCH', APP_SOURCE)
+        self.assertIn('PREFETCH_STATE["stage"] = "更新分析師 EPS 預估"', APP_SOURCE)
+        self.assertIn('@app.route("/stock")', APP_SOURCE)
+        self.assertIn('分析師 EPS 預估', APP_SOURCE)
+        self.assertIn('私人研究資料', APP_SOURCE)
+        self.assertIn("getIdToken()", APP_SOURCE)
+        self.assertIn("/api/account/eps-forecast/", APP_SOURCE)
+        self.assertIn("meta name='robots' content='noindex,nofollow'", APP_SOURCE)
+        self.assertIn('Nasdaq Analyst Earnings Forecast', APP_SOURCE)
+        self.assertNotIn('estimates = eps.get("estimates")', APP_SOURCE)
+
+
     def test_us_japan_yield_spread_chart_has_period_controls_and_hover(self):
         self.assertIn('function usJapanSpreadRows(usRows,jpRows){', APP_SOURCE)
         self.assertIn("row['spread'+tenor]", APP_SOURCE)
