@@ -196,6 +196,21 @@ def _auth_required(fn):
     return wrapped
 
 
+def _private_research_allowed(claims: dict[str, Any]) -> bool:
+    """Fail-closed owner allowlist for licensed/private research data."""
+    email = str(claims.get("email") or "").strip().lower()
+    uid = str(claims.get("uid") or claims.get("sub") or "").strip()
+    allowed_emails = {
+        x.strip().lower() for x in (os.environ.get("PRIVATE_RESEARCH_EMAILS") or "").split(",")
+        if x.strip()
+    }
+    allowed_uids = {
+        x.strip() for x in (os.environ.get("PRIVATE_RESEARCH_UIDS") or "").split(",")
+        if x.strip()
+    }
+    return bool((email and email in allowed_emails) or (uid and uid in allowed_uids))
+
+
 def _clean_symbol(value: Any) -> str:
     return str(value or "").strip().upper()[:20]
 
@@ -303,6 +318,24 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
             return jsonify(ok=True, user=_jsonify_user(user), limits=_plan_limits(user.get("plan")))
         except RuntimeError as exc:
             return jsonify(ok=False, error=str(exc)), 503
+
+    if market == "us" and market_module is not None:
+        @app.get("/api/account/eps-forecast/<symbol>")
+        @_auth_required
+        def account_eps_forecast(symbol):
+            if not _private_research_allowed(request.firebase_claims):
+                return jsonify(ok=False, error="private research access denied"), 403
+            symbol = _clean_symbol(symbol)
+            universe = market_module._load_cache("universe.json", None) or []
+            allowed = {
+                str(row.get("symbol") or "").upper()
+                for row in list(universe)[:300]
+                if row.get("symbol")
+            }
+            if symbol not in allowed:
+                return jsonify(ok=False, error="symbol is outside the top-300 universe"), 404
+            payload = market_module.get_eps_forecast(symbol, allow_network=False) or {}
+            return jsonify(ok=True, data=payload)
 
     @app.route("/api/account/watchlist", methods=["GET", "PUT"])
     @_auth_required
