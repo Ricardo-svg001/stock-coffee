@@ -14121,14 +14121,14 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 const panel=document.getElementById('privateEpsPanel'),grid=document.getElementById('privateEpsGrid'),source=document.getElementById('privateEpsSource');
 const symbol=panel.dataset.symbol;
-const prefix=location.pathname.startsWith('/us/')?'/us':'';
+// The gateway rewrites root API paths for mounted market pages.
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fmt=v=>{const n=Number(v);return Number.isFinite(n)?n.toFixed(2).replace(/0+$/,'').replace(/\.$/,''):'—'};
 async function renderPrivate(user){
   if(!user){grid.innerHTML="<div class='empty'>請先使用你的 Stock Coffee 帳戶登入後再查看。</div>";source.textContent='私人研究資料未解鎖';return}
   try{
     const token=await user.getIdToken();
-    const res=await fetch(prefix+'/api/account/eps-forecast/'+encodeURIComponent(symbol),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+    const res=await fetch('/api/account/eps-forecast/'+encodeURIComponent(symbol),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
     const body=await res.json().catch(()=>({}));
     if(res.status===401){grid.innerHTML="<div class='empty'>登入狀態已失效，請回入口首頁重新登入。</div>";source.textContent='需要重新登入';return}
     if(res.status===503&&body.code==='private_research_not_configured'){grid.innerHTML="<div class='empty'>伺服器尚未設定 PRIVATE_RESEARCH_EMAILS / PRIVATE_RESEARCH_UIDS，因此私人 EPS 目前鎖定。</div>";source.textContent='Zeabur 私人研究白名單尚未設定';return}
@@ -14142,7 +14142,7 @@ async function renderPrivate(user){
   }catch(e){grid.innerHTML="<div class='empty'>私人 EPS 資料目前無法載入。</div>";source.textContent='請稍後再試'}
 }
 try{
-  const cfgRes=await fetch(prefix+'/api/account/config',{cache:'no-store'}),cfg=await cfgRes.json();
+  const cfgRes=await fetch('/api/account/config',{cache:'no-store'}),cfg=await cfgRes.json();
   if(!cfg?.enabled||!cfg.firebase)throw new Error('auth unavailable');
   const app=getApps().length?getApps()[0]:initializeApp(cfg.firebase);
   onAuthStateChanged(getAuth(app),u=>renderPrivate(u||null));
