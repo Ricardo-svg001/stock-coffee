@@ -740,9 +740,15 @@ FUND_SUMMARY = "https://api.nasdaq.com/api/quote/{sym}/summary?assetclass=stocks
 FUND_REV = "https://api.nasdaq.com/api/company/{sym}/revenue?limit=1"
 FUND_EARNINGS = "https://api.nasdaq.com/api/company/{sym}/earnings-surprise?limit=4"
 NASDAQ_EPS_FORECAST = "https://api.nasdaq.com/api/analyst/{sym}/earnings-forecast"
+FINNHUB_EPS_ESTIMATE = "https://finnhub.io/api/v1/stock/eps-estimate"
 EPS_FORECAST_CACHE_HOURS = int(os.environ.get("EPS_FORECAST_CACHE_HOURS", "72"))
 EPS_FORECAST_DAILY_BATCH = max(1, min(100, int(os.environ.get("EPS_FORECAST_DAILY_BATCH", "60"))))
 EPS_FORECAST_ROTATION_KEY = "eps_forecast_rotation_v1.json"
+EPS_FORECAST_PROVIDER_ORDER = tuple(
+    x.strip().lower()
+    for x in os.environ.get("EPS_FORECAST_PROVIDER_ORDER", "finnhub,nasdaq").split(",")
+    if x.strip().lower() in {"finnhub", "nasdaq"}
+) or ("finnhub", "nasdaq")
 
 _MONTHS = ("January", "February", "March", "April", "May", "June", "July",
            "August", "September", "October", "November", "December")
@@ -916,12 +922,79 @@ def _parse_nasdaq_eps_forecast(payload, symbol):
     }
 
 
+def _parse_finnhub_eps_forecast(payload, symbol):
+    """Parse Finnhub annual EPS estimates into the same private schema as Nasdaq."""
+    rows = (payload or {}).get("data") or []
+    estimates = []
+    for row in rows:
+        eps = _num(row.get("epsAvg"))
+        if eps is None:
+            continue
+        period = str(row.get("period") or "").strip()
+        ym = re.findall(r"(20\\d{2})", period)
+        fiscal_year = int(ym[-1]) if ym else None
+        count = _num(row.get("numberAnalysts"))
+        estimates.append({
+            "fiscal_year": fiscal_year,
+            "fiscal_end": period,
+            "eps": round(float(eps), 4),
+            "high": _num(row.get("epsHigh")),
+            "low": _num(row.get("epsLow")),
+            "analyst_count": int(count) if count is not None else None,
+            "revisions_up": None,
+            "revisions_down": None,
+        })
+    estimates.sort(key=lambda r: (r.get("fiscal_year") is None,
+                                  r.get("fiscal_year") or 9999,
+                                  r.get("fiscal_end") or ""))
+    estimates = estimates[:3]
+    if not estimates:
+        return None
+    return {
+        "symbol": symbol.upper(),
+        "estimates": estimates,
+        "source": "Finnhub EPS Estimates",
+        "source_url": "https://finnhub.io/",
+        "source_updated_at": "",
+        "fetched_at": _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def _fetch_finnhub_eps_forecast(symbol):
+    """Fetch Finnhub only when a server-side API key is configured."""
+    api_key = (os.environ.get("FINNHUB_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    response = requests.get(
+        FINNHUB_EPS_ESTIMATE,
+        params={"symbol": symbol.upper(), "freq": "annual"},
+        headers={**HEADERS, "X-Finnhub-Token": api_key},
+        timeout=25,
+    )
+    response.raise_for_status()
+    return _parse_finnhub_eps_forecast(response.json(), symbol)
+
+
+def _fetch_eps_forecast_provider(symbol, provider):
+    if provider == "finnhub":
+        return _fetch_finnhub_eps_forecast(symbol)
+    if provider == "nasdaq":
+        response = _get(NASDAQ_EPS_FORECAST.format(sym=symbol), timeout=25, tries=2)
+        return _parse_nasdaq_eps_forecast(response.json(), symbol)
+    return None
+
+
 def _eps_forecast_key(symbol):
     return "eps_forecast_v1_%s.json" % symbol.upper()
 
 
 def get_eps_forecast(symbol, max_age_hours=EPS_FORECAST_CACHE_HOURS, allow_network=False):
-    """Read EPS consensus cache; background refresh is the only normal network path."""
+    """Read EPS consensus cache; background refresh is the only normal network path.
+
+    Provider order defaults to Finnhub -> Nasdaq. Finnhub is skipped automatically
+    unless FINNHUB_API_KEY is configured, so existing Nasdaq behaviour remains a
+    zero-config fallback.
+    """
     symbol = symbol.upper().strip()
     key = _eps_forecast_key(symbol)
     cached = _load_cache(key, max_age_hours)
@@ -930,14 +1003,15 @@ def get_eps_forecast(symbol, max_age_hours=EPS_FORECAST_CACHE_HOURS, allow_netwo
     stale = _load_cache(key, None)
     if not allow_network:
         return stale or {}
-    try:
-        response = _get(NASDAQ_EPS_FORECAST.format(sym=symbol), timeout=25, tries=2)
-        parsed = _parse_nasdaq_eps_forecast(response.json(), symbol)
-        if parsed:
-            _save_cache(key, parsed)
-            return parsed
-    except Exception:
-        pass
+    for provider in EPS_FORECAST_PROVIDER_ORDER:
+        try:
+            parsed = _fetch_eps_forecast_provider(symbol, provider)
+            if parsed:
+                parsed["provider"] = provider
+                _save_cache(key, parsed)
+                return parsed
+        except Exception:
+            continue
     return stale or {}
 
 
@@ -14137,8 +14211,8 @@ async function renderPrivate(user){
     const d=body.data||{},rows=d.estimates||[];
     if(!rows.length){grid.innerHTML="<div class='empty'>EPS 預估正在每日分批建立，這檔目前尚無快取資料。</div>"}
     else{grid.innerHTML=rows.map(r=>{const fy=esc(String(r.fiscal_year||r.fiscal_end||'FY')+'E');const rev=(r.revisions_up!=null||r.revisions_down!=null)?' · 近四週上修 '+esc(r.revisions_up??0)+' / 下修 '+esc(r.revisions_down??0):'';return "<article class='eps-card'><small>"+fy+"</small><strong>"+esc(fmt(r.eps))+"</strong><span>低 "+esc(fmt(r.low))+" / 高 "+esc(fmt(r.high))+"</span><em>分析師 "+esc(r.analyst_count??'—')+" 家"+rev+"</em></article>"}).join('')}
-    const when=esc(d.source_updated_at||d.fetched_at||'—'),url=esc(d.source_url||'');
-    source.innerHTML='資訊更新：'+when+' · 資料來源：'+(url?"<a href='"+url+"' target='_blank' rel='noopener'>Nasdaq Analyst Earnings Forecast</a>":'Nasdaq Analyst Earnings Forecast');
+    const when=esc(d.source_updated_at||d.fetched_at||'—'),url=esc(d.source_url||''),label=esc(d.source||'EPS consensus');
+    source.innerHTML='資訊更新：'+when+' · 資料來源：'+(url?"<a href='"+url+"' target='_blank' rel='noopener'>"+label+"</a>":label);
   }catch(e){grid.innerHTML="<div class='empty'>私人 EPS 資料目前無法載入。</div>";source.textContent='請稍後再試'}
 }
 try{
