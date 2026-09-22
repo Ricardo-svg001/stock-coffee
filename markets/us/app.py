@@ -739,6 +739,10 @@ def load_histories(symbols, status_cb=None, workers=8, force=False):
 FUND_SUMMARY = "https://api.nasdaq.com/api/quote/{sym}/summary?assetclass=stocks"
 FUND_REV = "https://api.nasdaq.com/api/company/{sym}/revenue?limit=1"
 FUND_EARNINGS = "https://api.nasdaq.com/api/company/{sym}/earnings-surprise?limit=4"
+NASDAQ_EPS_FORECAST = "https://api.nasdaq.com/api/analyst/{sym}/earnings-forecast"
+EPS_FORECAST_CACHE_HOURS = int(os.environ.get("EPS_FORECAST_CACHE_HOURS", "72"))
+EPS_FORECAST_DAILY_BATCH = max(1, min(100, int(os.environ.get("EPS_FORECAST_DAILY_BATCH", "60"))))
+EPS_FORECAST_ROTATION_KEY = "eps_forecast_rotation_v1.json"
 
 _MONTHS = ("January", "February", "March", "April", "May", "June", "July",
            "August", "September", "October", "November", "December")
@@ -866,6 +870,107 @@ def load_fundamentals(symbols, status_cb=None, workers=8, force=False):
     with ThreadPoolExecutor(max_workers=workers) as ex:
         list(ex.map(work, symbols))
     return out
+
+
+def _parse_nasdaq_eps_forecast(payload, symbol):
+    """Parse Nasdaq analyst yearly EPS consensus into a stable local schema."""
+    data = (payload or {}).get("data") or {}
+    forecast = data.get("earningsForecast") or {}
+    yearly = forecast.get("yearlyForecast") or {}
+    rows = yearly.get("rows") or []
+    estimates = []
+    for row in rows:
+        eps = _num(row.get("consensusEPSForecast"))
+        if eps is None:
+            continue
+        fiscal_end = str(row.get("fiscalEnd") or "").strip()
+        ym = re.findall(r"(20\\d{2})", fiscal_end)
+        fiscal_year = int(ym[-1]) if ym else None
+        count = _num(row.get("noOfEstimates"))
+        up = _num(row.get("up"))
+        down = _num(row.get("down"))
+        estimates.append({
+            "fiscal_year": fiscal_year,
+            "fiscal_end": fiscal_end,
+            "eps": round(float(eps), 4),
+            "high": _num(row.get("highEPSForecast")),
+            "low": _num(row.get("lowEPSForecast")),
+            "analyst_count": int(count) if count is not None else None,
+            "revisions_up": int(up) if up is not None else None,
+            "revisions_down": int(down) if down is not None else None,
+        })
+    estimates.sort(key=lambda r: (r.get("fiscal_year") is None,
+                                  r.get("fiscal_year") or 9999,
+                                  r.get("fiscal_end") or ""))
+    estimates = estimates[:3]
+    if not estimates:
+        return None
+    as_of = yearly.get("asOf") or forecast.get("asOf") or ""
+    return {
+        "symbol": symbol.upper(),
+        "estimates": estimates,
+        "source": "Nasdaq Analyst Earnings Forecast",
+        "source_url": "https://www.nasdaq.com/market-activity/stocks/%s/earnings" % symbol.lower(),
+        "source_updated_at": str(as_of or "").strip(),
+        "fetched_at": _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
+def _eps_forecast_key(symbol):
+    return "eps_forecast_v1_%s.json" % symbol.upper()
+
+
+def get_eps_forecast(symbol, max_age_hours=EPS_FORECAST_CACHE_HOURS, allow_network=False):
+    """Read EPS consensus cache; background refresh is the only normal network path."""
+    symbol = symbol.upper().strip()
+    key = _eps_forecast_key(symbol)
+    cached = _load_cache(key, max_age_hours)
+    if cached is not None:
+        return cached
+    stale = _load_cache(key, None)
+    if not allow_network:
+        return stale or {}
+    try:
+        response = _get(NASDAQ_EPS_FORECAST.format(sym=symbol), timeout=25, tries=2)
+        parsed = _parse_nasdaq_eps_forecast(response.json(), symbol)
+        if parsed:
+            _save_cache(key, parsed)
+            return parsed
+    except Exception:
+        pass
+    return stale or {}
+
+
+def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
+    """Refresh one daily slice of the top-300 universe without visitor-triggered requests."""
+    symbols = [str(u.get("symbol") or "").upper() for u in list(universe)[:300]
+               if u.get("symbol")]
+    if not symbols:
+        return {"updated": 0, "attempted": 0, "reason": "empty universe"}
+    today = _utcnow().strftime("%Y-%m-%d")
+    state = _load_cache(EPS_FORECAST_ROTATION_KEY, None) or {}
+    if state.get("date") == today:
+        return {"updated": 0, "attempted": 0, "reason": "already refreshed today",
+                "cursor": int(state.get("cursor") or 0)}
+    cursor = int(state.get("cursor") or 0) % len(symbols)
+    batch_size = min(max(1, int(batch_size)), len(symbols))
+    selected = [symbols[(cursor + i) % len(symbols)] for i in range(batch_size)]
+    updated = 0
+    # Keep concurrency deliberately low; Nasdaq is also used by the rest of this app.
+    def work(sym):
+        before = _load_cache(_eps_forecast_key(sym), None) or {}
+        result = get_eps_forecast(sym, max_age_hours=0, allow_network=True)
+        return bool(result.get("estimates")) and result.get("fetched_at") != before.get("fetched_at")
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for ok in ex.map(work, selected):
+            updated += 1 if ok else 0
+    next_cursor = (cursor + batch_size) % len(symbols)
+    _save_cache(EPS_FORECAST_ROTATION_KEY, {
+        "date": today, "cursor": next_cursor, "attempted": len(selected),
+        "updated": updated, "universe": len(symbols),
+        "completed_at": _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+    })
+    return {"updated": updated, "attempted": len(selected), "cursor": next_cursor}
 
 
 def get_valuation(symbol, max_age_hours=24):
@@ -6058,6 +6163,11 @@ def _prefetch_impl(universe_n=300, force=False):
     def cb2(i, total):
         PREFETCH_STATE["stage"] = "讀取基本面資料 %d / %d" % (i, total)
     load_fundamentals(syms, status_cb=cb2, force=force)   # 預抓時不算本益比，篩選時才用當下價格重算
+    PREFETCH_STATE["stage"] = "更新分析師 EPS 預估"
+    try:
+        refresh_eps_forecasts(uni)
+    except Exception:
+        pass
     # ⚠️ 市場階段要用的兩份資料，都在這裡算好存檔 —— 首頁只讀快取、絕不自己算
     PREFETCH_STATE["stage"] = "計算市場寬度"
     try:
@@ -13967,6 +14077,67 @@ def _send_push(subscription, title, body):
         return False, "gone" if status in (404, 410) else "push_failed"
     except Exception:
         return False, "push_failed"
+
+
+@app.route("/stock")
+def stock_page():
+    """US top-300 stock detail page. It never fetches external data on page load."""
+    symbol = str(request.args.get("code") or "").upper().strip()
+    universe = _load_cache("universe.json", None) or []
+    top = list(universe)[:300]
+    meta = next((u for u in top if str(u.get("symbol") or "").upper() == symbol), None)
+    if not meta:
+        return "僅提供美股市值前 300 大個股頁面", 404
+    rank = next((i + 1 for i, u in enumerate(top)
+                 if str(u.get("symbol") or "").upper() == symbol), None)
+    hist = _load_cache("hist_%s.json" % symbol, None) or []
+    last_close = None
+    if hist:
+        try:
+            last_close = float(hist[-1][1])
+        except (TypeError, ValueError, IndexError):
+            pass
+    eps = get_eps_forecast(symbol, allow_network=False) or {}
+    estimates = eps.get("estimates") or []
+
+    def fmt(v):
+        try:
+            return ("%.2f" % float(v)).rstrip("0").rstrip(".")
+        except (TypeError, ValueError):
+            return "—"
+
+    cards = []
+    for row in estimates:
+        fy = str(row.get("fiscal_year") or row.get("fiscal_end") or "FY") + "E"
+        rng = "低 %s / 高 %s" % (fmt(row.get("low")), fmt(row.get("high")))
+        analysts = row.get("analyst_count")
+        rev = ""
+        if row.get("revisions_up") is not None or row.get("revisions_down") is not None:
+            rev = " · 近四週上修 %s / 下修 %s" % (row.get("revisions_up") or 0,
+                                                 row.get("revisions_down") or 0)
+        cards.append("<article class='eps-card'><small>%s</small><strong>%s</strong>"
+                     "<span>%s</span><em>分析師 %s 家%s</em></article>" %
+                     (html_escape(fy), html_escape(fmt(row.get("eps"))),
+                      html_escape(rng), html_escape(str(analysts if analysts is not None else "—")),
+                      html_escape(rev)))
+    if not cards:
+        cards.append("<div class='empty'>EPS 預估正在每日分批建立；本頁只讀背景快取，不會因開頁額外呼叫外部資料。</div>")
+    fetched = str(eps.get("source_updated_at") or eps.get("fetched_at") or "—")
+    source_url = str(eps.get("source_url") or
+                     ("https://www.nasdaq.com/market-activity/stocks/%s/earnings" % symbol.lower()))
+    title = zh_company(symbol, meta.get("name") or symbol)
+    html = """<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'><title>%s %s｜美股咖啡館</title>
+<style>
+:root{--milk:#f8f2e8;--foam:#fffdf8;--grounds:#ded1c0;--espresso:#2f241c;--mocha:#756657;--green:#264f42;--caramel:#a96f3f}*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}.wrap{max-width:980px;margin:auto;padding:24px 18px 60px}.back{color:var(--green);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:20px;padding:22px;margin-top:16px}.hero h1{margin:5px 0 8px;font-size:30px}.meta{color:var(--mocha);line-height:1.8}.price{font-size:26px;font-weight:850}.panel h2{margin:0 0 6px}.note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}.eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.eps-card{border:1px solid var(--grounds);border-radius:16px;padding:16px;background:white}.eps-card small,.eps-card span,.eps-card em{display:block}.eps-card small{font-weight:850;color:var(--green)}.eps-card strong{display:block;font-size:28px;margin:7px 0}.eps-card span,.eps-card em{font-size:12px;color:var(--mocha);font-style:normal;line-height:1.6}.source{margin-top:15px;padding-top:12px;border-top:1px solid var(--grounds);font-size:12px;color:var(--mocha)}.source a{color:var(--caramel);font-weight:800}.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--grounds);border-radius:14px;color:var(--mocha)}@media(max-width:640px){.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}}
+</style></head><body><main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
+<section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='price'>最近收盤 %s</div></section>
+<section class='panel'><h2>分析師 EPS 預估</h2><p class='note'>年度 EPS 共識預估；E 代表 estimate。最多顯示目前資料源提供的前三個未來年度。</p><div class='eps-grid'>%s</div>
+<div class='source'>資訊更新：%s · 資料來源：<a href='%s' target='_blank' rel='noopener'>Nasdaq Analyst Earnings Forecast</a></div></section></main></body></html>""" % (
+        html_escape(symbol), html_escape(title), rank or "—", html_escape(str(meta.get("sector") or "—")),
+        html_escape(title), html_escape(symbol), html_escape(fmt(last_close)), "".join(cards),
+        html_escape(fetched), html_escape(source_url, quote=True))
+    return html
 
 
 @app.route("/api/stocklist")
