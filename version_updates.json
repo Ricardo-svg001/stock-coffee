@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 86,
+      "title": "修正 EPS 預估 parser 並提前背景抓取",
+      "body": "修正 EPS 覆蓋 0/300 的核心問題：Nasdaq earnings forecast parser 同時支援目前直接掛在 data.yearlyForecast 的回應與舊版巢狀結構；修正年度 regex；EPS 預抓提前到取得股票清單後立刻執行；若批次 0 筆成功，不再把當天視為已完成。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/86",
+      "merged_at": "2026-09-22T22:30:28Z"
+    },
+    {
       "number": 84,
       "title": "新增私人 EPS 資料覆蓋診斷頁",
       "body": "新增只有私人研究白名單帳戶可讀的 EPS 資料覆蓋診斷頁，可查看前 300 大美股目前已抓到／尚缺 EPS 的股票、覆蓋率、Finnhub／Nasdaq provider 分布，以及各檔抓取與來源更新時間；診斷頁只讀現有快取，不會一次對 300 檔觸發外部 API。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/73",
       "merged_at": "2026-09-22T01:33:59Z"
-    },
-    {
-      "number": 72,
-      "title": "修正央行定存單歷史快取未建立問題",
-      "body": "修正定期存單未到期餘額歷史快取無法建立，並增加歷史頁與公告部分失敗時的容錯。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/72",
-      "merged_at": "2026-09-22T01:31:20Z"
     }
   ]
 }
