@@ -742,7 +742,7 @@ FUND_EARNINGS = "https://api.nasdaq.com/api/company/{sym}/earnings-surprise?limi
 NASDAQ_EPS_FORECAST = "https://api.nasdaq.com/api/analyst/{sym}/earnings-forecast"
 FINNHUB_EPS_ESTIMATE = "https://finnhub.io/api/v1/stock/eps-estimate"
 EPS_FORECAST_CACHE_HOURS = int(os.environ.get("EPS_FORECAST_CACHE_HOURS", "72"))
-EPS_FORECAST_DAILY_BATCH = max(1, min(100, int(os.environ.get("EPS_FORECAST_DAILY_BATCH", "60"))))
+EPS_FORECAST_DAILY_BATCH = max(1, min(150, int(os.environ.get("EPS_FORECAST_DAILY_BATCH", "100"))))
 EPS_FORECAST_ROTATION_KEY = "eps_forecast_rotation_v1.json"
 EPS_FORECAST_PROVIDER_ORDER = tuple(
     x.strip().lower()
@@ -1016,7 +1016,7 @@ def get_eps_forecast(symbol, max_age_hours=EPS_FORECAST_CACHE_HOURS, allow_netwo
 
 
 def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
-    """Refresh one daily slice of the top-300 universe without visitor-triggered requests."""
+    """Fill missing EPS caches first, then refresh the oldest slice of top-300 stocks."""
     symbols = [str(u.get("symbol") or "").upper() for u in list(universe)[:300]
                if u.get("symbol")]
     if not symbols:
@@ -1028,7 +1028,16 @@ def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
                 "cursor": int(state.get("cursor") or 0)}
     cursor = int(state.get("cursor") or 0) % len(symbols)
     batch_size = min(max(1, int(batch_size)), len(symbols))
-    selected = [symbols[(cursor + i) % len(symbols)] for i in range(batch_size)]
+
+    # Missing caches have the highest priority. Keep a rotating starting point so
+    # repeated provider failures in one symbol range cannot starve the rest forever.
+    rotated = [symbols[(cursor + i) % len(symbols)] for i in range(len(symbols))]
+    missing = [sym for sym in rotated
+               if not (_load_cache(_eps_forecast_key(sym), None) or {}).get("estimates")]
+    missing_set = set(missing)
+    existing = [sym for sym in rotated if sym not in missing_set]
+    selected = (missing + existing)[:batch_size]
+
     updated = 0
     # Keep concurrency deliberately low; Nasdaq is also used by the rest of this app.
     def work(sym):
@@ -1042,9 +1051,11 @@ def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
     _save_cache(EPS_FORECAST_ROTATION_KEY, {
         "date": today, "cursor": next_cursor, "attempted": len(selected),
         "updated": updated, "universe": len(symbols),
+        "missing_before": len(missing),
         "completed_at": _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
     })
-    return {"updated": updated, "attempted": len(selected), "cursor": next_cursor}
+    return {"updated": updated, "attempted": len(selected), "cursor": next_cursor,
+            "missing_before": len(missing)}
 
 
 def get_valuation(symbol, max_age_hours=24):

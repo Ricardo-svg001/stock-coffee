@@ -354,7 +354,13 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
             }
             if symbol not in allowed:
                 return jsonify(ok=False, error="symbol is outside the top-300 universe"), 404
+            # Authorized private research requests may fill a missing cache immediately.
+            # This avoids making the owner wait for the daily top-300 background rotation.
             payload = market_module.get_eps_forecast(symbol, allow_network=False) or {}
+            if not payload.get("estimates"):
+                payload = market_module.get_eps_forecast(
+                    symbol, max_age_hours=0, allow_network=True
+                ) or {}
             return jsonify(ok=True, data=payload)
 
     @app.route("/api/account/watchlist", methods=["GET", "PUT"])
