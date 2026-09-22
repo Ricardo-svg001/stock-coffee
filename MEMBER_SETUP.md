@@ -51,6 +51,11 @@ ALERT_CRON_SECRET=<至少 32 bytes 隨機字串>
 # 可填 email、UID，或兩者同時設定；未設定時一律拒絕存取（fail closed）。
 PRIVATE_RESEARCH_EMAILS=<你的 Firebase 登入 email>
 # PRIVATE_RESEARCH_UIDS=<你的 Firebase UID>
+
+# 美股 EPS 預估資料源。設定後優先使用 Finnhub，失敗再回退 Nasdaq。
+FINNHUB_API_KEY=<Finnhub API key>
+# 可選；預設 finnhub,nasdaq
+# EPS_FORECAST_PROVIDER_ORDER=finnhub,nasdaq
 ```
 
 ## 3. 價格提醒排程
