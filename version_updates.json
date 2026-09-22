@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 84,
+      "title": "新增私人 EPS 資料覆蓋診斷頁",
+      "body": "新增只有私人研究白名單帳戶可讀的 EPS 資料覆蓋診斷頁，可查看前 300 大美股目前已抓到／尚缺 EPS 的股票、覆蓋率、Finnhub／Nasdaq provider 分布，以及各檔抓取與來源更新時間；診斷頁只讀現有快取，不會一次對 300 檔觸發外部 API。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/84",
+      "merged_at": "2026-09-22T22:12:25Z"
+    },
+    {
       "number": 82,
       "title": "強化美股 EPS 預估抓取與缺值即時補抓",
       "body": "美股 EPS 預估改為更積極補抓：背景每日預設 100 檔並優先處理尚無 EPS 快取的股票；已授權私人帳戶開啟個股頁時，若該股沒有 estimates，伺服器會立即嘗試 Finnhub → Nasdaq 補抓並寫入快取。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/72",
       "merged_at": "2026-09-22T01:31:20Z"
-    },
-    {
-      "number": 71,
-      "title": "補上 PR70 至網站版本更新",
-      "body": "將已合併的 PR #70 補進網站底部版本更新備援清單，依實際 merged_at 排序。",
-      "date": "2026-09-21",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/71",
-      "merged_at": "2026-09-21T13:45:36Z"
     }
   ]
 }
