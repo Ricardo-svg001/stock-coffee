@@ -1516,9 +1516,13 @@ def _cbc_policy_snapshot(force=False):
                     page_url, page_html = listing_root, first_page.text
                 else:
                     page_url = "https://www.cbc.gov.tw/tw/lp-1163-1-%d-20.html" % page_no
-                    page_resp = requests.get(page_url, timeout=18, headers=UA, verify=False)
-                    page_resp.raise_for_status()
-                    page_html = page_resp.text
+                    try:
+                        page_resp = requests.get(page_url, timeout=18, headers=UA, verify=False)
+                        page_resp.raise_for_status()
+                        page_html = page_resp.text
+                    except Exception:
+                        # 歷史補建允許部分成功：某一頁暫時失敗時，仍保存前面已找到的月份。
+                        break
                 page_links = parse_operation_links(page_html, page_url)
                 if not page_links:
                     continue
@@ -1534,14 +1538,21 @@ def _cbc_policy_snapshot(force=False):
             for date_text, detail_url in sorted(month_latest.values()):
                 if date_text in existing:
                     continue
-                row = fetch_cd_row(date_text, detail_url)
+                try:
+                    row = fetch_cd_row(date_text, detail_url)
+                except Exception:
+                    continue
                 if row:
                     existing[date_text] = row
 
-        # 每次更新都補最新一筆；若本月已存在較早樣本，最新值直接追加。
+        # 每次更新都補最新一筆；若單篇公告暫時失敗就嘗試下一篇，
+        # 不讓一個網路錯誤把已建立的歷史全部丟掉。
         latest_row = None
         for date_text, detail_url in latest_links[:12]:
-            latest_row = fetch_cd_row(date_text, detail_url)
+            try:
+                latest_row = fetch_cd_row(date_text, detail_url)
+            except Exception:
+                continue
             if latest_row:
                 existing[date_text] = latest_row
                 break
