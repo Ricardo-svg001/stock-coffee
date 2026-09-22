@@ -1,9 +1,25 @@
 {
   "items": [
     {
+      "number": 80,
+      "title": "美股桌面頂欄新增常駐股票搜尋",
+      "body": "美股桌面版頂部品牌列新增常駐股票搜尋框，可搜尋市值前 300 大的股票代號、英文公司名稱或中文名稱，即時顯示最多 8 筆結果並直接進入個股頁。手機維持既有底部「查詢」入口。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/80",
+      "merged_at": "2026-09-22T14:58:03Z"
+    },
+    {
+      "number": 79,
+      "title": "補齊 PR74～78 至網站版本更新",
+      "body": "修正私有 repo 在 Zeabur 無法即時讀 GitHub 時，版本更新備援檔停在 PR #72 的問題；補入 #74～#78，讓部署內建版本紀錄也能顯示最新功能。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/79",
+      "merged_at": "2026-09-22T14:26:11Z"
+    },
+    {
       "number": 78,
       "title": "新增 Finnhub 美股 EPS 預估資料源",
-      "body": "美股私人 EPS 預估新增 Finnhub provider，預設 provider 順序為 finnhub,nasdaq；未設定 FINNHUB_API_KEY 時自動跳過 Finnhub，維持 Nasdaq 後備。Finnhub API key 僅伺服器端使用，不進前端；個股頁資料來源標籤改為依實際 provider 動態顯示。既有 Firebase token + PRIVATE_RESEARCH_EMAILS / PRIVATE_RESEARCH_UIDS 白名單不變。",
+      "body": "美股私人 EPS 預估新增 Finnhub provider，預設 Finnhub → Nasdaq fallback；Finnhub API key 僅伺服器端使用，個股頁依實際 provider 動態顯示資料來源。",
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/78",
       "merged_at": "2026-09-22T14:09:59Z"
@@ -11,7 +27,7 @@
     {
       "number": 77,
       "title": "修復美股個股頁登入服務錯誤與私人 EPS 無法載入",
-      "body": "修復美股個股頁已登入卻顯示「登入服務目前無法使用」、私人分析師 EPS 預估無法載入的問題。登入設定與 EPS 請求改由網站統一處理市場路徑，避免 /us/us/api/account/... 重複前綴。私人 EPS 仍需有效 Firebase 登入與白名單授權。",
+      "body": "修復美股個股頁登入後私人 EPS API 因重複 /us 前綴而 404 的問題，登入設定與 EPS 請求改由網站統一處理市場路徑。",
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/77",
       "merged_at": "2026-09-22T12:30:19Z"
@@ -19,7 +35,7 @@
     {
       "number": 75,
       "title": "修正桌機 Google 登入並明確診斷私人 EPS 權限",
-      "body": "桌機在 FIREBASE_AUTH_DOMAIN=stock-coffee.com 時改走同網域 redirect，避免 popup 被瀏覽器擋掉；私人 EPS 權限錯誤改為區分 allowlist 未設定、帳戶未授權與 token 過期，方便診斷。",
+      "body": "桌機在同網域 Firebase authDomain 下改走 redirect；私人 EPS 錯誤改為區分 allowlist 未設定、帳戶未授權與 token 過期。",
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/75",
       "merged_at": "2026-09-22T11:52:19Z"
@@ -27,7 +43,7 @@
     {
       "number": 74,
       "title": "美股個股頁新增私人 EPS 預估與自動追蹤",
-      "body": "新增美股市值前 300 大個股頁與私人分析師 EPS 預估。EPS 數值不寫入公開 HTML，只有列入私人研究 allowlist 的 Firebase 帳戶可取得最多三個年度 consensus、high/low、分析師家數與上修/下修資訊；背景原始資料源為 Nasdaq Analyst Earnings Forecast。",
+      "body": "新增美股市值前 300 大個股頁與私人分析師 EPS 預估，僅指定 Firebase 帳戶可取得未來年度 consensus、high/low、分析師家數與修正資訊。",
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/74",
       "merged_at": "2026-09-22T11:23:59Z"
@@ -35,7 +51,7 @@
     {
       "number": 73,
       "title": "補上 PR72 至網站版本更新",
-      "body": "將已合併的 PR #72 補進網站底部「版本更新」備援清單，依 merged_at 重新排序並保留最近 10 筆。",
+      "body": "將 PR #72 補入網站底部版本更新備援清單，依 merged_at 重新排序並保留最近 10 筆。",
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/73",
       "merged_at": "2026-09-22T01:33:59Z"
@@ -43,7 +59,7 @@
     {
       "number": 72,
       "title": "修正央行定存單歷史快取未建立問題",
-      "body": "修正定期存單未到期餘額走勢歷史快取無法建立的根本原因；舊快取只含 rate_history 時會自動補建 cd_history，並增加部分歷史頁或公告失敗時的容錯。",
+      "body": "修正定期存單未到期餘額歷史快取無法建立，並增加歷史頁與公告部分失敗時的容錯。",
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/72",
       "merged_at": "2026-09-22T01:31:20Z"
@@ -51,7 +67,7 @@
     {
       "number": 71,
       "title": "補上 PR70 至網站版本更新",
-      "body": "將已合併的 PR #70 補進網站底部「版本更新」備援清單，依實際 merged_at 排序並保留最近 10 筆。",
+      "body": "將已合併的 PR #70 補進網站底部版本更新備援清單，依實際 merged_at 排序。",
       "date": "2026-09-21",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/71",
       "merged_at": "2026-09-21T13:45:36Z"
@@ -59,26 +75,10 @@
     {
       "number": 70,
       "title": "央行定存單餘額新增 3M／1Y／3Y 走勢並縮小利率 hover",
-      "body": "台股首頁央行政策區塊新增定期存單未到期餘額 3 個月／1 年／3 年折線圖與 hover／觸控查值；政策利率 hover 提示框同步縮小。",
+      "body": "台股首頁央行政策區塊新增定期存單未到期餘額 3M／1Y／3Y 折線圖與 hover／觸控查值，並縮小政策利率 hover 提示框。",
       "date": "2026-09-21",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/70",
       "merged_at": "2026-09-21T13:44:20Z"
-    },
-    {
-      "number": 69,
-      "title": "補齊 PR66～68 至網站版本更新",
-      "body": "將 PR #66、#67、#68 與版本更新機制 PR #64 補入部署備援檔，重新依實際 merged_at 排序，避免 GitHub API 無法使用時漏掉最近已發布功能。",
-      "date": "2026-09-21",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/69",
-      "merged_at": "2026-09-21T11:26:17Z"
-    },
-    {
-      "number": 68,
-      "title": "台股首頁央行政策改為預設收合與政策利率折線圖",
-      "body": "央行政策區塊改為預設收合，三項政策利率改為折線圖，加入 3 個月／1 年／3 年切換與 hover／觸控查值；資料改以央行官方歷史表格為主並加入 seed 後備。",
-      "date": "2026-09-21",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/68",
-      "merged_at": "2026-09-21T11:24:15Z"
     }
   ]
 }
