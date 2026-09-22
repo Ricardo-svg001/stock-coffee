@@ -1034,7 +1034,8 @@ def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
     rotated = [symbols[(cursor + i) % len(symbols)] for i in range(len(symbols))]
     missing = [sym for sym in rotated
                if not (_load_cache(_eps_forecast_key(sym), None) or {}).get("estimates")]
-    existing = [sym for sym in rotated if sym not in set(missing)]
+    missing_set = set(missing)
+    existing = [sym for sym in rotated if sym not in missing_set]
     selected = (missing + existing)[:batch_size]
 
     updated = 0
