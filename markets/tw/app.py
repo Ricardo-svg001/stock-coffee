@@ -1361,7 +1361,7 @@ def _cbc_policy_snapshot(force=False):
     為後備。首頁仍只吃快取，背景總經排程負責更新。
     """
     cached = None if force else _load_cache(CBC_POLICY_CACHE_FILE, 6)
-    if cached and cached.get("rate_history"):
+    if cached and cached.get("rate_history") and cached.get("cd_history"):
         return cached
     previous = _load_cache(CBC_POLICY_CACHE_FILE, None) or {}
     data = {
