@@ -14129,8 +14129,11 @@ async function renderPrivate(user){
   try{
     const token=await user.getIdToken();
     const res=await fetch(prefix+'/api/account/eps-forecast/'+encodeURIComponent(symbol),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-    if(res.status===403){grid.innerHTML="<div class='empty'>此帳戶沒有私人 EPS 研究資料權限。</div>";source.textContent='僅限指定帳戶';return}
-    const body=await res.json();if(!res.ok||!body.ok)throw new Error(body.error||'load failed');
+    const body=await res.json().catch(()=>({}));
+    if(res.status===401){grid.innerHTML="<div class='empty'>登入狀態已失效，請回入口首頁重新登入。</div>";source.textContent='需要重新登入';return}
+    if(res.status===503&&body.code==='private_research_not_configured'){grid.innerHTML="<div class='empty'>伺服器尚未設定 PRIVATE_RESEARCH_EMAILS / PRIVATE_RESEARCH_UIDS，因此私人 EPS 目前鎖定。</div>";source.textContent='Zeabur 私人研究白名單尚未設定';return}
+    if(res.status===403){grid.innerHTML="<div class='empty'>你已登入，但這個帳戶不在私人 EPS 白名單內。</div>";source.textContent='目前登入帳戶未獲授權';return}
+    if(!res.ok||!body.ok)throw new Error(body.error||'load failed');
     const d=body.data||{},rows=d.estimates||[];
     if(!rows.length){grid.innerHTML="<div class='empty'>EPS 預估正在每日分批建立，這檔目前尚無快取資料。</div>"}
     else{grid.innerHTML=rows.map(r=>{const fy=esc(String(r.fiscal_year||r.fiscal_end||'FY')+'E');const rev=(r.revisions_up!=null||r.revisions_down!=null)?' · 近四週上修 '+esc(r.revisions_up??0)+' / 下修 '+esc(r.revisions_down??0):'';return "<article class='eps-card'><small>"+fy+"</small><strong>"+esc(fmt(r.eps))+"</strong><span>低 "+esc(fmt(r.low))+" / 高 "+esc(fmt(r.high))+"</span><em>分析師 "+esc(r.analyst_count??'—')+" 家"+rev+"</em></article>"}).join('')}
