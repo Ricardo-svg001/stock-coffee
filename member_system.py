@@ -363,6 +363,70 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
                 ) or {}
             return jsonify(ok=True, data=payload)
 
+        @app.get("/api/account/eps-coverage")
+        @_auth_required
+        def account_eps_coverage():
+            if not _private_research_configured():
+                return jsonify(
+                    ok=False,
+                    error="private research allowlist is not configured",
+                    code="private_research_not_configured",
+                ), 503
+            if not _private_research_allowed(request.firebase_claims):
+                return jsonify(
+                    ok=False,
+                    error="private research access denied",
+                    code="private_research_access_denied",
+                ), 403
+
+            universe = market_module._load_cache("universe.json", None) or []
+            rows = []
+            provider_counts = {}
+            covered = 0
+            for rank, stock in enumerate(list(universe)[:300], 1):
+                symbol = str(stock.get("symbol") or "").upper()
+                if not symbol:
+                    continue
+                payload = market_module.get_eps_forecast(symbol, allow_network=False) or {}
+                estimates = payload.get("estimates") or []
+                provider = str(payload.get("provider") or payload.get("source") or "").strip()
+                has_data = bool(estimates)
+                if has_data:
+                    covered += 1
+                    key = provider or "unknown"
+                    provider_counts[key] = provider_counts.get(key, 0) + 1
+                fiscal_years = []
+                for estimate in estimates[:3]:
+                    year = estimate.get("fiscal_year") or estimate.get("fiscal_end")
+                    if year not in (None, ""):
+                        fiscal_years.append(str(year))
+                rows.append({
+                    "rank": rank,
+                    "symbol": symbol,
+                    "name": stock.get("name") or symbol,
+                    "name_zh": market_module.zh_company(symbol, stock.get("name") or symbol),
+                    "has_data": has_data,
+                    "provider": provider or None,
+                    "source": payload.get("source"),
+                    "fetched_at": payload.get("fetched_at"),
+                    "source_updated_at": payload.get("source_updated_at"),
+                    "estimate_count": len(estimates),
+                    "fiscal_years": fiscal_years,
+                })
+
+            total = len(rows)
+            return jsonify(
+                ok=True,
+                data={
+                    "covered": covered,
+                    "missing": max(0, total - covered),
+                    "total": total,
+                    "coverage_pct": round((covered / total * 100), 1) if total else 0,
+                    "provider_counts": provider_counts,
+                    "rows": rows,
+                },
+            )
+
     @app.route("/api/account/watchlist", methods=["GET", "PUT"])
     @_auth_required
     def account_watchlist():
