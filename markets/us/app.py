@@ -14249,7 +14249,7 @@ def stock_page():
 </style></head><body><main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
 <section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='price'>最近收盤 %s</div></section>
 <section class='panel' id='privateEpsPanel' data-symbol='%s'><h2>分析師 EPS 預估</h2>
-<p class='note'>此區為私人研究資料，只對指定 Firebase 帳戶開放；伺服器會驗證登入 token，未授權帳戶無法取得 EPS JSON。</p>
+<p class='note'>此區為私人研究資料，只對指定 Firebase 帳戶開放；伺服器會驗證登入 token，未授權帳戶無法取得 EPS JSON。<br><a href='/eps-coverage' style='color:var(--caramel);font-weight:800'>查看目前 EPS 資料覆蓋 →</a></p>
 <div class='eps-grid' id='privateEpsGrid'><div class='empty'>正在確認私人研究權限…</div></div>
 <div class='source' id='privateEpsSource'>資料未載入</div></section></main>
 <script type='module'>
@@ -14286,6 +14286,83 @@ try{
 </script></body></html>""" % (
         html_escape(symbol), html_escape(title), rank or "—", html_escape(str(meta.get("sector") or "—")),
         html_escape(title), html_escape(symbol), html_escape(fmt(last_close)), html_escape(symbol, quote=True))
+    resp = app.response_class(html, mimetype="text/html")
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
+
+
+@app.route("/eps-coverage")
+def eps_coverage_page():
+    """Private EPS cache coverage dashboard. Data itself comes from an authenticated API."""
+    home_href = _market_home_href()
+    search_href = _market_href("/search")
+    html = r"""<!doctype html><html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EPS 資料覆蓋｜美股咖啡館</title><meta name="robots" content="noindex,nofollow">
+<style>
+:root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--mocha:#735943;--caramel:#a56c24;--green:#42664c}
+*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:1100px;margin:auto;padding:24px 18px 70px}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.top a{color:var(--caramel);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(60,42,20,.06)}
+.hero h1{margin:0 0 8px;font-size:27px}.hero p{margin:0;color:var(--mocha);line-height:1.7}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.stat{background:var(--foam);border:1px solid var(--grounds);border-radius:14px;padding:14px}.stat small{display:block;color:var(--mocha);font-weight:700}.stat b{display:block;margin-top:4px;font-size:24px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.controls input,.controls select{min-height:42px;border:1px solid var(--grounds);border-radius:11px;background:#fff;padding:0 12px;color:var(--espresso);font:700 14px inherit}.controls input{flex:1 1 260px}
+.status{color:var(--mocha);font-size:13px;margin:8px 0 12px}.table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}
+table{width:100%;border-collapse:collapse;min-width:780px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);text-align:left;font-size:13px;white-space:nowrap}th{position:sticky;top:0;background:#f7f0e3;z-index:1;color:var(--mocha)}
+tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}.name{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;border:1px solid var(--grounds);border-radius:999px;padding:2px 8px;font-size:11px}.empty{padding:18px;color:var(--mocha)}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:23px}}
+</style></head><body><main>
+<div class="top"><a href="__HOME__">← 美股咖啡館</a><a href="__SEARCH__">股票查詢</a></div>
+<section class="hero"><h1>私人 EPS 資料覆蓋</h1><p>只列出快取覆蓋狀態與資料來源，不在此頁公開 EPS 數值。必須使用已授權的 Firebase 帳戶登入後才能取得清單。</p></section>
+<div class="stats">
+  <div class="stat"><small>已抓到</small><b id="covered">—</b></div>
+  <div class="stat"><small>尚無資料</small><b id="missing">—</b></div>
+  <div class="stat"><small>總股票數</small><b id="total">—</b></div>
+  <div class="stat"><small>覆蓋率</small><b id="pct">—</b></div>
+</div>
+<section class="panel">
+<div class="controls"><input id="q" type="search" placeholder="搜尋 NVDA、NVIDIA…"><select id="filter"><option value="all">全部</option><option value="covered">已有 EPS</option><option value="missing">尚無 EPS</option></select></div>
+<div class="status" id="status">正在確認登入與私人研究權限…</div>
+<div class="table-wrap"><table><thead><tr><th>排名</th><th>股票</th><th>公司</th><th>狀態</th><th>來源</th><th>年度</th><th>來源更新</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="8" class="empty">載入中…</td></tr></tbody></table></div>
+</section>
+</main>
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+let DATA=[];
+function render(){
+ const raw=($('#q').value||'').trim().toUpperCase(),f=$('#filter').value;
+ const rows=DATA.filter(r=>(!raw||String(r.symbol||'').toUpperCase().includes(raw)||String(r.name||'').toUpperCase().includes(raw)||String(r.name_zh||'').toUpperCase().includes(raw))&&(f==='all'||(f==='covered'&&r.has_data)||(f==='missing'&&!r.has_data)));
+ $('#rows').innerHTML=rows.length?rows.map(r=>'<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+esc(r.symbol)+'</td><td class="name">'+esc(r.name_zh||r.name||'—')+'</td><td class="'+(r.has_data?'ok':'miss')+'">'+(r.has_data?'已有':'缺少')+'</td><td>'+(r.provider?'<span class="badge">'+esc(r.provider)+'</span>':'—')+'</td><td>'+esc((r.fiscal_years||[]).join(' / ')||'—')+'</td><td>'+esc(r.source_updated_at||'—')+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">沒有符合條件的股票。</td></tr>';
+}
+async function load(user){
+ if(!user){$('#status').textContent='請先回 Stock Coffee 首頁登入你的帳戶。';$('#rows').innerHTML='<tr><td colspan="8" class="empty">私人資料未解鎖。</td></tr>';return}
+ try{
+  const token=await user.getIdToken();
+  const res=await fetch('/api/account/eps-coverage',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const body=await res.json().catch(()=>({}));
+  if(res.status===503&&body.code==='private_research_not_configured')throw new Error('Zeabur 尚未設定私人研究白名單');
+  if(res.status===403)throw new Error('目前登入帳戶不在私人研究白名單內');
+  if(res.status===401)throw new Error('登入狀態已失效，請重新登入');
+  if(!res.ok||!body.ok)throw new Error(body.error||'讀取失敗');
+  const d=body.data||{};DATA=d.rows||[];
+  $('#covered').textContent=d.covered??0;$('#missing').textContent=d.missing??0;$('#total').textContent=d.total??0;$('#pct').textContent=(d.coverage_pct??0)+'%';
+  const providers=Object.entries(d.provider_counts||{}).map(([k,v])=>k+' '+v).join('、');
+  $('#status').textContent='資料來源分布：'+(providers||'尚無 EPS 快取')+'。此頁只讀取目前 Zeabur 快取，不會為 300 檔逐一觸發外部 API。';
+  render();
+ }catch(e){$('#status').textContent=e.message;$('#rows').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'}
+}
+$('#q').addEventListener('input',render);$('#filter').addEventListener('change',render);
+try{
+ const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json();
+ if(!cfg?.enabled||!cfg.firebase)throw new Error('登入服務目前無法使用');
+ const app=getApps().length?getApps()[0]:initializeApp(cfg.firebase);
+ onAuthStateChanged(getAuth(app),u=>load(u||null));
+}catch(e){$('#status').textContent=e.message;$('#rows').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'}
+</script></body></html>"""
+    html = html.replace("__HOME__", home_href).replace("__SEARCH__", search_href)
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
