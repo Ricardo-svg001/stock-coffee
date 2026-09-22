@@ -894,7 +894,7 @@ def _parse_nasdaq_eps_forecast(payload, symbol):
         if eps is None:
             continue
         fiscal_end = str(row.get("fiscalEnd") or "").strip()
-        ym = re.findall(r"(20\\d{2})", fiscal_end)
+        ym = re.findall(r"(20\d{2})", fiscal_end)
         fiscal_year = int(ym[-1]) if ym else None
         count = _num(row.get("noOfEstimates"))
         up = _num(row.get("up"))
@@ -935,7 +935,7 @@ def _parse_finnhub_eps_forecast(payload, symbol):
         if eps is None:
             continue
         period = str(row.get("period") or "").strip()
-        ym = re.findall(r"(20\\d{2})", period)
+        ym = re.findall(r"(20\d{2})", period)
         fiscal_year = int(ym[-1]) if ym else None
         count = _num(row.get("numberAnalysts"))
         estimates.append({
