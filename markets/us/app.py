@@ -881,8 +881,12 @@ def load_fundamentals(symbols, status_cb=None, workers=8, force=False):
 def _parse_nasdaq_eps_forecast(payload, symbol):
     """Parse Nasdaq analyst yearly EPS consensus into a stable local schema."""
     data = (payload or {}).get("data") or {}
-    forecast = data.get("earningsForecast") or {}
-    yearly = forecast.get("yearlyForecast") or {}
+    # Nasdaq has used both shapes over time:
+    #   data.earningsForecast.yearlyForecast
+    #   data.yearlyForecast
+    # Accept both so a schema wrapper change does not zero out the whole cache.
+    forecast = data.get("earningsForecast") or data
+    yearly = forecast.get("yearlyForecast") or data.get("yearlyForecast") or {}
     rows = yearly.get("rows") or []
     estimates = []
     for row in rows:
@@ -1023,7 +1027,7 @@ def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
         return {"updated": 0, "attempted": 0, "reason": "empty universe"}
     today = _utcnow().strftime("%Y-%m-%d")
     state = _load_cache(EPS_FORECAST_ROTATION_KEY, None) or {}
-    if state.get("date") == today:
+    if state.get("date") == today and int(state.get("updated") or 0) > 0:
         return {"updated": 0, "attempted": 0, "reason": "already refreshed today",
                 "cursor": int(state.get("cursor") or 0)}
     cursor = int(state.get("cursor") or 0) % len(symbols)
@@ -6225,6 +6229,15 @@ def _prefetch_impl(universe_n=300, force=False):
         pass
     PREFETCH_STATE["stage"] = "取得股票清單"
     uni = get_universe(universe_n)
+
+    # EPS 預估獨立於歷史股價與基本面。先做它，避免完整預抓前半段太久，
+    # 導致部署後數分鐘甚至更久仍是 0/300。
+    PREFETCH_STATE["stage"] = "更新分析師 EPS 預估"
+    try:
+        refresh_eps_forecasts(uni)
+    except Exception:
+        pass
+
     PREFETCH_STATE["stage"] = "讀取股價資料"
 
     def cb(i, total):
@@ -6248,11 +6261,6 @@ def _prefetch_impl(universe_n=300, force=False):
     def cb2(i, total):
         PREFETCH_STATE["stage"] = "讀取基本面資料 %d / %d" % (i, total)
     load_fundamentals(syms, status_cb=cb2, force=force)   # 預抓時不算本益比，篩選時才用當下價格重算
-    PREFETCH_STATE["stage"] = "更新分析師 EPS 預估"
-    try:
-        refresh_eps_forecasts(uni)
-    except Exception:
-        pass
     # ⚠️ 市場階段要用的兩份資料，都在這裡算好存檔 —— 首頁只讀快取、絕不自己算
     PREFETCH_STATE["stage"] = "計算市場寬度"
     try:
