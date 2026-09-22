@@ -8,7 +8,8 @@ const source = readFileSync(new URL('../static/account-landing.js', import.meta.
   .replace(/import\s+[\s\S]*?from\s+"[^"]+";/g, '');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 async function setup({ domain = 'stock-coffee.firebaseapp.com', pending = false,
-                       popupError, redirectError, initialUser = null } = {}) {
+                       popupError, redirectError, initialUser = null,
+                       desktop = false } = {}) {
   const button = { disabled: false, setAttribute() {}, addEventListener(_, fn) { this.click = fn; } };
   const status = { textContent: '', dataset: {} };
   const saved = new Map(pending ? [['sc-google-redirect-started', '1']] : []);
@@ -16,7 +17,9 @@ async function setup({ domain = 'stock-coffee.firebaseapp.com', pending = false,
   let observer;
   const context = {
     document: { getElementById: id => id.endsWith('Button') ? button : status },
-    navigator: { userAgent: 'iPhone', platform: 'iPhone', maxTouchPoints: 5 },
+    navigator: desktop
+      ? { userAgent: 'Mozilla/5.0 Macintosh Chrome', platform: 'MacIntel', maxTouchPoints: 0 }
+      : { userAgent: 'iPhone', platform: 'iPhone', maxTouchPoints: 5 },
     location: { host: 'stock-coffee.com' },
     sessionStorage: { getItem: key => saved.get(key), setItem: (k,v) => saved.set(k,v), removeItem: k => saved.delete(k) },
     fetch: async () => ({ ok: true, json: async () => ({ enabled: true, firebase: { authDomain: domain } }) }),
@@ -43,6 +46,11 @@ test('iPhone uses popup while auth helper remains cross-origin', async () => {
 });
 test('iPhone uses redirect once auth domain matches this origin', async () => {
   const s = await setup({domain:'stock-coffee.com'}); await s.button.click();
+  assert.equal(s.calls.redirect, 1); assert.equal(s.calls.popup, 0);
+  assert.equal(s.saved.get('sc-google-redirect-started'), '1');
+});
+test('desktop also uses same-origin redirect instead of popup', async () => {
+  const s = await setup({domain:'stock-coffee.com', desktop:true}); await s.button.click();
   assert.equal(s.calls.redirect, 1); assert.equal(s.calls.popup, 0);
   assert.equal(s.saved.get('sc-google-redirect-started'), '1');
 });
