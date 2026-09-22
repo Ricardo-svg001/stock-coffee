@@ -46,6 +46,11 @@ VAPID_EMAIL=...
 
 ```text
 ALERT_CRON_SECRET=<至少 32 bytes 隨機字串>
+
+# 私人研究資料（例如美股 EPS consensus）只允許這些 Firebase 帳戶。
+# 可填 email、UID，或兩者同時設定；未設定時一律拒絕存取（fail closed）。
+PRIVATE_RESEARCH_EMAILS=<你的 Firebase 登入 email>
+# PRIVATE_RESEARCH_UIDS=<你的 Firebase UID>
 ```
 
 ## 3. 價格提醒排程
