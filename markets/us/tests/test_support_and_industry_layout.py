@@ -70,9 +70,12 @@ class SupportAndIndustryLayoutTests(unittest.TestCase):
         self.assertIn('PREFETCH_STATE["stage"] = "更新分析師 EPS 預估"', APP_SOURCE)
         self.assertIn('@app.route("/stock")', APP_SOURCE)
         self.assertIn('分析師 EPS 預估', APP_SOURCE)
-        self.assertIn('資訊更新：', APP_SOURCE)
+        self.assertIn('私人研究資料', APP_SOURCE)
+        self.assertIn("getIdToken()", APP_SOURCE)
+        self.assertIn("/api/account/eps-forecast/", APP_SOURCE)
+        self.assertIn("meta name='robots' content='noindex,nofollow'", APP_SOURCE)
         self.assertIn('Nasdaq Analyst Earnings Forecast', APP_SOURCE)
-        self.assertIn('allow_network=False', APP_SOURCE)
+        self.assertNotIn('estimates = eps.get("estimates")', APP_SOURCE)
 
 
     def test_us_japan_yield_spread_chart_has_period_controls_and_hover(self):
