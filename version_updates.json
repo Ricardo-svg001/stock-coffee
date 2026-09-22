@@ -1,84 +1,84 @@
 {
   "items": [
     {
+      "number": 78,
+      "title": "新增 Finnhub 美股 EPS 預估資料源",
+      "body": "美股私人 EPS 預估新增 Finnhub provider，預設 provider 順序為 finnhub,nasdaq；未設定 FINNHUB_API_KEY 時自動跳過 Finnhub，維持 Nasdaq 後備。Finnhub API key 僅伺服器端使用，不進前端；個股頁資料來源標籤改為依實際 provider 動態顯示。既有 Firebase token + PRIVATE_RESEARCH_EMAILS / PRIVATE_RESEARCH_UIDS 白名單不變。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/78",
+      "merged_at": "2026-09-22T14:09:59Z"
+    },
+    {
+      "number": 77,
+      "title": "修復美股個股頁登入服務錯誤與私人 EPS 無法載入",
+      "body": "修復美股個股頁已登入卻顯示「登入服務目前無法使用」、私人分析師 EPS 預估無法載入的問題。登入設定與 EPS 請求改由網站統一處理市場路徑，避免 /us/us/api/account/... 重複前綴。私人 EPS 仍需有效 Firebase 登入與白名單授權。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/77",
+      "merged_at": "2026-09-22T12:30:19Z"
+    },
+    {
+      "number": 75,
+      "title": "修正桌機 Google 登入並明確診斷私人 EPS 權限",
+      "body": "桌機在 FIREBASE_AUTH_DOMAIN=stock-coffee.com 時改走同網域 redirect，避免 popup 被瀏覽器擋掉；私人 EPS 權限錯誤改為區分 allowlist 未設定、帳戶未授權與 token 過期，方便診斷。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/75",
+      "merged_at": "2026-09-22T11:52:19Z"
+    },
+    {
+      "number": 74,
+      "title": "美股個股頁新增私人 EPS 預估與自動追蹤",
+      "body": "新增美股市值前 300 大個股頁與私人分析師 EPS 預估。EPS 數值不寫入公開 HTML，只有列入私人研究 allowlist 的 Firebase 帳戶可取得最多三個年度 consensus、high/low、分析師家數與上修/下修資訊；背景原始資料源為 Nasdaq Analyst Earnings Forecast。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/74",
+      "merged_at": "2026-09-22T11:23:59Z"
+    },
+    {
+      "number": 73,
+      "title": "補上 PR72 至網站版本更新",
+      "body": "將已合併的 PR #72 補進網站底部「版本更新」備援清單，依 merged_at 重新排序並保留最近 10 筆。",
+      "date": "2026-09-22",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/73",
+      "merged_at": "2026-09-22T01:33:59Z"
+    },
+    {
       "number": 72,
       "title": "修正央行定存單歷史快取未建立問題",
-      "body": "修正台股首頁「定期存單未到期餘額走勢」無法建立的快取升級問題：舊快取只有政策利率歷史時，不再提前返回，而會自動補建 cd_history。歷史頁或單篇公告暫時失敗時改為保留已取得資料並繼續處理，避免整批歷史被放棄。",
+      "body": "修正定期存單未到期餘額走勢歷史快取無法建立的根本原因；舊快取只含 rate_history 時會自動補建 cd_history，並增加部分歷史頁或公告失敗時的容錯。",
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/72",
       "merged_at": "2026-09-22T01:31:20Z"
     },
     {
+      "number": 71,
+      "title": "補上 PR70 至網站版本更新",
+      "body": "將已合併的 PR #70 補進網站底部「版本更新」備援清單，依實際 merged_at 排序並保留最近 10 筆。",
+      "date": "2026-09-21",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/71",
+      "merged_at": "2026-09-21T13:45:36Z"
+    },
+    {
       "number": 70,
       "title": "央行定存單餘額新增 3M／1Y／3Y 走勢並縮小利率 hover",
-      "body": "台股首頁央行政策區塊新增「定期存單未到期餘額」3 個月／1 年／3 年折線圖，支援 hover／觸控查看日期、兆元與億元；首次建立歷史時採每月最後一個公開市場操作日，後續增量更新。央行政策利率走勢的 hover 提示框同步縮小約 60%。",
+      "body": "台股首頁央行政策區塊新增定期存單未到期餘額 3 個月／1 年／3 年折線圖與 hover／觸控查值；政策利率 hover 提示框同步縮小。",
       "date": "2026-09-21",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/70",
       "merged_at": "2026-09-21T13:44:20Z"
     },
     {
+      "number": 69,
+      "title": "補齊 PR66～68 至網站版本更新",
+      "body": "將 PR #66、#67、#68 與版本更新機制 PR #64 補入部署備援檔，重新依實際 merged_at 排序，避免 GitHub API 無法使用時漏掉最近已發布功能。",
+      "date": "2026-09-21",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/69",
+      "merged_at": "2026-09-21T11:26:17Z"
+    },
+    {
       "number": 68,
       "title": "台股首頁央行政策改為預設收合與政策利率折線圖",
-      "body": "央行政策區塊改為預設收合，展開後以折線圖呈現重貼現率、擔保放款融通利率與短期融通利率，新增 3 個月／1 年／3 年切換與 hover／觸控查值。政策利率資料改以央行官方歷史表格為主、OpenData 為後備，並加入 seed 避免首次部署顯示空值；定期存單未到期餘額保留在流動性卡片。",
+      "body": "央行政策區塊改為預設收合，三項政策利率改為折線圖，加入 3 個月／1 年／3 年切換與 hover／觸控查值；資料改以央行官方歷史表格為主並加入 seed 後備。",
       "date": "2026-09-21",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/68",
       "merged_at": "2026-09-21T11:24:15Z"
-    },
-    {
-      "number": 67,
-      "title": "台股與美股利率頁新增美日利差三年走勢",
-      "body": "台股與美股「利率與購買力」新增美日利差折線圖，同圖顯示 2Y／10Y／30Y，提供 3 個月／1 年／3 年切換。Hover／觸控可查看日期、百分點與 bp；利差採同期限美債殖利率減日債殖利率，且只使用美日同日期、三期限皆有效的資料。",
-      "date": "2026-09-21",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/67",
-      "merged_at": "2026-09-21T10:21:35Z"
-    },
-    {
-      "number": 66,
-      "title": "台股首頁新增央行政策與定存單流動性資訊",
-      "body": "台股首頁新增「央行政策與流動性」區塊，加入重貼現率、擔保放款融通利率、短期融通利率，以及央行定期存單未到期餘額。資料納入背景總經更新與快取流程，並提供官方資料來源與中英文顯示。",
-      "date": "2026-09-21",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/66",
-      "merged_at": "2026-09-21T10:17:58Z"
-    },
-    {
-      "number": 64,
-      "title": "自動同步最近十筆已合併版本更新並補齊缺漏",
-      "body": "版本更新視窗改為自動讀取最近 10 個已合併至 main 的 PR，依實際合併時間排序；GitHub API 失敗時顯示部署內的版本紀錄。補齊 #60、#61、#62 缺漏，新增快取、fallback 與回歸檢查。",
-      "date": "2026-09-20",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/64",
-      "merged_at": "2026-09-20T16:11:58Z"
-    },
-    {
-      "number": 65,
-      "title": "FINRA 融資水位改為 cache／seed 後備，抓取失敗時卡片不再消失",
-      "body": "美股首頁 FINRA 融資水位加入完整 seed 與 cache／seed 後備。官方抓取失敗時沿用最近成功版本，不再讓整張卡消失；背景每 24 小時持續嘗試更新，成功才覆寫快取。",
-      "date": "2026-09-20",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/65",
-      "merged_at": "2026-09-20T16:09:59Z"
-    },
-    {
-      "number": 63,
-      "title": "新增 FINRA 美股融資完整歷史與區間切換",
-      "body": "美股首頁新增 FINRA 美股融資水位與自 1997 年起完整月歷史，提供 1Y／3Y／5Y／ALL 區間切換、月增減、年增減與距歷史高點百分比，並保留官方來源與資料口徑說明。",
-      "date": "2026-09-20",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/63",
-      "merged_at": "2026-09-20T14:38:45Z"
-    },
-    {
-      "number": 62,
-      "title": "Fix desktop More menu and widen pullback filters",
-      "body": "同步修改台股與美股：桌面側欄「更多」改為 button + open class 控制；飆股拉回篩選條件改成桌面寬版雙欄配置，手機維持單欄；相關工具區同步放寬。",
-      "date": "2026-09-18",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/62",
-      "merged_at": "2026-09-18T14:19:20Z"
-    },
-    {
-      "number": 61,
-      "title": "Fix desktop More menu, version bump, and stock chart hover",
-      "body": "修正台美股桌面側欄「更多」展開問題，補版本更新；台股個股頁近半年收盤價折線圖新增 hover／pointer 互動，可查看日期與收盤價。",
-      "date": "2026-09-18",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/61",
-      "merged_at": "2026-09-18T13:56:29Z"
     }
   ]
 }
