@@ -42,6 +42,9 @@ class HomeIslandLayoutTests(unittest.TestCase):
         self.assertIn('data-cbc-cd-days="1095"', APP_SOURCE)
         self.assertIn('定期存單未到期餘額走勢', APP_SOURCE)
         self.assertIn('lp-1163-1-%d-20.html', APP_SOURCE)
+        self.assertIn('cached.get("rate_history") and cached.get("cd_history")', APP_SOURCE)
+        self.assertIn('歷史補建允許部分成功', APP_SOURCE)
+        self.assertIn('不讓一個網路錯誤把已建立的歷史全部丟掉', APP_SOURCE)
         self.assertIn("scale(.6)", APP_SOURCE)
 
 
