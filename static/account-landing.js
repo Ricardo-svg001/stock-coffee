@@ -60,7 +60,11 @@ function isIOSLike() {
 async function continueWithGoogle(provider) {
   setStatus("開啟 Google 登入…");
   try {
-    if (isIOSLike() && redirectReady) {
+    // Same-origin Firebase redirect is now the primary path on every device.
+    // It avoids desktop popup blockers and the storage-partitioning issue that
+    // previously affected iPhone. Popup remains only as a fallback when the
+    // deployment has not enabled the same-origin auth helper yet.
+    if (redirectReady) {
       pendingRedirect(true);
       await signInWithRedirect(auth, provider);
       return;
