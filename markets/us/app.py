@@ -7603,8 +7603,23 @@ __SEO_HEAD__
     }
     #brandBar #menuBtn,#brandBar #topBrand,#brandBar #topBtns{position:static;top:auto;left:auto;right:auto;z-index:auto}
     #brandBar #menuBtn{order:0;flex:0 0 46px;width:46px;min-width:46px;height:46px;aspect-ratio:1}
-    #brandBar #topBrand{order:1;flex:1 1 auto;min-width:0}
-    #brandBar #topBtns{order:2;flex:0 0 auto}
+    #brandBar #topBrand{order:1;flex:0 1 250px;min-width:180px}
+    #desktopStockSearch{order:2;position:relative;display:block;flex:1 1 520px;max-width:560px;min-width:260px}
+    #desktopStockSearchInput{width:100%;height:42px;box-sizing:border-box;border:1.5px solid var(--grounds);border-radius:13px;background:var(--foam);color:var(--espresso);padding:0 42px 0 14px;font:700 14px var(--font-body);outline:none}
+    #desktopStockSearchInput:focus{border-color:var(--caramel-2);box-shadow:0 0 0 3px rgba(198,138,62,.12)}
+    #desktopStockSearchIcon{position:absolute;right:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mocha);font-size:16px}
+    #desktopStockSearchResults{display:none;position:absolute;z-index:140;top:48px;left:0;right:0;max-height:420px;overflow:auto;padding:6px;background:var(--foam);border:1px solid var(--grounds);border-radius:14px;box-shadow:0 14px 36px rgba(60,42,20,.18)}
+    #desktopStockSearchResults.show{display:grid;gap:4px}
+    .desktop-stock-hit{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border-radius:10px;color:inherit;text-decoration:none}
+    .desktop-stock-hit:hover,.desktop-stock-hit:focus{background:rgba(198,138,62,.12);outline:none}
+    .desktop-stock-hit-rank{font:700 11px var(--font-num);color:var(--mocha)}
+    .desktop-stock-hit-main{min-width:0}
+    .desktop-stock-hit-main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 14px var(--font-head)}
+    .desktop-stock-hit-main small{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mocha);font-size:11px}
+    .desktop-stock-hit-code{margin-right:7px;color:var(--caramel-2);font-family:var(--font-num)}
+    .desktop-stock-hit-arrow{font-size:18px;color:var(--caramel-2)}
+    .desktop-stock-empty{padding:11px 12px;color:var(--mocha);font-size:12px}
+    #brandBar #topBtns{order:3;flex:0 0 auto}
     .wrap{padding-top:calc(var(--desktop-brand-bar-h) + 14px)}
   }
   @media(max-width:760px){
@@ -7623,6 +7638,7 @@ __SEO_HEAD__
       box-shadow:none;
     }
     #menuBtn,#topBrand,#topBtns{position:static;top:auto;left:auto;right:auto}
+    #desktopStockSearch{display:none!important}
     #menuBtn{
       display:flex!important;flex:0 0 40px;width:40px;min-width:40px;height:40px;aspect-ratio:1;
       background:radial-gradient(circle at 30% 28%, #5A4030, #24362C);
@@ -8031,6 +8047,11 @@ __SEO_HEAD__
 <header id="brandBar" class="brand-bar" aria-label="品牌列">
 <button id="menuBtn" aria-label="選單" data-i18n-aria="ui.menu"><span></span><span></span><span></span></button>
 <div id="topBrand"><b data-i18n="brand.name">美股咖啡館</b><small><span class="q-zh">點左上角看全部功能</span><span class="q-en" style="display:none">Open the menu for every tool</span></small></div>
+<div id="desktopStockSearch" role="search">
+  <input id="desktopStockSearchInput" type="search" autocomplete="off" inputmode="search" aria-label="搜尋股票代號或公司名稱" placeholder="搜尋 AAPL、Apple…">
+  <span id="desktopStockSearchIcon" aria-hidden="true">⌕</span>
+  <div id="desktopStockSearchResults" aria-live="polite"></div>
+</div>
 <div id="topBtns">
   <a id="topArticlesLink" href="/articles" aria-label="投資教學文章">
     <span class="q-zh">投資教學</span><span class="q-en" style="display:none">Articles</span>
@@ -11943,6 +11964,35 @@ async function initStockLookup(){
   const input=$('#stockLookupInput');if(!input)return;if(!input.dataset.bound){input.dataset.bound='1';input.addEventListener('input',stockLookupRender);input.addEventListener('search',stockLookupRender)}if(stockLookupLoaded){stockLookupRender();return}
   try{const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});if(!r.ok)throw new Error('stock list '+r.status);stockLookupRows=(await r.json()).map((s,i)=>Object.assign({_rank:i+1},s));stockLookupLoaded=true;stockLookupRender()}catch(e){const status=$('#stockLookupStatus');if(status)status.textContent=LANG==='en'?'Could not load the stock list. Please refresh and try again.':'股票清單載入失敗，請重新整理後再試。'}
 }
+async function ensureStockLookupRows(){
+  if(stockLookupLoaded)return stockLookupRows;
+  const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});
+  if(!r.ok)throw new Error('stock list '+r.status);
+  stockLookupRows=(await r.json()).map((s,i)=>Object.assign({_rank:i+1},s));
+  stockLookupLoaded=true;
+  return stockLookupRows;
+}
+function desktopStockSearchRender(){
+  const input=$('#desktopStockSearchInput'),box=$('#desktopStockSearchResults');if(!input||!box)return;
+  input.placeholder=LANG==='en'?'Search AAPL, Apple…':'搜尋 AAPL、Apple…';
+  input.setAttribute('aria-label',LANG==='en'?'Search ticker or company name':'搜尋股票代號或公司名稱');
+  const raw=(input.value||'').trim(),kw=raw.toUpperCase();
+  if(!raw){box.classList.remove('show');box.innerHTML='';return}
+  if(!stockLookupLoaded){box.innerHTML='<div class="desktop-stock-empty">'+(LANG==='en'?'Loading stocks…':'正在載入股票清單…')+'</div>';box.classList.add('show');return}
+  const hit=stockLookupRows.filter(s=>String(s.code||'').toUpperCase().startsWith(kw)||String(s.name||'').toUpperCase().includes(kw)||String(s.name_zh||'').includes(raw)).slice(0,8);
+  if(!hit.length){box.innerHTML='<div class="desktop-stock-empty">'+(LANG==='en'?'No match in the current top 300.':'目前市值前 300 大中找不到符合股票。')+'</div>';box.classList.add('show');return}
+  box.innerHTML=hit.map(s=>'<a class="desktop-stock-hit" href="/stock?code='+encodeURIComponent(s.code)+'"><span class="desktop-stock-hit-rank">#'+s._rank+'</span><span class="desktop-stock-hit-main"><b><span class="desktop-stock-hit-code">'+screenEsc(s.code)+'</span>'+screenEsc(stockLookupName(s))+'</b><small>'+screenEsc(s.name||'')+'</small></span><span class="desktop-stock-hit-arrow">›</span></a>').join('');
+  box.classList.add('show');
+}
+async function initDesktopStockSearch(){
+  const root=$('#desktopStockSearch'),input=$('#desktopStockSearchInput'),box=$('#desktopStockSearchResults');if(!root||!input||!box)return;
+  if(input.dataset.bound)return;input.dataset.bound='1';
+  input.addEventListener('focus',async()=>{try{await ensureStockLookupRows();desktopStockSearchRender()}catch(e){box.innerHTML='<div class="desktop-stock-empty">'+(LANG==='en'?'Could not load stocks.':'股票清單載入失敗。')+'</div>';box.classList.add('show')}});
+  input.addEventListener('input',async()=>{if(!stockLookupLoaded){try{await ensureStockLookupRows()}catch(e){}}desktopStockSearchRender()});
+  input.addEventListener('keydown',e=>{if(e.key==='Escape'){box.classList.remove('show');input.blur()}else if(e.key==='Enter'){const first=box.querySelector('a.desktop-stock-hit');if(first){e.preventDefault();location.href=first.href}}});
+  document.addEventListener('click',e=>{if(!root.contains(e.target))box.classList.remove('show')});
+  desktopStockSearchRender();
+}
 /* ---- 依網址開對應分頁 ---- */
 if (START_PAGE && $("#" + START_PAGE)){
   document.querySelectorAll(".page").forEach(p => p.classList.remove("show"));
@@ -11969,6 +12019,7 @@ if (START_PAGE === "pgrow") loadGrowth();
 if (START_PAGE === "pind") loadIndustries();
 if (START_PAGE === "pstructure") loadBreakoutStructureScreen();
 if (START_PAGE === "psearch") initStockLookup();
+initDesktopStockSearch();
 loadHomeIndustryBrief();
 applyCafeTheme(document.documentElement.dataset.theme||'b');
 const themePicker=$("#themePicker");if(themePicker){themePicker.onclick=e=>e.stopPropagation();document.querySelectorAll('[data-theme-choice]').forEach(el=>el.onclick=()=>{applyCafeTheme(el.dataset.themeChoice);closeThemePicker()});document.addEventListener('click',closeThemePicker);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeThemePicker()})}
