@@ -793,7 +793,7 @@ def get_fundamentals(symbol, max_age_hours=24):
     用 EPS 欄括號裡的日期判斷哪一季最新（不同公司會計年度起訖不同，
     不能假設順序）。尚未公布的季度 value2 是空的，會自動跳過。
     """
-    key = "fund_v2_%s.json" % symbol.upper()  # v2: 包含近兩年 H1／H2 EPS
+    key = "fund_v3_%s.json" % symbol.upper()  # v3: 加入今年／去年季度 EPS
     cached = _load_cache(key, max_age_hours)
     if cached is not None:
         return cached
@@ -804,7 +804,7 @@ def get_fundamentals(symbol, max_age_hours=24):
 
 def _get_fundamentals_now(symbol, key):
     out = {"eps_yoy": None, "rev_yoy": None, "period": None,
-           "eps": None, "rev": None, "eps_halves": []}
+           "eps": None, "rev": None, "eps_halves": [], "eps_quarters": []}
     try:
         j = _get(FUND_REV.format(sym=symbol.upper()), timeout=25, tries=2).json()
         rows = (((j or {}).get("data") or {}).get("revenueTable") or {}).get("rows") or []
@@ -852,6 +852,24 @@ def _get_fundamentals_now(symbol, key):
             if len(halves) >= 4:
                 break
         out["eps_halves"] = halves
+
+        # 公開個股頁需要今年與去年 Q1～Q4。Nasdaq revenue table 的 EPS
+        # 列本來就附實際財報日期，依日期落在自然年度季度整理；尚未公布留空。
+        quarter_map = {}
+        for report_date, amount in set(eps_points):
+            try:
+                year = int(report_date[:4])
+                month = int(report_date[5:7])
+                quarter = (month - 1) // 3 + 1
+                quarter_map[(year, quarter)] = round(float(amount), 4)
+            except (TypeError, ValueError):
+                continue
+        current_year = _utcnow().year
+        out["eps_quarters"] = [
+            {"year": year, "quarter": quarter, "eps": quarter_map.get((year, quarter))}
+            for year in (current_year, current_year - 1)
+            for quarter in (1, 2, 3, 4)
+        ]
     except Exception:
         pass
 
