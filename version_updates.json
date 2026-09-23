@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 88,
+      "title": "EPS 覆蓋頁可直接開啟已有預估的個股",
+      "body": "私人 EPS 覆蓋頁中的「已有 EPS」股票代號現在可直接點擊，進入對應個股頁查看 EPS 預估；尚無 EPS 的股票仍維持純文字。",
+      "date": "2026-09-23",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/88",
+      "merged_at": "2026-09-23T01:52:08Z"
+    },
+    {
       "number": 86,
       "title": "修正 EPS 預估 parser 並提前背景抓取",
       "body": "修正 EPS 覆蓋 0/300 的核心問題：Nasdaq earnings forecast parser 同時支援目前直接掛在 data.yearlyForecast 的回應與舊版巢狀結構；修正年度 regex；EPS 預抓提前到取得股票清單後立刻執行；若批次 0 筆成功，不再把當天視為已完成。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/74",
       "merged_at": "2026-09-22T11:23:59Z"
-    },
-    {
-      "number": 73,
-      "title": "補上 PR72 至網站版本更新",
-      "body": "將 PR #72 補入網站底部版本更新備援清單，依 merged_at 重新排序並保留最近 10 筆。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/73",
-      "merged_at": "2026-09-22T01:33:59Z"
     }
   ]
 }
