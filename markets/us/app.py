@@ -8863,6 +8863,7 @@ __FED_POLICY_PANEL__
     <label class="stock-lookup-label" for="stockLookupInput"><span class="q-zh">代號或公司名稱</span><span class="q-en" style="display:none">Ticker or company name</span></label>
     <input id="stockLookupInput" class="stock-lookup-input" type="search" autocomplete="off" inputmode="search" placeholder="例如 AAPL 或 Apple">
     <div id="stockLookupStatus" class="stock-lookup-status" aria-live="polite">輸入關鍵字後，下方會列出符合的市值前 300 大個股。</div>
+    <div id="privateCoverageEntry" style="display:none;margin:12px 0 2px"><a href="/eps-coverage" style="font-weight:850;color:var(--caramel);text-decoration:none">🔐 查看目前 EPS 覆蓋</a></div>
     <div id="stockLookupResults" class="stock-lookup-results"></div>
   </div>
 </div>
@@ -12001,6 +12002,29 @@ async function initStockLookup(){
   const input=$('#stockLookupInput');if(!input)return;if(!input.dataset.bound){input.dataset.bound='1';input.addEventListener('input',stockLookupRender);input.addEventListener('search',stockLookupRender)}if(stockLookupLoaded){stockLookupRender();return}
   try{const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});if(!r.ok)throw new Error('stock list '+r.status);stockLookupRows=(await r.json()).map((s,i)=>Object.assign({_rank:i+1},s));stockLookupLoaded=true;stockLookupRender()}catch(e){const status=$('#stockLookupStatus');if(status)status.textContent=LANG==='en'?'Could not load the stock list. Please refresh and try again.':'股票清單載入失敗，請重新整理後再試。'}
 }
+
+async function initPrivateCoverageEntry(){
+  const entry=$('#privateCoverageEntry');if(!entry)return;
+  try{
+    const [{initializeApp,getApps},{getAuth,onAuthStateChanged}]=await Promise.all([
+      import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js')
+    ]);
+    const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json();
+    if(!cfg?.enabled||!cfg.firebase)return;
+    const app=getApps().length?getApps()[0]:initializeApp(cfg.firebase);
+    onAuthStateChanged(getAuth(app),async user=>{
+      entry.style.display='none';
+      if(!user)return;
+      try{
+        const token=await user.getIdToken();
+        const res=await fetch('/api/account/private-research-access',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+        const body=await res.json().catch(()=>({}));
+        if(res.ok&&body.ok&&body.allowed)entry.style.display='block';
+      }catch(e){}
+    });
+  }catch(e){}
+}
 async function ensureStockLookupRows(){
   if(stockLookupLoaded)return stockLookupRows;
   const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});
@@ -12055,7 +12079,7 @@ if (START_PAGE === "pmac") loadMacro();
 if (START_PAGE === "pgrow") loadGrowth();
 if (START_PAGE === "pind") loadIndustries();
 if (START_PAGE === "pstructure") loadBreakoutStructureScreen();
-if (START_PAGE === "psearch") initStockLookup();
+if (START_PAGE === "psearch"){initStockLookup();initPrivateCoverageEntry()}
 initDesktopStockSearch();
 loadHomeIndustryBrief();
 applyCafeTheme(document.documentElement.dataset.theme||'b');
@@ -14243,7 +14267,7 @@ def _send_push(subscription, title, body):
 
 @app.route("/stock")
 def stock_page():
-    """US top-300 stock detail page. Private EPS data is loaded only after auth."""
+    """US top-300 stock detail. Public history is visible to everyone; forecasts stay private."""
     symbol = str(request.args.get("code") or "").upper().strip()
     universe = _load_cache("universe.json", None) or []
     top = list(universe)[:300]
@@ -14253,12 +14277,12 @@ def stock_page():
     rank = next((i + 1 for i, u in enumerate(top)
                  if str(u.get("symbol") or "").upper() == symbol), None)
     hist = _load_cache("hist_%s.json" % symbol, None) or []
-    last_close = None
-    if hist:
+
+    def num(v):
         try:
-            last_close = float(hist[-1][1])
-        except (TypeError, ValueError, IndexError):
-            pass
+            return float(v)
+        except (TypeError, ValueError):
+            return None
 
     def fmt(v):
         try:
@@ -14266,52 +14290,76 @@ def stock_page():
         except (TypeError, ValueError):
             return "—"
 
+    last_close = num(hist[-1][1]) if hist else None
+    price_date = str(hist[-1][0]) if hist else "—"
+    closes = [num(row[1]) for row in hist if len(row) > 1 and num(row[1]) is not None]
+    ret20 = round((closes[-1] / closes[-21] - 1) * 100, 2) if len(closes) >= 21 else None
+    ret60 = round((closes[-1] / closes[-61] - 1) * 100, 2) if len(closes) >= 61 else None
+    ma50 = round(sum(closes[-50:]) / 50, 2) if len(closes) >= 50 else None
+    ma150 = round(sum(closes[-150:]) / 150, 2) if len(closes) >= 150 else None
+
+    fund = (_load_cache("fund_v3_%s.json" % symbol, None)
+            or _load_cache("fund_v2_%s.json" % symbol, None) or {})
+    valuation = _load_cache("valuation_v2_%s.json" % symbol, None) or {}
+    quarter_rows = fund.get("eps_quarters") or []
+    quarter_map = {(int(r.get("year")), int(r.get("quarter"))): r.get("eps")
+                   for r in quarter_rows if r.get("year") and r.get("quarter")}
+    current_year = _utcnow().year
+    quarter_cards = []
+    for year in (current_year, current_year - 1):
+        for quarter in (1, 2, 3, 4):
+            quarter_cards.append(
+                "<article class='quarter-card'><small>%d Q%d</small><strong>%s</strong></article>"
+                % (year, quarter, html_escape(fmt(quarter_map.get((year, quarter)))))
+            )
+    quarterly_html = "".join(quarter_cards)
+
     title = zh_company(symbol, meta.get("name") or symbol)
+    english_name = str(meta.get("name") or symbol)
+    cap = num(meta.get("mktcap"))
+    cap_text = ("$%.1fB" % cap) if cap is not None else "—"
+    per = valuation.get("per")
+    yld = valuation.get("yield")
+    yield_text = (fmt(yld) + "%") if yld is not None else "—"
     html = """<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>
 <title>%s %s｜美股咖啡館</title>
 <style>
-:root{--milk:#f8f2e8;--foam:#fffdf8;--grounds:#ded1c0;--espresso:#2f241c;--mocha:#756657;--green:#264f42;--caramel:#a96f3f}*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}.wrap{max-width:980px;margin:auto;padding:24px 18px 60px}.back{color:var(--green);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:20px;padding:22px;margin-top:16px}.hero h1{margin:5px 0 8px;font-size:30px}.meta{color:var(--mocha);line-height:1.8}.price{font-size:26px;font-weight:850}.panel h2{margin:0 0 6px}.note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}.eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.eps-card{border:1px solid var(--grounds);border-radius:16px;padding:16px;background:white}.eps-card small,.eps-card span,.eps-card em{display:block}.eps-card small{font-weight:850;color:var(--green)}.eps-card strong{display:block;font-size:28px;margin:7px 0}.eps-card span,.eps-card em{font-size:12px;color:var(--mocha);font-style:normal;line-height:1.6}.source{margin-top:15px;padding-top:12px;border-top:1px solid var(--grounds);font-size:12px;color:var(--mocha)}.source a{color:var(--caramel);font-weight:800}.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--grounds);border-radius:14px;color:var(--mocha)}@media(max-width:640px){.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}}
+:root{--milk:#f8f2e8;--foam:#fffdf8;--grounds:#ded1c0;--espresso:#2f241c;--mocha:#756657;--green:#264f42;--caramel:#a96f3f}*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}.wrap{max-width:1040px;margin:auto;padding:24px 18px 60px}.back{color:var(--green);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:20px;padding:22px;margin-top:16px}.hero h1{margin:5px 0 4px;font-size:30px}.en-name{color:var(--mocha);font-size:14px;margin-bottom:10px}.meta{color:var(--mocha);line-height:1.8}.price{font-size:26px;font-weight:850}.panel h2{margin:0 0 6px}.note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}.info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.info-card,.quarter-card{border:1px solid var(--grounds);border-radius:14px;padding:13px;background:white}.info-card small,.quarter-card small{display:block;color:var(--mocha);font-weight:750}.info-card strong,.quarter-card strong{display:block;margin-top:5px;font-size:18px}.quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.eps-card{border:1px solid var(--grounds);border-radius:16px;padding:16px;background:white}.eps-card small,.eps-card span,.eps-card em{display:block}.eps-card small{font-weight:850;color:var(--green)}.eps-card strong{display:block;font-size:28px;margin:7px 0}.eps-card span,.eps-card em{font-size:12px;color:var(--mocha);font-style:normal;line-height:1.6}.source{margin-top:15px;padding-top:12px;border-top:1px solid var(--grounds);font-size:12px;color:var(--mocha)}.source a{color:var(--caramel);font-weight:800}.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--grounds);border-radius:14px;color:var(--mocha)}@media(max-width:760px){.info-grid,.quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}}
 </style></head><body><main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
-<section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='price'>最近收盤 %s</div></section>
+<section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='en-name'>%s</div><div class='price'>最近收盤 %s</div><div class='meta'>資料日 %s</div></section>
+<section class='panel'><h2>個股資訊</h2><p class='note'>以下為公開歷史與基本資料，未登入也可查看。</p>
+<div class='info-grid'>
+<div class='info-card'><small>市值</small><strong>%s</strong></div>
+<div class='info-card'><small>本益比</small><strong>%s</strong></div>
+<div class='info-card'><small>殖利率</small><strong>%s</strong></div>
+<div class='info-card'><small>20 日報酬</small><strong>%s</strong></div>
+<div class='info-card'><small>60 日報酬</small><strong>%s</strong></div>
+<div class='info-card'><small>50 日均線</small><strong>%s</strong></div>
+<div class='info-card'><small>150 日均線</small><strong>%s</strong></div>
+<div class='info-card'><small>最近季度 EPS 年增</small><strong>%s</strong></div>
+</div></section>
+<section class='panel'><h2>今年與去年季度 EPS</h2><p class='note'>已公布的實際季度 EPS 為公開資訊；尚未公布的季度顯示「—」。</p><div class='quarter-grid'>%s</div></section>
 <section class='panel' id='privateEpsPanel' data-symbol='%s'><h2>分析師 EPS 預估</h2>
-<p class='note'>此區為私人研究資料，只對指定 Firebase 帳戶開放；伺服器會驗證登入 token，未授權帳戶無法取得 EPS JSON。<br><a href='/eps-coverage' style='color:var(--caramel);font-weight:800'>查看目前 EPS 資料覆蓋 →</a></p>
+<p class='note'>未來 EPS consensus 為私人研究資料，只對指定 Firebase 帳戶開放；未授權帳戶無法取得預估 JSON。<br><a href='/eps-coverage' style='color:var(--caramel);font-weight:800'>查看目前 EPS 資料覆蓋 →</a></p>
 <div class='eps-grid' id='privateEpsGrid'><div class='empty'>正在確認私人研究權限…</div></div>
 <div class='source' id='privateEpsSource'>資料未載入</div></section></main>
 <script type='module'>
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-const panel=document.getElementById('privateEpsPanel'),grid=document.getElementById('privateEpsGrid'),source=document.getElementById('privateEpsSource');
-const symbol=panel.dataset.symbol;
-// The gateway rewrites root API paths for mounted market pages.
-const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const fmt=v=>{const n=Number(v);return Number.isFinite(n)?n.toFixed(2).replace(/0+$/,'').replace(/\.$/,''):'—'};
-async function renderPrivate(user){
-  if(!user){grid.innerHTML="<div class='empty'>請先使用你的 Stock Coffee 帳戶登入後再查看。</div>";source.textContent='私人研究資料未解鎖';return}
-  try{
-    const token=await user.getIdToken();
-    const res=await fetch('/api/account/eps-forecast/'+encodeURIComponent(symbol),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-    const body=await res.json().catch(()=>({}));
-    if(res.status===401){grid.innerHTML="<div class='empty'>登入狀態已失效，請回入口首頁重新登入。</div>";source.textContent='需要重新登入';return}
-    if(res.status===503&&body.code==='private_research_not_configured'){grid.innerHTML="<div class='empty'>伺服器尚未設定 PRIVATE_RESEARCH_EMAILS / PRIVATE_RESEARCH_UIDS，因此私人 EPS 目前鎖定。</div>";source.textContent='Zeabur 私人研究白名單尚未設定';return}
-    if(res.status===403){grid.innerHTML="<div class='empty'>你已登入，但這個帳戶不在私人 EPS 白名單內。</div>";source.textContent='目前登入帳戶未獲授權';return}
-    if(!res.ok||!body.ok)throw new Error(body.error||'load failed');
-    const d=body.data||{},rows=d.estimates||[];
-    if(!rows.length){grid.innerHTML="<div class='empty'>EPS 預估正在每日分批建立，這檔目前尚無快取資料。</div>"}
-    else{grid.innerHTML=rows.map(r=>{const fy=esc(String(r.fiscal_year||r.fiscal_end||'FY')+'E');const rev=(r.revisions_up!=null||r.revisions_down!=null)?' · 近四週上修 '+esc(r.revisions_up??0)+' / 下修 '+esc(r.revisions_down??0):'';return "<article class='eps-card'><small>"+fy+"</small><strong>"+esc(fmt(r.eps))+"</strong><span>低 "+esc(fmt(r.low))+" / 高 "+esc(fmt(r.high))+"</span><em>分析師 "+esc(r.analyst_count??'—')+" 家"+rev+"</em></article>"}).join('')}
-    const when=esc(d.source_updated_at||d.fetched_at||'—'),url=esc(d.source_url||''),label=esc(d.source||'EPS consensus');
-    source.innerHTML='資訊更新：'+when+' · 資料來源：'+(url?"<a href='"+url+"' target='_blank' rel='noopener'>"+label+"</a>":label);
-  }catch(e){grid.innerHTML="<div class='empty'>私人 EPS 資料目前無法載入。</div>";source.textContent='請稍後再試'}
-}
-try{
-  const cfgRes=await fetch('/api/account/config',{cache:'no-store'}),cfg=await cfgRes.json();
-  if(!cfg?.enabled||!cfg.firebase)throw new Error('auth unavailable');
-  const app=getApps().length?getApps()[0]:initializeApp(cfg.firebase);
-  onAuthStateChanged(getAuth(app),u=>renderPrivate(u||null));
-}catch(e){grid.innerHTML="<div class='empty'>登入服務目前無法使用，因此不顯示私人 EPS 資料。</div>";source.textContent='私人研究資料已鎖定'}
+const panel=document.getElementById('privateEpsPanel'),grid=document.getElementById('privateEpsGrid'),source=document.getElementById('privateEpsSource');const symbol=panel.dataset.symbol;
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));const fmt=v=>{const n=Number(v);return Number.isFinite(n)?n.toFixed(2).replace(/0+$/,'').replace(/\.$/,''):'—'};
+async function renderPrivate(user){if(!user){grid.innerHTML="<div class='empty'>請先登入授權帳戶後查看未來 EPS 預估。</div>";source.textContent='私人研究資料未解鎖';return}try{const token=await user.getIdToken();const res=await fetch('/api/account/eps-forecast/'+encodeURIComponent(symbol),{headers:{Authorization:'Bearer '+token},cache:'no-store'});const body=await res.json().catch(()=>({}));if(res.status===401){grid.innerHTML="<div class='empty'>登入狀態已失效，請重新登入。</div>";return}if(res.status===403){grid.innerHTML="<div class='empty'>此帳戶沒有私人 EPS 預估權限。</div>";source.textContent='未授權';return}if(res.status===503&&body.code==='private_research_not_configured'){grid.innerHTML="<div class='empty'>私人研究白名單尚未設定。</div>";return}if(!res.ok||!body.ok)throw new Error(body.error||'load failed');const d=body.data||{},rows=d.estimates||[];if(!rows.length){grid.innerHTML="<div class='empty'>這檔目前尚無未來 EPS 預估快取。</div>"}else{grid.innerHTML=rows.map(r=>{const fy=esc(String(r.fiscal_year||r.fiscal_end||'FY')+'E');const rev=(r.revisions_up!=null||r.revisions_down!=null)?' · 近四週上修 '+esc(r.revisions_up??0)+' / 下修 '+esc(r.revisions_down??0):'';return "<article class='eps-card'><small>"+fy+"</small><strong>"+esc(fmt(r.eps))+"</strong><span>低 "+esc(fmt(r.low))+" / 高 "+esc(fmt(r.high))+"</span><em>分析師 "+esc(r.analyst_count??'—')+" 家"+rev+"</em></article>"}).join('')}const when=esc(d.source_updated_at||d.fetched_at||'—'),url=esc(d.source_url||''),label=esc(d.source||'EPS consensus');source.innerHTML='資訊更新：'+when+' · 資料來源：'+(url?"<a href='"+url+"' target='_blank' rel='noopener'>"+label+"</a>":label)}catch(e){grid.innerHTML="<div class='empty'>私人 EPS 資料目前無法載入。</div>";source.textContent='請稍後再試'}}
+try{const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json();if(!cfg?.enabled||!cfg.firebase)throw new Error('auth unavailable');const app=getApps().length?getApps()[0]:initializeApp(cfg.firebase);onAuthStateChanged(getAuth(app),u=>renderPrivate(u||null))}catch(e){grid.innerHTML="<div class='empty'>登入服務目前無法使用，因此不顯示私人 EPS 預估。</div>";source.textContent='私人研究資料已鎖定'}
 </script></body></html>""" % (
         html_escape(symbol), html_escape(title), rank or "—", html_escape(str(meta.get("sector") or "—")),
-        html_escape(title), html_escape(symbol), html_escape(fmt(last_close)), html_escape(symbol, quote=True))
+        html_escape(title), html_escape(symbol), html_escape(english_name), html_escape(fmt(last_close)),
+        html_escape(price_date), html_escape(cap_text), html_escape(fmt(per)), html_escape(yield_text),
+        html_escape((fmt(ret20) + "%") if ret20 is not None else "—"),
+        html_escape((fmt(ret60) + "%") if ret60 is not None else "—"),
+        html_escape(fmt(ma50)), html_escape(fmt(ma150)),
+        html_escape((fmt(fund.get("eps_yoy")) + "%") if fund.get("eps_yoy") is not None else "—"),
+        quarterly_html, html_escape(symbol, quote=True))
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
