@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 92,
+      "title": "EPS 覆蓋未滿時每小時補抓並於每月首日全量重審",
+      "body": "私人 EPS 覆蓋未達 300/300 時，每小時只補抓缺少預估的股票；補齊後停止高頻外部請求。每月 1 日以台灣時間對前 300 大美股完整重新審查一次 EPS forecast，之後若仍有缺漏再恢復每小時補抓。",
+      "date": "2026-09-23",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/92",
+      "merged_at": "2026-09-23T14:20:44Z"
+    },
+    {
       "number": 90,
       "title": "美股查詢補齊個股資訊、季度 EPS 與私人覆蓋入口",
       "body": "美股股票查詢頁新增僅私人研究白名單帳戶可見的 EPS 覆蓋入口；個股頁公開補上市值、產業、報酬、均線、本益比／殖利率，以及今年與去年 Q1～Q4 的實際季度 EPS；未來分析師 EPS 預估仍只對授權帳戶開放。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/77",
       "merged_at": "2026-09-22T12:30:19Z"
-    },
-    {
-      "number": 75,
-      "title": "修正桌機 Google 登入並明確診斷私人 EPS 權限",
-      "body": "桌機在同網域 Firebase authDomain 下改走 redirect；私人 EPS 錯誤改為區分 allowlist 未設定、帳戶未授權與 token 過期。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/75",
-      "merged_at": "2026-09-22T11:52:19Z"
     }
   ]
 }
