@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 90,
+      "title": "美股查詢補齊個股資訊、季度 EPS 與私人覆蓋入口",
+      "body": "美股股票查詢頁新增僅私人研究白名單帳戶可見的 EPS 覆蓋入口；個股頁公開補上市值、產業、報酬、均線、本益比／殖利率，以及今年與去年 Q1～Q4 的實際季度 EPS；未來分析師 EPS 預估仍只對授權帳戶開放。",
+      "date": "2026-09-23",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/90",
+      "merged_at": "2026-09-23T11:52:46Z"
+    },
+    {
       "number": 88,
       "title": "EPS 覆蓋頁可直接開啟已有預估的個股",
       "body": "私人 EPS 覆蓋頁中的「已有 EPS」股票代號現在可直接點擊，進入對應個股頁查看 EPS 預估；尚無 EPS 的股票仍維持純文字。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/75",
       "merged_at": "2026-09-22T11:52:19Z"
-    },
-    {
-      "number": 74,
-      "title": "美股個股頁新增私人 EPS 預估與自動追蹤",
-      "body": "新增美股市值前 300 大個股頁與私人分析師 EPS 預估，僅指定 Firebase 帳戶可取得未來年度 consensus、high/low、分析師家數與修正資訊。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/74",
-      "merged_at": "2026-09-22T11:23:59Z"
     }
   ]
 }
