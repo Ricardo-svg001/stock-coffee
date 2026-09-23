@@ -14317,7 +14317,7 @@ main{max-width:1100px;margin:auto;padding:24px 18px 70px}.top{display:flex;gap:1
 .controls{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.controls input,.controls select{min-height:42px;border:1px solid var(--grounds);border-radius:11px;background:#fff;padding:0 12px;color:var(--espresso);font:700 14px inherit}.controls input{flex:1 1 260px}
 .status{color:var(--mocha);font-size:13px;margin:8px 0 12px}.table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}
 table{width:100%;border-collapse:collapse;min-width:780px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);text-align:left;font-size:13px;white-space:nowrap}th{position:sticky;top:0;background:#f7f0e3;z-index:1;color:var(--mocha)}
-tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}.name{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}.sym a{color:var(--caramel);text-decoration:none}.sym a:hover{text-decoration:underline}.name{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .badge{display:inline-block;border:1px solid var(--grounds);border-radius:999px;padding:2px 8px;font-size:11px}.empty{padding:18px;color:var(--mocha)}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:23px}}
 </style></head><body><main>
@@ -14343,7 +14343,7 @@ let DATA=[];
 function render(){
  const raw=($('#q').value||'').trim().toUpperCase(),f=$('#filter').value;
  const rows=DATA.filter(r=>(!raw||String(r.symbol||'').toUpperCase().includes(raw)||String(r.name||'').toUpperCase().includes(raw)||String(r.name_zh||'').toUpperCase().includes(raw))&&(f==='all'||(f==='covered'&&r.has_data)||(f==='missing'&&!r.has_data)));
- $('#rows').innerHTML=rows.length?rows.map(r=>'<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+esc(r.symbol)+'</td><td class="name">'+esc(r.name_zh||r.name||'—')+'</td><td class="'+(r.has_data?'ok':'miss')+'">'+(r.has_data?'已有':'缺少')+'</td><td>'+(r.provider?'<span class="badge">'+esc(r.provider)+'</span>':'—')+'</td><td>'+esc((r.fiscal_years||[]).join(' / ')||'—')+'</td><td>'+esc(r.source_updated_at||'—')+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">沒有符合條件的股票。</td></tr>';
+ $('#rows').innerHTML=rows.length?rows.map(r=>{const sym=esc(r.symbol),stockLink=r.has_data?'<a href="/stock?code='+encodeURIComponent(r.symbol)+'" title="查看 '+sym+' EPS 預估">'+sym+'</a>':sym;return '<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+stockLink+'</td><td class="name">'+esc(r.name_zh||r.name||'—')+'</td><td class="'+(r.has_data?'ok':'miss')+'">'+(r.has_data?'已有':'缺少')+'</td><td>'+(r.provider?'<span class="badge">'+esc(r.provider)+'</span>':'—')+'</td><td>'+esc((r.fiscal_years||[]).join(' / ')||'—')+'</td><td>'+esc(r.source_updated_at||'—')+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">沒有符合條件的股票。</td></tr>';
 }
 async function load(user){
  if(!user){$('#status').textContent='請先回 Stock Coffee 首頁登入你的帳戶。';$('#rows').innerHTML='<tr><td colspan="8" class="empty">私人資料未解鎖。</td></tr>';return}
