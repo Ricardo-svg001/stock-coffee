@@ -15668,19 +15668,19 @@ def _ensure_background():
                 MACRO_STATE["thread_started"] = True
             except Exception as e:
                 MACRO_STATE["last_result"] = "排程啟動失敗：%s" % str(e)[:100]
-            if os.environ.get("ENABLE_EPS_FORECAST_MAINTENANCE", "1") == "1":
-                try:
-                    t4 = threading.Thread(
-                        target=_eps_forecast_maintenance,
-                        name="eps-forecast-maintenance",
-                        daemon=True,
-                    )
-                    t4.start()
-                    EPS_FORECAST_MAINT_STATE["thread_started"] = True
-                except Exception as e:
-                    EPS_FORECAST_MAINT_STATE["last_result"] = (
-                        "EPS 維護排程啟動失敗：%s" % str(e)[:100]
-                    )
+        if os.environ.get("ENABLE_EPS_FORECAST_MAINTENANCE", "1") == "1":
+            try:
+                t4 = threading.Thread(
+                    target=_eps_forecast_maintenance,
+                    name="eps-forecast-maintenance",
+                    daemon=True,
+                )
+                t4.start()
+                EPS_FORECAST_MAINT_STATE["thread_started"] = True
+            except Exception as e:
+                EPS_FORECAST_MAINT_STATE["last_result"] = (
+                    "EPS 維護排程啟動失敗：%s" % str(e)[:100]
+                )
 
 
 @app.before_request
