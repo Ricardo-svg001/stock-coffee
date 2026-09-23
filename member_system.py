@@ -330,6 +330,17 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
             return jsonify(ok=False, error=str(exc)), 503
 
     if market == "us" and market_module is not None:
+        @app.get("/api/account/private-research-access")
+        @_auth_required
+        def account_private_research_access():
+            if not _private_research_configured():
+                return jsonify(ok=True, allowed=False, configured=False)
+            return jsonify(
+                ok=True,
+                configured=True,
+                allowed=_private_research_allowed(request.firebase_claims),
+            )
+
         @app.get("/api/account/eps-forecast/<symbol>")
         @_auth_required
         def account_eps_forecast(symbol):
