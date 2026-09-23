@@ -58,6 +58,6 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt pytest
       - run: python -m unittest tests.test_support_and_industry_layout
-      - run: python -m pytest tests/test_finra_margin_debt.py tests/test_finnhub_eps_provider.py tests/test_desktop_stock_search.py tests/test_eps_eager_fetch.py tests/test_eps_coverage_dashboard.py tests/test_eps_parser_prefetch.py -q
+      - run: python -m pytest tests/test_finra_margin_debt.py tests/test_finnhub_eps_provider.py tests/test_desktop_stock_search.py tests/test_eps_eager_fetch.py tests/test_eps_coverage_dashboard.py tests/test_eps_parser_prefetch.py tests/test_eps_coverage_links.py -q
       - run: python -m pytest tests/test_private_eps_paths.py tests/test_prefix.py -q
         working-directory: .
