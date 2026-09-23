@@ -743,7 +743,14 @@ NASDAQ_EPS_FORECAST = "https://api.nasdaq.com/api/analyst/{sym}/earnings-forecas
 FINNHUB_EPS_ESTIMATE = "https://finnhub.io/api/v1/stock/eps-estimate"
 EPS_FORECAST_CACHE_HOURS = int(os.environ.get("EPS_FORECAST_CACHE_HOURS", "72"))
 EPS_FORECAST_DAILY_BATCH = max(1, min(150, int(os.environ.get("EPS_FORECAST_DAILY_BATCH", "100"))))
+EPS_FORECAST_HOURLY_BATCH = max(1, min(300, int(os.environ.get("EPS_FORECAST_HOURLY_BATCH", "300"))))
+EPS_FORECAST_RETRY_HOURS = max(1, int(os.environ.get("EPS_FORECAST_RETRY_HOURS", "1")))
 EPS_FORECAST_ROTATION_KEY = "eps_forecast_rotation_v1.json"
+EPS_FORECAST_MONTHLY_KEY = "eps_forecast_monthly_refresh_v1.json"
+EPS_FORECAST_MAINT_STATE = {
+    "enabled": False, "thread_started": False, "last_run": "—",
+    "last_result": "—", "covered": 0, "missing": 0, "monthly": "—",
+}
 EPS_FORECAST_PROVIDER_ORDER = tuple(
     x.strip().lower()
     for x in os.environ.get("EPS_FORECAST_PROVIDER_ORDER", "finnhub,nasdaq").split(",")
@@ -1037,10 +1044,41 @@ def get_eps_forecast(symbol, max_age_hours=EPS_FORECAST_CACHE_HOURS, allow_netwo
     return stale or {}
 
 
+def _eps_forecast_symbols(universe):
+    return [str(u.get("symbol") or "").upper() for u in list(universe)[:300]
+            if u.get("symbol")]
+
+
+def eps_forecast_coverage(universe):
+    """Return top-300 EPS cache coverage without making network requests."""
+    symbols = _eps_forecast_symbols(universe)
+    covered, missing = [], []
+    for sym in symbols:
+        payload = _load_cache(_eps_forecast_key(sym), None) or {}
+        (covered if payload.get("estimates") else missing).append(sym)
+    return {"total": len(symbols), "covered": covered, "missing": missing}
+
+
+def _refresh_eps_symbols(symbols):
+    """Force-refresh exactly these symbols and keep old cache on provider failure."""
+    symbols = [str(sym or "").upper() for sym in symbols if sym]
+    updated = 0
+
+    def work(sym):
+        before = _load_cache(_eps_forecast_key(sym), None) or {}
+        result = get_eps_forecast(sym, max_age_hours=0, allow_network=True)
+        return (bool(result.get("estimates")) and
+                result.get("fetched_at") != before.get("fetched_at"))
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for ok in ex.map(work, symbols):
+            updated += 1 if ok else 0
+    return {"attempted": len(symbols), "updated": updated}
+
+
 def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
-    """Fill missing EPS caches first, then refresh the oldest slice of top-300 stocks."""
-    symbols = [str(u.get("symbol") or "").upper() for u in list(universe)[:300]
-               if u.get("symbol")]
+    """Startup/daily fill: missing caches first, then refresh a rotating slice."""
+    symbols = _eps_forecast_symbols(universe)
     if not symbols:
         return {"updated": 0, "attempted": 0, "reason": "empty universe"}
     today = _utcnow().strftime("%Y-%m-%d")
@@ -1050,34 +1088,100 @@ def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
                 "cursor": int(state.get("cursor") or 0)}
     cursor = int(state.get("cursor") or 0) % len(symbols)
     batch_size = min(max(1, int(batch_size)), len(symbols))
-
-    # Missing caches have the highest priority. Keep a rotating starting point so
-    # repeated provider failures in one symbol range cannot starve the rest forever.
     rotated = [symbols[(cursor + i) % len(symbols)] for i in range(len(symbols))]
-    missing = [sym for sym in rotated
-               if not (_load_cache(_eps_forecast_key(sym), None) or {}).get("estimates")]
+    coverage = eps_forecast_coverage([{"symbol": s} for s in rotated])
+    missing = coverage["missing"]
     missing_set = set(missing)
     existing = [sym for sym in rotated if sym not in missing_set]
     selected = (missing + existing)[:batch_size]
-
-    updated = 0
-    # Keep concurrency deliberately low; Nasdaq is also used by the rest of this app.
-    def work(sym):
-        before = _load_cache(_eps_forecast_key(sym), None) or {}
-        result = get_eps_forecast(sym, max_age_hours=0, allow_network=True)
-        return bool(result.get("estimates")) and result.get("fetched_at") != before.get("fetched_at")
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        for ok in ex.map(work, selected):
-            updated += 1 if ok else 0
+    result = _refresh_eps_symbols(selected)
     next_cursor = (cursor + batch_size) % len(symbols)
     _save_cache(EPS_FORECAST_ROTATION_KEY, {
-        "date": today, "cursor": next_cursor, "attempted": len(selected),
-        "updated": updated, "universe": len(symbols),
+        "date": today, "cursor": next_cursor, "attempted": result["attempted"],
+        "updated": result["updated"], "universe": len(symbols),
         "missing_before": len(missing),
         "completed_at": _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
     })
-    return {"updated": updated, "attempted": len(selected), "cursor": next_cursor,
-            "missing_before": len(missing)}
+    return {**result, "cursor": next_cursor, "missing_before": len(missing)}
+
+
+def _eps_forecast_maintenance_once(universe=None, now_utc=None):
+    """Hourly completion + first-day monthly full review.
+
+    - While coverage is incomplete, retry only missing symbols each hour.
+    - On Taiwan-local day 1, force-refresh all top-300 once for the month.
+    """
+    universe = list(universe or (_load_cache("universe.json", None) or []))[:300]
+    symbols = _eps_forecast_symbols(universe)
+    if not symbols:
+        return {"reason": "empty universe", "attempted": 0, "updated": 0,
+                "covered": 0, "missing": 0, "monthly": False}
+
+    now_utc = now_utc or _utcnow()
+    tpe = now_utc + timedelta(hours=8)
+    month_key = tpe.strftime("%Y-%m")
+    monthly_state = _load_cache(EPS_FORECAST_MONTHLY_KEY, None) or {}
+    monthly_due = tpe.day == 1 and monthly_state.get("month") != month_key
+
+    coverage_before = eps_forecast_coverage(universe)
+    if monthly_due:
+        result = _refresh_eps_symbols(symbols)
+        _save_cache(EPS_FORECAST_MONTHLY_KEY, {
+            "month": month_key,
+            "attempted": result["attempted"],
+            "updated": result["updated"],
+            "completed_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        })
+        monthly = True
+    elif coverage_before["missing"]:
+        targets = coverage_before["missing"][:EPS_FORECAST_HOURLY_BATCH]
+        result = _refresh_eps_symbols(targets)
+        monthly = False
+    else:
+        result = {"attempted": 0, "updated": 0}
+        monthly = False
+
+    coverage_after = eps_forecast_coverage(universe)
+    return {
+        **result,
+        "covered": len(coverage_after["covered"]),
+        "missing": len(coverage_after["missing"]),
+        "total": coverage_after["total"],
+        "monthly": monthly,
+    }
+
+
+def _eps_forecast_maintenance():
+    """Independent EPS scheduler: retry incomplete coverage every hour."""
+    EPS_FORECAST_MAINT_STATE["enabled"] = True
+    while True:
+        try:
+            result = _eps_forecast_maintenance_once()
+            EPS_FORECAST_MAINT_STATE.update(
+                last_run=_utcnow().strftime("%Y-%m-%d %H:%M UTC"),
+                covered=result.get("covered", 0),
+                missing=result.get("missing", 0),
+                monthly=("本月已重新審查" if result.get("monthly")
+                         else EPS_FORECAST_MAINT_STATE.get("monthly", "—")),
+                last_result=(
+                    "每月全量重新審查：%d/%d 更新；覆蓋 %d/%d" %
+                    (result.get("updated", 0), result.get("attempted", 0),
+                     result.get("covered", 0), result.get("total", 0))
+                    if result.get("monthly") else
+                    "缺漏補抓：%d/%d 更新；覆蓋 %d/%d" %
+                    (result.get("updated", 0), result.get("attempted", 0),
+                     result.get("covered", 0), result.get("total", 0))
+                    if result.get("attempted", 0) else
+                    "EPS 覆蓋已完整：%d/%d，等待每月 1 日重新審查" %
+                    (result.get("covered", 0), result.get("total", 0))
+                ),
+            )
+        except Exception as exc:
+            EPS_FORECAST_MAINT_STATE.update(
+                last_run=_utcnow().strftime("%Y-%m-%d %H:%M UTC"),
+                last_result="EPS 維護失敗，1 小時後重試：%s" % str(exc)[:100],
+            )
+        time.sleep(EPS_FORECAST_RETRY_HOURS * 3600)
 
 
 def get_valuation(symbol, max_age_hours=24):
