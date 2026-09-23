@@ -6,7 +6,8 @@ MEMBER_SOURCE = Path(__file__).resolve().parents[3].joinpath("member_system.py")
 
 def test_eps_background_fill_prioritizes_missing_and_uses_larger_batch():
     assert 'EPS_FORECAST_DAILY_BATCH = max(1, min(150, int(os.environ.get("EPS_FORECAST_DAILY_BATCH", "100"))))' in APP_SOURCE
-    assert 'missing = [sym for sym in rotated' in APP_SOURCE
+    assert 'coverage = eps_forecast_coverage([{"symbol": s} for s in rotated])' in APP_SOURCE
+    assert 'missing = coverage["missing"]' in APP_SOURCE
     assert 'selected = (missing + existing)[:batch_size]' in APP_SOURCE
     assert '"missing_before": len(missing)' in APP_SOURCE
 
