@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 94,
+      "title": "台股個股頁新增 EPS 預估、覆蓋統計與定期抓取",
+      "body": "台股個股頁新增市場 EPS 預估；第一版使用鉅亨網公開新聞搜尋 API 整理 FactSet 調查中的年度 EPS 預估並保留來源連結。新增前 300 大 EPS forecast 覆蓋頁、股票查詢入口，以及每小時缺漏補抓、24 小時 negative cache 與每月 1 日全量重新審查排程。",
+      "date": "2026-09-24",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/94",
+      "merged_at": "2026-09-24T01:28:24Z"
+    },
+    {
       "number": 92,
       "title": "EPS 覆蓋未滿時每小時補抓並於每月首日全量重審",
       "body": "私人 EPS 覆蓋未達 300/300 時，每小時只補抓缺少預估的股票；補齊後停止高頻外部請求。每月 1 日以台灣時間對前 300 大美股完整重新審查一次 EPS forecast，之後若仍有缺漏再恢復每小時補抓。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/78",
       "merged_at": "2026-09-22T14:09:59Z"
-    },
-    {
-      "number": 77,
-      "title": "修復美股個股頁登入服務錯誤與私人 EPS 無法載入",
-      "body": "修復美股個股頁登入後私人 EPS API 因重複 /us 前綴而 404 的問題，登入設定與 EPS 請求改由網站統一處理市場路徑。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/77",
-      "merged_at": "2026-09-22T12:30:19Z"
     }
   ]
 }
