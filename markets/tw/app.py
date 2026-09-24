@@ -13503,22 +13503,45 @@ def index(slug=None):
     return render_template_string(html)
 
 
+def _active_etf_module():
+    """Load the sibling active_etf.py without depending on the process working directory."""
+    import importlib.util
+    import sys
+    mod_name = "stock_coffee_tw_active_etf"
+    cached = sys.modules.get(mod_name)
+    if cached is not None:
+        return cached
+    mod_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "active_etf.py")
+    spec = importlib.util.spec_from_file_location(mod_name, mod_path)
+    if spec is None or spec.loader is None:
+        raise ImportError("unable to load active_etf.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
 @app.route("/active-etfs")
 def active_etf_page():
     """Top-five Taiwan active ETF ranking with NAV trend and latest holdings."""
-    try:
-        from active_etf import page_payload, render_page
-    except ImportError:
-        from .active_etf import page_payload, render_page
     period = request.args.get("period", "6m")
     if period not in {"1m", "3m", "6m", "1y"}:
         period = "6m"
     try:
-        payload = page_payload(period)
-        html = render_page(payload)
-    except Exception as exc:
-        html = render_page({"period": period, "leaders": [], "universe_count": 0})
-        html = html.replace("目前掃描 0 檔主動式 ETF", "基金資料暫時無法更新")
+        mod = _active_etf_module()
+        payload = mod.page_payload(period)
+        html = mod.render_page(payload)
+    except Exception:
+        try:
+            mod = _active_etf_module()
+            html = mod.render_page({"period": period, "leaders": [], "universe_count": 0})
+            html = html.replace("目前掃描 0 檔主動式 ETF", "基金資料暫時無法更新")
+        except Exception:
+            html = """<!doctype html><html lang='zh-Hant-TW'><head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'><title>主動式 ETF</title></head>
+<body><main style='max-width:760px;margin:40px auto;padding:0 18px;font-family:-apple-system,BlinkMacSystemFont,sans-serif'>
+<a href='/' style='color:#2f4a3a;font-weight:800;text-decoration:none'>← 台股咖啡館</a>
+<h1>主動式 ETF 報酬率統計</h1><p>基金資料目前無法更新，請稍後重新整理。</p></main></body></html>"""
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
