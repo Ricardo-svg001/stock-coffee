@@ -1,5 +1,6 @@
 import importlib.util
 import sys
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -15,13 +16,13 @@ def load_module():
     return mod
 
 
-def test_active_etf_page_renders_top_five_chart_and_holdings():
-    mod = load_module()
-    payload = {
-        "period": "6m",
-        "universe_count": 12,
-        "leaders": [
-            {
+class ActiveEtfPageTest(unittest.TestCase):
+    def test_active_etf_page_renders_top_five_chart_and_holdings(self):
+        mod = load_module()
+        payload = {
+            "period": "6m",
+            "universe_count": 12,
+            "leaders": [{
                 "rank": 1,
                 "symbol": "00981A",
                 "name": "主動統一台股增長",
@@ -34,19 +35,21 @@ def test_active_etf_page_renders_top_five_chart_and_holdings():
                     {"name": "台積電(2330.TW)", "weight": 10.12},
                     {"name": "聯發科(2454.TW)", "weight": 9.18},
                 ]},
-            }
-        ],
-    }
-    html = mod.render_page(payload)
-    assert "主動式 ETF 報酬率統計" in html
-    assert "00981A" in html
-    assert "58.53%" in html
-    assert "台積電(2330.TW)" in html
-    assert "同期投報率" in html
-    assert "const DATA=" in html
+            }],
+        }
+        html = mod.render_page(payload)
+        self.assertIn("主動式 ETF 報酬率統計", html)
+        self.assertIn("00981A", html)
+        self.assertIn("58.53%", html)
+        self.assertIn("台積電(2330.TW)", html)
+        self.assertIn("同期投報率", html)
+        self.assertIn("const DATA=", html)
+
+    def test_active_etf_navigation_and_route_are_registered(self):
+        self.assertIn('href="/active-etfs"', APP_TEXT)
+        self.assertIn('@app.route("/active-etfs")', APP_TEXT)
+        self.assertIn("page_payload(period)", APP_TEXT)
 
 
-def test_active_etf_navigation_and_route_are_registered():
-    assert 'href="/active-etfs"' in APP_TEXT
-    assert '@app.route("/active-etfs")' in APP_TEXT
-    assert "page_payload(period)" in APP_TEXT
+if __name__ == "__main__":
+    unittest.main()
