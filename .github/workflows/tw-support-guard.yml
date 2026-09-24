@@ -39,7 +39,7 @@ jobs:
           cache-dependency-path: markets/tw/requirements.txt
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest tests.test_about_sponsor tests.test_home_island_layout tests.test_sidebar_market_switch tests.test_breakout_structure tests.test_breakout_structure_daily
+      - run: python -m unittest tests.test_about_sponsor tests.test_home_island_layout tests.test_sidebar_market_switch tests.test_breakout_structure tests.test_breakout_structure_daily tests.test_tw_eps_forecast
 
   us-support-and-layout:
     name: US support and layout regression check
