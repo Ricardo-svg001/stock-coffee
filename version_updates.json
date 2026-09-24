@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 100,
+      "title": "強化台股 EPS 搜尋備援與來源診斷",
+      "body": "強化台股 EPS 預估抓取：鉅亨 JSON 搜尋改為最多翻 3 頁，新增 news.cnyes.com SSR HTML 備援搜尋與文章頁解析；negative cache 升至 v3 立即重試，並在診斷頁加入 API／HTML fallback／parser 命中與最後錯誤資訊，方便判斷 Zeabur 網路或資料解析問題。",
+      "date": "2026-09-24",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/100",
+      "merged_at": "2026-09-24T14:55:46Z"
+    },
+    {
       "number": 98,
       "title": "修正台股 EPS 搜尋結果標記導致 0 檔覆蓋",
       "body": "修正鉅亨搜尋 API 對關鍵字加上 `<mark>` 標記後，精確 `(股票代號-TW)` 比對全部失敗、導致台股 EPS 預估覆蓋長期維持 0/300 的問題；搜尋結果會先正規化 HTML，再進行 ticker 與 EPS 預估判斷，並升級 negative cache namespace 讓部署後立即重試。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/82",
       "merged_at": "2026-09-22T15:20:38Z"
-    },
-    {
-      "number": 80,
-      "title": "美股桌面頂欄新增常駐股票搜尋",
-      "body": "美股桌面版頂部品牌列新增常駐股票搜尋框，可搜尋市值前 300 大的股票代號、英文公司名稱或中文名稱，即時顯示最多 8 筆結果並直接進入個股頁。手機維持既有底部「查詢」入口。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/80",
-      "merged_at": "2026-09-22T14:58:03Z"
     }
   ]
 }
