@@ -13754,6 +13754,58 @@ def api_breakout_structure_diagnose():
     return jsonify(ok=True, **_stamp_name_en_tree(data))
 
 
+@app.route("/api/eps-forecast-coverage")
+@guard
+def api_eps_forecast_coverage():
+    data = tw_eps_forecast_coverage()
+    return jsonify(ok=True, **data)
+
+
+@app.route("/eps-forecast-coverage")
+def eps_forecast_coverage_page():
+    data = tw_eps_forecast_coverage()
+    rows = []
+    for r in data["rows"]:
+        code = html_escape(str(r["code"]))
+        name = html_escape(str(r["name"]))
+        if r["has_data"]:
+            code_html = '<a href="/stock?code=%s">%s</a>' % (code, code)
+            state = '<span class="ok">已有預估</span>'
+        else:
+            code_html = code
+            state = '<span class="miss">尚無資料</span>'
+        source = html_escape(str(r.get("source") or "—"))
+        if r.get("source_url"):
+            source = '<a href="%s" target="_blank" rel="noopener">%s</a>' % (
+                html_escape(str(r["source_url"]), quote=True), source)
+        rows.append(
+            "<tr><td>#%s</td><td class='sym'>%s</td><td>%s</td><td>%s</td>"
+            "<td>%s</td><td>%s</td><td>%s</td></tr>" %
+            (r["rank"], code_html, name, state,
+             html_escape(" / ".join(str(y) for y in r.get("years") or []) or "—"),
+             source, html_escape(str(r.get("fetched_at") or "—")))
+        )
+    pct = round(data["covered"] / data["total"] * 100, 1) if data["total"] else 0
+    html = """<!doctype html><html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>台股 EPS 預估覆蓋｜Stock Coffee</title>
+<style>
+:root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--mocha:#735943;--caramel:#a56c24;--green:#42664c}
+*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:1100px;margin:auto;padding:24px 18px 70px}.top{display:flex;justify-content:space-between;gap:12px}.top a,.sym a,td a{color:var(--caramel);font-weight:800;text-decoration:none}
+.hero,.panel,.stat{background:var(--foam);border:1px solid var(--grounds);border-radius:18px}.hero,.panel{padding:18px;margin-top:16px}.hero h1{margin:0 0 8px}.hero p{color:var(--mocha);line-height:1.7}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.stat{padding:14px}.stat small{display:block;color:var(--mocha);font-weight:700}.stat b{display:block;font-size:24px;margin-top:4px}
+.table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}table{width:100%;border-collapse:collapse;min-width:820px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);font-size:13px;text-align:left;white-space:nowrap}th{background:#f7f0e3;color:var(--mocha);position:sticky;top:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main>
+<div class="top"><a href="/search">← 股票查詢</a><a href="/">台股咖啡館</a></div>
+<section class="hero"><h1>台股 EPS 預估覆蓋</h1><p>整理公開網站對市值前 300 大台股的未來年度 EPS 預估。預估值不是公司公告財報，可能隨分析師更新而變動；每筆資料保留原始來源連結。</p></section>
+<div class="stats"><div class="stat"><small>已抓到</small><b>%s</b></div><div class="stat"><small>尚無資料</small><b>%s</b></div><div class="stat"><small>總股票數</small><b>%s</b></div><div class="stat"><small>覆蓋率</small><b>%s%%</b></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>排名</th><th>股票</th><th>公司</th><th>狀態</th><th>預估年度</th><th>來源</th><th>抓取時間</th></tr></thead><tbody>%s</tbody></table></div></section>
+</main></body></html>""" % (data["covered"], data["missing"], data["total"], pct, "".join(rows))
+    return app.response_class(html, mimetype="text/html")
+
+
 @app.route("/api/stock-detail")
 @guard
 def api_stock_detail():
