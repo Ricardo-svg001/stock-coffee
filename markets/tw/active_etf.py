@@ -103,7 +103,18 @@ def fetch_return_profile(symbol):
         return cached
     out = {"symbol": symbol, "name": symbol, "returns": {}}
     try:
-        tables = _read_tables(MONEYDJ_RETURN.format(symbol=symbol))
+        url = MONEYDJ_RETURN.format(symbol=symbol)
+        response = requests.get(url, headers=HEADERS, timeout=15)
+        response.raise_for_status()
+        page_text = response.text
+        tables = pd.read_html(StringIO(page_text))
+        title_match = re.search(r"<title[^>]*>(.*?)</title>", page_text, flags=re.I | re.S)
+        if title_match:
+            title_text = re.sub(r"<[^>]+>", "", title_match.group(1))
+            title_text = re.sub(r"[-–｜|].*$", "", title_text).strip()
+            title_text = re.sub(r"\\([^)]*\\)", "", title_text).strip()
+            if title_text:
+                out["name"] = title_text
         for table in tables:
             if table.empty:
                 continue
@@ -257,7 +268,7 @@ def render_page(payload):
             "<article class='fund-card' data-symbol='%s'>"
             "<div class='rank'>#%s</div><div><h2>%s <small>%s</small></h2>"
             "<div class='ret'>%s：<b>%s%%</b></div></div>"
-            "<button type='button' onclick="selectFund('%s')">查看淨值與持股</button></article>" %
+            "<button type='button' onclick=\"selectFund('%s')\">查看淨值與持股</button></article>" %
             (sym, r["rank"], name, sym, period_labels.get(period, period),
              "—" if ret is None else ("%.2f" % ret), sym)
         )
@@ -300,7 +311,7 @@ function renderChart(){const d=DATA[current],rows=(d?.nav||[]).filter(r=>Number.
 const vals=rows.map(r=>Number(r[metric])),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min||1)*.08,lo=min-pad,hi=max+pad,W=760,H=280,L=42,R=12,T=16,B=30;
 const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo||1);let path=rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(Number(r[metric])).toFixed(1)).join(' ');
 svg.innerHTML="<line class='axis' x1='"+L+"' y1='"+(H-B)+"' x2='"+(W-R)+"' y2='"+(H-B)+"'/><path class='line' d='"+path+"'/>"+rows.map((r,i)=>"<circle class='point' cx='"+x(i).toFixed(1)+"' cy='"+y(Number(r[metric])).toFixed(1)+"' r='2.5'/>").join('');
-document.getElementById('chartNote').textContent=rows[0].date+' → '+rows[rows.length-1].date+' · '+(metric==='nav'?'最新淨值 '+rows[rows.length-1].nav:'同期報酬 '+rows[rows.length-1].return_pct+'%%');}
+document.getElementById('chartNote').textContent=rows[0].date+' → '+rows[rows.length-1].date+' · '+(metric==='nav'?'最新淨值 '+rows[rows.length-1].nav:'同期報酬 '+rows[rows.length-1].return_pct+'%');}
 render();
 </script></body></html>"""
     return (html.replace("%s", "__UNUSED__", 0)
