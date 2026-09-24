@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 98,
+      "title": "修正台股 EPS 搜尋結果標記導致 0 檔覆蓋",
+      "body": "修正鉅亨搜尋 API 對關鍵字加上 `<mark>` 標記後，精確 `(股票代號-TW)` 比對全部失敗、導致台股 EPS 預估覆蓋長期維持 0/300 的問題；搜尋結果會先正規化 HTML，再進行 ticker 與 EPS 預估判斷，並升級 negative cache namespace 讓部署後立即重試。",
+      "date": "2026-09-24",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/98",
+      "merged_at": "2026-09-24T11:40:01Z"
+    },
+    {
       "number": 96,
       "title": "修正台股 EPS 覆蓋頁 500 錯誤",
       "body": "修正台股 `/eps-forecast-coverage` 因 HTML 模板 CSS 中 literal `%` 未跳脫而造成的 500 Internal Server Error；新增 Flask route regression test，確認頁面回 200、覆蓋率可正常顯示，且已有 EPS 預估的股票可直接進入個股頁。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/80",
       "merged_at": "2026-09-22T14:58:03Z"
-    },
-    {
-      "number": 79,
-      "title": "補齊 PR74～78 至網站版本更新",
-      "body": "修正私有 repo 在 Zeabur 無法即時讀 GitHub 時，版本更新備援檔停在 PR #72 的問題；補入 #74～#78，讓部署內建版本紀錄也能顯示最新功能。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/79",
-      "merged_at": "2026-09-22T14:26:11Z"
     }
   ]
 }
