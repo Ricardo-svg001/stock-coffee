@@ -45,6 +45,28 @@ class ActiveEtfPageTest(unittest.TestCase):
         self.assertIn("同期投報率", html)
         self.assertIn("const DATA=", html)
 
+    def test_active_etf_route_returns_200_with_loaded_module(self):
+        import importlib.util
+        app_path = ROOT / "markets" / "tw" / "app.py"
+        spec = importlib.util.spec_from_file_location("tw_app_active_etf_route_test", app_path)
+        app_mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = app_mod
+        spec.loader.exec_module(app_mod)
+
+        class FakeModule:
+            @staticmethod
+            def page_payload(period):
+                return {"period": period, "universe_count": 1, "leaders": []}
+
+            @staticmethod
+            def render_page(payload):
+                return "<html><body>active etf ok</body></html>"
+
+        app_mod._active_etf_module = lambda: FakeModule
+        resp = app_mod.app.test_client().get("/active-etfs?period=6m")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("active etf ok", resp.get_data(as_text=True))
+
     def test_active_etf_navigation_and_route_are_registered(self):
         self.assertIn('href="/active-etfs"', APP_TEXT)
         self.assertIn('@app.route("/active-etfs")', APP_TEXT)
