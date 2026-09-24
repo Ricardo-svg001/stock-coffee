@@ -266,7 +266,7 @@ def render_page(payload):
     import json
     safe_json = json.dumps(data_blob, ensure_ascii=False).replace("</", "<\\/")
     first = leaders[0]["symbol"] if leaders else ""
-    return """<!doctype html><html lang='zh-Hant-TW'><head><meta charset='utf-8'>
+    html = """<!doctype html><html lang='zh-Hant-TW'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,follow'>
 <title>台股主動式 ETF 報酬率統計｜Stock Coffee</title>
 <style>
@@ -302,4 +302,10 @@ const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo||1);let path
 svg.innerHTML="<line class='axis' x1='"+L+"' y1='"+(H-B)+"' x2='"+(W-R)+"' y2='"+(H-B)+"'/><path class='line' d='"+path+"'/>"+rows.map((r,i)=>"<circle class='point' cx='"+x(i).toFixed(1)+"' cy='"+y(Number(r[metric])).toFixed(1)+"' r='2.5'/>").join('');
 document.getElementById('chartNote').textContent=rows[0].date+' → '+rows[rows.length-1].date+' · '+(metric==='nav'?'最新淨值 '+rows[rows.length-1].nav:'同期報酬 '+rows[rows.length-1].return_pct+'%%');}
 render();
-</script></body></html>""" % (buttons, payload.get("universe_count", 0), "".join(cards), safe_json, repr(first))
+</script></body></html>"""
+    return (html.replace("%s", "__UNUSED__", 0)
+            .replace("<div class='periods'>%s</div>", "<div class='periods'>" + buttons + "</div>")
+            .replace("目前掃描 %s 檔主動式 ETF", "目前掃描 " + str(payload.get("universe_count", 0)) + " 檔主動式 ETF")
+            .replace("<div class='leaders'>%s</div>", "<div class='leaders'>" + "".join(cards) + "</div>")
+            .replace("const DATA=%s;", "const DATA=" + safe_json + ";")
+            .replace("let current=%s, metric='nav';", "let current=" + repr(first) + ", metric='nav';"))
