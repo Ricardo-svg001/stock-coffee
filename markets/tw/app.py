@@ -5500,7 +5500,7 @@ def get_industry_analysis():
 
 TW_EPS_FORECAST_SEARCH_URL = "https://api.cnyes.com/media/api/v1/search/news"
 TW_EPS_FORECAST_PREFIX = "tw_eps_forecast_v1_"
-TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v2_"
+TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v3_"
 TW_EPS_FORECAST_MONTHLY_KEY = "tw_eps_forecast_monthly_refresh_v1.json"
 TW_EPS_FORECAST_BATCH = max(1, min(60, int(os.environ.get("TW_EPS_FORECAST_BATCH", "30"))))
 TW_EPS_FORECAST_RETRY_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_RETRY_HOURS", "1")))
@@ -5508,6 +5508,11 @@ TW_EPS_FORECAST_NEG_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_NEG_HOURS
 TW_EPS_FORECAST_STATE = {
     "enabled": False, "thread_started": False, "last_run": "—",
     "last_result": "—", "covered": 0, "missing": 0, "monthly": "—",
+}
+TW_EPS_FORECAST_SOURCE_DIAG = {
+    "api_ok": 0, "api_error": 0, "api_items": 0, "api_candidates": 0,
+    "html_ok": 0, "html_error": 0, "html_candidates": 0,
+    "parsed": 0, "last_error": "", "last_query": "",
 }
 
 
@@ -5601,60 +5606,148 @@ def _parse_cnyes_eps_forecast(title, body, code, url, publish_at=None):
     }
 
 
+def _cnyes_article_parse_from_url(url, code, publish_at=None):
+    """Fetch one public Cnyes article and parse FactSet EPS estimates."""
+    try:
+        page = requests.get(url, headers=HEADERS, timeout=20)
+        page.raise_for_status()
+        raw = page.text
+    except Exception as exc:
+        TW_EPS_FORECAST_SOURCE_DIAG["last_error"] = (
+            "article %s: %s" % (type(exc).__name__, str(exc)[:120])
+        )
+        return None
+    title_match = re.search(r"<h1[^>]*>(.*?)</h1>", raw, flags=re.I | re.S)
+    if not title_match:
+        title_match = re.search(r"<title[^>]*>(.*?)</title>", raw, flags=re.I | re.S)
+    title = _html_text(title_match.group(1) if title_match else "")
+    body = _html_text(raw)
+    hay = title + " " + body
+    if "EPS預估" not in hay:
+        return None
+    if not re.search(r"\(%s-TW\)" % re.escape(str(code)), hay):
+        return None
+    return _parse_cnyes_eps_forecast(title, body, code, url, publish_at)
+
+
+def _cnyes_html_search_candidates(query, code, limit=12):
+    """Fallback for hosts where api.cnyes.com is blocked but news.cnyes.com works."""
+    url = "https://news.cnyes.com/search?q=" + quote(str(query))
+    TW_EPS_FORECAST_SOURCE_DIAG["last_query"] = str(query)
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=20)
+        r.raise_for_status()
+        TW_EPS_FORECAST_SOURCE_DIAG["html_ok"] += 1
+    except Exception as exc:
+        TW_EPS_FORECAST_SOURCE_DIAG["html_error"] += 1
+        TW_EPS_FORECAST_SOURCE_DIAG["last_error"] = (
+            "html search %s: %s" % (type(exc).__name__, str(exc)[:120])
+        )
+        return []
+    ids = []
+    for nid in re.findall(r"/news/(?:id/)?(\d+)", r.text):
+        if nid not in ids:
+            ids.append(nid)
+        if len(ids) >= limit:
+            break
+    TW_EPS_FORECAST_SOURCE_DIAG["html_candidates"] += len(ids)
+    return ["https://news.cnyes.com/news/id/%s" % nid for nid in ids]
+
+
 def _fetch_tw_eps_forecast_cnyes(code, name=""):
-    """Search Cnyes public news API for the latest exact Taiwan-stock EPS forecast article."""
+    """Find the newest public Cnyes/FactSet EPS article.
+
+    Primary path uses Cnyes' public JSON search API and walks a few pages.
+    If api.cnyes.com is unreachable from the deployment network, fall back to
+    the SSR search page on news.cnyes.com and dereference matching article URLs.
+    """
     queries = ["%s EPS預估" % code]
     if name:
         queries.append("%s EPS預估" % name)
+
     seen = set()
     candidates = []
     for q in queries:
-        try:
-            r = requests.get(TW_EPS_FORECAST_SEARCH_URL,
-                             params={"q": q, "page": 1},
-                             headers=HEADERS, timeout=20)
-            r.raise_for_status()
-            items = ((r.json() or {}).get("items") or {}).get("data") or []
-        except Exception:
-            continue
-        for item in items:
-            nid = item.get("newsId")
-            if not nid or nid in seen:
-                continue
-            seen.add(nid)
-            # Cnyes search wraps matched keywords in <mark>...</mark>.
-            # Normalise markup before exact ticker/EPS matching, otherwise
-            # "(<mark>2330</mark>-TW)" is incorrectly rejected as not "(2330-TW)".
-            title = _html_text(item.get("title") or "")
-            content = _html_text(item.get("content") or item.get("summary") or "")
-            hay = title + " " + content
-            if "EPS預估" not in hay or not re.search(r"\(%s-TW\)" % re.escape(str(code)), hay):
-                continue
-            clean_item = dict(item)
-            clean_item["title"] = title
-            clean_item["content"] = content
-            candidates.append(clean_item)
+        TW_EPS_FORECAST_SOURCE_DIAG["last_query"] = q
+        # Search API ranking is not strict; one page can miss an older FactSet
+        # article even for an exact ticker query. Walk up to three pages.
+        for page_no in (1, 2, 3):
+            try:
+                r = requests.get(
+                    TW_EPS_FORECAST_SEARCH_URL,
+                    params={"q": q, "page": page_no},
+                    headers=HEADERS,
+                    timeout=20,
+                )
+                r.raise_for_status()
+                payload = r.json() or {}
+                items = ((payload.get("items") or {}).get("data") or [])
+                TW_EPS_FORECAST_SOURCE_DIAG["api_ok"] += 1
+                TW_EPS_FORECAST_SOURCE_DIAG["api_items"] += len(items)
+            except Exception as exc:
+                TW_EPS_FORECAST_SOURCE_DIAG["api_error"] += 1
+                TW_EPS_FORECAST_SOURCE_DIAG["last_error"] = (
+                    "api search %s: %s" % (type(exc).__name__, str(exc)[:120])
+                )
+                break
+
+            if not items:
+                break
+            for item in items:
+                nid = item.get("newsId")
+                if not nid or nid in seen:
+                    continue
+                seen.add(nid)
+                title = _html_text(item.get("title") or "")
+                content = _html_text(
+                    item.get("content") or item.get("summary") or ""
+                )
+                hay = title + " " + content
+                if "EPS預估" not in hay:
+                    continue
+                if not re.search(r"\(%s-TW\)" % re.escape(str(code)), hay):
+                    continue
+                clean_item = dict(item)
+                clean_item["title"] = title
+                clean_item["content"] = content
+                candidates.append(clean_item)
+
+    TW_EPS_FORECAST_SOURCE_DIAG["api_candidates"] += len(candidates)
     candidates.sort(key=lambda x: int(x.get("publishAt") or 0), reverse=True)
 
-    for item in candidates[:5]:
+    for item in candidates[:8]:
         nid = item.get("newsId")
         url = "https://news.cnyes.com/news/id/%s" % nid
         title = str(item.get("title") or "")
         body = str(item.get("content") or item.get("summary") or "")
-        try:
-            page = requests.get(url, headers=HEADERS, timeout=20)
-            if page.ok:
-                body += "\n" + page.text
-        except Exception:
-            pass
         publish_at = None
         try:
-            publish_at = datetime.fromtimestamp(int(item.get("publishAt")), ZoneInfo("Asia/Taipei")).isoformat()
+            publish_at = datetime.fromtimestamp(
+                int(item.get("publishAt")), ZoneInfo("Asia/Taipei")
+            ).isoformat()
         except Exception:
             pass
+
+        # The search snippet is often already enough for the current-year EPS.
         parsed = _parse_cnyes_eps_forecast(title, body, code, url, publish_at)
+        if not parsed:
+            parsed = _cnyes_article_parse_from_url(url, code, publish_at)
         if parsed:
+            TW_EPS_FORECAST_SOURCE_DIAG["parsed"] += 1
             return parsed
+
+    # API may be blocked from Zeabur, or its first pages may not surface the
+    # article. Fall back to the server-rendered search page on another host.
+    html_seen = set()
+    for q in queries:
+        for url in _cnyes_html_search_candidates(q, code):
+            if url in html_seen:
+                continue
+            html_seen.add(url)
+            parsed = _cnyes_article_parse_from_url(url, code)
+            if parsed:
+                TW_EPS_FORECAST_SOURCE_DIAG["parsed"] += 1
+                return parsed
     return None
 
 
@@ -16950,6 +17043,7 @@ def api_prefetch_status():
     except Exception:
         pass
     st["tw_eps_forecast_schedule"] = dict(TW_EPS_FORECAST_STATE)
+    st["tw_eps_forecast_source"] = dict(TW_EPS_FORECAST_SOURCE_DIAG)
     try:
         files = os.listdir(CACHE_DIR)
         st["cached_days"] = len([f for f in files if f.startswith("day_")])
