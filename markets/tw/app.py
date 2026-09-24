@@ -5705,7 +5705,19 @@ def _tw_eps_forecast_maintenance_once(now=None):
         targets = stocks
     else:
         missing_codes = {r["code"] for r in coverage["rows"] if not r["has_data"]}
-        targets = [s for s in stocks if _stock_parts(s)[0] in missing_codes][:TW_EPS_FORECAST_BATCH]
+        # Fresh negative-cache entries are skipped so the same uncovered names do
+        # not monopolize every hourly batch. They become eligible again after
+        # TW_EPS_FORECAST_NEG_HOURS, and all names are retried on the 1st monthly.
+        targets = []
+        for stock in stocks:
+            code = _stock_parts(stock)[0]
+            if code not in missing_codes:
+                continue
+            if _load_cache(_tw_eps_forecast_negative_key(code), TW_EPS_FORECAST_NEG_HOURS) is not None:
+                continue
+            targets.append(stock)
+            if len(targets) >= TW_EPS_FORECAST_BATCH:
+                break
 
     attempted = updated = 0
     for stock in targets:
