@@ -11,7 +11,7 @@ class TwEpsCnyesMarkupTests(unittest.TestCase):
         self.assertIn('re.search(r"\\(%s-TW\\)" % re.escape(str(code)), hay)', APP)
 
     def test_false_negative_cache_namespace_is_bumped_for_immediate_retry(self):
-        self.assertIn('TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v3_"', APP)
+        self.assertIn('TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v4_"', APP)
 
     def test_api_search_paginates_and_html_search_is_fallback(self):
         self.assertIn('for page_no in (1, 2, 3):', APP)

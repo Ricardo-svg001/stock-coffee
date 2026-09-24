@@ -1,0 +1,3594 @@
+{
+  "version": 1,
+  "generated_at": "2026-09-24T23:15:38.736750+08:00",
+  "universe_as_of": "2026-08-27",
+  "total": 300,
+  "covered": 103,
+  "missing": [
+    "1101",
+    "1102",
+    "1210",
+    "1215",
+    "1227",
+    "1229",
+    "1231",
+    "1232",
+    "1314",
+    "1402",
+    "1409",
+    "1434",
+    "1503",
+    "1514",
+    "1605",
+    "1609",
+    "1717",
+    "1722",
+    "1736",
+    "1773",
+    "1802",
+    "1808",
+    "1904",
+    "1907",
+    "2006",
+    "2014",
+    "2015",
+    "2023",
+    "2027",
+    "2072",
+    "2105",
+    "2201",
+    "2204",
+    "2206",
+    "2207",
+    "2208",
+    "2211",
+    "2258",
+    "2312",
+    "2316",
+    "2329",
+    "2347",
+    "2351",
+    "2352",
+    "2354",
+    "2359",
+    "2362",
+    "2363",
+    "2367",
+    "2371",
+    "2377",
+    "2388",
+    "2393",
+    "2404",
+    "2412",
+    "2421",
+    "2426",
+    "2428",
+    "2441",
+    "2451",
+    "2464",
+    "2467",
+    "2472",
+    "2474",
+    "2476",
+    "2481",
+    "2486",
+    "2489",
+    "2492",
+    "2498",
+    "2501",
+    "2504",
+    "2535",
+    "2539",
+    "2540",
+    "2542",
+    "2548",
+    "2597",
+    "2607",
+    "2609",
+    "2615",
+    "2633",
+    "2634",
+    "2646",
+    "2801",
+    "2812",
+    "2834",
+    "2838",
+    "2845",
+    "2849",
+    "2850",
+    "2851",
+    "2855",
+    "2880",
+    "2883",
+    "2885",
+    "2887",
+    "2889",
+    "2890",
+    "2892",
+    "2897",
+    "2903",
+    "2915",
+    "2923",
+    "3005",
+    "3006",
+    "3010",
+    "3016",
+    "3019",
+    "3026",
+    "3030",
+    "3042",
+    "3045",
+    "3090",
+    "3167",
+    "3413",
+    "3450",
+    "3515",
+    "3532",
+    "3563",
+    "3576",
+    "3583",
+    "3673",
+    "3702",
+    "3706",
+    "3714",
+    "3715",
+    "4576",
+    "4583",
+    "4585",
+    "4763",
+    "4766",
+    "4904",
+    "4919",
+    "5234",
+    "5434",
+    "5469",
+    "5522",
+    "5876",
+    "5880",
+    "6005",
+    "6116",
+    "6139",
+    "6166",
+    "6176",
+    "6191",
+    "6196",
+    "6197",
+    "6214",
+    "6257",
+    "6278",
+    "6282",
+    "6412",
+    "6442",
+    "6451",
+    "6531",
+    "6579",
+    "6592",
+    "6670",
+    "6691",
+    "6757",
+    "6770",
+    "6781",
+    "6789",
+    "6830",
+    "6831",
+    "6919",
+    "6944",
+    "7610",
+    "7711",
+    "7750",
+    "7769",
+    "7795",
+    "7799",
+    "7822",
+    "8016",
+    "8021",
+    "8028",
+    "8033",
+    "8039",
+    "8070",
+    "8112",
+    "8131",
+    "8150",
+    "8271",
+    "8422",
+    "8454",
+    "8926",
+    "8996",
+    "9105",
+    "9904",
+    "9907",
+    "9917",
+    "9933",
+    "9939",
+    "9941",
+    "9945"
+  ],
+  "note": "Past-year public Taiwan FactSet reports; missing means no parseable report in this scan, not zero EPS.",
+  "rows": {
+    "9921": {
+      "code": "9921",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 3.57,
+          "average": 3.55,
+          "high": 4.3,
+          "low": 2.64
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 6.06,
+          "average": 5.98,
+          "high": 7.43,
+          "low": 4.24
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 7.44,
+          "average": 7.81,
+          "high": 9.32,
+          "low": 7.3
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6615005",
+      "source_title": "鉅亨速報 - Factset 最新調查：巨大(9921-TW)EPS預估上修至3.57元，預估目標價為119元",
+      "source_published_at": "2026-09-24T14:10:33+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6446": {
+      "code": "6446",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 26.63,
+          "average": 25.79,
+          "high": 30.97,
+          "low": 20.01
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 40.77,
+          "average": 40.34,
+          "high": 49.58,
+          "low": 28.38
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 60.94,
+          "average": 60.89,
+          "high": 85.77,
+          "low": 35.9
+        }
+      ],
+      "analyst_count": 9,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6614938",
+      "source_title": "鉅亨速報 - Factset 最新調查：藥華藥(6446-TW)EPS預估上修至26.63元，預估目標價為1586元",
+      "source_published_at": "2026-09-24T12:10:36+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "8464": {
+      "code": "8464",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 24.1,
+          "average": 24.03,
+          "high": 25.28,
+          "low": 22.36
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 26.19,
+          "average": 26.3,
+          "high": 27.24,
+          "low": 25.32
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 28.74,
+          "average": 28.82,
+          "high": 29.46,
+          "low": 28.32
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6614937",
+      "source_title": "鉅亨速報 - Factset 最新調查：億豐(8464-TW)EPS預估下修至24.1元，預估目標價為456元",
+      "source_published_at": "2026-09-24T12:10:34+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2618": {
+      "code": "2618",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 4.39,
+          "average": 4.21,
+          "high": 4.82,
+          "low": 3.17
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 4.67,
+          "average": 4.72,
+          "high": 5.6,
+          "low": 3.47
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 5.09,
+          "average": 5.11,
+          "high": 6.1,
+          "low": 4.14
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6614213",
+      "source_title": "鉅亨速報 - Factset 最新調查：長榮航(2618-TW)EPS預估下修至4.39元，預估目標價為48元",
+      "source_published_at": "2026-09-23T18:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1519": {
+      "code": "1519",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 16.71,
+          "average": 17.7,
+          "high": 21.42,
+          "low": 16.15
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 23.21,
+          "average": 23.86,
+          "high": 27.7,
+          "low": 21.68
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 27.74,
+          "average": 27.96,
+          "high": 30.26,
+          "low": 25.87
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6614057",
+      "source_title": "鉅亨速報 - Factset 最新調查：華城(1519-TW)EPS預估下修至16.71元，預估目標價為863.64元",
+      "source_published_at": "2026-09-23T16:10:37+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2337": {
+      "code": "2337",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 19.28,
+          "average": 19.57,
+          "high": 27.69,
+          "low": 14.76
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 40.99,
+          "average": 42.8,
+          "high": 67.0,
+          "low": 21.36
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 38.6,
+          "average": 38.6,
+          "high": 63.79,
+          "low": 13.41
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6613885",
+      "source_title": "鉅亨速報 - Factset 最新調查：旺宏(2337-TW)EPS預估上修至19.28元，預估目標價為178元",
+      "source_published_at": "2026-09-23T12:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1560": {
+      "code": "1560",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 14.68,
+          "average": 14.86,
+          "high": 16.28,
+          "low": 13.93
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 21.45,
+          "average": 21.28,
+          "high": 25.38,
+          "low": 17.81
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 26.96,
+          "average": 26.66,
+          "high": 29.24,
+          "low": 22.5
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6613884",
+      "source_title": "鉅亨速報 - Factset 最新調查：中砂(1560-TW)EPS預估下修至14.68元，預估目標價為870元",
+      "source_published_at": "2026-09-23T12:10:40+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3189": {
+      "code": "3189",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 10.57,
+          "average": 10.65,
+          "high": 12.5,
+          "low": 8.52
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 22.37,
+          "average": 26.14,
+          "high": 38.61,
+          "low": 17.43
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 45.01,
+          "average": 52.96,
+          "high": 71.83,
+          "low": 37.23
+        }
+      ],
+      "analyst_count": 12,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6613883",
+      "source_title": "鉅亨速報 - Factset 最新調查：景碩(3189-TW)EPS預估上修至10.57元，預估目標價為1010元",
+      "source_published_at": "2026-09-23T12:10:39+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6890": {
+      "code": "6890",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 11.29,
+          "average": 11.65,
+          "high": 16.84,
+          "low": 10.37
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 13.61,
+          "average": 14.05,
+          "high": 21.04,
+          "low": 11.46
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 15.05,
+          "average": 15.24,
+          "high": 17.85,
+          "low": 12.07
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6613882",
+      "source_title": "鉅亨速報 - Factset 最新調查：來億-KY(6890-TW)EPS預估上修至11.29元，預估目標價為214元",
+      "source_published_at": "2026-09-23T12:10:38+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2382": {
+      "code": "2382",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 27.06,
+          "average": 26.7,
+          "high": 29.4,
+          "low": 21.07
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 32.08,
+          "average": 32.35,
+          "high": 39.75,
+          "low": 23.08
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 39.79,
+          "average": 37.58,
+          "high": 43.57,
+          "low": 26.03
+        }
+      ],
+      "analyst_count": 21,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6612648",
+      "source_title": "鉅亨速報 - Factset 最新調查：廣達(2382-TW)EPS預估上修至27.06元，預估目標價為430元",
+      "source_published_at": "2026-09-22T08:10:31+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3017": {
+      "code": "3017",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 104.82,
+          "average": 103.31,
+          "high": 109.44,
+          "low": 93.05
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 156.83,
+          "average": 158.06,
+          "high": 183.4,
+          "low": 133.0
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 212.84,
+          "average": 202.38,
+          "high": 239.48,
+          "low": 167.23
+        }
+      ],
+      "analyst_count": 20,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6612647",
+      "source_title": "鉅亨速報 - Factset 最新調查：奇鋐(3017-TW)EPS預估上修至104.82元，預估目標價為4000元",
+      "source_published_at": "2026-09-22T08:10:29+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6669": {
+      "code": "6669",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 121.02,
+          "average": 118.04,
+          "high": 135.88,
+          "low": 69.35
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 183.59,
+          "average": 182.73,
+          "high": 214.02,
+          "low": 138.29
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 218.07,
+          "average": 229.14,
+          "high": 281.36,
+          "low": 184.03
+        }
+      ],
+      "analyst_count": 16,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6612278",
+      "source_title": "鉅亨速報 - Factset 最新調查：緯穎(6669-TW)EPS預估上修至121.02元，預估目標價為2739.04元",
+      "source_published_at": "2026-09-21T20:11:01+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2324": {
+      "code": "2324",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 2.27,
+          "average": 2.26,
+          "high": 2.6,
+          "low": 1.92
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 2.86,
+          "average": 3.02,
+          "high": 3.71,
+          "low": 2.41
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 3.51,
+          "average": 3.51,
+          "high": 3.93,
+          "low": 3.12
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6611834",
+      "source_title": "鉅亨速報 - Factset 最新調查：仁寶(2324-TW)EPS預估上修至2.27元，預估目標價為40.65元",
+      "source_published_at": "2026-09-21T12:10:31+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2379": {
+      "code": "2379",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 31.91,
+          "average": 32.07,
+          "high": 37.49,
+          "low": 27.66
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 38.75,
+          "average": 38.22,
+          "high": 43.93,
+          "low": 29.15
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 47.24,
+          "average": 47.19,
+          "high": 50.93,
+          "low": 43.2
+        }
+      ],
+      "analyst_count": 16,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6611575",
+      "source_title": "鉅亨速報 - Factset 最新調查：瑞昱(2379-TW)EPS預估上修至31.91元，預估目標價為750元",
+      "source_published_at": "2026-09-21T08:11:08+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3661": {
+      "code": "3661",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 139.83,
+          "average": 140.79,
+          "high": 176.72,
+          "low": 114.85
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 186.69,
+          "average": 187.37,
+          "high": 225.82,
+          "low": 151.3
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 260.93,
+          "average": 262.17,
+          "high": 363.29,
+          "low": 118.59
+        },
+        {
+          "fiscal_year": 2029,
+          "eps": 301.72,
+          "average": 301.72,
+          "high": 301.72,
+          "low": 301.72
+        }
+      ],
+      "analyst_count": 18,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6611574",
+      "source_title": "鉅亨速報 - Factset 最新調查：世芯-KY(3661-TW)EPS預估上修至139.83元，預估目標價為6000元",
+      "source_published_at": "2026-09-21T08:11:06+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2408": {
+      "code": "2408",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 66.98,
+          "average": 65.91,
+          "high": 77.5,
+          "low": 40.62
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 110.23,
+          "average": 102.56,
+          "high": 145.96,
+          "low": 50.86
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 110.41,
+          "average": 119.22,
+          "high": 203.64,
+          "low": 65.11
+        }
+      ],
+      "analyst_count": 14,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6610540",
+      "source_title": "鉅亨速報 - Factset 最新調查：南亞科(2408-TW)EPS預估上修至66.98元，預估目標價為637.5元",
+      "source_published_at": "2026-09-18T22:11:29+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2345": {
+      "code": "2345",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 86.43,
+          "average": 85.75,
+          "high": 91.9,
+          "low": 78.59
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 118.29,
+          "average": 115.92,
+          "high": 139.61,
+          "low": 86.97
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 167.59,
+          "average": 169.11,
+          "high": 205.86,
+          "low": 145.77
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6610539",
+      "source_title": "鉅亨速報 - Factset 最新調查：智邦(2345-TW)EPS預估下修至86.43元，預估目標價為3500元",
+      "source_published_at": "2026-09-18T22:11:27+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2376": {
+      "code": "2376",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 34.36,
+          "average": 33.94,
+          "high": 37.84,
+          "low": 26.14
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 36.2,
+          "average": 37.58,
+          "high": 44.74,
+          "low": 30.9
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 41.39,
+          "average": 41.89,
+          "high": 51.05,
+          "low": 35.08
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6609961",
+      "source_title": "鉅亨速報 - Factset 最新調查：技嘉(2376-TW)EPS預估上修至34.36元，預估目標價為495元",
+      "source_published_at": "2026-09-18T12:13:47+08:00",
+      "fetched_at": "2026-09-24T23:14:28+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "4958": {
+      "code": "4958",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 13.93,
+          "average": 14.16,
+          "high": 16.18,
+          "low": 11.51
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 25.02,
+          "average": 24.86,
+          "high": 31.7,
+          "low": 19.24
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 30.78,
+          "average": 39.36,
+          "high": 61.6,
+          "low": 25.71
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6609960",
+      "source_title": "鉅亨速報 - Factset 最新調查：臻鼎-KY(4958-TW)EPS預估上修至13.93元，預估目標價為692.5元",
+      "source_published_at": "2026-09-18T12:13:46+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "8046": {
+      "code": "8046",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 17.61,
+          "average": 17.18,
+          "high": 21.8,
+          "low": 11.88
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 44.11,
+          "average": 45.45,
+          "high": 65.83,
+          "low": 21.66
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 82.62,
+          "average": 78.78,
+          "high": 120.18,
+          "low": 42.03
+        }
+      ],
+      "analyst_count": 15,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6609959",
+      "source_title": "鉅亨速報 - Factset 最新調查：南電(8046-TW)EPS預估上修至17.61元，預估目標價為1600元",
+      "source_published_at": "2026-09-18T12:13:44+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2327": {
+      "code": "2327",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 19.73,
+          "average": 19.56,
+          "high": 20.87,
+          "low": 17.73
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 33.15,
+          "average": 32.33,
+          "high": 36.5,
+          "low": 24.48
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 47.97,
+          "average": 47.79,
+          "high": 55.97,
+          "low": 43.41
+        }
+      ],
+      "analyst_count": 16,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6609352",
+      "source_title": "鉅亨速報 - Factset 最新調查：國巨(2327-TW)EPS預估下修至19.73元，預估目標價為1040元",
+      "source_published_at": "2026-09-17T20:10:47+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3044": {
+      "code": "3044",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 32.27,
+          "average": 31.2,
+          "high": 33.44,
+          "low": 24.73
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 39.76,
+          "average": 40.03,
+          "high": 45.4,
+          "low": 32.21
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 50.75,
+          "average": 50.75,
+          "high": 52.15,
+          "low": 49.35
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6608300",
+      "source_title": "鉅亨速報 - Factset 最新調查：健鼎(3044-TW)EPS預估上修至32.27元，預估目標價為700元",
+      "source_published_at": "2026-09-16T20:10:39+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3036": {
+      "code": "3036",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 26.81,
+          "average": 26.41,
+          "high": 30.02,
+          "low": 22.33
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 32.34,
+          "average": 31.53,
+          "high": 34.02,
+          "low": 28.14
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 44.95,
+          "average": 44.95,
+          "high": 49.09,
+          "low": 40.81
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6608017",
+      "source_title": "鉅亨速報 - Factset 最新調查：文曄(3036-TW)EPS預估上修至26.81元，預估目標價為300元",
+      "source_published_at": "2026-09-16T16:10:40+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2458": {
+      "code": "2458",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 9.03,
+          "average": 9.26,
+          "high": 10.49,
+          "low": 8.42
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 10.73,
+          "average": 10.73,
+          "high": 12.32,
+          "low": 9.15
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 13.13,
+          "average": 13.13,
+          "high": 13.8,
+          "low": 12.46
+        }
+      ],
+      "analyst_count": 9,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6607712",
+      "source_title": "鉅亨速報 - Factset 最新調查：義隆(2458-TW)EPS預估下修至9.03元，預估目標價為180元",
+      "source_published_at": "2026-09-16T10:10:34+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2637": {
+      "code": "2637",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 9.52,
+          "average": 9.48,
+          "high": 12.19,
+          "low": 7.74
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 8.53,
+          "average": 8.57,
+          "high": 11.05,
+          "low": 6.53
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6607307",
+      "source_title": "鉅亨速報 - Factset 最新調查：慧洋-KY(2637-TW)EPS預估上修至9.52元，預估目標價為104元",
+      "source_published_at": "2026-09-15T22:11:15+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2395": {
+      "code": "2395",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 20.27,
+          "average": 20.05,
+          "high": 22.4,
+          "low": 17.78
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 23.89,
+          "average": 24.22,
+          "high": 27.59,
+          "low": 20.3
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 26.97,
+          "average": 27.73,
+          "high": 33.01,
+          "low": 22.48
+        }
+      ],
+      "analyst_count": 17,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6606461",
+      "source_title": "鉅亨速報 - Factset 最新調查：研華(2395-TW)EPS預估上修至20.27元，預估目標價為742.5元",
+      "source_published_at": "2026-09-15T08:10:30+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2368": {
+      "code": "2368",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 41.57,
+          "average": 41.59,
+          "high": 46.54,
+          "low": 37.24
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 69.1,
+          "average": 70.09,
+          "high": 90.0,
+          "low": 55.11
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 95.07,
+          "average": 98.7,
+          "high": 135.45,
+          "low": 70.9
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6606173",
+      "source_title": "鉅亨速報 - Factset 最新調查：金像電(2368-TW)EPS預估上修至41.57元，預估目標價為1620元",
+      "source_published_at": "2026-09-14T22:11:19+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3653": {
+      "code": "3653",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 67.31,
+          "average": 66.37,
+          "high": 70.93,
+          "low": 58.7
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 148.19,
+          "average": 141.72,
+          "high": 158.82,
+          "low": 108.02
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 213.95,
+          "average": 225.24,
+          "high": 266.7,
+          "low": 206.36
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6605555",
+      "source_title": "鉅亨速報 - Factset 最新調查：健策(3653-TW)EPS預估上修至67.31元，預估目標價為6747.5元",
+      "source_published_at": "2026-09-14T12:10:36+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "9914": {
+      "code": "9914",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 4.85,
+          "average": 4.82,
+          "high": 5.32,
+          "low": 4.27
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 6.2,
+          "average": 6.21,
+          "high": 7.26,
+          "low": 5.21
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 7.78,
+          "average": 7.73,
+          "high": 8.33,
+          "low": 6.68
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6605554",
+      "source_title": "鉅亨速報 - Factset 最新調查：美利達(9914-TW)EPS預估下修至4.85元，預估目標價為95元",
+      "source_published_at": "2026-09-14T12:10:34+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3711": {
+      "code": "3711",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 18.68,
+          "average": 18.66,
+          "high": 20.36,
+          "low": 16.97
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 29.57,
+          "average": 28.23,
+          "high": 31.16,
+          "low": 20.71
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 38.3,
+          "average": 37.76,
+          "high": 46.5,
+          "low": 26.28
+        }
+      ],
+      "analyst_count": 17,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6605358",
+      "source_title": "鉅亨速報 - Factset 最新調查：日月光投控(3711-TW)EPS預估上修至18.68元，預估目標價為700元",
+      "source_published_at": "2026-09-14T08:11:05+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6472": {
+      "code": "6472",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 16.53,
+          "average": 18.01,
+          "high": 24.97,
+          "low": 15.03
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 32.03,
+          "average": 32.16,
+          "high": 43.73,
+          "low": 20.96
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 47.2,
+          "average": 47.2,
+          "high": 47.2,
+          "low": 47.2
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6605357",
+      "source_title": "鉅亨速報 - Factset 最新調查：保瑞(6472-TW)EPS預估下修至16.53元，預估目標價為493.5元",
+      "source_published_at": "2026-09-14T08:11:02+08:00",
+      "fetched_at": "2026-09-24T23:14:29+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2884": {
+      "code": "2884",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 2.53,
+          "average": 2.5,
+          "high": 2.75,
+          "low": 2.19
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 2.71,
+          "average": 2.82,
+          "high": 3.48,
+          "low": 2.36
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 2.92,
+          "average": 3.13,
+          "high": 3.67,
+          "low": 2.79
+        }
+      ],
+      "analyst_count": 9,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6604898",
+      "source_title": "鉅亨速報 - Factset 最新調查：玉山金(2884-TW)EPS預估下修至2.53元，預估目標價為38.8元",
+      "source_published_at": "2026-09-11T22:11:27+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6805": {
+      "code": "6805",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 62.42,
+          "average": 62.46,
+          "high": 67.54,
+          "low": 58.65
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 94.41,
+          "average": 99.08,
+          "high": 126.22,
+          "low": 83.84
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 115.72,
+          "average": 122.95,
+          "high": 140.47,
+          "low": 112.65
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6604806",
+      "source_title": "鉅亨速報 - Factset 最新調查：富世達(6805-TW)EPS預估上修至62.42元，預估目標價為2650元",
+      "source_published_at": "2026-09-11T20:11:23+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2891": {
+      "code": "2891",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 4.31,
+          "average": 4.22,
+          "high": 4.46,
+          "low": 3.78
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 4.52,
+          "average": 4.57,
+          "high": 5.29,
+          "low": 3.9
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 4.97,
+          "average": 4.95,
+          "high": 5.17,
+          "low": 4.69
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6602379",
+      "source_title": "鉅亨速報 - Factset 最新調查：中信金(2891-TW)EPS預估上修至4.31元，預估目標價為73.5元",
+      "source_published_at": "2026-09-09T22:11:31+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2313": {
+      "code": "2313",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 7.38,
+          "average": 7.35,
+          "high": 7.72,
+          "low": 6.81
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 13.93,
+          "average": 13.71,
+          "high": 15.02,
+          "low": 11.49
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 15.25,
+          "average": 15.25,
+          "high": 15.25,
+          "low": 15.25
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6601180",
+      "source_title": "鉅亨速報 - Factset 最新調查：華通(2313-TW)EPS預估下修至7.38元，預估目標價為322.5元",
+      "source_published_at": "2026-09-08T22:11:23+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "9910": {
+      "code": "9910",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 4.21,
+          "average": 4.34,
+          "high": 5.4,
+          "low": 3.35
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 5.25,
+          "average": 5.1,
+          "high": 6.16,
+          "low": 4.01
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 5.65,
+          "average": 5.69,
+          "high": 6.48,
+          "low": 4.63
+        }
+      ],
+      "analyst_count": 12,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6600447",
+      "source_title": "鉅亨速報 - Factset 最新調查：豐泰(9910-TW)EPS預估下修至4.21元，預估目標價為75元",
+      "source_published_at": "2026-09-08T16:10:43+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2344": {
+      "code": "2344",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 25.37,
+          "average": 25.63,
+          "high": 29.03,
+          "low": 22.05
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 50.05,
+          "average": 50.19,
+          "high": 69.97,
+          "low": 32.04
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 48.73,
+          "average": 48.73,
+          "high": 59.96,
+          "low": 37.5
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6600446",
+      "source_title": "鉅亨速報 - Factset 最新調查：華邦電(2344-TW)EPS預估上修至25.37元，預估目標價為233元",
+      "source_published_at": "2026-09-08T16:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3481": {
+      "code": "3481",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 1.57,
+          "average": 1.81,
+          "high": 2.97,
+          "low": 0.91
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 0.93,
+          "average": 1.03,
+          "high": 1.67,
+          "low": 0.6
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 1.89,
+          "average": 1.89,
+          "high": 3.07,
+          "low": 0.7
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6599510",
+      "source_title": "鉅亨速報 - Factset 最新調查：群創(3481-TW)EPS預估下修至1.57元，預估目標價為65元",
+      "source_published_at": "2026-09-07T18:10:51+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3231": {
+      "code": "3231",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 16.65,
+          "average": 16.18,
+          "high": 18.14,
+          "low": 11.64
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 23.45,
+          "average": 23.22,
+          "high": 31.99,
+          "low": 15.18
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 29.14,
+          "average": 30.41,
+          "high": 40.67,
+          "low": 22.87
+        }
+      ],
+      "analyst_count": 19,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6599172",
+      "source_title": "鉅亨速報 - Factset 最新調查：緯創(3231-TW)EPS預估上修至16.65元，預估目標價為277.5元",
+      "source_published_at": "2026-09-07T12:10:35+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1476": {
+      "code": "1476",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 24.47,
+          "average": 24.58,
+          "high": 25.55,
+          "low": 23.23
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 26.58,
+          "average": 26.72,
+          "high": 28.4,
+          "low": 24.72
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 30.56,
+          "average": 29.88,
+          "high": 32.35,
+          "low": 26.43
+        }
+      ],
+      "analyst_count": 17,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6597701",
+      "source_title": "鉅亨速報 - Factset 最新調查：儒鴻(1476-TW)EPS預估下修至24.47元，預估目標價為425元",
+      "source_published_at": "2026-09-04T18:11:03+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1477": {
+      "code": "1477",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 15.77,
+          "average": 15.72,
+          "high": 17.27,
+          "low": 15.0
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 17.08,
+          "average": 17.25,
+          "high": 19.41,
+          "low": 15.79
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 19.4,
+          "average": 19.19,
+          "high": 22.37,
+          "low": 17.25
+        }
+      ],
+      "analyst_count": 15,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6597700",
+      "source_title": "鉅亨速報 - Factset 最新調查：聚陽(1477-TW)EPS預估上修至15.77元，預估目標價為270.5元",
+      "source_published_at": "2026-09-04T18:11:01+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2881": {
+      "code": "2881",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 10.95,
+          "average": 11.04,
+          "high": 11.86,
+          "low": 9.94
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 10.7,
+          "average": 10.38,
+          "high": 11.32,
+          "low": 8.94
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 10.26,
+          "average": 10.48,
+          "high": 11.65,
+          "low": 9.53
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6596166",
+      "source_title": "鉅亨速報 - Factset 最新調查：富邦金(2881-TW)EPS預估上修至10.95元，預估目標價為141元",
+      "source_published_at": "2026-09-03T12:11:05+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6415": {
+      "code": "6415",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 11.87,
+          "average": 11.71,
+          "high": 13.55,
+          "low": 9.54
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 16.85,
+          "average": 16.91,
+          "high": 20.32,
+          "low": 13.41
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 24.56,
+          "average": 25.75,
+          "high": 30.02,
+          "low": 23.44
+        }
+      ],
+      "analyst_count": 14,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6595139",
+      "source_title": "鉅亨速報 - Factset 最新調查：矽力-KY(6415-TW)EPS預估上修至11.87元，預估目標價為610元",
+      "source_published_at": "2026-09-02T12:10:41+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1326": {
+      "code": "1326",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 3.75,
+          "average": 3.74,
+          "high": 4.37,
+          "low": 3.14
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 2.86,
+          "average": 3.14,
+          "high": 4.9,
+          "low": 1.7
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 7.97,
+          "average": 7.97,
+          "high": 7.97,
+          "low": 7.97
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6595137",
+      "source_title": "鉅亨速報 - Factset 最新調查：台化(1326-TW)EPS預估下修至3.75元，預估目標價為80元",
+      "source_published_at": "2026-09-02T12:10:39+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2882": {
+      "code": "2882",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 8.88,
+          "average": 8.89,
+          "high": 10.12,
+          "low": 7.98
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 9.0,
+          "average": 9.05,
+          "high": 10.08,
+          "low": 8.11
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 9.27,
+          "average": 9.3,
+          "high": 10.11,
+          "low": 8.52
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6594721",
+      "source_title": "鉅亨速報 - Factset 最新調查：國泰金(2882-TW)EPS預估上修至8.88元，預估目標價為125元",
+      "source_published_at": "2026-09-02T08:10:36+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2049": {
+      "code": "2049",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 9.5,
+          "average": 9.18,
+          "high": 10.7,
+          "low": 5.46
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 11.77,
+          "average": 11.34,
+          "high": 15.04,
+          "low": 6.42
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 13.46,
+          "average": 12.48,
+          "high": 15.78,
+          "low": 8.42
+        }
+      ],
+      "analyst_count": 17,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6592343",
+      "source_title": "鉅亨速報 - Factset 最新調查：上銀(2049-TW)EPS預估上修至9.5元，預估目標價為440元",
+      "source_published_at": "2026-08-31T10:11:10+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2002": {
+      "code": "2002",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 0.16,
+          "average": 0.14,
+          "high": 0.5,
+          "low": -0.24
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 0.44,
+          "average": 0.45,
+          "high": 0.75,
+          "low": 0.2
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 0.52,
+          "average": 0.66,
+          "high": 1.05,
+          "low": 0.41
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6590481",
+      "source_title": "鉅亨速報 - Factset 最新調查：中鋼(2002-TW)EPS預估上修至0.16元，預估目標價為21.75元",
+      "source_published_at": "2026-08-28T12:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:30+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2360": {
+      "code": "2360",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 45.09,
+          "average": 44.28,
+          "high": 46.73,
+          "low": 40.0
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 64.05,
+          "average": 65.39,
+          "high": 80.05,
+          "low": 57.56
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 76.43,
+          "average": 79.93,
+          "high": 97.47,
+          "low": 73.38
+        }
+      ],
+      "analyst_count": 14,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6590480",
+      "source_title": "鉅亨速報 - Factset 最新調查：致茂(2360-TW)EPS預估上修至45.09元，預估目標價為2700元",
+      "source_published_at": "2026-08-28T12:10:41+08:00",
+      "fetched_at": "2026-09-24T23:14:31+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1319": {
+      "code": "1319",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 6.45,
+          "average": 6.39,
+          "high": 6.56,
+          "low": 6.1
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 7.25,
+          "average": 7.27,
+          "high": 7.64,
+          "low": 6.97
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 8.47,
+          "average": 8.47,
+          "high": 8.47,
+          "low": 8.47
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6589978",
+      "source_title": "鉅亨速報 - Factset 最新調查：東陽(1319-TW)EPS預估上修至6.45元，預估目標價為102.5元",
+      "source_published_at": "2026-08-28T08:10:41+08:00",
+      "fetched_at": "2026-09-24T23:14:31+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2886": {
+      "code": "2886",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 2.7,
+          "average": 2.7,
+          "high": 2.86,
+          "low": 2.49
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 2.81,
+          "average": 2.79,
+          "high": 3.02,
+          "low": 2.52
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 2.93,
+          "average": 2.88,
+          "high": 2.99,
+          "low": 2.72
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6589976",
+      "source_title": "鉅亨速報 - Factset 最新調查：兆豐金(2886-TW)EPS預估上修至2.7元，預估目標價為45.5元",
+      "source_published_at": "2026-08-28T08:10:37+08:00",
+      "fetched_at": "2026-09-24T23:14:31+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6515": {
+      "code": "6515",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 95.48,
+          "average": 96.98,
+          "high": 105.78,
+          "low": 90.96
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 200.79,
+          "average": 199.83,
+          "high": 220.22,
+          "low": 160.06
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 365.96,
+          "average": 371.81,
+          "high": 438.45,
+          "low": 298.79
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6588970",
+      "source_title": "鉅亨速報 - Factset 最新調查：穎崴(6515-TW)EPS預估下修至95.48元，預估目標價為11000元",
+      "source_published_at": "2026-08-27T14:10:39+08:00",
+      "fetched_at": "2026-09-24T23:14:31+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6213": {
+      "code": "6213",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 15.24,
+          "average": 13.39,
+          "high": 17.74,
+          "low": 6.41
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 28.89,
+          "average": 25.57,
+          "high": 33.64,
+          "low": 10.17
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 34.24,
+          "average": 31.81,
+          "high": 43.34,
+          "low": 15.41
+        }
+      ],
+      "analyst_count": 9,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6588868",
+      "source_title": "鉅亨速報 - Factset 最新調查：聯茂(6213-TW)EPS預估上修至15.24元，預估目標價為585元",
+      "source_published_at": "2026-08-27T12:10:49+08:00",
+      "fetched_at": "2026-09-24T23:14:31+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2603": {
+      "code": "2603",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 33.36,
+          "average": 33.71,
+          "high": 47.16,
+          "low": 21.05
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 23.77,
+          "average": 23.19,
+          "high": 29.62,
+          "low": 16.69
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 15.75,
+          "average": 20.07,
+          "high": 32.17,
+          "low": 12.28
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6587426",
+      "source_title": "鉅亨速報 - Factset 最新調查：長榮(2603-TW)EPS預估上修至33.36元，預估目標價為246.5元",
+      "source_published_at": "2026-08-26T12:10:38+08:00",
+      "fetched_at": "2026-09-24T23:14:31+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1301": {
+      "code": "1301",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 3.4,
+          "average": 3.16,
+          "high": 4.45,
+          "low": 1.74
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 2.31,
+          "average": 2.34,
+          "high": 4.19,
+          "low": 0.46
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 4.06,
+          "average": 4.06,
+          "high": 4.06,
+          "low": 4.06
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6586919",
+      "source_title": "鉅亨速報 - Factset 最新調查：台塑(1301-TW)EPS預估上修至3.4元，預估目標價為72.5元",
+      "source_published_at": "2026-08-26T08:10:30+08:00",
+      "fetched_at": "2026-09-24T23:14:32+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2610": {
+      "code": "2610",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 2.16,
+          "average": 2.03,
+          "high": 2.35,
+          "low": 1.5
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 2.33,
+          "average": 2.17,
+          "high": 2.5,
+          "low": 1.24
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 2.34,
+          "average": 2.34,
+          "high": 2.45,
+          "low": 2.23
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6583642",
+      "source_title": "鉅亨速報 - Factset 最新調查：華航(2610-TW)EPS預估上修至2.16元，預估目標價為26元",
+      "source_published_at": "2026-08-21T16:10:43+08:00",
+      "fetched_at": "2026-09-24T23:14:32+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3665": {
+      "code": "3665",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 66.09,
+          "average": 65.88,
+          "high": 70.87,
+          "low": 60.02
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 111.23,
+          "average": 112.21,
+          "high": 127.09,
+          "low": 84.85
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 148.41,
+          "average": 149.57,
+          "high": 155.7,
+          "low": 145.75
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6583462",
+      "source_title": "鉅亨速報 - Factset 最新調查：貿聯-KY(3665-TW)EPS預估上修至66.09元，預估目標價為3125元",
+      "source_published_at": "2026-08-21T12:10:55+08:00",
+      "fetched_at": "2026-09-24T23:14:32+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6409": {
+      "code": "6409",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 31.42,
+          "average": 32.79,
+          "high": 41.49,
+          "low": 29.02
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 41.14,
+          "average": 42.2,
+          "high": 47.61,
+          "low": 37.74
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 52.25,
+          "average": 52.25,
+          "high": 52.66,
+          "low": 51.84
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6583008",
+      "source_title": "鉅亨速報 - Factset 最新調查：旭隼(6409-TW)EPS預估上修至31.42元，預估目標價為1035元",
+      "source_published_at": "2026-08-20T22:11:17+08:00",
+      "fetched_at": "2026-09-24T23:14:32+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "5871": {
+      "code": "5871",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 11.63,
+          "average": 11.64,
+          "high": 12.48,
+          "low": 11.02
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 12.73,
+          "average": 12.7,
+          "high": 13.96,
+          "low": 11.45
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 13.59,
+          "average": 13.59,
+          "high": 13.76,
+          "low": 13.43
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6582301",
+      "source_title": "鉅亨速報 - Factset 最新調查：中租-KY(5871-TW)EPS預估下修至11.63元，預估目標價為126.47元",
+      "source_published_at": "2026-08-20T10:13:40+08:00",
+      "fetched_at": "2026-09-24T23:14:33+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2357": {
+      "code": "2357",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 74.75,
+          "average": 71.31,
+          "high": 87.37,
+          "low": 52.96
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 70.0,
+          "average": 72.97,
+          "high": 102.31,
+          "low": 55.99
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 77.53,
+          "average": 79.11,
+          "high": 93.21,
+          "low": 69.6
+        }
+      ],
+      "analyst_count": 15,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6578833",
+      "source_title": "鉅亨速報 - Factset 最新調查：華碩(2357-TW)EPS預估上修至74.75元，預估目標價為1030元",
+      "source_published_at": "2026-08-17T10:11:19+08:00",
+      "fetched_at": "2026-09-24T23:14:34+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2912": {
+      "code": "2912",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 11.56,
+          "average": 11.54,
+          "high": 12.06,
+          "low": 11.03
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 12.51,
+          "average": 12.35,
+          "high": 13.31,
+          "low": 11.4
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 13.89,
+          "average": 13.74,
+          "high": 14.86,
+          "low": 12.51
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6576946",
+      "source_title": "鉅亨速報 - Factset 最新調查：統一超(2912-TW)EPS預估下修至11.56元，預估目標價為277.5元",
+      "source_published_at": "2026-08-14T14:10:35+08:00",
+      "fetched_at": "2026-09-24T23:14:34+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3533": {
+      "code": "3533",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 92.17,
+          "average": 88.8,
+          "high": 102.33,
+          "low": 77.4
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 123.18,
+          "average": 119.47,
+          "high": 146.79,
+          "low": 92.2
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 141.7,
+          "average": 140.7,
+          "high": 154.62,
+          "low": 118.6
+        }
+      ],
+      "analyst_count": 18,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6576275",
+      "source_title": "鉅亨速報 - Factset 最新調查：嘉澤(3533-TW)EPS預估下修至92.17元，預估目標價為2720元",
+      "source_published_at": "2026-08-14T08:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:34+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6491": {
+      "code": "6491",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 26.24,
+          "average": 26.16,
+          "high": 26.78,
+          "low": 25.71
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 29.43,
+          "average": 29.3,
+          "high": 30.64,
+          "low": 27.6
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 30.21,
+          "average": 30.21,
+          "high": 30.63,
+          "low": 29.8
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6576272",
+      "source_title": "鉅亨速報 - Factset 最新調查：晶碩(6491-TW)EPS預估上修至26.24元，預估目標價為400元",
+      "source_published_at": "2026-08-14T08:10:38+08:00",
+      "fetched_at": "2026-09-24T23:14:34+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2317": {
+      "code": "2317",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 18.22,
+          "average": 18.36,
+          "high": 20.8,
+          "low": 16.38
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 22.4,
+          "average": 23.13,
+          "high": 31.04,
+          "low": 19.73
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 28.14,
+          "average": 29.37,
+          "high": 45.05,
+          "low": 23.03
+        }
+      ],
+      "analyst_count": 22,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6575035",
+      "source_title": "鉅亨速報 - Factset 最新調查：鴻海(2317-TW)EPS預估上修至18.22元，預估目標價為340.79元",
+      "source_published_at": "2026-08-13T12:10:32+08:00",
+      "fetched_at": "2026-09-24T23:14:34+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2356": {
+      "code": "2356",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 3.57,
+          "average": 3.52,
+          "high": 4.02,
+          "low": 3.03
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 4.31,
+          "average": 4.38,
+          "high": 5.62,
+          "low": 3.85
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 4.94,
+          "average": 4.91,
+          "high": 5.39,
+          "low": 4.4
+        }
+      ],
+      "analyst_count": 10,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6574446",
+      "source_title": "鉅亨速報 - Factset 最新調查：英業達(2356-TW)EPS預估上修至3.57元，預估目標價為65元",
+      "source_published_at": "2026-08-13T08:10:36+08:00",
+      "fetched_at": "2026-09-24T23:14:34+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2383": {
+      "code": "2383",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 114.67,
+          "average": 113.95,
+          "high": 121.03,
+          "low": 99.35
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 216.47,
+          "average": 223.32,
+          "high": 267.52,
+          "low": 190.64
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 339.96,
+          "average": 354.07,
+          "high": 488.99,
+          "low": 285.08
+        }
+      ],
+      "analyst_count": 19,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6574058",
+      "source_title": "鉅亨速報 - Factset 最新調查：台光電(2383-TW)EPS預估上修至114.67元，預估目標價為7200元",
+      "source_published_at": "2026-08-12T20:11:26+08:00",
+      "fetched_at": "2026-09-24T23:14:35+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "8210": {
+      "code": "8210",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 48.56,
+          "average": 48.79,
+          "high": 52.06,
+          "low": 45.99
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 66.9,
+          "average": 64.85,
+          "high": 73.39,
+          "low": 50.76
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 71.45,
+          "average": 82.33,
+          "high": 106.76,
+          "low": 68.77
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6570052",
+      "source_title": "鉅亨速報 - Factset 最新調查：勤誠(8210-TW)EPS預估下修至48.56元，預估目標價為1600元",
+      "source_published_at": "2026-08-11T08:11:16+08:00",
+      "fetched_at": "2026-09-24T23:14:35+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1216": {
+      "code": "1216",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 4.01,
+          "average": 4.04,
+          "high": 4.43,
+          "low": 3.8
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 4.34,
+          "average": 4.58,
+          "high": 5.8,
+          "low": 3.96
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 4.87,
+          "average": 4.72,
+          "high": 4.95,
+          "low": 4.19
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6568020",
+      "source_title": "鉅亨速報 - Factset 最新調查：統一(1216-TW)EPS預估下修至4.01元，預估目標價為85元",
+      "source_published_at": "2026-08-10T16:11:07+08:00",
+      "fetched_at": "2026-09-24T23:14:36+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2449": {
+      "code": "2449",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 9.01,
+          "average": 8.98,
+          "high": 9.59,
+          "low": 8.38
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 13.74,
+          "average": 14.33,
+          "high": 16.93,
+          "low": 12.79
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 19.62,
+          "average": 19.39,
+          "high": 22.11,
+          "low": 16.8
+        }
+      ],
+      "analyst_count": 15,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6567564",
+      "source_title": "鉅亨速報 - Factset 最新調查：京元電子(2449-TW)EPS預估下修至9.01元，預估目標價為348元",
+      "source_published_at": "2026-08-10T10:11:02+08:00",
+      "fetched_at": "2026-09-24T23:14:36+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2059": {
+      "code": "2059",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 253.74,
+          "average": 273.06,
+          "high": 378.15,
+          "low": 236.01
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 336.42,
+          "average": 340.32,
+          "high": 559.06,
+          "low": 209.42
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 469.25,
+          "average": 487.72,
+          "high": 576.61,
+          "low": 390.77
+        }
+      ],
+      "analyst_count": 12,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6565837",
+      "source_title": "鉅亨速報 - Factset 最新調查：川湖(2059-TW)EPS預估上修至253.74元，預估目標價為10000元",
+      "source_published_at": "2026-08-07T20:11:16+08:00",
+      "fetched_at": "2026-09-24T23:14:36+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3034": {
+      "code": "3034",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 32.27,
+          "average": 32.29,
+          "high": 36.24,
+          "low": 28.44
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 35.44,
+          "average": 34.86,
+          "high": 39.12,
+          "low": 29.79
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 37.8,
+          "average": 37.25,
+          "high": 43.12,
+          "low": 30.17
+        }
+      ],
+      "analyst_count": 17,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6563614",
+      "source_title": "鉅亨速報 - Factset 最新調查：聯詠(3034-TW)EPS預估上修至32.27元，預估目標價為530元",
+      "source_published_at": "2026-08-07T08:13:16+08:00",
+      "fetched_at": "2026-09-24T23:14:37+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3035": {
+      "code": "3035",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 3.45,
+          "average": 3.49,
+          "high": 5.41,
+          "low": 2.32
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 6.7,
+          "average": 6.48,
+          "high": 8.7,
+          "low": 4.59
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 8.41,
+          "average": 10.27,
+          "high": 14.07,
+          "low": 8.34
+        },
+        {
+          "fiscal_year": 2029,
+          "eps": 9.09,
+          "average": 9.09,
+          "high": 9.09,
+          "low": 9.09
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6561906",
+      "source_title": "鉅亨速報 - Factset 最新調查：智原(3035-TW)EPS預估下修至3.45元，預估目標價為195元",
+      "source_published_at": "2026-08-06T10:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:37+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6285": {
+      "code": "6285",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 12.56,
+          "average": 12.29,
+          "high": 14.14,
+          "low": 11.01
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 15.65,
+          "average": 15.55,
+          "high": 19.42,
+          "low": 12.77
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 19.75,
+          "average": 19.75,
+          "high": 23.1,
+          "low": 16.39
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6561905",
+      "source_title": "鉅亨速報 - Factset 最新調查：啟碁(6285-TW)EPS預估上修至12.56元，預估目標價為302元",
+      "source_published_at": "2026-08-06T10:10:41+08:00",
+      "fetched_at": "2026-09-24T23:14:37+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3376": {
+      "code": "3376",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 6.78,
+          "average": 6.86,
+          "high": 9.65,
+          "low": 3.17
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 14.21,
+          "average": 13.56,
+          "high": 17.4,
+          "low": 8.08
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 17.63,
+          "average": 17.63,
+          "high": 18.67,
+          "low": 16.58
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6559682",
+      "source_title": "鉅亨速報 - Factset 最新調查：新日興(3376-TW)EPS預估下修至6.78元，預估目標價為276元",
+      "source_published_at": "2026-08-05T08:12:22+08:00",
+      "fetched_at": "2026-09-24T23:14:37+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2454": {
+      "code": "2454",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 68.57,
+          "average": 68.12,
+          "high": 78.6,
+          "low": 58.48
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 138.81,
+          "average": 140.96,
+          "high": 185.27,
+          "low": 76.07
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 270.42,
+          "average": 278.57,
+          "high": 427.25,
+          "low": 166.76
+        }
+      ],
+      "analyst_count": 26,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6557957",
+      "source_title": "鉅亨速報 - Factset 最新調查：聯發科(2454-TW)EPS預估上修至68.57元，預估目標價為5485元",
+      "source_published_at": "2026-08-04T08:12:02+08:00",
+      "fetched_at": "2026-09-24T23:14:37+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2301": {
+      "code": "2301",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 8.8,
+          "average": 9.39,
+          "high": 11.79,
+          "low": 8.01
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 12.06,
+          "average": 12.8,
+          "high": 18.94,
+          "low": 10.13
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 15.19,
+          "average": 15.93,
+          "high": 20.55,
+          "low": 12.5
+        }
+      ],
+      "analyst_count": 12,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6556909",
+      "source_title": "鉅亨速報 - Factset 最新調查：光寶科(2301-TW)EPS預估上修至8.8元，預估目標價為250元",
+      "source_published_at": "2026-08-03T12:10:33+08:00",
+      "fetched_at": "2026-09-24T23:14:37+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3037": {
+      "code": "3037",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 18.96,
+          "average": 19.14,
+          "high": 24.84,
+          "low": 12.99
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 34.24,
+          "average": 35.98,
+          "high": 50.89,
+          "low": 21.27
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 59.74,
+          "average": 64.67,
+          "high": 91.94,
+          "low": 43.6
+        }
+      ],
+      "analyst_count": 20,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6551916",
+      "source_title": "鉅亨速報 - Factset 最新調查：欣興(3037-TW)EPS預估上修至18.96元，預估目標價為1220元",
+      "source_published_at": "2026-07-30T10:10:38+08:00",
+      "fetched_at": "2026-09-24T23:14:38+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2303": {
+      "code": "2303",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 5.31,
+          "average": 5.98,
+          "high": 8.15,
+          "low": 4.27
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 7.13,
+          "average": 6.78,
+          "high": 9.31,
+          "low": 4.93
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 8.27,
+          "average": 8.61,
+          "high": 12.16,
+          "low": 5.83
+        }
+      ],
+      "analyst_count": 22,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6551915",
+      "source_title": "鉅亨速報 - Factset 最新調查：聯電(2303-TW)EPS預估上修至5.31元，預估目標價為131元",
+      "source_published_at": "2026-07-30T10:10:36+08:00",
+      "fetched_at": "2026-09-24T23:14:38+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1590": {
+      "code": "1590",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 59.37,
+          "average": 58.41,
+          "high": 62.56,
+          "low": 49.21
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 68.06,
+          "average": 66.83,
+          "high": 75.6,
+          "low": 53.98
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 75.74,
+          "average": 76.17,
+          "high": 87.81,
+          "low": 62.41
+        },
+        {
+          "fiscal_year": 2029,
+          "eps": 68.41,
+          "average": 68.41,
+          "high": 68.41,
+          "low": 68.41
+        }
+      ],
+      "analyst_count": 20,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6551080",
+      "source_title": "鉅亨速報 - Factset 最新調查：亞德客-KY(1590-TW)EPS預估上修至59.37元，預估目標價為1900元",
+      "source_published_at": "2026-07-29T20:10:49+08:00",
+      "fetched_at": "2026-09-24T23:14:38+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2409": {
+      "code": "2409",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 0.13,
+          "average": 0.18,
+          "high": 0.9,
+          "low": -0.21
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 0.43,
+          "average": 0.4,
+          "high": 0.66,
+          "low": 0.17
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 0.65,
+          "average": 0.65,
+          "high": 0.86,
+          "low": 0.43
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6549130",
+      "source_title": "鉅亨速報 - Factset 最新調查：友達(2409-TW)EPS預估下修至0.13元，預估目標價為25元",
+      "source_published_at": "2026-07-29T08:10:45+08:00",
+      "fetched_at": "2026-09-24T23:14:39+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6239": {
+      "code": "6239",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 12.71,
+          "average": 12.58,
+          "high": 13.64,
+          "low": 11.25
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 18.54,
+          "average": 18.41,
+          "high": 24.0,
+          "low": 14.23
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 20.9,
+          "average": 20.99,
+          "high": 24.25,
+          "low": 17.83
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6549128",
+      "source_title": "鉅亨速報 - Factset 最新調查：力成(6239-TW)EPS預估上修至12.71元，預估目標價為310元",
+      "source_published_at": "2026-07-29T08:10:41+08:00",
+      "fetched_at": "2026-09-24T23:14:39+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3023": {
+      "code": "3023",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 14.8,
+          "average": 14.79,
+          "high": 15.66,
+          "low": 13.22
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 17.23,
+          "average": 17.7,
+          "high": 20.4,
+          "low": 15.7
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 22.52,
+          "average": 22.18,
+          "high": 24.3,
+          "low": 19.0
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6546130",
+      "source_title": "鉅亨速報 - Factset 最新調查：信邦(3023-TW)EPS預估下修至14.8元，預估目標價為370元",
+      "source_published_at": "2026-07-27T08:14:10+08:00",
+      "fetched_at": "2026-09-24T23:14:39+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3008": {
+      "code": "3008",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 190.0,
+          "average": 189.39,
+          "high": 208.64,
+          "low": 175.24
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 209.37,
+          "average": 209.01,
+          "high": 229.89,
+          "low": 182.48
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 239.54,
+          "average": 234.84,
+          "high": 275.07,
+          "low": 182.9
+        }
+      ],
+      "analyst_count": 17,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6546129",
+      "source_title": "鉅亨速報 - Factset 最新調查：大立光(3008-TW)EPS預估上修至190元，預估目標價為5220元",
+      "source_published_at": "2026-07-27T08:14:08+08:00",
+      "fetched_at": "2026-09-24T23:14:39+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2330": {
+      "code": "2330",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 107.74,
+          "average": 105.77,
+          "high": 112.2,
+          "low": 92.7
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 137.21,
+          "average": 137.14,
+          "high": 159.67,
+          "low": 109.23
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 172.01,
+          "average": 173.5,
+          "high": 210.6,
+          "low": 128.85
+        },
+        {
+          "fiscal_year": 2029,
+          "eps": 221.5,
+          "average": 221.5,
+          "high": 221.5,
+          "low": 221.5
+        }
+      ],
+      "analyst_count": 42,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6539415",
+      "source_title": "鉅亨速報 - Factset 最新調查：台積電(2330-TW)EPS預估上修至107.74元，預估目標價為3160元",
+      "source_published_at": "2026-07-19T08:11:06+08:00",
+      "fetched_at": "2026-09-24T23:14:41+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3443": {
+      "code": "3443",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 48.02,
+          "average": 48.59,
+          "high": 58.72,
+          "low": 42.61
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 92.64,
+          "average": 102.88,
+          "high": 200.81,
+          "low": 73.83
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 145.31,
+          "average": 154.22,
+          "high": 234.46,
+          "low": 96.8
+        }
+      ],
+      "analyst_count": 17,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6537924",
+      "source_title": "鉅亨速報 - Factset 最新調查：創意(3443-TW)EPS預估上修至48.02元，預估目標價為5710元",
+      "source_published_at": "2026-07-17T10:14:01+08:00",
+      "fetched_at": "2026-09-24T23:14:41+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2606": {
+      "code": "2606",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 5.95,
+          "average": 6.0,
+          "high": 6.82,
+          "low": 5.2
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 5.41,
+          "average": 5.67,
+          "high": 7.17,
+          "low": 5.0
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6534367",
+      "source_title": "鉅亨速報 - Factset 最新調查：裕民(2606-TW)EPS預估上修至5.95元，預估目標價為76.1元",
+      "source_published_at": "2026-07-14T16:10:46+08:00",
+      "fetched_at": "2026-09-24T23:14:41+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6505": {
+      "code": "6505",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 5.26,
+          "average": 4.93,
+          "high": 5.91,
+          "low": 3.12
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 3.16,
+          "average": 2.93,
+          "high": 4.01,
+          "low": 2.03
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 6.36,
+          "average": 6.36,
+          "high": 6.36,
+          "low": 6.36
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6533010",
+      "source_title": "鉅亨速報 - Factset 最新調查：台塑化(6505-TW)EPS預估上修至5.26元，預估目標價為64元",
+      "source_published_at": "2026-07-13T20:11:32+08:00",
+      "fetched_at": "2026-09-24T23:14:41+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1795": {
+      "code": "1795",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 17.62,
+          "average": 17.44,
+          "high": 25.07,
+          "low": 8.98
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 27.69,
+          "average": 27.77,
+          "high": 31.96,
+          "low": 23.76
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6526701",
+      "source_title": "鉅亨速報 - Factset 最新調查：美時(1795-TW)EPS預估上修至17.62元，預估目標價為212.5元",
+      "source_published_at": "2026-07-08T10:10:35+08:00",
+      "fetched_at": "2026-09-24T23:14:42+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1504": {
+      "code": "1504",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 2.91,
+          "average": 3.1,
+          "high": 4.6,
+          "low": 2.6
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 3.54,
+          "average": 4.13,
+          "high": 7.41,
+          "low": 3.26
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6505997",
+      "source_title": "鉅亨速報 - Factset 最新調查：東元(1504-TW)EPS預估下修至2.91元，預估目標價為78.5元",
+      "source_published_at": "2026-06-20T10:10:41+08:00",
+      "fetched_at": "2026-09-24T23:14:46+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6271": {
+      "code": "6271",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 8.59,
+          "average": 8.71,
+          "high": 9.32,
+          "low": 8.34
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 10.61,
+          "average": 10.54,
+          "high": 11.42,
+          "low": 9.59
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 9.23,
+          "average": 9.23,
+          "high": 9.23,
+          "low": 9.23
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6485537",
+      "source_title": "鉅亨速報 - Factset 最新調查：同欣電(6271-TW)EPS預估上修至8.59元，預估目標價為217元",
+      "source_published_at": "2026-06-05T12:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:48+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3596": {
+      "code": "3596",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 13.65,
+          "average": 14.23,
+          "high": 16.36,
+          "low": 13.26
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 15.13,
+          "average": 15.67,
+          "high": 17.43,
+          "low": 14.85
+        }
+      ],
+      "analyst_count": 9,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6469810",
+      "source_title": "鉅亨速報 - Factset 最新調查：智易(3596-TW)EPS預估上修至13.65元，預估目標價為230元",
+      "source_published_at": "2026-05-25T12:10:34+08:00",
+      "fetched_at": "2026-09-24T23:14:50+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1513": {
+      "code": "1513",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 8.77,
+          "average": 8.88,
+          "high": 9.67,
+          "low": 8.53
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 10.45,
+          "average": 10.58,
+          "high": 11.94,
+          "low": 9.58
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 11.8,
+          "average": 11.8,
+          "high": 11.8,
+          "low": 11.8
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6458201",
+      "source_title": "鉅亨速報 - Factset 最新調查：中興電(1513-TW)EPS預估下修至8.77元，預估目標價為180元",
+      "source_published_at": "2026-05-14T12:10:48+08:00",
+      "fetched_at": "2026-09-24T23:14:52+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "4938": {
+      "code": "4938",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 5.43,
+          "average": 5.53,
+          "high": 6.33,
+          "low": 4.49
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 6.72,
+          "average": 6.63,
+          "high": 7.61,
+          "low": 5.68
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 7.23,
+          "average": 7.28,
+          "high": 8.04,
+          "low": 6.62
+        }
+      ],
+      "analyst_count": 9,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6458199",
+      "source_title": "鉅亨速報 - Factset 最新調查：和碩(4938-TW)EPS預估下修至5.43元，預估目標價為78元",
+      "source_published_at": "2026-05-14T12:10:42+08:00",
+      "fetched_at": "2026-09-24T23:14:52+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6526": {
+      "code": "6526",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 21.41,
+          "average": 21.26,
+          "high": 22.77,
+          "low": 19.3
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 27.0,
+          "average": 27.65,
+          "high": 31.25,
+          "low": 25.32
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6451734",
+      "source_title": "鉅亨速報 - Factset 最新調查：達發(6526-TW)EPS預估下修至21.41元，預估目標價為690元",
+      "source_published_at": "2026-05-09T08:11:10+08:00",
+      "fetched_at": "2026-09-24T23:14:53+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2308": {
+      "code": "2308",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 39.3,
+          "average": 38.82,
+          "high": 44.8,
+          "low": 32.21
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 59.0,
+          "average": 60.06,
+          "high": 80.91,
+          "low": 41.08
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 93.3,
+          "average": 99.43,
+          "high": 151.63,
+          "low": 83.3
+        },
+        {
+          "fiscal_year": 2029,
+          "eps": 123.39,
+          "average": 123.39,
+          "high": 123.39,
+          "low": 123.39
+        }
+      ],
+      "analyst_count": 23,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6440141",
+      "source_title": "鉅亨速報 - Factset 最新調查：台達電(2308-TW)EPS預估上修至39.3元，預估目標價為2340元",
+      "source_published_at": "2026-05-02T08:10:33+08:00",
+      "fetched_at": "2026-09-24T23:14:56+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "1303": {
+      "code": "1303",
+      "estimates": [
+        {
+          "fiscal_year": 2026,
+          "eps": 4.62,
+          "average": 3.93,
+          "high": 5.15,
+          "low": 1.75
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 5.51,
+          "average": 4.89,
+          "high": 7.28,
+          "low": 1.87
+        },
+        {
+          "fiscal_year": 2028,
+          "eps": 7.56,
+          "average": 7.56,
+          "high": 7.56,
+          "low": 7.56
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6381961",
+      "source_title": "鉅亨速報 - Factset 最新調查：南亞(1303-TW)EPS預估上修至4.62元，預估目標價為81.5元",
+      "source_published_at": "2026-03-12T20:11:23+08:00",
+      "fetched_at": "2026-09-24T23:15:04+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2455": {
+      "code": "2455",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 2.95,
+          "average": 3.02,
+          "high": 3.27,
+          "low": 2.89
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 5.39,
+          "average": 5.27,
+          "high": 5.87,
+          "low": 4.34
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 7.12,
+          "average": 6.71,
+          "high": 7.93,
+          "low": 5.3
+        }
+      ],
+      "analyst_count": 9,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6311367",
+      "source_title": "鉅亨速報 - Factset 最新調查：全新(2455-TW)EPS預估下修至2.95元，預估目標價為177.5元",
+      "source_published_at": "2026-01-15T10:10:33+08:00",
+      "fetched_at": "2026-09-24T23:15:16+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "3406": {
+      "code": "3406",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 31.65,
+          "average": 31.42,
+          "high": 32.57,
+          "low": 30.03
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 35.46,
+          "average": 36.04,
+          "high": 38.4,
+          "low": 33.62
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 39.23,
+          "average": 39.83,
+          "high": 46.0,
+          "low": 34.55
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6301065",
+      "source_title": "鉅亨速報 - Factset 最新調查：玉晶光(3406-TW)EPS預估上修至31.65元，預估目標價為496元",
+      "source_published_at": "2026-01-07T12:10:44+08:00",
+      "fetched_at": "2026-09-24T23:15:17+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2645": {
+      "code": "2645",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 5.64,
+          "average": 5.61,
+          "high": 5.79,
+          "low": 5.41
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 7.94,
+          "average": 8.17,
+          "high": 9.37,
+          "low": 7.43
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 9.71,
+          "average": 9.71,
+          "high": 9.83,
+          "low": 9.59
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6296517",
+      "source_title": "鉅亨速報 - Factset 最新調查：長榮航太(2645-TW)EPS預估上修至5.64元，預估目標價為187元",
+      "source_published_at": "2026-01-02T14:10:36+08:00",
+      "fetched_at": "2026-09-24T23:15:18+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2353": {
+      "code": "2353",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 1.31,
+          "average": 1.41,
+          "high": 1.76,
+          "low": 1.21
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 1.97,
+          "average": 1.88,
+          "high": 2.09,
+          "low": 1.46
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 1.86,
+          "average": 1.88,
+          "high": 2.26,
+          "low": 1.54
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6252253",
+      "source_title": "鉅亨速報 - Factset 最新調查：﻿宏碁(2353-TW)EPS預估下修至1.31元，預估目標價為26元",
+      "source_published_at": "2025-11-26T12:10:36+08:00",
+      "fetched_at": "2026-09-24T23:15:23+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "5269": {
+      "code": "5269",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 71.34,
+          "average": 71.69,
+          "high": 82.39,
+          "low": 66.16
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 87.47,
+          "average": 89.72,
+          "high": 118.88,
+          "low": 78.37
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 110.44,
+          "average": 103.28,
+          "high": 112.36,
+          "low": 87.75
+        }
+      ],
+      "analyst_count": 11,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6242441",
+      "source_title": "鉅亨速報 - Factset 最新調查：祥碩(5269-TW)EPS預估上修至71.34元，預估目標價為2050元",
+      "source_published_at": "2025-11-18T20:11:11+08:00",
+      "fetched_at": "2026-09-24T23:15:24+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "2385": {
+      "code": "2385",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 10.27,
+          "average": 10.39,
+          "high": 10.95,
+          "low": 10.0
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 12.12,
+          "average": 12.05,
+          "high": 12.87,
+          "low": 11.12
+        }
+      ],
+      "analyst_count": 8,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6235665",
+      "source_title": "鉅亨速報 - Factset 最新調查：群光(2385-TW)EPS預估下修至10.27元，預估目標價為149.5元",
+      "source_published_at": "2025-11-13T12:11:00+08:00",
+      "fetched_at": "2026-09-24T23:15:26+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "4915": {
+      "code": "4915",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 6.21,
+          "average": 6.15,
+          "high": 6.58,
+          "low": 5.77
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 6.63,
+          "average": 6.74,
+          "high": 7.42,
+          "low": 6.28
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 7.87,
+          "average": 7.87,
+          "high": 7.87,
+          "low": 7.87
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6208378",
+      "source_title": "鉅亨速報 - Factset 最新調查：致伸(4915-TW)EPS預估上修至6.21元，預估目標價為88.9元",
+      "source_published_at": "2025-10-29T08:10:55+08:00",
+      "fetched_at": "2026-09-24T23:15:32+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    },
+    "6414": {
+      "code": "6414",
+      "estimates": [
+        {
+          "fiscal_year": 2025,
+          "eps": 21.45,
+          "average": 21.71,
+          "high": 25.61,
+          "low": 19.47
+        },
+        {
+          "fiscal_year": 2026,
+          "eps": 24.95,
+          "average": 25.37,
+          "high": 29.91,
+          "low": 22.09
+        },
+        {
+          "fiscal_year": 2027,
+          "eps": 28.53,
+          "average": 28.53,
+          "high": 33.93,
+          "low": 23.14
+        }
+      ],
+      "analyst_count": 7,
+      "source": "鉅亨網公開報導（FactSet 調查）",
+      "source_url": "https://news.cnyes.com/news/id/6167388",
+      "source_title": "鉅亨速報 - Factset 最新調查：樺漢(6414-TW)EPS預估下修至21.45元，預估目標價為335元",
+      "source_published_at": "2025-09-25T10:10:37+08:00",
+      "fetched_at": "2026-09-24T23:15:38+08:00",
+      "note": "公開報導整理；預估值可能隨分析師更新而變動。"
+    }
+  }
+}
