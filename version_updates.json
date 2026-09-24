@@ -1,6 +1,14 @@
 {
   "items": [
     {
+      "number": 96,
+      "title": "修正台股 EPS 覆蓋頁 500 錯誤",
+      "body": "修正台股 `/eps-forecast-coverage` 因 HTML 模板 CSS 中 literal `%` 未跳脫而造成的 500 Internal Server Error；新增 Flask route regression test，確認頁面回 200、覆蓋率可正常顯示，且已有 EPS 預估的股票可直接進入個股頁。",
+      "date": "2026-09-24",
+      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/96",
+      "merged_at": "2026-09-24T09:09:52Z"
+    },
+    {
       "number": 94,
       "title": "台股個股頁新增 EPS 預估、覆蓋統計與定期抓取",
       "body": "台股個股頁新增市場 EPS 預估；第一版使用鉅亨網公開新聞搜尋 API 整理 FactSet 調查中的年度 EPS 預估並保留來源連結。新增前 300 大 EPS forecast 覆蓋頁、股票查詢入口，以及每小時缺漏補抓、24 小時 negative cache 與每月 1 日全量重新審查排程。",
@@ -71,14 +79,6 @@
       "date": "2026-09-22",
       "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/79",
       "merged_at": "2026-09-22T14:26:11Z"
-    },
-    {
-      "number": 78,
-      "title": "新增 Finnhub 美股 EPS 預估資料源",
-      "body": "美股私人 EPS 預估新增 Finnhub provider，預設 Finnhub → Nasdaq fallback；Finnhub API key 僅伺服器端使用，個股頁依實際 provider 動態顯示資料來源。",
-      "date": "2026-09-22",
-      "url": "https://github.com/Ricardo-svg001/stock-coffee/pull/78",
-      "merged_at": "2026-09-22T14:09:59Z"
     }
   ]
 }
