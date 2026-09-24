@@ -62,6 +62,18 @@ class BackfillTests(unittest.TestCase):
         ns['_load_cache'] = lambda *a: {}
         self.assertEqual(ns['get_tw_eps_forecast']('2330')['estimates'], [1])
 
+    def test_forced_search_cannot_overwrite_newer_feed_data(self):
+        import ast
+        tree = ast.parse((ROOT / 'markets/tw/app.py').read_text())
+        tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'refresh_tw_eps_forecast']
+        newer = {'source_published_at': '2026-09-20', 'estimates': [2]}
+        ns = {'get_tw_eps_forecast': lambda code: newer,
+              '_fetch_tw_eps_forecast_cnyes': lambda *a: {'source_published_at': '2026-08-01', 'estimates': [1]},
+              '_save_cache': Mock()}
+        exec(compile(tree, 'refresh', 'exec'), ns)
+        self.assertEqual(ns['refresh_tw_eps_forecast']('2330', force=True), newer)
+        ns['_save_cache'].assert_not_called()
+
     def test_source_failure_is_not_an_empty_successful_scan(self):
         self.ns['requests'] = Mock()
         self.ns['requests'].get.side_effect = RuntimeError('outage')

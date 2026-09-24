@@ -5819,6 +5819,9 @@ def refresh_tw_eps_forecast(code, name="", force=False):
             return {}
     parsed = _fetch_tw_eps_forecast_cnyes(code, name)
     if parsed:
+        existing = get_tw_eps_forecast(code)
+        if (existing.get("source_published_at") or "") > (parsed.get("source_published_at") or ""):
+            return existing
         _save_cache(_tw_eps_forecast_key(code), parsed)
         try:
             os.remove(os.path.join(CACHE_DIR, _tw_eps_forecast_negative_key(code)))
