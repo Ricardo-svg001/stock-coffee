@@ -5500,7 +5500,7 @@ def get_industry_analysis():
 
 TW_EPS_FORECAST_SEARCH_URL = "https://api.cnyes.com/media/api/v1/search/news"
 TW_EPS_FORECAST_PREFIX = "tw_eps_forecast_v1_"
-TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v1_"
+TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v2_"
 TW_EPS_FORECAST_MONTHLY_KEY = "tw_eps_forecast_monthly_refresh_v1.json"
 TW_EPS_FORECAST_BATCH = max(1, min(60, int(os.environ.get("TW_EPS_FORECAST_BATCH", "30"))))
 TW_EPS_FORECAST_RETRY_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_RETRY_HOURS", "1")))
@@ -5622,12 +5622,18 @@ def _fetch_tw_eps_forecast_cnyes(code, name=""):
             if not nid or nid in seen:
                 continue
             seen.add(nid)
-            title = str(item.get("title") or "")
-            content = str(item.get("content") or item.get("summary") or "")
+            # Cnyes search wraps matched keywords in <mark>...</mark>.
+            # Normalise markup before exact ticker/EPS matching, otherwise
+            # "(<mark>2330</mark>-TW)" is incorrectly rejected as not "(2330-TW)".
+            title = _html_text(item.get("title") or "")
+            content = _html_text(item.get("content") or item.get("summary") or "")
             hay = title + " " + content
             if "EPS預估" not in hay or not re.search(r"\(%s-TW\)" % re.escape(str(code)), hay):
                 continue
-            candidates.append(item)
+            clean_item = dict(item)
+            clean_item["title"] = title
+            clean_item["content"] = content
+            candidates.append(clean_item)
     candidates.sort(key=lambda x: int(x.get("publishAt") or 0), reverse=True)
 
     for item in candidates[:5]:
