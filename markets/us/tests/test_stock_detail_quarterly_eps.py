@@ -28,5 +28,13 @@ def test_future_eps_forecast_remains_private():
     assert "未來 EPS consensus 為私人研究資料" in APP
 
 
+def test_private_forecast_shows_three_year_cagr_and_forward_pe():
+    assert "targets=[2026,2027,2028]" in APP
+    assert "Math.pow(targetEps[2]/targetEps[0],1/2)-1" in APP
+    assert "price/eps" in APP
+    assert "Forward P/E" in APP
+    assert "id='currentStockPrice'" in APP
+
+
 def test_fundamental_cache_version_bumped_for_quarterly_eps():
     assert '"fund_v3_%s.json" % symbol.upper()' in APP
