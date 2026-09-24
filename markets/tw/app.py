@@ -21,7 +21,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from functools import wraps
-from html import escape as html_escape
+from html import escape as html_escape, unescape as html_unescape
 from urllib.parse import urlparse, quote, urljoin
 from zoneinfo import ZoneInfo
 
@@ -5497,6 +5497,258 @@ def get_industry_analysis():
     return _load_cache(INDUSTRY_CACHE, 24) or {}
 
 
+
+TW_EPS_FORECAST_SEARCH_URL = "https://api.cnyes.com/media/api/v1/search/news"
+TW_EPS_FORECAST_PREFIX = "tw_eps_forecast_v1_"
+TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v1_"
+TW_EPS_FORECAST_MONTHLY_KEY = "tw_eps_forecast_monthly_refresh_v1.json"
+TW_EPS_FORECAST_BATCH = max(1, min(60, int(os.environ.get("TW_EPS_FORECAST_BATCH", "30"))))
+TW_EPS_FORECAST_RETRY_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_RETRY_HOURS", "1")))
+TW_EPS_FORECAST_NEG_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_NEG_HOURS", "24")))
+TW_EPS_FORECAST_STATE = {
+    "enabled": False, "thread_started": False, "last_run": "—",
+    "last_result": "—", "covered": 0, "missing": 0, "monthly": "—",
+}
+
+
+def _tw_eps_forecast_key(code):
+    return TW_EPS_FORECAST_PREFIX + str(code) + ".json"
+
+
+def _tw_eps_forecast_negative_key(code):
+    return TW_EPS_FORECAST_NEG_PREFIX + str(code) + ".json"
+
+
+def get_tw_eps_forecast(code):
+    return _load_cache(_tw_eps_forecast_key(code), None) or {}
+
+
+def _html_text(raw):
+    raw = re.sub(r"</(?:td|th|tr|p|div|li|br)>", "\n", str(raw or ""), flags=re.I)
+    raw = re.sub(r"<[^>]+>", " ", raw)
+    raw = html_unescape(raw)
+    return re.sub(r"[ \t]+", " ", raw)
+
+
+def _parse_cnyes_eps_forecast(title, body, code, url, publish_at=None):
+    """Parse annual EPS consensus facts from a public Cnyes/FactSet article."""
+    plain = _html_text(body)
+    estimates = {}
+    analyst_count = None
+    m = re.search(r"共\s*(\d+)\s*位分析師", title + " " + plain)
+    if m:
+        analyst_count = int(m.group(1))
+
+    # Current-year median is reliably stated in the headline/sentence.
+    patterns = [
+        r"(20\d{2})年EPS預估[：:，,\s\S]{0,80}?中位數(?:由\s*[-\d.]+\s*元)?(?:上修至|下修至|為)?\s*([-\d.]+)\s*元",
+        r"(20\d{2})年EPS預估[：:，,\s\S]{0,80}?平均值(?:由\s*[-\d.]+\s*元)?(?:上修至|下修至|為)?\s*([-\d.]+)\s*元",
+    ]
+    for pat in patterns:
+        for year, value in re.findall(pat, title + " " + plain):
+            try:
+                estimates.setdefault(int(year), {})["eps"] = float(value)
+            except ValueError:
+                pass
+
+    # FactSet articles often contain a "市場預估EPS" table. Preserve cell
+    # boundaries as lines and parse median/average rows for future years too.
+    section = plain
+    if "市場預估EPS" in section:
+        section = section.split("市場預估EPS", 1)[1]
+        if "市場預估營收" in section:
+            section = section.split("市場預估營收", 1)[0]
+        years = []
+        for y in re.findall(r"(20\d{2})年", section[:1200]):
+            iy = int(y)
+            if iy not in years:
+                years.append(iy)
+        lines = [x.strip() for x in section.splitlines() if x.strip()]
+        for label in ("中位數", "平均值", "最高值", "最低值"):
+            idx = next((i for i, x in enumerate(lines) if x.startswith(label)), None)
+            if idx is None or not years:
+                continue
+            values = []
+            for x in lines[idx + 1: idx + 1 + len(years) * 2]:
+                mnum = re.match(r"^\s*(-?\d+(?:\.\d+)?)", x.replace(",", ""))
+                if mnum:
+                    values.append(float(mnum.group(1)))
+                if len(values) >= len(years):
+                    break
+            field = {"中位數": "eps", "平均值": "average", "最高值": "high", "最低值": "low"}[label]
+            for year, value in zip(years, values):
+                estimates.setdefault(year, {})[field] = value
+
+    rows = []
+    for year in sorted(estimates):
+        row = {"fiscal_year": year, **estimates[year]}
+        if "eps" not in row and "average" in row:
+            row["eps"] = row["average"]
+        if "eps" in row:
+            rows.append(row)
+    if not rows:
+        return None
+    return {
+        "code": str(code),
+        "estimates": rows[:4],
+        "analyst_count": analyst_count,
+        "source": "鉅亨網公開報導（FactSet 調查）",
+        "source_url": url,
+        "source_title": re.sub(r"<[^>]+>", "", title),
+        "source_published_at": publish_at,
+        "fetched_at": _tpe_now().strftime("%Y-%m-%dT%H:%M:%S+08:00"),
+        "note": "公開報導整理；預估值可能隨分析師更新而變動。",
+    }
+
+
+def _fetch_tw_eps_forecast_cnyes(code, name=""):
+    """Search Cnyes public news API for the latest exact Taiwan-stock EPS forecast article."""
+    queries = ["%s EPS預估" % code]
+    if name:
+        queries.append("%s EPS預估" % name)
+    seen = set()
+    candidates = []
+    for q in queries:
+        try:
+            r = requests.get(TW_EPS_FORECAST_SEARCH_URL,
+                             params={"q": q, "page": 1},
+                             headers=HEADERS, timeout=20)
+            r.raise_for_status()
+            items = ((r.json() or {}).get("items") or {}).get("data") or []
+        except Exception:
+            continue
+        for item in items:
+            nid = item.get("newsId")
+            if not nid or nid in seen:
+                continue
+            seen.add(nid)
+            title = str(item.get("title") or "")
+            content = str(item.get("content") or item.get("summary") or "")
+            hay = title + " " + content
+            if "EPS預估" not in hay or not re.search(r"\(%s-TW\)" % re.escape(str(code)), hay):
+                continue
+            candidates.append(item)
+    candidates.sort(key=lambda x: int(x.get("publishAt") or 0), reverse=True)
+
+    for item in candidates[:5]:
+        nid = item.get("newsId")
+        url = "https://news.cnyes.com/news/id/%s" % nid
+        title = str(item.get("title") or "")
+        body = str(item.get("content") or item.get("summary") or "")
+        try:
+            page = requests.get(url, headers=HEADERS, timeout=20)
+            if page.ok:
+                body += "\n" + page.text
+        except Exception:
+            pass
+        publish_at = None
+        try:
+            publish_at = datetime.fromtimestamp(int(item.get("publishAt")), ZoneInfo("Asia/Taipei")).isoformat()
+        except Exception:
+            pass
+        parsed = _parse_cnyes_eps_forecast(title, body, code, url, publish_at)
+        if parsed:
+            return parsed
+    return None
+
+
+def refresh_tw_eps_forecast(code, name="", force=False):
+    code = str(code)
+    if not force:
+        cached = get_tw_eps_forecast(code)
+        if cached.get("estimates"):
+            return cached
+        if _load_cache(_tw_eps_forecast_negative_key(code), TW_EPS_FORECAST_NEG_HOURS) is not None:
+            return {}
+    parsed = _fetch_tw_eps_forecast_cnyes(code, name)
+    if parsed:
+        _save_cache(_tw_eps_forecast_key(code), parsed)
+        try:
+            os.remove(os.path.join(CACHE_DIR, _tw_eps_forecast_negative_key(code)))
+        except OSError:
+            pass
+        return parsed
+    _save_cache(_tw_eps_forecast_negative_key(code), {
+        "checked_at": _tpe_now().isoformat(), "reason": "no public forecast found"
+    })
+    return {}
+
+
+def tw_eps_forecast_coverage(stocks=None):
+    stocks = list(stocks or get_top_stocks(300))[:300]
+    rows = []
+    covered = 0
+    for i, stock in enumerate(stocks):
+        code, name, _cap, _industry, _name_en = _stock_parts(stock)
+        data = get_tw_eps_forecast(code)
+        has_data = bool(data.get("estimates"))
+        covered += 1 if has_data else 0
+        rows.append({
+            "rank": i + 1, "code": code, "name": name, "has_data": has_data,
+            "source": data.get("source"), "source_url": data.get("source_url"),
+            "fetched_at": data.get("fetched_at"),
+            "years": [r.get("fiscal_year") for r in data.get("estimates", []) if r.get("fiscal_year")],
+        })
+    return {"covered": covered, "missing": len(rows) - covered,
+            "total": len(rows), "rows": rows}
+
+
+def _tw_eps_forecast_maintenance_once(now=None):
+    stocks = list(get_top_stocks(300))[:300]
+    now = now or _tpe_now()
+    month_key = now.strftime("%Y-%m")
+    monthly_state = _load_cache(TW_EPS_FORECAST_MONTHLY_KEY, None) or {}
+    monthly_due = now.day == 1 and monthly_state.get("month") != month_key
+    coverage = tw_eps_forecast_coverage(stocks)
+
+    if monthly_due:
+        targets = stocks
+    else:
+        missing_codes = {r["code"] for r in coverage["rows"] if not r["has_data"]}
+        targets = [s for s in stocks if _stock_parts(s)[0] in missing_codes][:TW_EPS_FORECAST_BATCH]
+
+    attempted = updated = 0
+    for stock in targets:
+        code, name, _cap, _industry, _name_en = _stock_parts(stock)
+        before = bool(get_tw_eps_forecast(code).get("estimates"))
+        attempted += 1
+        result = refresh_tw_eps_forecast(code, name, force=monthly_due)
+        if result.get("estimates") and not before:
+            updated += 1
+        time.sleep(0.15)
+
+    if monthly_due:
+        _save_cache(TW_EPS_FORECAST_MONTHLY_KEY, {
+            "month": month_key, "attempted": attempted,
+            "completed_at": now.isoformat(),
+        })
+    after = tw_eps_forecast_coverage(stocks)
+    return {**after, "attempted": attempted, "updated": updated, "monthly": monthly_due}
+
+
+def _tw_eps_forecast_maintenance():
+    TW_EPS_FORECAST_STATE["enabled"] = True
+    while True:
+        try:
+            result = _tw_eps_forecast_maintenance_once()
+            TW_EPS_FORECAST_STATE.update(
+                last_run=_tpe_now().strftime("%Y-%m-%d %H:%M TPE"),
+                covered=result["covered"], missing=result["missing"],
+                monthly=("本月已重新審查" if result["monthly"]
+                         else TW_EPS_FORECAST_STATE.get("monthly", "—")),
+                last_result=("月初全量重審" if result["monthly"] else "缺漏補抓")
+                            + "：嘗試 %d、首次補到 %d；覆蓋 %d/%d" %
+                            (result["attempted"], result["updated"],
+                             result["covered"], result["total"]),
+            )
+        except Exception as exc:
+            TW_EPS_FORECAST_STATE.update(
+                last_run=_tpe_now().strftime("%Y-%m-%d %H:%M TPE"),
+                last_result="台股 EPS forecast 維護失敗：%s" % str(exc)[:100],
+            )
+        time.sleep(TW_EPS_FORECAST_RETRY_HOURS * 3600)
+
+
 def get_stock_detail(code):
     """以現有 day_*.json 組裝個股頁；使用者請求期間不連外。"""
     requested_code = str(code or "").strip()
@@ -5565,6 +5817,7 @@ def get_stock_detail(code):
             "mas": mas, "trend": trend, "volatility": vol, "chart": chart,
             "price_basis": "adjusted_close",
             "industry_stats": industry, "peers": peers[:8],
+            "eps_forecast": get_tw_eps_forecast(requested_code),
             "fundamentals": {"per": valuation.get("per"), "yield": valuation.get("yield"),
                              "revenue_m": revenue.get("m"), "revenue_acc": revenue.get("acc"),
                              "eps_half": eps.get(requested_code), "eps_label": eps.get("__label__", "")}}
