@@ -67,6 +67,42 @@ class ActiveEtfPageTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("active etf ok", resp.get_data(as_text=True))
 
+    def test_moneydj_multiindex_columns_are_parsed(self):
+        mod = load_module()
+        import pandas as pd
+        table = pd.DataFrame(
+            [["市價(09/24)", 10.78, 0.19, 60.83, 139.59],
+             ["淨值(09/24)", 11.70, 1.01, 63.00, 140.68]],
+            columns=pd.MultiIndex.from_tuples([
+                ("項目(單位: %)", ""),
+                ("一個月", ""),
+                ("三個月", ""),
+                ("六個月", ""),
+                ("一年", ""),
+            ])
+        )
+        html = "<html><title>主動統一台股增長 - MoneyDJ</title></html>"
+        mod._get_html = lambda url: html
+        original_read_html = pd.read_html
+        pd.read_html = lambda *args, **kwargs: [table]
+        try:
+            row = mod.fetch_return_profile("00981A")
+        finally:
+            pd.read_html = original_read_html
+        self.assertEqual(row["returns"]["6m"], 63.0)
+        self.assertEqual(row["returns"]["1y"], 140.68)
+
+    def test_twse_short_name_column_discovers_active_etf(self):
+        mod = load_module()
+        import pandas as pd
+        table = pd.DataFrame(
+            [["00981A", "主動統一台股增長"], ["0050", "元大台灣50"]],
+            columns=["證券代號", "證券簡稱"],
+        )
+        mod._read_tables = lambda url: [table]
+        mod._CACHE.clear()
+        self.assertEqual(mod.discover_active_etfs(), ["00981A"])
+
     def test_active_etf_navigation_and_route_are_registered(self):
         self.assertIn('href="/active-etfs"', APP_TEXT)
         self.assertIn('@app.route("/active-etfs")', APP_TEXT)
