@@ -8617,6 +8617,7 @@ try {
   <a class="navitem" data-page="p10" href="/deduction"><i>📐</i><b data-i18n="nav.deduct">均線扣抵法</b><small data-i18n="nav.deduct.sub">季線與半年線何時追上</small></a>
   <a class="navitem" data-page="pmac" href="/macro"><i>🏦</i><b data-i18n="nav.macro">利率與購買力</b><small data-i18n="nav.macro.sub">台美日公債・台灣 CPI</small></a>
   <a class="navitem" data-page="p11" href="/consolidation"><i>🧭</i><b data-i18n="nav.lev">正 2 逐月績效</b><small data-i18n="nav.lev.sub">00631L・實際倍數</small></a>
+  <a class="navitem" href="/active-etfs"><i>🏆</i><b>主動式 ETF 排名</b><small>前五名・淨值・持股</small></a>
   <a class="navitem" data-page="p8" href="/risk"><i>🛡️</i><b data-i18n="nav.risk">風控管理</b><small data-i18n="nav.risk.sub">ATR・波動・換手・Beta</small></a>
   <a class="navitem" data-page="pgrow" href="/growth"><i>🌱</i><b data-i18n="nav.grow">長期成長股</b><small data-i18n="nav.grow.sub">十年累計・年化報酬</small></a>
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="nav.twr">我的績效</b><small data-i18n="nav.twr.sub">年化報酬與大盤對比</small></a>
@@ -13500,6 +13501,27 @@ def index(slug=None):
     html = html.replace("__START_PAGE__", start, 1)
     html = _apply_market_home_placeholders(html)
     return render_template_string(html)
+
+
+@app.route("/active-etfs")
+def active_etf_page():
+    """Top-five Taiwan active ETF ranking with NAV trend and latest holdings."""
+    try:
+        from active_etf import page_payload, render_page
+    except ImportError:
+        from .active_etf import page_payload, render_page
+    period = request.args.get("period", "6m")
+    if period not in {"1m", "3m", "6m", "1y"}:
+        period = "6m"
+    try:
+        payload = page_payload(period)
+        html = render_page(payload)
+    except Exception as exc:
+        html = render_page({"period": period, "leaders": [], "universe_count": 0})
+        html = html.replace("目前掃描 0 檔主動式 ETF", "基金資料暫時無法更新")
+    resp = app.response_class(html, mimetype="text/html")
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
 
 
 # ---- 舊網址 301 ----
