@@ -5500,7 +5500,7 @@ def get_industry_analysis():
 
 TW_EPS_FORECAST_SEARCH_URL = "https://api.cnyes.com/media/api/v1/search/news"
 TW_EPS_FORECAST_PREFIX = "tw_eps_forecast_v1_"
-TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v3_"
+TW_EPS_FORECAST_NEG_PREFIX = "tw_eps_forecast_negative_v4_"
 TW_EPS_FORECAST_MONTHLY_KEY = "tw_eps_forecast_monthly_refresh_v1.json"
 TW_EPS_FORECAST_BATCH = max(1, min(60, int(os.environ.get("TW_EPS_FORECAST_BATCH", "30"))))
 TW_EPS_FORECAST_RETRY_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_RETRY_HOURS", "1")))
@@ -5524,13 +5524,30 @@ def _tw_eps_forecast_negative_key(code):
     return TW_EPS_FORECAST_NEG_PREFIX + str(code) + ".json"
 
 
+_TW_EPS_SEED = None
+
+
 def get_tw_eps_forecast(code):
-    return _load_cache(_tw_eps_forecast_key(code), None) or {}
+    global _TW_EPS_SEED
+    cached = _load_cache(_tw_eps_forecast_key(code), None) or {}
+    if _TW_EPS_SEED is None:
+        try:
+            with open(os.path.join(os.path.dirname(__file__), "eps_forecast_seed.json")) as f:
+                _TW_EPS_SEED = json.load(f).get("rows", {})
+        except (OSError, ValueError):
+            _TW_EPS_SEED = {}
+    seed = _TW_EPS_SEED.get(str(code), {})
+    # Compare source dates, not fetch dates: a newer deployment must not
+    # overwrite a more recent forecast already fetched by the server.
+    return max((cached, seed), key=lambda row: row.get("source_published_at") or "")
 
 
 def _html_text(raw):
+    raw = html_unescape(str(raw or ""))
+    raw = re.sub(r"<(script|style)\b[^>]*>[\s\S]*?</\1>", "", raw, flags=re.I)
+    raw = re.sub(r"<td\b[^>]*>\s*</td>", "—\n", raw, flags=re.I)
     raw = re.sub(r"</(?:td|th|tr|p|div|li|br)>", "\n", str(raw or ""), flags=re.I)
-    raw = re.sub(r"<[^>]+>", " ", raw)
+    raw = re.sub(r"<[^>]+>", "", raw)
     raw = html_unescape(raw)
     return re.sub(r"[ \t]+", " ", raw)
 
@@ -5552,7 +5569,7 @@ def _parse_cnyes_eps_forecast(title, body, code, url, publish_at=None):
     for pat in patterns:
         for year, value in re.findall(pat, title + " " + plain):
             try:
-                estimates.setdefault(int(year), {})["eps"] = float(value)
+                estimates.setdefault(int(year), {}).setdefault("eps", float(value))
             except ValueError:
                 pass
 
@@ -5573,16 +5590,14 @@ def _parse_cnyes_eps_forecast(title, body, code, url, publish_at=None):
             idx = next((i for i, x in enumerate(lines) if x.startswith(label)), None)
             if idx is None or not years:
                 continue
-            values = []
-            for x in lines[idx + 1: idx + 1 + len(years) * 2]:
-                mnum = re.match(r"^\s*(-?\d+(?:\.\d+)?)", x.replace(",", ""))
-                if mnum:
-                    values.append(float(mnum.group(1)))
-                if len(values) >= len(years):
-                    break
             field = {"中位數": "eps", "平均值": "average", "最高值": "high", "最低值": "low"}[label]
-            for year, value in zip(years, values):
-                estimates.setdefault(year, {})[field] = value
+            # Keep missing cells in place; never borrow numbers from the next row.
+            for year, cell in zip(years, lines[idx + 1:idx + 1 + len(years)]):
+                if cell in ("中位數", "平均值", "最高值", "最低值"):
+                    break
+                mnum = re.match(r"^\s*(-?\d+(?:\.\d+)?)(?:\s*\([^)]*\))?\s*$", cell.replace(",", ""))
+                if mnum:
+                    estimates.setdefault(year, {})[field] = float(mnum.group(1))
 
     rows = []
     for year in sorted(estimates):
@@ -5621,8 +5636,15 @@ def _cnyes_article_parse_from_url(url, code, publish_at=None):
     if not title_match:
         title_match = re.search(r"<title[^>]*>(.*?)</title>", raw, flags=re.I | re.S)
     title = _html_text(title_match.group(1) if title_match else "")
-    body = _html_text(raw)
-    hay = title + " " + body
+    article = re.search(r'<main\b[^>]*id="article-container"[^>]*>(.*?)</main>', raw, re.I | re.S)
+    if not article:
+        return None
+    body = article.group(1)
+    hay = title + " " + _html_text(body)
+    if publish_at is None:
+        published = re.search(r'<time\b[^>]*datetime="([^"]+)"', raw, re.I)
+        if published:
+            publish_at = published.group(1)
     if "EPS預估" not in hay:
         return None
     if not re.search(r"\(%s-TW\)" % re.escape(str(code)), hay):
@@ -5728,10 +5750,10 @@ def _fetch_tw_eps_forecast_cnyes(code, name=""):
         except Exception:
             pass
 
-        # The search snippet is often already enough for the current-year EPS.
-        parsed = _parse_cnyes_eps_forecast(title, body, code, url, publish_at)
+        # Prefer the article table; use the snippet only if the article is unavailable.
+        parsed = _cnyes_article_parse_from_url(url, code, publish_at)
         if not parsed:
-            parsed = _cnyes_article_parse_from_url(url, code, publish_at)
+            parsed = _parse_cnyes_eps_forecast(title, body, code, url, publish_at)
         if parsed:
             TW_EPS_FORECAST_SOURCE_DIAG["parsed"] += 1
             return parsed
@@ -5751,6 +5773,42 @@ def _fetch_tw_eps_forecast_cnyes(code, name=""):
     return None
 
 
+def _fetch_tw_eps_forecast_feed(codes, now=None, days=30):
+    """Scan the Taiwan-only feed once; search treats space-separated terms as OR."""
+    now = now or _tpe_now()
+    wanted = {str(code) for code in codes}
+    found = {}
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=ZoneInfo("Asia/Taipei"))
+    end = int(now.timestamp())
+    for page in range(1, 101):
+        response = requests.get(
+            "https://api.cnyes.com/media/api/v1/newslist/category/tw_forecast",
+            params={"page": page, "limit": 30, "startAt": end - days * 86400, "endAt": end},
+            headers=HEADERS, timeout=20,
+        )
+        response.raise_for_status()
+        items = response.json()["items"]
+        for item in items.get("data", []):
+            title = _html_text(item.get("title", ""))
+            match = re.search(r"\((\d{4,6})-TW\)", title)
+            if not match or "EPS預估" not in title:
+                continue
+            code = match.group(1)
+            if code not in wanted:
+                continue
+            published = datetime.fromtimestamp(int(item["publishAt"]), ZoneInfo("Asia/Taipei")).isoformat()
+            if code in found and found[code]["source_published_at"] >= published:
+                continue
+            url = "https://news.cnyes.com/news/id/%s" % item["newsId"]
+            parsed = _parse_cnyes_eps_forecast(title, item.get("content", ""), code, url, published)
+            if parsed:
+                found[code] = parsed
+        if page >= int(items.get("last_page", page)):
+            return found
+    raise RuntimeError("Taiwan EPS feed exceeded 100 pages; scan incomplete")
+
+
 def refresh_tw_eps_forecast(code, name="", force=False):
     code = str(code)
     if not force:
@@ -5761,6 +5819,9 @@ def refresh_tw_eps_forecast(code, name="", force=False):
             return {}
     parsed = _fetch_tw_eps_forecast_cnyes(code, name)
     if parsed:
+        existing = get_tw_eps_forecast(code)
+        if (existing.get("source_published_at") or "") > (parsed.get("source_published_at") or ""):
+            return existing
         _save_cache(_tw_eps_forecast_key(code), parsed)
         try:
             os.remove(os.path.join(CACHE_DIR, _tw_eps_forecast_negative_key(code)))
@@ -5798,6 +5859,17 @@ def _tw_eps_forecast_maintenance_once(now=None):
     month_key = now.strftime("%Y-%m")
     monthly_state = _load_cache(TW_EPS_FORECAST_MONTHLY_KEY, None) or {}
     monthly_due = now.day == 1 and monthly_state.get("month") != month_key
+    # A single paginated request series fills many names, including all table years.
+    # A source outage must not prevent normal per-stock retries.
+    try:
+        feed = _fetch_tw_eps_forecast_feed([_stock_parts(s)[0] for s in stocks], now)
+        for code, row in feed.items():
+            existing = get_tw_eps_forecast(code)
+            if (row.get("source_published_at") or "") >= (existing.get("source_published_at") or ""):
+                _save_cache(_tw_eps_forecast_key(code), row)
+        TW_EPS_FORECAST_SOURCE_DIAG["feed_covered"] = len(feed)
+    except Exception as exc:
+        TW_EPS_FORECAST_SOURCE_DIAG["last_error"] = "feed %s: %s" % (type(exc).__name__, str(exc)[:120])
     coverage = tw_eps_forecast_coverage(stocks)
 
     if monthly_due:
