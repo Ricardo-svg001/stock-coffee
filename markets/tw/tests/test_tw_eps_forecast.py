@@ -23,6 +23,13 @@ class TaiwanEpsForecastTest(unittest.TestCase):
         self.assertIn('@app.route("/api/eps-forecast-coverage")', APP)
         self.assertIn('查看台股 EPS 預估覆蓋', APP)
 
+    def test_stock_detail_calculates_three_year_cagr_and_forward_pe(self):
+        self.assertIn("targets=[2026,2027,2028]", APP)
+        self.assertIn("Math.pow(targetEps[2]/targetEps[0],1/2)-1", APP)
+        self.assertIn("price/eps", APP)
+        self.assertIn("Forward P/E", APP)
+        self.assertIn("EPS 含非正值，無法計算", APP)
+
     def test_scheduler_retries_missing_and_monthly_refreshes(self):
         self.assertIn('TW_EPS_FORECAST_RETRY_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_RETRY_HOURS", "1")))', APP)
         self.assertIn('monthly_due = now.day == 1 and monthly_state.get("month") != month_key', APP)
