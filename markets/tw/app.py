@@ -16943,6 +16943,7 @@ def api_prefetch_status():
             if os.path.exists(os.path.join(CACHE_DIR, n))}
     except Exception:
         pass
+    st["tw_eps_forecast_schedule"] = dict(TW_EPS_FORECAST_STATE)
     try:
         files = os.listdir(CACHE_DIR)
         st["cached_days"] = len([f for f in files if f.startswith("day_")])
@@ -16994,6 +16995,16 @@ def _ensure_background():
         _BG_PID = pid
         threading.Thread(target=_scheduler_loop, name="scheduler",
                          daemon=True).start()
+        if os.environ.get("ENABLE_TW_EPS_FORECAST", "1") == "1":
+            try:
+                t = threading.Thread(target=_tw_eps_forecast_maintenance,
+                                     name="tw-eps-forecast", daemon=True)
+                t.start()
+                TW_EPS_FORECAST_STATE["thread_started"] = True
+            except Exception as exc:
+                TW_EPS_FORECAST_STATE["last_result"] = (
+                    "台股 EPS forecast 排程啟動失敗：%s" % str(exc)[:100]
+                )
 
 
 @app.before_request
