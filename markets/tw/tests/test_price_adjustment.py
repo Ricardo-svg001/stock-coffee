@@ -88,56 +88,6 @@ class PriceAdjustmentTest(unittest.TestCase):
         self.assertEqual(raw.iloc[0]["close"], 100.0)
         self.assertEqual(adjusted.attrs["volume_basis"], "current_share_equivalent")
 
-    def test_same_period_total_return_adds_dividend_and_share_change(self):
-        dates = pd.to_datetime(["2026-01-02", "2026-01-05", "2026-01-06"])
-        history = {
-            "A": pd.Series([100.0, 95.0, 100.0], index=dates),
-            "B": pd.Series([50.0, 50.0, 50.0], index=dates),
-        }
-        events = {"A": [{
-            "date": dates[1], "factor": 0.95, "kind": "exright",
-            "cash_per_share": 5.0, "share_multiplier": 1.1,
-            "detail_complete": True,
-        }]}
-        with mock.patch.object(app, "get_top_stocks", return_value=[
-                ("A", "Alpha", 0, "x"), ("B", "Beta", 0, "x")]), \
-                mock.patch.object(app, "get_price_history", return_value=history), \
-                mock.patch.object(app, "_load_corporate_actions",
-                                  return_value=(events, {"source": "test"})):
-            result = app._same_period_comparison(
-                "A", ["B"], "2026-01-02", 100.0, 10)
-        a, b = result["rows"]
-        self.assertEqual(a["cash_dividends"], 50.0)
-        self.assertEqual(a["shares"], 11.0)
-        self.assertEqual(a["current_value"], 1150.0)
-        self.assertEqual(a["return_pct"], 15.0)
-        self.assertEqual(b["current_value"], 1000.0)
-        self.assertEqual(b["difference_vs_a"], -150.0)
-        self.assertFalse(result["price_return_only"])
-
-    def test_cash_reduction_returns_cash_and_reduces_shares(self):
-        dates = pd.to_datetime(["2026-08-12", "2026-08-24", "2026-08-25"])
-        history = {
-            "A": pd.Series([81.3, 105.0, 106.0], index=dates),
-            "B": pd.Series([50.0, 50.0, 50.0], index=dates),
-        }
-        events = {"A": [{
-            "date": dates[1], "factor": 105.06 / 81.3,
-            "kind": "reduction", "cash_per_share": 2.5,
-            "share_multiplier": 0.75, "detail_complete": True,
-        }]}
-        with mock.patch.object(app, "get_top_stocks", return_value=[
-                ("A", "Alpha", 0, "x"), ("B", "Beta", 0, "x")]), \
-                mock.patch.object(app, "get_price_history", return_value=history), \
-                mock.patch.object(app, "_load_corporate_actions",
-                                  return_value=(events, {"source": "test"})):
-            result = app._same_period_comparison(
-                "A", ["B"], "2026-08-12", 81.3, 1000)
-        actual = result["rows"][0]
-        self.assertEqual(actual["cash_dividends"], 2500.0)
-        self.assertEqual(actual["shares"], 750.0)
-        self.assertEqual(actual["current_value"], 82000.0)
-
     def test_incomplete_share_event_never_guesses_volume(self):
         raw = pd.DataFrame({
             "open": [100.0, 120.0], "high": [101.0, 121.0],
@@ -154,26 +104,6 @@ class PriceAdjustmentTest(unittest.TestCase):
             adjusted = app.adjust_ohlcv_frame(raw, "TEST")
         self.assertTrue(pd.isna(adjusted.iloc[0]["volume"]))
         self.assertFalse(adjusted.attrs["volume_adjustment_complete"])
-
-    def test_entry_on_ex_date_does_not_receive_prior_dividend(self):
-        dates = pd.to_datetime(["2026-01-02", "2026-01-05", "2026-01-06"])
-        history = {
-            "A": pd.Series([100.0, 95.0, 96.0], index=dates),
-            "B": pd.Series([50.0, 50.0, 50.0], index=dates),
-        }
-        events = {"A": [{
-            "date": dates[1], "factor": 0.95, "kind": "exright",
-            "cash_per_share": 5.0, "share_multiplier": 1.0,
-            "detail_complete": True,
-        }]}
-        with mock.patch.object(app, "get_top_stocks", return_value=[
-                ("A", "Alpha", 0, "x"), ("B", "Beta", 0, "x")]), \
-                mock.patch.object(app, "get_price_history", return_value=history), \
-                mock.patch.object(app, "_load_corporate_actions",
-                                  return_value=(events, {"source": "test"})):
-            result = app._same_period_comparison(
-                "A", ["B"], "2026-01-05", 95.0, 10)
-        self.assertEqual(result["rows"][0]["cash_dividends"], 0.0)
 
     def test_missing_seed_fails_instead_of_silently_using_raw(self):
         raw = pd.Series([100.0, 101.0],

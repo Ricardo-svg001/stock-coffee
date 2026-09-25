@@ -7613,34 +7613,6 @@ try {
   .rk-stop-row.status b { font-family:var(--font-body); }
   .rk-stop-note { margin-top:8px; font-size:11px; color:var(--mocha); line-height:1.6; }
   @media(max-width:420px){ .rk-stop-grid { grid-template-columns:1fr; } }
-  /* 同期比較 */
-  .cmp-form { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .cmp-field label { display:block; margin-bottom:5px; color:var(--mocha);
-           font-size:12.5px; font-weight:700; }
-  .cmp-field input { width:100%; box-sizing:border-box; padding:10px 11px;
-           border:1.5px solid var(--grounds); border-radius:10px; background:#fff;
-           color:var(--espresso); font:14px var(--font-num); }
-  .cmp-peers { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .cmp-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
-           margin-top:14px; }
-  .cmp-card { background:var(--foam); border:1.5px solid var(--grounds);
-           border-radius:16px; padding:15px; box-shadow:var(--shadow); min-width:0; }
-  .cmp-card.actual { border-color:var(--caramel); }
-  .cmp-card.best { box-shadow:0 0 0 2px rgba(166,103,65,.16),var(--shadow); }
-  .cmp-head { display:flex; align-items:flex-start; gap:8px; }
-  .cmp-role { flex-shrink:0; border-radius:999px; padding:3px 8px;
-           background:var(--milk); color:var(--caramel-2); font-size:11px; font-weight:700; }
-  .cmp-code { font:700 17px var(--font-num); color:var(--espresso); }
-  .cmp-name { color:var(--mocha); font-size:12px; overflow:hidden;
-           white-space:nowrap; text-overflow:ellipsis; }
-  .cmp-ret { margin:12px 0 8px; font:800 27px var(--font-num); }
-  .cmp-ret.up { color:var(--up); } .cmp-ret.down { color:var(--down); }
-  .cmp-kv { display:grid; grid-template-columns:auto 1fr; gap:5px 10px;
-           border-top:1px solid var(--grounds); padding-top:9px; font-size:12px; }
-  .cmp-kv span:nth-child(odd) { color:var(--mocha); }
-  .cmp-kv span:nth-child(even) { text-align:right; font-family:var(--font-num);
-           color:var(--espresso); overflow-wrap:anywhere; }
-  @media(max-width:560px){ .cmp-form,.cmp-grid { grid-template-columns:1fr; } }
   .rs-score { display:inline-flex; min-width:40px; justify-content:center; padding:3px 8px;
            border-radius:999px; background:var(--caramel); color:#fff; font-weight:800;
            font-family:var(--font-num); }
@@ -8645,7 +8617,6 @@ try {
   <a class="navitem" data-page="p8" href="/risk"><i>🛡️</i><b data-i18n="nav.risk">風控管理</b><small data-i18n="nav.risk.sub">ATR・波動・換手・Beta</small></a>
   <a class="navitem" data-page="pgrow" href="/growth"><i>🌱</i><b data-i18n="nav.grow">長期成長股</b><small data-i18n="nav.grow.sub">十年累計・年化報酬</small></a>
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="nav.twr">我的績效</b><small data-i18n="nav.twr.sub">年化報酬與大盤對比</small></a>
-  <a class="navitem" data-page="p12" href="/comparison"><i>⚖️</i><b data-i18n="nav.compare">同期比較</b><small data-i18n="nav.compare.sub">同一期間比較其他標的</small></a>
   <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b data-i18n="nav.theme">外觀</b><small data-i18n="nav.theme.sub">切換店面配色</small></button>
   <button id="installPwaNav" class="navitem" type="button"><i>📲</i><b data-i18n="nav.install">安裝手機 App</b><small data-i18n="nav.install.sub">加入主畫面，像 App 一樣開啟</small></button>
@@ -9137,58 +9108,6 @@ try {
   <div id="rkResult"></div>
 </div>
 
-<!-- ============ 我的自選股：同期比較 ============ -->
-<div class="page" id="p12">
-  <h2 class="ptitle" data-i18n="p12.title">同期比較</h2>
-  <details class="pgintro">
-    <summary data-i18n="cmp.introT">當初沒買的股票，後來漲了多少？</summary>
-    <div class="pgintro-b" data-i18n-html="cmp.intro">
-      <p>輸入你實際買進的 A 股票、日期、價格與股數，系統會算出當時投入的本金。</p>
-      <p>再挑 B、C、D，假設在同一個交易日用<b>完全相同的本金買整股</b>，未用完的錢保留現金，
-      比較到最新共同收盤日的總值與報酬率。這不是檢討當初為什麼沒買，而是讓你看見
-      <b>選股決定真正造成多少機會成本</b>。</p>
-      <p>報酬會納入<b>現金股利與無償配股</b>：股利留在現金、不自動再投資，
-      配股會改變最終持股數。不含手續費、交易稅、股利稅與零股現金替代；
-      最長約可比較最近 260 個交易日。</p>
-    </div>
-  </details>
-
-  <div class="card">
-    <h2><span class="stepno">01</span><span data-i18n="cmp.actual">輸入 A 股票的實際買進資料</span></h2>
-    <div class="stockpick" style="position:relative;margin-bottom:12px">
-      <input id="cmpASearch" type="text" autocomplete="off" data-i18n-ph="cmp.aPh"
-             placeholder="搜尋 A 股票，例如 2330 或 台積電">
-      <div id="cmpASuggest" class="suggest"></div>
-      <div id="cmpAPicked" class="picked" style="display:none"></div>
-    </div>
-    <div class="cmp-form">
-      <div class="cmp-field"><label data-i18n="cmp.date">買入日期</label>
-        <input id="cmpDate" type="date"></div>
-      <div class="cmp-field"><label data-i18n="cmp.price">A 實際買入價</label>
-        <input id="cmpPrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="例如 950"></div>
-      <div class="cmp-field"><label data-i18n="cmp.shares">A 實際買入股數</label>
-        <input id="cmpShares" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 1000"></div>
-      <div class="cmp-field"><label data-i18n="cmp.principal">實際投入本金</label>
-        <input id="cmpPrincipal" type="text" readonly value="—"></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2><span class="stepno">02</span><span data-i18n="cmp.peers">選擇當初沒買的 B／C／D（最多 3 檔）</span></h2>
-    <div class="stockpick" style="position:relative">
-      <input id="cmpPeerSearch" type="text" autocomplete="off" data-i18n-ph="cmp.peerPh"
-             placeholder="搜尋比較股票">
-      <div id="cmpPeerSuggest" class="suggest"></div>
-    </div>
-    <div id="cmpPeers" class="cmp-peers"></div>
-    <div class="rk-tip" data-i18n-html="cmp.local">資料與選擇<b>只存在這台裝置的瀏覽器</b>，不會上傳保存。</div>
-  </div>
-
-  <button class="gobtn" id="cmpBtn" data-i18n="cmp.run">開始同期比較</button>
-  <div class="status" id="cmpStatus"></div>
-  <div id="cmpResult"></div>
-</div>
-
 <!-- ============ 我的自選股：均線扣抵法 ============ -->
 <div class="page" id="p10">
   <h2 class="ptitle" data-i18n="p10.title">均線扣抵法</h2>
@@ -9523,29 +9442,7 @@ const I18N = {
     "nav.macro": "Rates & Purchasing Power", "nav.macro.sub": "TW/US/JP bonds · Taiwan CPI",
     "nav.twr": "My Performance", "nav.twr.sub": "Annualized return vs the index",
     /* --- 我的自選股 / 風控管理 --- */
-    "nav.mine": "My Watchlist", "nav.mine.sub": "Performance · comparison · risk · alerts",
-    "nav.compare": "Same-period Comparison", "nav.compare.sub": "What if you bought another stock?",
-    "p12.title": "Same-period Comparison",
-    "cmp.introT": "How much did the stocks you skipped gain?",
-    "cmp.intro": "<p>Enter the stock you actually bought (A), its date, price and share count. The tool derives your real starting capital.</p><p>Then choose B, C and D. Each hypothetical position uses <b>the exact same capital to buy whole shares</b> on the same session, with unused money kept as cash.</p><p>Total return includes <b>cash dividends and stock distributions</b>. Dividends stay as cash and are not reinvested. Fees, taxes and fractional-share cash-in-lieu are excluded. Taiwan comparisons cover roughly the latest 260 trading sessions.</p>",
-    "cmp.actual": "Your actual A purchase", "cmp.aPh": "Search stock A, e.g. 2330 or TSMC",
-    "cmp.date": "Purchase date", "cmp.price": "Actual A purchase price",
-    "cmp.shares": "Actual A shares", "cmp.principal": "Actual capital invested",
-    "cmp.peers": "Stocks you skipped: B / C / D (up to 3)", "cmp.peerPh": "Search comparison stocks",
-    "cmp.local": "Selections are stored <b>only in this browser</b> and are not saved on the server.",
-    "cmp.run": "Compare Returns", "cmp.loading": "Calculating the same-period returns…",
-    "cmp.needA": "Choose stock A first", "cmp.needPeer": "Choose at least one comparison stock",
-    "cmp.needDate": "Enter a purchase date", "cmp.needTrade": "Enter a valid A price and share count",
-    "cmp.max": "You can compare up to 3 stocks", "cmp.duplicate": "That stock is already selected",
-    "cmp.nohit": "No match (top 300 by market cap only)", "cmp.fail": "Comparison failed — please try again",
-    "cmp.actualTag": "Actually bought A", "cmp.hypTag": "Skipped stock",
-    "cmp.best": "Best result", "cmp.return": "Return", "cmp.buyDate": "Comparison start",
-    "cmp.buyPrice": "Starting price", "cmp.qty": "Ending shares", "cmp.cash": "Ending cash",
-    "cmp.initialQty": "Starting shares", "cmp.dividend": "Cash dividends",
-    "cmp.actions": "Corporate actions",
-    "cmp.last": "Latest close", "cmp.value": "Current total", "cmp.vsA": "Difference vs A",
-    "cmp.range": "Same period", "cmp.shift": "The requested date was not a common trading session; comparison starts on",
-    "cmp.note": "Total return includes cash dividends and stock distributions. Dividends are kept as cash, not reinvested. Fees, taxes and fractional-share cash-in-lieu are excluded.",
+    "nav.mine": "My Watchlist", "nav.mine.sub": "Performance · risk · alerts",
     /* --- 均線扣抵法 --- */
     "nav.deduct": "MA Deduction", "nav.deduct.sub": "When the 60/120MA catches up",
     "p10.title": "Moving-Average Deduction",
@@ -9977,8 +9874,6 @@ function applyLang(){
            en:'About Stock Coffee｜Who This Screener Is (and Isn\'t) For' },
     p8:  { zh:'風控管理｜自選股 ATR、波動率、均線趨勢、換手率與 Beta',
            en:'Risk Dashboard｜ATR, Volatility, Trend, Turnover and Beta' },
-    p12: { zh:'同期比較｜同樣本金比較 A、B、C、D 股票報酬',
-           en:'Same-period Comparison｜Compare A, B, C and D with Equal Capital' },
     p4:  { zh:'推播通知｜收盤到價提醒', en:'Price Alerts｜Close-Price Notifications' },
     p5:  { zh:'專業版創新高股票篩選', en:'Pro New-high Stock Screener' },
     p9:  { zh:'RS 相對強弱排名｜台股市場百分位',
@@ -10282,13 +10177,12 @@ document.querySelectorAll('#sidebar .nav-more-toggle').forEach(btn => {
 /* 分頁 id ↔ 網址路徑。每個功能頁都有自己的網址，伺服器只送出該頁的 HTML（各網址內容獨立，
    避免所有網址內文重複、被搜尋引擎判定為同一頁）。選單是真實連結，直接導覽。 */
 const PAGE_PATH = { home:'/', p1:'/screener', p3:'/pullback', pstructure:'/breakout-structure', p11:'/consolidation',
-                    pmac:'/macro', pind:'/industries', pstock:'/stock', psearch:'/search', p7:'/twr', p12:'/comparison', p4:'/alerts', p8:'/risk', pm:'/member',
+                    pmac:'/macro', pind:'/industries', pstock:'/stock', psearch:'/search', p7:'/twr', p4:'/alerts', p8:'/risk', pm:'/member',
                     p5:'/pro', p9:'/pro/rs', p6:'/about' };
 
 /* 載入後啟動該頁需要的資料（頁面本身已由伺服器標成 show） */
 function goPage(pageId){
   if (pageId === 'p8') rkInit();
-  if (pageId === 'p12') cmpInit();
   document.querySelectorAll('.navitem').forEach(i =>
     i.classList.toggle('active', i.dataset.page === pageId));
   const el = $('#' + pageId);
@@ -10892,7 +10786,7 @@ async function loadGrowth(){
 
 /* ---- 全站資料品質提示：每個功能只顯示它真正依賴的資料來源。 ---- */
 let DATA_HEALTH=null;
-const PAGE_DATA_SOURCES={home:['market_close','market_breadth','margin','tw_yields','us_yields','jp_yields'],pind:['market_breadth'],pmac:['tw_yields','us_yields','jp_yields'],p1:['market_close'],p3:['market_close'],pstructure:['market_close'],pgrow:['market_close'],p11:['market_close'],p7:['market_close'],p8:['market_close'],p12:['market_close'],p10:['market_close'],p4:['market_close'],p5:['market_close'],p9:['market_close'],pstock:['market_close']};
+const PAGE_DATA_SOURCES={home:['market_close','market_breadth','margin','tw_yields','us_yields','jp_yields'],pind:['market_breadth'],pmac:['tw_yields','us_yields','jp_yields'],p1:['market_close'],p3:['market_close'],pstructure:['market_close'],pgrow:['market_close'],p11:['market_close'],p7:['market_close'],p8:['market_close'],p10:['market_close'],p4:['market_close'],p5:['market_close'],p9:['market_close'],pstock:['market_close']};
 function qualityChip(item){const cls={ok:'dq-ok',pending:'dq-pending',warn:'dq-warn',danger:'dq-danger'}[item.severity]||'dq-danger';const zh=`${item.label_zh||'資料'}：${item.status_zh||'更新失敗，沿用舊資料'}`;const en=`${item.label_en||'Data'}: ${item.status_en||'Update failed; using older data'}`;return `<span class="data-quality-chip ${cls}" title="${item.actual||''}"><span class="q-zh"${LANG==='zh'?'':' style="display:none"'}>${zh}</span><span class="q-en"${LANG==='en'?'':' style="display:none"'}>${en}</span></span>`}
 function renderDataQuality(){if(!DATA_HEALTH)return;Object.entries(PAGE_DATA_SOURCES).forEach(([pid,keys])=>{const page=document.getElementById(pid);if(!page)return;let strip=page.querySelector(':scope > .data-quality-strip');if(!strip){strip=document.createElement('div');strip.className='data-quality-strip'}page.append(strip);strip.innerHTML=keys.map(k=>qualityChip(DATA_HEALTH.items[k]||{})).join('')})}
 async function loadDataQuality(){try{DATA_HEALTH=await readJson(await fetch('/api/data-health'));renderDataQuality()}catch(e){DATA_HEALTH={items:{market_close:{severity:'danger',status_zh:'更新失敗，沿用舊資料',status_en:'Update failed; using older data',label_zh:'資料',label_en:'Data'}}};Object.keys(PAGE_DATA_SOURCES).forEach(k=>PAGE_DATA_SOURCES[k]=['market_close']);renderDataQuality()}}
@@ -12743,131 +12637,6 @@ document.addEventListener('click', e => {
   if (p && !p.contains(e.target) && $('#rkSuggest')) $('#rkSuggest').classList.remove('show');
 });
 
-/* ================= 我的自選股：同期比較（/comparison）=================
-   個人輸入只存 localStorage；伺服器只接收這一次計算需要的代號與交易資料。 */
-const CMP_KEY = 'tw_same_period_v1';
-let cmpStocks = [], cmpA = null, cmpPeers = [];
-function cmpStock(code){ return cmpStocks.find(s => s.code === code); }
-function cmpEsc(v){ const d=document.createElement('div'); d.textContent=String(v||''); return d.innerHTML; }
-function cmpSave(){
-  if (!$('#cmpDate')) return;
-  localStorage.setItem(CMP_KEY, JSON.stringify({a:cmpA ? cmpA.code : '', peers:cmpPeers,
-    date:$('#cmpDate').value, price:$('#cmpPrice').value, shares:$('#cmpShares').value}));
-}
-function cmpPrincipal(){
-  const price=Number($('#cmpPrice') && $('#cmpPrice').value), shares=Number($('#cmpShares') && $('#cmpShares').value);
-  const value=(price>0 && shares>0) ? price*shares : 0;
-  if ($('#cmpPrincipal')) $('#cmpPrincipal').value=value ? Math.round(value).toLocaleString()+' TWD' : '—';
-  return value;
-}
-function cmpRenderPicks(){
-  const aBox=$('#cmpAPicked');
-  if (aBox){
-    if (cmpA){ aBox.innerHTML='<span>'+t('alert.picked','已選擇')+'：<b>'+cmpEsc(cmpA.code+' '+stockName(cmpA))
-      +'</b></span><span class="clr" onclick="cmpClearA()">'+t('alert.repick','重新選擇 ✕')+'</span>'; aBox.style.display='flex'; }
-    else { aBox.style.display='none'; aBox.innerHTML=''; }
-  }
-  const box=$('#cmpPeers');
-  if (box) box.innerHTML=cmpPeers.map((code,i)=>{ const s=cmpStock(code)||{code:code,name:''};
-    return '<span class="rk-chip"><b>'+'BCD'[i]+'・'+cmpEsc(s.code)+'</b>'+cmpEsc(stockName(s))
-      +'<span class="x" onclick="cmpRemovePeer(\''+s.code+'\')">✕</span></span>'; }).join('');
-}
-function cmpClearA(){ cmpA=null; cmpSave(); cmpRenderPicks(); }
-function cmpRemovePeer(code){ cmpPeers=cmpPeers.filter(x=>x!==code); cmpSave(); cmpRenderPicks(); }
-function cmpChoose(code, kind){
-  const s=cmpStock(code); if (!s) return;
-  if (kind==='a'){
-    cmpA=s; cmpPeers=cmpPeers.filter(x=>x!==code); $('#cmpASearch').value=''; $('#cmpASuggest').classList.remove('show');
-  } else {
-    if ((cmpA && cmpA.code===code) || cmpPeers.includes(code)){ alert(t('cmp.duplicate','這檔已經選過了')); return; }
-    if (cmpPeers.length>=3){ alert(t('cmp.max','最多比較 3 檔')); return; }
-    cmpPeers.push(code); $('#cmpPeerSearch').value=''; $('#cmpPeerSuggest').classList.remove('show');
-  }
-  cmpSave(); cmpRenderPicks();
-}
-function cmpSuggest(kind){
-  const inp=$(kind==='a'?'#cmpASearch':'#cmpPeerSearch');
-  const box=$(kind==='a'?'#cmpASuggest':'#cmpPeerSuggest');
-  if (!inp || !box) return;
-  const kw=inp.value.trim().toLowerCase();
-  if (!kw){ box.classList.remove('show'); return; }
-  const hit=cmpStocks.filter(s=>stockMatches(s, kw)).slice(0,30);
-  box.innerHTML=hit.length ? hit.map(s=>'<div onclick="cmpChoose(\''+s.code+'\',\''+kind+'\')"><b>'
-    +cmpEsc(s.code)+'</b>'+cmpEsc(stockName(s))+'</div>').join('')
-    : '<div class="empty">'+t('cmp.nohit','找不到符合的股票（僅限市值前300大）')+'</div>';
-  box.classList.add('show');
-}
-async function cmpInit(){
-  if (!$('#cmpDate')) return;
-  $('#cmpDate').max=new Date().toISOString().slice(0,10);
-  if (!cmpStocks.length){
-    try { cmpStocks=await (await fetch('/api/stocklist')).json(); rememberStocks(cmpStocks); } catch(e){ cmpStocks=[]; }
-  }
-  try {
-    const x=JSON.parse(localStorage.getItem(CMP_KEY)||'{}');
-    cmpA=cmpStock(x.a)||null;
-    cmpPeers=(x.peers||[]).filter(c=>cmpStock(c) && (!cmpA || c!==cmpA.code)).slice(0,3);
-    $('#cmpDate').value=x.date||''; $('#cmpPrice').value=x.price||''; $('#cmpShares').value=x.shares||'';
-  } catch(e){ cmpA=null; cmpPeers=[]; }
-  cmpPrincipal(); cmpRenderPicks();
-}
-function cmpMoney(v){
-  return Number(v).toLocaleString(LANG==='en'?'en-US':'zh-TW',{minimumFractionDigits:0,maximumFractionDigits:2});
-}
-function cmpRenderResult(j){
-  const a=(j.rows||[]).find(r=>r.role==='A');
-  const best=Math.max.apply(null,(j.rows||[]).map(r=>r.return_pct));
-  let head='<div class="concl blue">'+t('cmp.range','同期區間')+'：<b>'+j.entry_date+' → '+j.as_of+'</b>'
-    +'　·　'+t('cmp.principal','實際投入本金')+' <b>'+cmpMoney(j.principal)+' TWD</b></div>';
-  if (j.entry_date!==j.requested_date) head+='<div class="status">'+t('cmp.shift','指定日期不是共同交易日，比較改從')+' '+j.entry_date+'</div>';
-  const cards=(j.rows||[]).map(r=>{
-    const up=r.return_pct>=0, isBest=Math.abs(r.return_pct-best)<0.000001;
-    const role=r.role==='A'?t('cmp.actualTag','實際買入 A'):t('cmp.hypTag','當初沒買')+' '+r.role;
-    const diff=r.role==='A'?'—':((r.difference_vs_a>=0?'+':'')+cmpMoney(r.difference_vs_a)+' TWD');
-    return '<div class="cmp-card '+(r.role==='A'?'actual ':'')+(isBest?'best':'')+'"><div class="cmp-head">'
-      +'<span class="cmp-role">'+role+'</span><div style="min-width:0"><div class="cmp-code">'+cmpEsc(r.code)
-      +(isBest?'　<small>🏆 '+t('cmp.best','同期最佳')+'</small>':'')+'</div><div class="cmp-name">'+cmpEsc(stockName(r))+'</div></div></div>'
-      +'<div class="cmp-ret '+(up?'up':'down')+'">'+(up?'+':'')+r.return_pct.toFixed(2)+'%</div>'
-      +'<div class="cmp-kv"><span>'+t('cmp.buyPrice','起始價格')+'</span><span>'+cmpMoney(r.entry_price)+'</span>'
-      +'<span>'+t('cmp.initialQty','起始股數')+'</span><span>'+cmpMoney(r.initial_shares)+'</span>'
-      +'<span>'+t('cmp.qty','最終股數')+'</span><span>'+cmpMoney(r.shares)
-      +(r.share_change?' ('+(r.share_change>0?'+':'')+cmpMoney(r.share_change)+')':'')+'</span>'
-      +'<span>'+t('cmp.dividend','現金股利')+'</span><span>'+cmpMoney(r.cash_dividends)+' TWD</span>'
-      +'<span>'+t('cmp.cash','最終現金')+'</span><span>'+cmpMoney(r.cash)+'</span>'
-      +'<span>'+t('cmp.actions','公司行為')+'</span><span>'+r.corporate_actions.length+'</span>'
-      +'<span>'+t('cmp.last','最新收盤')+'</span><span>'+cmpMoney(r.last_price)+'（'+r.last_date+'）</span>'
-      +'<span>'+t('cmp.value','目前總值')+'</span><span>'+cmpMoney(r.current_value)+' TWD</span>'
-      +'<span>'+t('cmp.vsA','相較 A 多／少')+'</span><span>'+diff+'</span></div></div>';
-  }).join('');
-  $('#cmpResult').innerHTML=head+'<div class="cmp-grid">'+cards+'</div><div class="rk-tip">⚠️ '
-    +t('cmp.note','總報酬已納入現金股利與無償配股；股利留在現金不再投資。未計手續費、稅費與零股現金替代。')+'</div>';
-}
-async function cmpRun(){
-  if (!cmpA){ $('#cmpStatus').textContent=t('cmp.needA','請先選擇 A 股票'); return; }
-  if (!cmpPeers.length){ $('#cmpStatus').textContent=t('cmp.needPeer','至少選擇一檔比較股票'); return; }
-  if (!$('#cmpDate').value){ $('#cmpStatus').textContent=t('cmp.needDate','請輸入買入日期'); return; }
-  const price=Number($('#cmpPrice').value), shares=Number($('#cmpShares').value);
-  if (!(price>0) || !(shares>0) || !Number.isInteger(shares)){ $('#cmpStatus').textContent=t('cmp.needTrade','請輸入正確的 A 買入價與整數股數'); return; }
-  cmpSave(); $('#cmpBtn').disabled=true; $('#cmpStatus').textContent=t('cmp.loading','正在計算同期報酬…'); $('#cmpResult').innerHTML='';
-  try {
-    const r=await fetch('/api/comparison',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({anchor:cmpA.code,peers:cmpPeers,date:$('#cmpDate').value,buy_price:price,shares:shares,lang:LANG})});
-    const j=await r.json();
-    if (!r.ok || j.error){ $('#cmpStatus').textContent=j.error||t('cmp.fail','比較失敗，請稍後再試'); return; }
-    $('#cmpStatus').textContent=''; cmpRenderResult(j);
-  } catch(e){ $('#cmpStatus').textContent=t('cmp.fail','比較失敗，請稍後再試'); }
-  finally { $('#cmpBtn').disabled=false; }
-}
-if ($('#cmpASearch')) $('#cmpASearch').addEventListener('input',()=>cmpSuggest('a'));
-if ($('#cmpPeerSearch')) $('#cmpPeerSearch').addEventListener('input',()=>cmpSuggest('peer'));
-['cmpDate','cmpPrice','cmpShares'].forEach(id=>{ if ($('#'+id)) $('#'+id).addEventListener('input',()=>{cmpPrincipal();cmpSave();}); });
-if ($('#cmpBtn')) $('#cmpBtn').onclick=cmpRun;
-document.addEventListener('click',e=>{
-  [['cmpASearch','cmpASuggest'],['cmpPeerSearch','cmpPeerSuggest']].forEach(x=>{
-    const inp=$('#'+x[0]), box=$('#'+x[1]); if (inp&&box&&!inp.parentElement.contains(e.target)) box.classList.remove('show');
-  });
-});
-
 /* ================= 均線扣抵法（/deduction）=================
    ⚠️ 扣抵是移動平均的算術性質，不是預測。畫面上每一處都要維持這個說法，
       否則使用者會把「天數」當成「保證還有幾天」。 */
@@ -13357,17 +13126,8 @@ PAGE_ROUTES = {
                "A free tool built by and for swing traders holding for several months. "
                "Not built for day trading or long-term value investing."),
     },
-    "comparison": {
-        "page": "p12", "index": False,
-        "zh": ("同期比較｜同樣本金比較 A、B、C、D 股票報酬",
-               "輸入實際買進的 A 股票，再以相同本金計算當初若買 B、C、D，"
-               "可買股數、目前總值、報酬率與相較 A 的機會成本。資料只存在瀏覽器。"),
-        "en": ("Same-period Comparison｜Compare A, B, C and D with Equal Capital",
-               "Enter the stock you actually bought, then compare what the same capital would be "
-               "worth in up to three alternatives, including whole-share counts and opportunity cost."),
-    },
     # ⚠️ 註解位置曾經與程式不符（寫「以下兩頁」，實際是後面多頁）。
-    #    noindex 的是 comparison／alerts／pro／pro-rs：個人操作頁或測試／試作頁，
+    #    noindex 的是 alerts／pro／pro-rs：個人操作頁或測試／試作頁，
     #    被收錄會拉低整站品質評價，但一樣有網址可以直接連過去、也可以分享。
     #    ⚠️ risk 是 index=True，它有完整的 ATR／波動率／Beta 內容，不在此列。
     "search": {
@@ -14349,169 +14109,6 @@ def analyze_watchlist(codes):
         out.append(row)
     _stamp_name_en_tree(out)
     return out
-
-
-def _same_period_comparison(anchor, peers, requested_date, buy_price, shares, lang="zh"):
-    """同本金同期總報酬比較；現金股利留在現金，無償配股改變持股數。"""
-    def msg(zh, en):
-        return en if lang == "en" else zh
-
-    info = {s[0]: _stock_parts(s)[1] for s in get_top_stocks(300)}
-    codes = [anchor] + peers
-    missing = [c for c in codes if c not in info]
-    if missing:
-        raise ValueError(msg("僅限目前市值前 300 大股票：", "Limited to the current top 300: ")
-                         + ", ".join(missing))
-
-    # 交易價與最新價保留 raw close；期間報酬透過官方公司行為
-    # 逐筆改變現金與股數，避免把除權息斷點當成虧損。
-    hist = get_price_history(codes, sessions=260, adjusted=False)
-    missing = [c for c in codes if c not in hist or len(hist[c]) < 2]
-    if missing:
-        raise ValueError(msg("這些股票的歷史收盤不足：", "Insufficient history for: ")
-                         + ", ".join(missing))
-
-    common = None
-    for c in codes:
-        idx = pd.DatetimeIndex(hist[c].index)
-        common = idx if common is None else common.intersection(idx)
-    common = common.sort_values()
-    wanted = pd.Timestamp(requested_date)
-    usable = common[common >= wanted]
-    if len(usable) < 2:
-        earliest = max(hist[c].index.min() for c in codes).strftime("%Y-%m-%d")
-        latest = min(hist[c].index.max() for c in codes).strftime("%Y-%m-%d")
-        raise ValueError(msg("買入日超出可比較範圍（目前共同資料 %s～%s）",
-                             "Purchase date is outside the common range (%s to %s)")
-                         % (earliest, latest))
-    entry_date, as_of = usable[0], usable[-1]
-    if entry_date >= as_of:
-        raise ValueError(msg("買入日後尚無足夠收盤資料可比較",
-                             "Not enough closes after the purchase date"))
-
-    corporate_events, meta = _load_corporate_actions()
-    if not meta or not corporate_events:
-        raise ValueError(msg("公司行為資料庫未載入，不能安全計算總報酬",
-                             "Corporate-action data is unavailable; total return cannot be calculated safely"))
-
-    def actions_for(code):
-        result = []
-        for event in corporate_events.get(str(code), []):
-            values = _corporate_event_values(event)
-            if entry_date < values[0] <= as_of:
-                if not values[5] and values[2] in ("exright", "reduction"):
-                    raise ValueError(msg(
-                        "%s 在期間內有尚未補齊現金／股數明細的公司行為，為避免誤算暫不提供",
-                        "%s has an incomplete cash/share corporate action in this period; comparison is withheld") % code)
-                result.append(values)
-        return result
-
-    actions = {c: actions_for(c) for c in codes}
-    # 超過漲跌停限制的跳點只作稽核：官方因子還原後仍超過 15% 才拒算。
-    for c in codes:
-        adjusted_window = adjust_close_series(
-            hist[c].loc[entry_date:as_of].astype(float), c)
-        if len(adjusted_window) >= 2 and bool(
-                (adjusted_window.pct_change().abs() > 0.15).any()):
-            raise ValueError(msg("%s 在還原後仍有無法解釋的價格跳點，為避免誤算暫不提供",
-                                 "%s still has an unexplained price break after adjustment; comparison is withheld") % c)
-
-    def holding_result(code, initial_shares, initial_cash, entry_price):
-        qty, cash = float(initial_shares), float(initial_cash)
-        dividends, event_rows = 0.0, []
-        for dt, _factor, kind, cash_per_share, multiplier, _complete in actions[code]:
-            paid = qty * cash_per_share
-            before_qty = qty
-            dividends += paid
-            cash += paid
-            qty *= multiplier
-            event_rows.append({
-                "date": dt.strftime("%Y-%m-%d"), "kind": kind,
-                "cash_per_share": round(cash_per_share, 6),
-                "cash_received": round(paid, 2),
-                "share_multiplier": round(multiplier, 8),
-                "shares_before": round(before_qty, 6),
-                "shares_after": round(qty, 6),
-            })
-        last = float(hist[code].loc[as_of])
-        value = qty * last + cash
-        return {
-            "entry_price": round(float(entry_price), 4),
-            "initial_shares": float(initial_shares), "shares": round(qty, 6),
-            "share_change": round(qty - float(initial_shares), 6),
-            "initial_cash": round(float(initial_cash), 2),
-            "cash_dividends": round(dividends, 2), "cash": round(cash, 2),
-            "last_price": round(last, 4), "last_date": as_of.strftime("%Y-%m-%d"),
-            "current_value": round(value, 2), "corporate_actions": event_rows,
-        }
-
-    principal = float(buy_price) * float(shares)
-    actual = holding_result(anchor, shares, 0.0, buy_price)
-    a_value = actual["current_value"]
-    a_return = (a_value / principal - 1) * 100
-    rows = [{
-        "role": "A", "code": anchor, "name": info[anchor],
-        **actual, "return_pct": round(a_return, 4),
-        "difference_vs_a": 0.0,
-    }]
-    for i, c in enumerate(peers):
-        start = float(hist[c].loc[entry_date])
-        qty = math.floor(principal / start)
-        result = holding_result(c, qty, principal - qty * start, start)
-        value = result["current_value"]
-        rows.append({
-            "role": "BCD"[i], "code": c, "name": info[c],
-            **result,
-            "return_pct": round((value / principal - 1) * 100, 4),
-            "difference_vs_a": round(value - a_value, 2),
-        })
-    return _stamp_name_en_tree({
-        "requested_date": wanted.strftime("%Y-%m-%d"),
-        "entry_date": entry_date.strftime("%Y-%m-%d"),
-        "as_of": as_of.strftime("%Y-%m-%d"),
-        "currency": "TWD", "principal": round(principal, 2), "rows": rows,
-        "price_return_only": False, "includes_cash_dividends": True,
-        "includes_stock_distributions": True, "whole_share_peers": True,
-        "dividend_reinvestment": False,
-        "corporate_action_source": meta.get("source"),
-    })
-
-
-@app.route("/api/comparison", methods=["POST"])
-@guard
-def api_comparison():
-    p = request.get_json(silent=True) or {}
-    lang = "en" if p.get("lang") == "en" else "zh"
-    msg = (lambda zh, en: en if lang == "en" else zh)
-    anchor = str(p.get("anchor") or "").strip()
-    peers = [str(x).strip() for x in (p.get("peers") or []) if str(x).strip()]
-    peers = list(dict.fromkeys(peers))
-    try:
-        buy_price = float(p.get("buy_price"))
-        shares = float(p.get("shares"))
-        requested = pd.Timestamp(str(p.get("date") or ""))
-    except (TypeError, ValueError):
-        return jsonify(error=msg("請輸入正確的買入日期、價格與股數",
-                                 "Enter a valid purchase date, price and share count")), 400
-    if not anchor or not peers:
-        return jsonify(error=msg("請選擇 A 股票與至少一檔比較股票",
-                                 "Choose stock A and at least one comparison stock")), 400
-    if len(peers) > 3 or anchor in peers:
-        return jsonify(error=msg("B／C／D 最多 3 檔，且不可與 A 重複",
-                                 "B/C/D allow up to 3 unique stocks and cannot repeat A")), 400
-    if buy_price <= 0 or shares <= 0 or not float(shares).is_integer():
-        return jsonify(error=msg("台股買入價須大於 0，股數須為正整數",
-                                 "Purchase price must be positive and Taiwan share count must be a positive integer")), 400
-    if requested > pd.Timestamp(_tpe_now().date()):
-        return jsonify(error=msg("買入日期不能晚於今天",
-                                 "Purchase date cannot be in the future")), 400
-    try:
-        return jsonify(_same_period_comparison(
-            anchor, peers, requested.strftime("%Y-%m-%d"), buy_price, int(shares), lang))
-    except ValueError as e:
-        return jsonify(error=str(e)), 400
-    except Exception as e:
-        return jsonify(error=msg("同期比較計算失敗：", "Comparison failed: ") + str(e)[:80]), 500
 
 
 @app.route("/api/watchlist")

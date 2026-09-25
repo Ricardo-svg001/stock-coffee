@@ -63,7 +63,7 @@ def _us_html(path="/us/", headers=None):
 def test_us_feature_links_stay_under_us_not_tw():
     html = _us_html("/us/")
     for path in (
-        "/us/screener", "/us/articles", "/us/industries", "/us/comparison",
+        "/us/screener", "/us/articles", "/us/industries",
         "/us/privacy", "/us/breakout-structure", "/us/alerts", "/us/twr",
         "/us/manifest.json",
     ):
@@ -74,7 +74,7 @@ def test_us_feature_links_stay_under_us_not_tw():
     assert 'href="/tw/screener"' not in html
     assert 'href="/tw/articles"' not in html
     assert 'href="/tw/industries"' not in html
-    assert 'href="/tw/comparison"' not in html
+    assert 'href="/us/comparison"' not in html
     assert 'href="/tw/privacy"' not in html
     assert "/us/tw/" not in html
     assert 'register("/us/sw.js"' in html or "register('/us/sw.js'" in html
@@ -99,3 +99,11 @@ def test_us_gzip_html_still_rewrites_feature_links():
     assert 'href="/screener"' not in html
     assert 'href="/tw/"' in html
     assert "var P='/us'" in html or 'var P="/us"' in html
+
+
+def test_same_period_comparison_pages_and_apis_are_gone():
+    client = _client()
+    for path in ("/tw/comparison", "/us/comparison"):
+        assert client.get(path).status_code == 404
+    for path in ("/tw/api/comparison", "/us/api/comparison"):
+        assert client.post(path, json={}).status_code == 404
