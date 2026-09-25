@@ -13395,12 +13395,6 @@ PAGE_ROUTES = {
                "stock under a flat-price assumption, plus monthly breakdown probabilities from "
                "months 3 through 12 after first-pullback events in the TAIEX."),
     },
-    "pro": {
-        "page": "p5", "index": False,
-        "zh": ("專業版創新高股票篩選", "從市值前 300 大找出近期創半年至歷史新高的股票。功能試作中。"),
-        "en": ("Pro New-high Stock Screener",
-               "Find recent 6-month through all-time highs among the top 300 companies. Prototype."),
-    },
     "pro/rs": {
         "page": "p9", "index": False,
         "zh": ("RS 相對強弱排名｜台股市場百分位",
@@ -13415,7 +13409,7 @@ PAGE_PATHS = {v["page"]: k for k, v in PAGE_ROUTES.items()}
 # 這三頁是測試／試作中的操作畫面，內容不足以成為獨立的廣告內容頁。
 # `noindex` 只控制搜尋收錄，不會阻止 AdSense 審查或 Auto ads，因此伺服器端也要
 # 移除 publisher meta 與 loader，避免廣告出現在低內容／提醒用途的畫面。
-ADSENSE_EXCLUDED_SLUGS = {"alerts", "comparison", "pro", "pro/rs"}
+ADSENSE_EXCLUDED_SLUGS = {"alerts", "comparison", "pro/rs"}
 
 
 def _without_adsense(html):
@@ -13624,6 +13618,10 @@ def _moved_market_barometer():
 for _slug in PAGE_ROUTES:
     app.add_url_rule("/" + _slug, "page_" + _slug.replace("/", "_"),
                      index, defaults={"slug": _slug})
+
+@app.route("/pro")
+def retired_new_high_page():
+    return redirect(_market_href("/screener"), code=302)
 
 
 def _quote_card_html(q, extra=False):
@@ -15690,7 +15688,6 @@ ARTICLE_TOOL_LABELS = {
     "/deduction": ("均線扣抵", "MA deduction"),
     "/twr": ("年化報酬", "TWR calculator"),
     "/growth": ("長期成長股", "Growth list"),
-    "/pro": ("創新高", "New highs"),
     "/pro/rs": ("RS 指數", "RS ranking"),
 }
 
