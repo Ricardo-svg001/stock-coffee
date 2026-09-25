@@ -8028,8 +8028,23 @@ try {
     }
     #appTopbar #menuBtn,#appTopbar #topBrand,#appTopbar #topBtns{position:static;top:auto;left:auto;right:auto;z-index:auto}
     #appTopbar #menuBtn{order:0;flex:0 0 46px}
-    #appTopbar #topBrand{order:1;flex:1 1 auto;min-width:0}
-    #appTopbar #topBtns{order:2;flex:0 0 auto}
+    #appTopbar #topBrand{order:1;flex:0 1 250px;min-width:180px}
+    #desktopStockSearch{order:2;position:relative;display:block;flex:1 1 520px;max-width:560px;min-width:260px}
+    #desktopStockSearchInput{width:100%;height:42px;box-sizing:border-box;border:1.5px solid var(--grounds);border-radius:13px;background:var(--foam);color:var(--espresso);padding:0 42px 0 14px;font:700 14px var(--font-body);outline:none}
+    #desktopStockSearchInput:focus{border-color:var(--caramel-2);box-shadow:0 0 0 3px rgba(198,138,62,.12)}
+    #desktopStockSearchIcon{position:absolute;right:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mocha);font-size:16px}
+    #desktopStockSearchResults{display:none;position:absolute;z-index:140;top:48px;left:0;right:0;max-height:420px;overflow:auto;padding:6px;background:var(--foam);border:1px solid var(--grounds);border-radius:14px;box-shadow:0 14px 36px rgba(60,42,20,.18)}
+    #desktopStockSearchResults.show{display:grid;gap:4px}
+    .desktop-stock-hit{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border-radius:10px;color:inherit;text-decoration:none}
+    .desktop-stock-hit:hover,.desktop-stock-hit:focus{background:rgba(198,138,62,.12);outline:none}
+    .desktop-stock-hit-rank{font:700 11px var(--font-num);color:var(--mocha)}
+    .desktop-stock-hit-main{min-width:0}
+    .desktop-stock-hit-main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 14px var(--font-head)}
+    .desktop-stock-hit-main small{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mocha);font-size:11px}
+    .desktop-stock-hit-code{margin-right:7px;color:var(--caramel-2);font-family:var(--font-num)}
+    .desktop-stock-hit-arrow{font-size:18px;color:var(--caramel-2)}
+    .desktop-stock-empty{padding:11px 12px;color:var(--mocha);font-size:12px}
+    #appTopbar #topBtns{order:3;flex:0 0 auto}
     .wrap{padding-top:92px}
   }
   #topBrand{position:fixed;z-index:97;top:19px;left:76px;display:block;color:var(--espresso);line-height:1.1}
@@ -8306,6 +8321,7 @@ try {
       background:var(--milk);border:0;border-bottom:0;box-shadow:none
     }
     html[data-theme="c"] #appTopbar{background:var(--milk);border:0;box-shadow:none}
+    #desktopStockSearch{display:none!important}
     .wrap{padding:calc(74px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom))}
     #topBrand{position:static;top:auto;left:auto;z-index:auto;flex:1;min-width:0;order:1}
     #topBrand b{
@@ -8521,6 +8537,11 @@ try {
 <div id="topBrand" aria-label="台股咖啡館">
   <b data-i18n="brand.name">台股咖啡館</b>
   <small><span class="q-zh">點左上角看全部功能</span><span class="q-en" style="display:none">Open the menu for all tools</span></small>
+</div>
+<div id="desktopStockSearch" role="search">
+  <input id="desktopStockSearchInput" type="search" autocomplete="off" inputmode="search" aria-label="搜尋股票代號或公司名稱" placeholder="搜尋 2330、台積電…">
+  <span id="desktopStockSearchIcon" aria-hidden="true">⌕</span>
+  <div id="desktopStockSearchResults" aria-live="polite"></div>
 </div>
 <div id="topBtns">
   <a id="topArticlesLink" href="/articles" aria-label="投資教學文章">
@@ -10019,6 +10040,7 @@ function toggleLang(){
     drawHomeIndex(Number(active?.dataset.days||756));
   }
   if (typeof loadStockDetail === 'function' && document.getElementById('pstock')?.classList.contains('show')) loadStockDetail();
+  if (typeof desktopStockSearchRender === 'function') desktopStockSearchRender();
   /* 文章清單中英兩版都已在 HTML 內，applyLang 的 .q-zh/.q-en 會自動切換 */
 }
 function val(name){ const el = document.querySelector(`input[name=${name}]:checked`); return el ? el.value : ''; }
@@ -13058,10 +13080,42 @@ function stockLookupRender(){
 }
 async function initStockLookup(){
   const input=$('#stockLookupInput');if(!input)return;if(!input.dataset.bound){input.dataset.bound='1';input.addEventListener('input',stockLookupRender);input.addEventListener('search',stockLookupRender)}if(stockLookupLoaded){stockLookupRender();return}
-  try{const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});if(!r.ok)throw new Error('stock list '+r.status);stockLookupRows=(await r.json()).map((s,i)=>Object.assign({_rank:i+1},s));rememberStocks(stockLookupRows);stockLookupLoaded=true;stockLookupRender()}catch(e){const status=$('#stockLookupStatus');if(status)status.textContent=LANG==='en'?'Could not load the stock list. Please refresh and try again.':'股票清單載入失敗，請重新整理後再試。'}
+  try{await ensureStockLookupRows();stockLookupRender()}catch(e){const status=$('#stockLookupStatus');if(status)status.textContent=LANG==='en'?'Could not load the stock list. Please refresh and try again.':'股票清單載入失敗，請重新整理後再試。'}
+}
+
+async function ensureStockLookupRows(){
+  if(stockLookupLoaded)return stockLookupRows;
+  const r=await fetch('/api/stocklist',{headers:{'X-App-Token':APP_TOKEN}});
+  if(!r.ok)throw new Error('stock list '+r.status);
+  stockLookupRows=(await r.json()).map((s,i)=>Object.assign({_rank:i+1},s));
+  rememberStocks(stockLookupRows);
+  stockLookupLoaded=true;
+  return stockLookupRows;
+}
+function desktopStockSearchRender(){
+  const input=$('#desktopStockSearchInput'),box=$('#desktopStockSearchResults');if(!input||!box)return;
+  input.placeholder=LANG==='en'?'Search 2330, TSMC…':'搜尋 2330、台積電…';
+  input.setAttribute('aria-label',LANG==='en'?'Search stock code or company name':'搜尋股票代號或公司名稱');
+  const raw=(input.value||'').trim();
+  if(!raw){box.classList.remove('show');box.innerHTML='';return}
+  if(!stockLookupLoaded){box.innerHTML='<div class="desktop-stock-empty">'+(LANG==='en'?'Loading stocks…':'正在載入股票清單…')+'</div>';box.classList.add('show');return}
+  const hit=stockLookupRows.filter(s=>stockMatches(s,raw)).slice(0,8);
+  if(!hit.length){box.innerHTML='<div class="desktop-stock-empty">'+(LANG==='en'?'No match in the current top 300.':'目前市值前 300 大中找不到符合股票。')+'</div>';box.classList.add('show');return}
+  box.innerHTML=hit.map(s=>'<a class="desktop-stock-hit" href="/stock?code='+encodeURIComponent(s.code)+'"><span class="desktop-stock-hit-rank">#'+s._rank+'</span><span class="desktop-stock-hit-main"><b><span class="desktop-stock-hit-code">'+screenEsc(s.code)+'</span>'+screenEsc(stockLookupName(s))+'</b><small>'+screenEsc(industryName(s.industry||''))+'</small></span><span class="desktop-stock-hit-arrow">›</span></a>').join('');
+  box.classList.add('show');
+}
+function initDesktopStockSearch(){
+  const root=$('#desktopStockSearch'),input=$('#desktopStockSearchInput'),box=$('#desktopStockSearchResults');if(!root||!input||!box)return;
+  if(input.dataset.bound)return;input.dataset.bound='1';
+  input.addEventListener('focus',async()=>{try{await ensureStockLookupRows();desktopStockSearchRender()}catch(e){box.innerHTML='<div class="desktop-stock-empty">'+(LANG==='en'?'Could not load stocks.':'股票清單載入失敗。')+'</div>';box.classList.add('show')}});
+  input.addEventListener('input',async()=>{if(!stockLookupLoaded){try{await ensureStockLookupRows()}catch(e){}}desktopStockSearchRender()});
+  input.addEventListener('keydown',e=>{if(e.key==='Escape'){box.classList.remove('show');input.blur()}else if(e.key==='Enter'){const first=box.querySelector('a.desktop-stock-hit');if(first){e.preventDefault();location.href=first.href}}});
+  document.addEventListener('click',e=>{if(!root.contains(e.target))box.classList.remove('show')});
+  desktopStockSearchRender();
 }
 /* ---- 全部宣告都就緒後，才啟動目前這一頁 ---- */
 if (START_PAGE && $('#' + START_PAGE)) goPage(START_PAGE);
+initDesktopStockSearch();
 document.querySelectorAll('#sidebar details.nav-more').forEach(d=>{
   if(d.querySelector('.navitem.active')) d.open=true;
 });
