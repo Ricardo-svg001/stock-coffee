@@ -35,6 +35,38 @@ class SidebarMarketSwitchTests(unittest.TestCase):
         self.assertLess(sidebar.index('data-i18n="nav.menu.sub"'), status)
         self.assertLess(status, today)
 
+    def test_menu_items_follow_the_us_cafe_order(self):
+        start = APP_SOURCE.index('<nav id="sidebar">')
+        sidebar = APP_SOURCE[start:APP_SOURCE.index('</nav>', start)]
+        labels = [
+            "今日市場",
+            "美股咖啡館",
+            "強勢股篩選",
+            "產業分析",
+            "飆股結構",
+            "拉回篩選",
+            "RS 指數",
+            "主動式 ETF 報酬",
+            "文章區",
+            "到價提醒",
+            "均線扣抵法",
+            "利率與購買力",
+            "正 2 逐月績效",
+            "風控管理",
+            "長期成長股",
+            "我的績效",
+            "外觀",
+            "關於我",
+            "安裝手機 App",
+        ]
+        positions = [sidebar.index(label) for label in labels]
+        self.assertEqual(positions, sorted(positions))
+        self.assertLess(sidebar.index('href="/pullback"'), sidebar.index('href="/pro/rs"'))
+        self.assertLess(sidebar.index('href="/pro/rs"'), sidebar.index('href="/active-etfs"'))
+        self.assertLess(sidebar.index('href="/active-etfs"'), sidebar.index('data-i18n="nav.sec.learn"'))
+        self.assertLess(sidebar.index('id="menuThemeBtn"'), sidebar.index('href="/about"'))
+        self.assertNotIn("支持本站", sidebar)
+
 
 if __name__ == "__main__":
     unittest.main()

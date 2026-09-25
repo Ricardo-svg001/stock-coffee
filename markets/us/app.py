@@ -7640,7 +7640,7 @@ __SEO_HEAD__
   html[data-theme="c"] .home-industry{background:#21343A;border-color:#466068}
   html[data-theme="c"] .home-industry-item{background:#17252B;color:#F5EAD7}
   html[data-theme="c"] .home-industry-item b{color:#F5EAD7}
-  /* 產業速報預設收合，和「展開市場狀態」一樣點了才展開；不要再藏進市場狀態裡。 */
+  /* 產業速報預設展開，仍可點收合；不要再藏進市場狀態裡。 */
   .home-industry>summary{cursor:pointer;list-style:none}
   .home-industry>summary::-webkit-details-marker{display:none}
   .home-industry:not([open])>:not(summary){display:none}
@@ -8385,7 +8385,7 @@ __HOME_MARKET_DASHBOARD__
 
   <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
 
-    <details class="card home-industry" id="homeIndustryFold">
+    <details class="card home-industry" id="homeIndustryFold" open>
       <summary class="home-industry-head">
         <h2><span class="q-zh">產業速報</span><span class="q-en" style="display:none">Sector brief</span></h2>
         <span class="home-industry-toggle"><span class="fold-closed q-zh">展開</span><span class="fold-open q-zh">收合</span><span class="fold-closed q-en" style="display:none">Show</span><span class="fold-open q-en" style="display:none">Hide</span></span>

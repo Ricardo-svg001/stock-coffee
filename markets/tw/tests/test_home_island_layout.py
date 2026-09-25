@@ -16,8 +16,7 @@ class HomeIslandLayoutTests(unittest.TestCase):
             "Never cap this panel with a fixed size; it must expand with the user's desktop viewport.",
             APP_SOURCE,
         )
-        self.assertIn('<details class="card home-industry" id="homeIndustryFold">', APP_SOURCE)
-        self.assertNotIn('id="homeIndustryFold" open', APP_SOURCE)
+        self.assertIn('<details class="card home-industry" id="homeIndustryFold" open>', APP_SOURCE)
         self.assertIn("產業速報", APP_SOURCE)
         self.assertNotIn(
             "#home:not(.market-data-view) .home-industry",
