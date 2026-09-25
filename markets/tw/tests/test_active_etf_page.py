@@ -3,7 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -54,8 +54,14 @@ class ActiveEtfPageTest(unittest.TestCase):
         self.assertIn("資料擷取時間：2026/09/25 14:30", html)
         self.assertIn("每月 1 日與 16 日起重新整理", html)
         self.assertIn("href='/active-etfs?period=1m'", html)
+        for period in ("1m", "3m", "6m", "1y"):
+            self.assertIn(f"data-chart-period='{period}'", html)
+        self.assertIn("const CHART_MONTHS=", html)
+        self.assertIn("chartSvg.addEventListener('pointermove'", html)
+        self.assertIn("區間報酬 ", html)
         self.assertNotIn("__DATA_TIME__", html)
         self.assertNotIn("__AUTO_REFRESH__", html)
+        self.assertNotIn("__CHART_PERIOD__", html)
 
     def test_half_month_boundary_and_stale_snapshot_are_nonblocking(self):
         mod = load_module()
@@ -83,6 +89,35 @@ class ActiveEtfPageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as data_root, patch.dict(os.environ, {
             "DATA_ROOT": data_root, "CACHE_DIR": os.path.join(data_root, "us")}, clear=True):
             self.assertEqual(mod._snapshot_path(), os.path.join(data_root, "tw", "active_etf_snapshot.json"))
+
+    def test_old_snapshot_refreshes_to_gain_year_history(self):
+        mod = load_module()
+        snapshot = {"slot": "2026-09-16", "captured_at": "2026-09-24T08:00:00+08:00",
+                    "rankings": {"6m": []}, "profiles": {}, "details": {}}
+        with tempfile.TemporaryDirectory() as cache_dir, patch.dict(os.environ, {"TW_CACHE_DIR": cache_dir}), \
+                patch.object(mod, "_half_month_slot", return_value="2026-09-16"), \
+                patch.object(mod, "_schedule_refresh") as schedule:
+            mod._write_snapshot(snapshot)
+            self.assertTrue(mod.page_payload("6m")["stale"])
+            schedule.assert_called_once()
+
+    def test_nav_chart_source_keeps_more_than_thirty_days(self):
+        mod = load_module()
+        dates = [datetime(2026, 7, 1) + timedelta(days=i) for i in range(45)]
+        body = " ".join((",".join(d.strftime("%Y%m%d") for d in dates),
+                         ",".join(str(10 + i / 10) for i in range(45)),
+                         ",".join(str(9 + i / 10) for i in range(45))))
+
+        def get_chart(url, min_length=200):
+            self.assertIn("Basic0003BCD.xdjbcd", url)
+            self.assertEqual(min_length, 1)
+            return body
+
+        with patch.object(mod, "_get_html", side_effect=get_chart):
+            rows = mod.fetch_nav_history("00981A")
+        self.assertEqual(len(rows), 45)
+        self.assertEqual(rows[-1]["nav"], 14.4)
+        self.assertNotIn("return_pct", rows[-1])
 
     def test_snapshot_fetches_each_profile_once_for_all_periods(self):
         mod = load_module()

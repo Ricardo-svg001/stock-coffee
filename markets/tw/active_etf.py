@@ -34,6 +34,8 @@ HEADERS = {
 TWSE_WEEKLY = "https://www.twse.com.tw/zh/ETFReport/ETFWeekly?response=html"
 MONEYDJ_RETURN = "https://www.moneydj.com/ETF/X/Basic/Basic0008.xdjhtm?etfid={symbol}.TW"
 MONEYDJ_NAV = "https://www.moneydj.com/ETF/X/Basic/Basic0003.xdjhtm?etfid={symbol}.TW"
+MONEYDJ_NAV_SERIES = ("https://www.moneydj.com/ETF/X/xdjbcd/Basic0003BCD.xdjbcd"
+                      "?etfid={symbol}.TW&b={start}&c={end}")
 MONEYDJ_HOLD = "https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid={symbol}.TW"
 
 FALLBACK_ACTIVE_ETFS = [
@@ -52,6 +54,7 @@ _REFRESH = {"running": False, "retry_at": 0, "error": False}
 _SCHEDULER_STARTED = False
 _TAIPEI = ZoneInfo("Asia/Taipei")
 _SNAPSHOT_NAME = "active_etf_snapshot.json"
+_SNAPSHOT_VERSION = 2
 _RETRY_SECONDS = 15 * 60
 
 
@@ -106,7 +109,7 @@ def _cache_set(key, value):
     return value
 
 
-def _get_html(url):
+def _get_html(url, min_length=200):
     session = getattr(_HTTP_LOCAL, "session", None)
     if session is None:
         session = requests.Session()
@@ -123,7 +126,7 @@ def _get_html(url):
                 declared = re.search(rb"charset\s*=\s*['\"]?([\w-]+)", r.content[:2048], re.I)
                 if declared:
                     r.encoding = declared.group(1).decode("ascii")
-            if len(r.text or "") < 200:
+            if len(r.text or "") < min_length:
                 raise ValueError("unexpectedly short html")
             return r.text
         except Exception as exc:
@@ -257,11 +260,45 @@ def fetch_return_profile(symbol):
     return _cache_set(key, out) if any(v is not None for v in out["returns"].values()) else out
 
 
+def _parse_nav_series(body):
+    """MoneyDJ chart response: comma-separated dates, NAVs, then market prices."""
+    parts = body.strip().split()
+    if len(parts) < 2:
+        return []
+    dates, navs = parts[0].split(","), parts[1].split(",")
+    if len(dates) != len(navs):
+        return []
+    rows = []
+    for raw_date, raw_nav in zip(dates, navs):
+        if not re.fullmatch(r"\d{8}", raw_date):
+            continue
+        nav = _num(raw_nav)
+        if nav is None or not math.isfinite(nav) or nav <= 0:
+            continue
+        try:
+            date = datetime.strptime(raw_date, "%Y%m%d").strftime("%Y/%m/%d")
+        except ValueError:
+            continue
+        rows.append({"date": date, "nav": nav})
+    return sorted({row["date"]: row for row in rows}.values(), key=lambda row: row["date"])
+
+
 def fetch_nav_history(symbol):
     key = "nav:" + symbol
     cached = _cache_get(key, 4 * 3600)
     if cached is not None:
         return cached
+    end = datetime.now(_TAIPEI).date()
+    start = end - timedelta(days=366)
+    url = MONEYDJ_NAV_SERIES.format(symbol=symbol, start=start.strftime("%Y%m%d"),
+                                    end=end.strftime("%Y%m%d"))
+    try:
+        rows = _parse_nav_series(_get_html(url, min_length=1))
+        if rows:
+            return _cache_set(key, rows)
+    except Exception:
+        logging.exception("Active ETF NAV series failed for %s", symbol)
+    # The regular page still provides a short history if the chart endpoint fails.
     rows = []
     try:
         for table in _read_tables(MONEYDJ_NAV.format(symbol=symbol)):
@@ -282,10 +319,6 @@ def fetch_nav_history(symbol):
     except Exception:
         return []
     rows = list(reversed(rows[:30]))
-    if rows:
-        base = rows[0]["nav"]
-        for r in rows:
-            r["return_pct"] = round((r["nav"] / base - 1) * 100, 2) if base else None
     return _cache_set(key, rows)
 
 
@@ -359,6 +392,7 @@ def _build_snapshot():
             except Exception:
                 logging.exception("Active ETF %s failed for %s", kind, symbol)
     return {
+        "schema_version": _SNAPSHOT_VERSION,
         "slot": _half_month_slot(),
         "captured_at": datetime.now(_TAIPEI).isoformat(timespec="minutes"),
         "universe_count": len(symbols),
@@ -420,7 +454,8 @@ def page_payload(period="6m"):
     period = period if period in {"1m", "3m", "6m", "1y"} else "6m"
     _ensure_scheduler()
     snapshot = _read_snapshot()
-    stale = not snapshot or snapshot.get("slot") != _half_month_slot()
+    stale = (not snapshot or snapshot.get("slot") != _half_month_slot() or
+             snapshot.get("schema_version") != _SNAPSHOT_VERSION)
     if stale:
         _schedule_refresh()
     snapshot = snapshot or {}
@@ -502,31 +537,88 @@ main{max-width:1120px;margin:auto;padding:24px 18px 60px}.top a{color:var(--gree
 .periods{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.period{padding:9px 13px;border:1px solid var(--grounds);border-radius:999px;color:var(--espresso);text-decoration:none;font-weight:800}.period.on{background:var(--green);color:white;border-color:var(--green)}
 .leaders{display:grid;gap:10px;margin-top:14px}.fund-card{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;padding:14px}.rank{font-size:22px;font-weight:900;color:var(--caramel)}h2{margin:0}.fund-card h2{font-size:17px}.fund-card h2 small{color:var(--mocha);font-size:12px}.ret{margin-top:5px;color:var(--mocha)}.fund-card button{border:0;border-radius:10px;padding:10px 12px;background:var(--green);color:#fff;font-weight:800}
 .source-date{display:block;margin-top:4px;color:var(--mocha);font-size:13px}.data-time{font-size:14px;font-weight:700}
-.detail-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}.chart-wrap{min-height:340px}.tabs{display:flex;gap:8px;margin:10px 0}.tabs button{border:1px solid var(--grounds);background:white;border-radius:9px;padding:8px 10px;font-weight:800}.tabs button.on{background:var(--caramel);color:white}
-svg{width:100%;height:280px;overflow:visible}.axis{stroke:#b9aa96}.line{fill:none;stroke:var(--green);stroke-width:3}.point{fill:var(--caramel)}
+.detail-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}.chart-wrap{min-height:340px}.tabs,.chart-periods{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button,.chart-periods button{border:1px solid var(--grounds);background:white;border-radius:9px;padding:8px 10px;font-weight:800;cursor:pointer}.tabs button.on{background:var(--caramel);color:white}.chart-periods{align-items:center;margin:14px 0}.chart-periods span{font-size:14px;color:var(--mocha);font-weight:700;margin-right:3px}.chart-periods button.on{background:var(--green);border-color:var(--green);color:white}
+.chart-plot{position:relative}.chart-plot svg{display:block;width:100%;height:280px;overflow:visible;cursor:crosshair;touch-action:pan-y}.axis{stroke:#b9aa96}.line{fill:none;stroke:var(--green);stroke-width:3;pointer-events:none}.point{fill:var(--caramel);pointer-events:none}.hover-line{stroke:var(--caramel);stroke-width:1;stroke-dasharray:4 4;pointer-events:none}.hover-dot{fill:var(--foam);stroke:var(--caramel);stroke-width:3;pointer-events:none}.chart-tooltip{position:absolute;z-index:2;min-width:154px;padding:9px 11px;border:1px solid var(--grounds);border-radius:9px;background:var(--foam);box-shadow:0 5px 18px #33241a24;pointer-events:none;transform:translate(-50%,-100%);font-size:13px;line-height:1.5}.chart-tooltip[hidden]{display:none}.chart-tooltip strong,.chart-tooltip span{display:block}.chart-method{font-size:13px}
 table{width:100%;border-collapse:collapse}th,td{padding:9px 6px;border-bottom:1px solid var(--grounds);font-size:13px;text-align:left}th:last-child,td:last-child{text-align:right}
 @media(max-width:760px){.fund-card{grid-template-columns:42px 1fr}.fund-card button{grid-column:1/-1}.detail-grid{grid-template-columns:1fr}}
 </style></head><body><main>
 <div class='top'><a href='/'>← 台股咖啡館</a></div>
 <section class='hero'><h1>主動式 ETF 報酬率統計</h1>
-<p>從台灣上市主動式 ETF 中，依所選期間的淨值報酬率排序，只顯示前五名。點選基金可查看近 30 個交易日淨值變化、同期累積報酬，以及最新持股比例。</p>
+<p>從台灣上市主動式 ETF 中，依所選期間的淨值報酬率排序，只顯示前五名。點選基金可查看 1、3、6 個月或 1 年的淨值走勢、區間淨值變化，以及最新持股比例。</p>
 <div class='periods'>%s</div><p class='note data-time'>__DATA_TIME__</p><p class='note'>目前掃描 %s 檔主動式 ETF；排名只納入有完整期間數值的基金。資料來源：TWSE ETF 公開資料與 MoneyDJ。</p></section>
 <section class='panel'><div class='leaders'>%s</div></section>
 <section class='panel'><div class='detail-grid'><div class='chart-wrap'><h2 id='detailTitle'>基金淨值</h2>
 <div class='tabs'><button id='navTab' class='on' onclick="setMetric('nav')">淨值</button><button id='retTab' onclick="setMetric('return_pct')">同期投報率</button></div>
-<svg id='chart' viewBox='0 0 760 280' preserveAspectRatio='none'></svg><div class='note' id='chartNote'></div></div>
+<div class='chart-periods' role='group' aria-label='圖表期間'><span>圖表期間</span><button type='button' data-chart-period='1m' onclick="setChartPeriod('1m')">1 個月</button><button type='button' data-chart-period='3m' onclick="setChartPeriod('3m')">3 個月</button><button type='button' data-chart-period='6m' onclick="setChartPeriod('6m')">6 個月</button><button type='button' data-chart-period='1y' onclick="setChartPeriod('1y')">1 年</button></div>
+<div class='chart-plot'><svg id='chart' viewBox='0 0 760 280' preserveAspectRatio='none' tabindex='0' role='img'></svg><div id='chartTooltip' class='chart-tooltip' role='status' aria-live='polite' hidden></div></div><div class='note' id='chartNote'></div><p class='note chart-method'>圖表的區間報酬以首末淨值計算，未計配息；上方排名採 MoneyDJ 公布的期間報酬。</p></div>
 <div><h2>最新持股比例</h2><p class='note' id='holdingsDate'></p><div style='max-height:380px;overflow:auto'><table><thead><tr><th>成分股</th><th>比例</th></tr></thead><tbody id='holdings'></tbody></table></div></div></div></section>
 </main><script>
-const DATA=%s; let current=%s, metric='nav';
-function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
-function selectFund(sym){current=sym; metric='nav';document.getElementById('navTab').classList.add('on');document.getElementById('retTab').classList.remove('on');render();}
-function setMetric(m){metric=m;document.getElementById('navTab').classList.toggle('on',m==='nav');document.getElementById('retTab').classList.toggle('on',m==='return_pct');renderChart();}
+const DATA=%s; let current=%s, metric='nav', chartPeriod=__CHART_PERIOD__, chartPoints=[], activePoint=-1;
+const CHART_MONTHS={'1m':1,'3m':3,'6m':6,'1y':12};
+function updateControls(){
+  document.getElementById('navTab').classList.toggle('on',metric==='nav');
+  document.getElementById('retTab').classList.toggle('on',metric==='return_pct');
+  for(const button of document.querySelectorAll('[data-chart-period]')){
+    const on=button.dataset.chartPeriod===chartPeriod;
+    button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on));
+  }
+}
+function selectFund(sym){current=sym;metric='nav';updateControls();render();}
+function setMetric(value){metric=value;updateControls();renderChart();}
+function setChartPeriod(value){if(!CHART_MONTHS[value])return;chartPeriod=value;updateControls();renderChart();}
 function render(){const d=DATA[current];if(!d)return;document.getElementById('detailTitle').textContent=d.name+' '+current;document.getElementById('holdingsDate').textContent='持股資料日：'+d.holdings_as_of;document.getElementById('holdings').innerHTML=d.holdings_html;renderChart();}
-function renderChart(){const d=DATA[current],rows=(d?.nav||[]).filter(r=>Number.isFinite(Number(r[metric])));const svg=document.getElementById('chart');if(rows.length<2){svg.innerHTML='';document.getElementById('chartNote').textContent='目前沒有足夠淨值歷史資料。';return}
-const vals=rows.map(r=>Number(r[metric])),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min||1)*.08,lo=min-pad,hi=max+pad,W=760,H=280,L=42,R=12,T=16,B=30;
-const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo||1);let path=rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(Number(r[metric])).toFixed(1)).join(' ');
-svg.innerHTML="<line class='axis' x1='"+L+"' y1='"+(H-B)+"' x2='"+(W-R)+"' y2='"+(H-B)+"'/><path class='line' d='"+path+"'/>"+rows.map((r,i)=>"<circle class='point' cx='"+x(i).toFixed(1)+"' cy='"+y(Number(r[metric])).toFixed(1)+"' r='2.5'/>").join('');
-document.getElementById('chartNote').textContent=rows[0].date+' → '+rows[rows.length-1].date+' · '+(metric==='nav'?'最新淨值 '+rows[rows.length-1].nav:'同期報酬 '+rows[rows.length-1].return_pct+'%');}
+function chartWindow(data){
+  const all=(data?.nav||[]).filter(r=>/^[0-9]{4}[/][0-9]{2}[/][0-9]{2}$/.test(r.date)&&Number.isFinite(Number(r.nav))&&Number(r.nav)>0).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!all.length)return {rows:[],limited:false};
+  const [year,month,day]=all[all.length-1].date.split('/').map(Number);
+  const cutoff=new Date(Date.UTC(year,month-1,1));cutoff.setUTCMonth(cutoff.getUTCMonth()-CHART_MONTHS[chartPeriod]);
+  const lastDay=new Date(Date.UTC(cutoff.getUTCFullYear(),cutoff.getUTCMonth()+1,0)).getUTCDate();cutoff.setUTCDate(Math.min(day,lastDay));
+  const cutoffText=[cutoff.getUTCFullYear(),String(cutoff.getUTCMonth()+1).padStart(2,'0'),String(cutoff.getUTCDate()).padStart(2,'0')].join('/');
+  const firstInWindow=all.findIndex(r=>r.date>=cutoffText);
+  const start=Math.max(0,firstInWindow);
+  const windowRows=all.slice(start),base=Number(windowRows[0]?.nav);
+  return {rows:windowRows.map(r=>({...r,nav:Number(r.nav),return_pct:(Number(r.nav)/base-1)*100})),limited:all[0].date>cutoffText};
+}
+function hideChartPoint(){document.getElementById('chartTooltip').hidden=true;const line=document.getElementById('hoverLine'),dot=document.getElementById('hoverDot');if(line)line.setAttribute('visibility','hidden');if(dot)dot.setAttribute('visibility','hidden');}
+function showChartPoint(index){
+  const point=chartPoints[index];if(!point)return;activePoint=index;
+  const svg=document.getElementById('chart'),rect=svg.getBoundingClientRect(),tip=document.getElementById('chartTooltip');
+  const line=document.getElementById('hoverLine'),dot=document.getElementById('hoverDot');
+  line.setAttribute('x1',point.x);line.setAttribute('x2',point.x);line.setAttribute('visibility','visible');
+  dot.setAttribute('cx',point.x);dot.setAttribute('cy',point.y);dot.setAttribute('visibility','visible');
+  tip.replaceChildren();
+  const title=document.createElement('strong');title.textContent=point.row.date;tip.appendChild(title);
+  for(const label of ['淨值 '+point.row.nav.toFixed(4),'區間報酬 '+point.row.return_pct.toFixed(2)+'%']){
+    const span=document.createElement('span');span.textContent=label;tip.appendChild(span);
+  }
+  const px=point.x/760*rect.width,py=point.y/280*rect.height;
+  tip.style.left=Math.max(85,Math.min(rect.width-85,px))+'px';tip.style.top=(py<90?py+14:py-8)+'px';
+  tip.style.transform=py<90?'translateX(-50%)':'translate(-50%,-100%)';tip.hidden=false;
+}
+function renderChart(){
+  hideChartPoint();activePoint=-1;
+  const {rows,limited}=chartWindow(DATA[current]),svg=document.getElementById('chart');
+  if(rows.length<2){chartPoints=[];svg.innerHTML='';document.getElementById('chartNote').textContent='目前沒有足夠淨值歷史資料。';return;}
+  const vals=rows.map(r=>r[metric]),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min||1)*.08,lo=min-pad,hi=max+pad,W=760,H=280,L=42,R=12,T=16,B=30;
+  const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo||1);
+  chartPoints=rows.map((row,i)=>({row,x:x(i),y:y(row[metric])}));
+  const path=chartPoints.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');
+  svg.innerHTML="<rect width='760' height='280' fill='transparent' pointer-events='all'/><line class='axis' x1='"+L+"' y1='"+(H-B)+"' x2='"+(W-R)+"' y2='"+(H-B)+"'/><path class='line' d='"+path+"'/>"+
+    chartPoints.map(p=>"<circle class='point' cx='"+p.x.toFixed(1)+"' cy='"+p.y.toFixed(1)+"' r='2.1'/>").join('')+
+    "<line id='hoverLine' class='hover-line' y1='"+T+"' y2='"+(H-B)+"' visibility='hidden'/><circle id='hoverDot' class='hover-dot' r='5' visibility='hidden'/>";
+  svg.setAttribute('aria-label',DATA[current].name+' '+chartPeriod+' '+(metric==='nav'?'淨值':'區間報酬')+'走勢。使用左右方向鍵查看各日期數值。');
+  const last=rows[rows.length-1];document.getElementById('chartNote').textContent=rows[0].date+' → '+last.date+' · '+
+    (metric==='nav'?'最新淨值 '+last.nav.toFixed(4):'區間淨值變化 '+last.return_pct.toFixed(2)+'%')+
+    (limited?' · 此基金可用歷史資料較短':'');
+}
+const chartSvg=document.getElementById('chart');
+function pointFromPointer(event){const rect=chartSvg.getBoundingClientRect(),x=(event.clientX-rect.left)*760/rect.width;return chartPoints.reduce((best,p,i)=>Math.abs(p.x-x)<Math.abs(chartPoints[best].x-x)?i:best,0);}
+chartSvg.addEventListener('pointermove',event=>{if(chartPoints.length)showChartPoint(pointFromPointer(event));});
+chartSvg.addEventListener('pointerdown',event=>{if(chartPoints.length)showChartPoint(pointFromPointer(event));});
+chartSvg.addEventListener('pointerleave',hideChartPoint);
+chartSvg.addEventListener('keydown',event=>{if(!chartPoints.length||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();showChartPoint(activePoint<0?chartPoints.length-1:Math.max(0,Math.min(chartPoints.length-1,activePoint+(event.key==='ArrowRight'?1:-1))));});
+chartSvg.addEventListener('blur',hideChartPoint);
+updateControls();
 render();__AUTO_REFRESH__
 </script></body></html>"""
     cards_html = "".join(cards) or "<p class='note'>" + (
@@ -540,5 +632,6 @@ render();__AUTO_REFRESH__
             .replace("目前掃描 %s 檔主動式 ETF", universe_note)
             .replace("<div class='leaders'>%s</div>", "<div class='leaders'>" + cards_html + "</div>")
             .replace("const DATA=%s;", "const DATA=" + safe_json + ";")
-            .replace("let current=%s, metric='nav';", "let current=" + repr(first) + ", metric='nav';")
+            .replace("let current=%s, metric='nav',", "let current=" + repr(first) + ", metric='nav',")
+            .replace("__CHART_PERIOD__", json.dumps(period))
             .replace("__AUTO_REFRESH__", "setTimeout(()=>location.reload(),3000);" if payload.get("refreshing") else ""))
