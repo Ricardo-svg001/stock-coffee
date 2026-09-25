@@ -8175,6 +8175,9 @@ __SEO_HEAD__
     .wrap{padding-left:24px;padding-right:24px}
     .card,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}
     .home-industry{padding:18px;background:linear-gradient(180deg,var(--foam),#F6EAD6)}
+    #home .home-industry-list{flex-direction:row;flex-wrap:wrap;gap:8px;font:400 13px/1.55 var(--font-body);color:var(--mocha)}
+    #home .home-industry-list>span{width:auto;padding:7px 10px;border-radius:12px;background:#FFF}
+    html[data-theme="c"] #home .home-industry-list>span{background:#192c32;color:#f5ead7}
     #topArticlesLink{height:46px;padding:0 17px;border-radius:23px;font-size:14px;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}
     #topArticlesLink:hover{background:var(--caramel);color:#fff;border-color:var(--caramel)}
     .market-now-badge{background:#24362C;color:#F7F1E6}
@@ -8205,6 +8208,10 @@ __SEO_HEAD__
     #p1>.screen-grid .card{min-height:184px}
     #p3>.pullback-screen-grid{grid-column:1/-1;width:100%;max-width:none;margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
     #p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}
+    #p8>:not(.card),#p10>:not(.card){grid-column:1/-1}
+    #p8>.pgintro,#p10>.pgintro{width:100%;justify-self:center}
+    /* auto 外距會讓新增提醒卡在直排 flex 裡縮成內容寬。 */
+    .alert-compose>.card{width:100%;box-sizing:border-box;margin:0 0 14px}
   }
 </style>
 </head>

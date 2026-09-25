@@ -8454,6 +8454,17 @@ try {
     #p3>.pullback-screen-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:stretch}
     #p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}
     #p3>.gobtn{max-width:360px;margin-right:0}
+    /* RS 指數與均線扣抵法：和美股同一個 1180 工作區；扣抵的兩張條件卡並排。 */
+    #p9{max-width:1180px;margin-left:auto;margin-right:auto}
+    #p9>.card{max-width:none}
+    #p10{max-width:1180px;margin-left:auto;margin-right:auto}
+    #p10.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+    #p10>:not(.card){grid-column:1/-1}
+    #p10>.card{max-width:none;margin:0}
+    #p10>.pgintro{width:100%;max-width:760px;justify-self:center}
+    #p10>.gobtn{width:100%;max-width:360px}
+    /* auto 外距會讓新增提醒卡在直排 flex 裡縮成內容寬。 */
+    .alert-compose>.card{width:100%;box-sizing:border-box;margin:0 0 14px}
   }
 </style>
 <script>

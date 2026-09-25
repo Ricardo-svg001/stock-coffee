@@ -407,6 +407,18 @@ NAV_CSS = """
 .cafe-overlay.open{display:block}
 @media(max-width:700px){.cafe-topbar{height:60px;padding:0 14px}.cafe-topbar small{display:none}.cafe-brand{font-size:17px}}
 """
+# 桌機頂欄與主站 #appTopbar／#brandBar 同一條奶油色咖啡館品牌列：選單鈕、品牌名與副標同位置。
+# 高度與縮放沿用各館主站（台股 72px／125%、美股 64px／120%）。兩館這份要一起改。
+NAV_DESKTOP_CSS = """
+@media(min-width:761px){
+.cafe-topbar{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:14px;row-gap:5px;height:__BAR_H__;padding:0 __BAR_PAD__;background:#EFE7D8;color:#1F2A22;box-shadow:none}
+.cafe-menu-button{grid-row:1/3;align-self:center;width:46px;height:46px;border:0;border-radius:50%;background:radial-gradient(circle at 30% 30%,#4A3A2A,#24362C);box-shadow:0 10px 24px rgba(36,54,44,.18)}
+.cafe-menu-button span{background:#F7F1E6}
+.cafe-topbar .cafe-brand{grid-column:2;align-self:end;color:#1F2A22;font:800 20px/1.1 "Noto Serif TC",serif}
+.cafe-topbar small{grid-column:2;align-self:start;margin-left:0;color:#4A574D;font:500 11px "Noto Sans TC",sans-serif;letter-spacing:.04em}
+}
+@media(min-width:1024px){.cafe-topbar{zoom:__ZOOM__}}
+"""
 NAV_HTML = """<header class="cafe-topbar">
 <button type="button" class="cafe-menu-button" id="cafeMenuButton" aria-label="開啟選單" aria-expanded="false" aria-controls="cafeDrawer"><span></span><span></span><span></span></button>
 <a class="cafe-brand" href="__BASE__/">__MARKET__咖啡館</a><small>點左上角看全部功能</small>
@@ -443,7 +455,10 @@ def add_cafe_navigation(page_html, market, base_path=""):
            .replace("__EPS_PATH__", eps_path)
            .replace("__ACTIVE__", 'aria-current="page"' if "<title>" + market + "主動式" in page_html else "")
            .replace("__EPS__", 'aria-current="page"' if "EPS" in page_html.split("</title>", 1)[0] else ""))
-    return (page_html.replace("</style>", NAV_CSS + "</style>", 1)
+    desktop = (NAV_DESKTOP_CSS.replace("__BAR_H__", "72px" if market == "台股" else "64px")
+               .replace("__BAR_PAD__", "16px" if market == "台股" else "14px")
+               .replace("__ZOOM__", "1.25" if market == "台股" else "1.2"))
+    return (page_html.replace("</style>", NAV_CSS + desktop + "</style>", 1)
             .replace("<body>", "<body>" + nav, 1)
             .replace("</body>", NAV_SCRIPT + "</body>", 1))
 

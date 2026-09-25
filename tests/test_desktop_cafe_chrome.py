@@ -45,6 +45,29 @@ class DesktopCafeChromeTests(unittest.TestCase):
         self.assertIn("#p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}", TW)
         self.assertIn("#p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}", US)
 
+    def test_tool_pages_share_the_desktop_workspace(self):
+        self.assertIn("#p9{max-width:1180px;margin-left:auto;margin-right:auto}", TW)
+        self.assertIn("#p10.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}", TW)
+        self.assertIn("#p10.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}", US.replace("#p8.page.show,#p10.page.show", "#p10.page.show"))
+        self.assertIn("#p8>:not(.card),#p10>:not(.card){grid-column:1/-1}", US)
+        for source in (TW, US):
+            self.assertIn(".alert-compose>.card{width:100%;box-sizing:border-box;margin:0 0 14px}", source)
+
+    def test_home_industry_brief_stays_open_with_matching_chips(self):
+        for source in (TW, US):
+            self.assertIn('id="homeIndustryFold" open>', source)
+        self.assertIn(".home-industry-list span{background:#FFF;border-radius:12px}", TW)
+        self.assertIn("#home .home-industry-list>span{width:auto;padding:7px 10px;border-radius:12px;background:#FFF}", US)
+
+    def test_standalone_pages_use_the_milk_cafe_bar_on_desktop(self):
+        helpers = [(ROOT / m / "active_etf.py").read_text(encoding="utf-8") for m in ("markets/tw", "markets/us")]
+        blocks = [h[h.index("NAV_DESKTOP_CSS = "):h.index('NAV_HTML = """')] for h in helpers]
+        self.assertEqual(blocks[0], blocks[1])
+        self.assertIn("background:#EFE7D8;color:#1F2A22", blocks[0])
+        for helper in helpers:
+            self.assertIn('NAV_CSS + desktop + "</style>"', helper)
+            self.assertIn('"1.25" if market == "台股" else "1.2"', helper)
+
     def test_taiwan_industry_filters_sit_above_rankings_like_us(self):
         for source in (TW, US):
             self.assertIn("#pind>.card:nth-of-type(2){display:block}", source)
