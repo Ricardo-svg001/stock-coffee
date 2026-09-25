@@ -8989,7 +8989,7 @@ const I18N = { en: {
   "lev.run": "Show monthly performance",
   "nav.twr.sub": "TWR performance calculator",
   "nav.macro.sub": "US 2Y · 10Y · CPI",
-  "nav.mine": "My Watchlist", "nav.mine.sub": "Performance · Comparison · Risk · Alerts",
+  "nav.mine": "My Watchlist", "nav.mine.sub": "Performance · Risk · Alerts",
   "nav.risk.sub": "ATR · Volatility · Trend · Beta",
   "nav.alert.sub": "Close-price alerts (beta)",
   "nav.pro": "Upgrade to Pro", "nav.pro.sub": "New highs · RS ranking",
