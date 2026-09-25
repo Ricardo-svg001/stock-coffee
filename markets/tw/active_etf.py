@@ -8,12 +8,17 @@ Detail source: MoneyDJ NAV and holdings pages.
 from __future__ import annotations
 
 import math
+import json
+import logging
+import os
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta
 from html import escape
 from io import StringIO
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -41,6 +46,49 @@ FALLBACK_ACTIVE_ETFS = [
 
 _CACHE = {}
 _LOCK = threading.Lock()
+_HTTP_LOCAL = threading.local()
+_REFRESH_LOCK = threading.Lock()
+_REFRESH = {"running": False, "retry_at": 0, "error": False}
+_SCHEDULER_STARTED = False
+_TAIPEI = ZoneInfo("Asia/Taipei")
+_SNAPSHOT_NAME = "active_etf_snapshot.json"
+_RETRY_SECONDS = 15 * 60
+
+
+def _snapshot_path():
+    # The combined TW/US gateway imports both apps and leaves CACHE_DIR pointing
+    # at the US cache; use the Taiwan-specific directory when DATA_ROOT is set.
+    cache_dir = (os.environ.get("TW_CACHE_DIR") or
+                 (os.path.join(os.environ["DATA_ROOT"], "tw") if os.environ.get("DATA_ROOT") else None) or
+                 os.environ.get("CACHE_DIR") or os.path.join(os.path.dirname(__file__), "cache"))
+    return os.path.join(cache_dir, _SNAPSHOT_NAME)
+
+
+def _half_month_slot(now=None):
+    now = now or datetime.now(_TAIPEI)
+    return "%04d-%02d-%02d" % (now.year, now.month, 1 if now.day < 16 else 16)
+
+
+def _read_snapshot():
+    try:
+        with open(_snapshot_path(), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) and data.get("rankings") else None
+    except (OSError, ValueError):
+        return None
+
+
+def _write_snapshot(data):
+    path = _snapshot_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = "%s.%s.tmp" % (path, os.getpid())
+    try:
+        with open(temporary, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def _cache_get(key, ttl):
@@ -59,17 +107,29 @@ def _cache_set(key, value):
 
 
 def _get_html(url):
+    session = getattr(_HTTP_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        session.headers.update(HEADERS)
+        _HTTP_LOCAL.session = session
     last_exc = None
-    for _ in range(2):
+    for attempt in range(2):
         try:
-            r = requests.get(url, headers=HEADERS, timeout=15)
+            r = session.get(url, timeout=15)
             r.raise_for_status()
+            # MoneyDJ sends text/html without a charset header. requests then
+            # assumes ISO-8859-1 even though the document declares UTF-8.
+            if (r.encoding or "").lower() == "iso-8859-1":
+                declared = re.search(rb"charset\s*=\s*['\"]?([\w-]+)", r.content[:2048], re.I)
+                if declared:
+                    r.encoding = declared.group(1).decode("ascii")
             if len(r.text or "") < 200:
                 raise ValueError("unexpectedly short html")
             return r.text
         except Exception as exc:
             last_exc = exc
-            time.sleep(0.4)
+            if attempt == 0:
+                time.sleep(0.4)
     raise last_exc
 
 
@@ -103,6 +163,22 @@ def _num(v):
         return float(m.group()) if m else None
 
 
+def _source_date(value):
+    """MoneyDJ often prints MM/DD; resolve it to the latest non-future date."""
+    value = value.strip()
+    match = re.fullmatch(r"(\d{1,2})/(\d{1,2})", value)
+    if not match:
+        return value
+    now = datetime.now(_TAIPEI).date()
+    try:
+        date = now.replace(month=int(match.group(1)), day=int(match.group(2)))
+        if date > now:
+            date = date.replace(year=date.year - 1)
+    except ValueError:
+        return value
+    return date.strftime("%Y/%m/%d")
+
+
 def discover_active_etfs():
     cached = _cache_get("universe", 12 * 3600)
     if cached is not None:
@@ -125,7 +201,7 @@ def discover_active_etfs():
     except Exception:
         symbols = []
     if not symbols:
-        symbols = list(FALLBACK_ACTIVE_ETFS)
+        symbols = (_read_snapshot() or {}).get("symbols") or list(FALLBACK_ACTIVE_ETFS)
     return _cache_set("universe", sorted(set(symbols)))
 
 
@@ -167,7 +243,7 @@ def fetch_return_profile(symbol):
                 col = next((c for c in table.columns if label_text in _col_text(c)), None)
                 out["returns"][k] = _num(chosen.get(col)) if col is not None else None
             m = re.search(r"\(([^()]+)\)", str(chosen.iloc[0]))
-            out["as_of"] = m.group(1) if m else ""
+            out["as_of"] = _source_date(m.group(1)) if m else ""
             break
         # Pull display name from page title-like table text if available.
         for table in tables:
@@ -177,30 +253,8 @@ def fetch_return_profile(symbol):
                 out["name"] = m.group(0)
                 break
     except Exception:
-        pass
-    return _cache_set(key, out)
-
-
-def top_five(period="6m"):
-    period = period if period in {"1m","3m","6m","1y"} else "6m"
-    key = "top5:" + period
-    cached = _cache_get(key, 4 * 3600)
-    if cached is not None:
-        return cached
-    rows = []
-    symbols = discover_active_etfs()
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        futs = {ex.submit(fetch_return_profile, s): s for s in symbols}
-        for fut in as_completed(futs):
-            try:
-                r = fut.result()
-                val = r.get("returns", {}).get(period)
-                if val is not None and math.isfinite(val):
-                    rows.append(r)
-            except Exception:
-                continue
-    rows.sort(key=lambda r: r["returns"][period], reverse=True)
-    return _cache_set(key, rows[:5])
+        return out
+    return _cache_set(key, out) if any(v is not None for v in out["returns"].values()) else out
 
 
 def fetch_nav_history(symbol):
@@ -226,7 +280,7 @@ def fetch_nav_history(symbol):
             if rows:
                 break
     except Exception:
-        rows = []
+        return []
     rows = list(reversed(rows[:30]))
     if rows:
         base = rows[0]["nav"]
@@ -242,7 +296,10 @@ def fetch_holdings(symbol):
         return cached
     rows, as_of = [], ""
     try:
-        for table in _read_tables(MONEYDJ_HOLD.format(symbol=symbol)):
+        page_text = _get_html(MONEYDJ_HOLD.format(symbol=symbol))
+        date_match = re.search(r"資料日期\s*[:：]\s*(\d{4}/\d{1,2}/\d{1,2})", page_text)
+        as_of = date_match.group(1) if date_match else ""
+        for table in pd.read_html(StringIO(page_text)):
             cols = [_col_text(c) for c in table.columns]
             if not any("投資比例" in c for c in cols):
                 continue
@@ -258,25 +315,129 @@ def fetch_holdings(symbol):
             if rows:
                 break
     except Exception:
-        rows = []
+        return {"as_of": "", "rows": []}
     return _cache_set(key, {"as_of": as_of, "rows": rows[:20]})
 
 
+def _build_snapshot():
+    """Fetch every period once, then fetch detail only for funds shown in a top five."""
+    # A new half-month period must contact the sources even if an earlier refresh
+    # populated the short-lived per-symbol memory cache just before the boundary.
+    with _LOCK:
+        _CACHE.clear()
+    symbols = discover_active_etfs()
+    profiles = []
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        futures = [ex.submit(fetch_return_profile, symbol) for symbol in symbols]
+        for future in as_completed(futures):
+            try:
+                row = future.result()
+                if any(v is not None and math.isfinite(v) for v in row.get("returns", {}).values()):
+                    profiles.append(row)
+            except Exception:
+                logging.exception("Active ETF return profile failed")
+    if not profiles:
+        raise RuntimeError("No active ETF return profiles available")
+    rankings = {}
+    for period in ("1m", "3m", "6m", "1y"):
+        eligible = [row for row in profiles if (value := row.get("returns", {}).get(period)) is not None
+                    and math.isfinite(value)]
+        eligible.sort(key=lambda row: row["returns"][period], reverse=True)
+        rankings[period] = [row["symbol"] for row in eligible[:5]]
+    leaders = {row["symbol"]: row for row in profiles if any(
+        row["symbol"] in ranking for ranking in rankings.values())}
+    details = {}
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        futures = {}
+        for symbol in leaders:
+            futures[ex.submit(fetch_nav_history, symbol)] = (symbol, "nav")
+            futures[ex.submit(fetch_holdings, symbol)] = (symbol, "holdings")
+        for future in as_completed(futures):
+            symbol, kind = futures[future]
+            try:
+                details.setdefault(symbol, {})[kind] = future.result()
+            except Exception:
+                logging.exception("Active ETF %s failed for %s", kind, symbol)
+    return {
+        "slot": _half_month_slot(),
+        "captured_at": datetime.now(_TAIPEI).isoformat(timespec="minutes"),
+        "universe_count": len(symbols),
+        "symbols": symbols,
+        "profiles": leaders,
+        "rankings": rankings,
+        "details": details,
+    }
+
+
+def _refresh_snapshot():
+    try:
+        snapshot = _build_snapshot()
+        _write_snapshot(snapshot)
+        with _REFRESH_LOCK:
+            _REFRESH["error"] = False
+            _REFRESH["retry_at"] = 0
+    except Exception:
+        logging.exception("Active ETF snapshot refresh failed")
+        with _REFRESH_LOCK:
+            _REFRESH["error"] = True
+            _REFRESH["retry_at"] = time.time() + _RETRY_SECONDS
+    finally:
+        with _REFRESH_LOCK:
+            _REFRESH["running"] = False
+
+
+def _schedule_refresh():
+    with _REFRESH_LOCK:
+        if _REFRESH["running"] or time.time() < _REFRESH["retry_at"]:
+            return
+        _REFRESH["running"] = True
+    threading.Thread(target=_refresh_snapshot, name="active-etf-refresh", daemon=True).start()
+
+
+def _ensure_scheduler():
+    """Keep the 1st/16th refresh active while this web worker is running."""
+    global _SCHEDULER_STARTED
+    with _REFRESH_LOCK:
+        if _SCHEDULER_STARTED:
+            return
+        _SCHEDULER_STARTED = True
+
+    def run():
+        while True:
+            now = datetime.now(_TAIPEI)
+            if now.day < 16:
+                next_run = now.replace(day=16, hour=0, minute=0, second=0, microsecond=0)
+            else:
+                next_run = (now.replace(day=28) + timedelta(days=4)).replace(
+                    day=1, hour=0, minute=0, second=0, microsecond=0)
+            threading.Event().wait(max(1, (next_run - now).total_seconds()))
+            _schedule_refresh()
+
+    threading.Thread(target=run, name="active-etf-scheduler", daemon=True).start()
+
+
 def page_payload(period="6m"):
-    leaders = top_five(period)
-    out = []
-    with ThreadPoolExecutor(max_workers=5) as ex:
-        nav_f = {r["symbol"]: ex.submit(fetch_nav_history, r["symbol"]) for r in leaders}
-        hold_f = {r["symbol"]: ex.submit(fetch_holdings, r["symbol"]) for r in leaders}
-        for rank, row in enumerate(leaders, 1):
-            sym = row["symbol"]
-            out.append({
-                **row,
-                "rank": rank,
-                "nav": nav_f[sym].result(),
-                "holdings": hold_f[sym].result(),
-            })
-    return {"period": period, "leaders": out, "universe_count": len(discover_active_etfs())}
+    period = period if period in {"1m", "3m", "6m", "1y"} else "6m"
+    _ensure_scheduler()
+    snapshot = _read_snapshot()
+    stale = not snapshot or snapshot.get("slot") != _half_month_slot()
+    if stale:
+        _schedule_refresh()
+    snapshot = snapshot or {}
+    profiles = snapshot.get("profiles") or {}
+    details = snapshot.get("details") or {}
+    leaders = []
+    for rank, symbol in enumerate((snapshot.get("rankings") or {}).get(period, []), 1):
+        profile = profiles.get(symbol)
+        if profile:
+            leaders.append({**profile, "rank": rank, **details.get(symbol, {})})
+    with _REFRESH_LOCK:
+        refreshing = _REFRESH["running"]
+        error = _REFRESH["error"]
+    return {"period": period, "leaders": leaders,
+            "universe_count": snapshot.get("universe_count", 0),
+            "captured_at": snapshot.get("captured_at", ""),
+            "stale": stale, "refreshing": refreshing, "error": error}
 
 
 def render_page(payload):
@@ -290,6 +451,23 @@ def render_page(payload):
     )
     cards = []
     data_blob = {}
+    captured_at = payload.get("captured_at") or ""
+    try:
+        fetched_label = datetime.fromisoformat(captured_at).astimezone(_TAIPEI).strftime("%Y/%m/%d %H:%M")
+    except ValueError:
+        fetched_label = "尚無資料"
+    status = "資料擷取時間：%s（台北時間）。每月 1 日與 16 日起重新整理。" % escape(fetched_label)
+    if payload.get("stale") and captured_at:
+        if payload.get("refreshing"):
+            status += " 目前顯示上次資料，正在重新擷取。"
+        elif payload.get("error"):
+            status += " 更新暫時失敗，仍顯示上次資料。"
+        else:
+            status += " 目前顯示上次資料。"
+    elif payload.get("refreshing"):
+        status += " 首次資料擷取中，頁面會自動更新。"
+    elif payload.get("error") and not captured_at:
+        status += " 資料暫時無法取得，請稍後重新整理。"
     for r in leaders:
         sym = escape(r["symbol"])
         name = escape(r.get("name") or r["symbol"])
@@ -302,12 +480,13 @@ def render_page(payload):
         cards.append(
             "<article class='fund-card' data-symbol='%s'>"
             "<div class='rank'>#%s</div><div><h2>%s <small>%s</small></h2>"
-            "<div class='ret'>%s：<b>%s%%</b></div></div>"
+            "<div class='ret'>%s：<b>%s%%</b></div><small class='source-date'>報酬率資料日：%s</small></div>"
             "<button type='button' onclick=\"selectFund('%s')\">查看淨值與持股</button></article>" %
             (sym, r["rank"], name, sym, period_labels.get(period, period),
-             "—" if ret is None else ("%.2f" % ret), sym)
+             "—" if ret is None else ("%.2f" % ret), escape(r.get("as_of") or "未標示"), sym)
         )
         data_blob[r["symbol"]] = {"nav": r.get("nav") or [], "holdings_html": holding_rows,
+                                  "holdings_as_of": r.get("holdings", {}).get("as_of") or "未標示",
                                   "name": r.get("name") or r["symbol"]}
     import json
     safe_json = json.dumps(data_blob, ensure_ascii=False).replace("</", "<\\/")
@@ -322,6 +501,7 @@ main{max-width:1120px;margin:auto;padding:24px 18px 60px}.top a{color:var(--gree
 .hero,.panel,.fund-card{background:var(--foam);border:1px solid var(--grounds);border-radius:18px}.hero,.panel{padding:20px;margin-top:16px}.hero h1{margin:0 0 8px}.hero p,.note{color:var(--mocha);line-height:1.7}
 .periods{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.period{padding:9px 13px;border:1px solid var(--grounds);border-radius:999px;color:var(--espresso);text-decoration:none;font-weight:800}.period.on{background:var(--green);color:white;border-color:var(--green)}
 .leaders{display:grid;gap:10px;margin-top:14px}.fund-card{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;padding:14px}.rank{font-size:22px;font-weight:900;color:var(--caramel)}h2{margin:0}.fund-card h2{font-size:17px}.fund-card h2 small{color:var(--mocha);font-size:12px}.ret{margin-top:5px;color:var(--mocha)}.fund-card button{border:0;border-radius:10px;padding:10px 12px;background:var(--green);color:#fff;font-weight:800}
+.source-date{display:block;margin-top:4px;color:var(--mocha);font-size:13px}.data-time{font-size:14px;font-weight:700}
 .detail-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}.chart-wrap{min-height:340px}.tabs{display:flex;gap:8px;margin:10px 0}.tabs button{border:1px solid var(--grounds);background:white;border-radius:9px;padding:8px 10px;font-weight:800}.tabs button.on{background:var(--caramel);color:white}
 svg{width:100%;height:280px;overflow:visible}.axis{stroke:#b9aa96}.line{fill:none;stroke:var(--green);stroke-width:3}.point{fill:var(--caramel)}
 table{width:100%;border-collapse:collapse}th,td{padding:9px 6px;border-bottom:1px solid var(--grounds);font-size:13px;text-align:left}th:last-child,td:last-child{text-align:right}
@@ -330,28 +510,35 @@ table{width:100%;border-collapse:collapse}th,td{padding:9px 6px;border-bottom:1p
 <div class='top'><a href='/'>← 台股咖啡館</a></div>
 <section class='hero'><h1>主動式 ETF 報酬率統計</h1>
 <p>從台灣上市主動式 ETF 中，依所選期間的淨值報酬率排序，只顯示前五名。點選基金可查看近 30 個交易日淨值變化、同期累積報酬，以及最新持股比例。</p>
-<div class='periods'>%s</div><p class='note'>目前掃描 %s 檔主動式 ETF；排名只納入有完整期間數值的基金。資料來源：TWSE ETF 公開資料與 MoneyDJ。</p></section>
+<div class='periods'>%s</div><p class='note data-time'>__DATA_TIME__</p><p class='note'>目前掃描 %s 檔主動式 ETF；排名只納入有完整期間數值的基金。資料來源：TWSE ETF 公開資料與 MoneyDJ。</p></section>
 <section class='panel'><div class='leaders'>%s</div></section>
 <section class='panel'><div class='detail-grid'><div class='chart-wrap'><h2 id='detailTitle'>基金淨值</h2>
 <div class='tabs'><button id='navTab' class='on' onclick="setMetric('nav')">淨值</button><button id='retTab' onclick="setMetric('return_pct')">同期投報率</button></div>
 <svg id='chart' viewBox='0 0 760 280' preserveAspectRatio='none'></svg><div class='note' id='chartNote'></div></div>
-<div><h2>最新持股比例</h2><div style='max-height:380px;overflow:auto'><table><thead><tr><th>成分股</th><th>比例</th></tr></thead><tbody id='holdings'></tbody></table></div></div></div></section>
+<div><h2>最新持股比例</h2><p class='note' id='holdingsDate'></p><div style='max-height:380px;overflow:auto'><table><thead><tr><th>成分股</th><th>比例</th></tr></thead><tbody id='holdings'></tbody></table></div></div></div></section>
 </main><script>
 const DATA=%s; let current=%s, metric='nav';
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 function selectFund(sym){current=sym; metric='nav';document.getElementById('navTab').classList.add('on');document.getElementById('retTab').classList.remove('on');render();}
 function setMetric(m){metric=m;document.getElementById('navTab').classList.toggle('on',m==='nav');document.getElementById('retTab').classList.toggle('on',m==='return_pct');renderChart();}
-function render(){const d=DATA[current];if(!d)return;document.getElementById('detailTitle').textContent=d.name+' '+current;document.getElementById('holdings').innerHTML=d.holdings_html;renderChart();}
+function render(){const d=DATA[current];if(!d)return;document.getElementById('detailTitle').textContent=d.name+' '+current;document.getElementById('holdingsDate').textContent='持股資料日：'+d.holdings_as_of;document.getElementById('holdings').innerHTML=d.holdings_html;renderChart();}
 function renderChart(){const d=DATA[current],rows=(d?.nav||[]).filter(r=>Number.isFinite(Number(r[metric])));const svg=document.getElementById('chart');if(rows.length<2){svg.innerHTML='';document.getElementById('chartNote').textContent='目前沒有足夠淨值歷史資料。';return}
 const vals=rows.map(r=>Number(r[metric])),min=Math.min(...vals),max=Math.max(...vals),pad=(max-min||1)*.08,lo=min-pad,hi=max+pad,W=760,H=280,L=42,R=12,T=16,B=30;
 const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo||1);let path=rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(Number(r[metric])).toFixed(1)).join(' ');
 svg.innerHTML="<line class='axis' x1='"+L+"' y1='"+(H-B)+"' x2='"+(W-R)+"' y2='"+(H-B)+"'/><path class='line' d='"+path+"'/>"+rows.map((r,i)=>"<circle class='point' cx='"+x(i).toFixed(1)+"' cy='"+y(Number(r[metric])).toFixed(1)+"' r='2.5'/>").join('');
 document.getElementById('chartNote').textContent=rows[0].date+' → '+rows[rows.length-1].date+' · '+(metric==='nav'?'最新淨值 '+rows[rows.length-1].nav:'同期報酬 '+rows[rows.length-1].return_pct+'%');}
-render();
+render();__AUTO_REFRESH__
 </script></body></html>"""
-    return (html.replace("%s", "__UNUSED__", 0)
-            .replace("<div class='periods'>%s</div>", "<div class='periods'>" + buttons + "</div>")
-            .replace("目前掃描 %s 檔主動式 ETF", "目前掃描 " + str(payload.get("universe_count", 0)) + " 檔主動式 ETF")
-            .replace("<div class='leaders'>%s</div>", "<div class='leaders'>" + "".join(cards) + "</div>")
+    cards_html = "".join(cards) or "<p class='note'>" + (
+        "資料擷取中，完成後會自動顯示排名。" if payload.get("refreshing") else
+        "目前沒有可顯示的排名資料，請稍後重新整理。") + "</p>"
+    universe_note = ("目前掃描 %s 檔主動式 ETF" % payload.get("universe_count", 0)
+                     if captured_at else
+                     "基金資料暫時無法更新" if payload.get("error") else "主動式 ETF 名單擷取中")
+    return (html.replace("<div class='periods'>%s</div>", "<div class='periods'>" + buttons + "</div>")
+            .replace("__DATA_TIME__", status)
+            .replace("目前掃描 %s 檔主動式 ETF", universe_note)
+            .replace("<div class='leaders'>%s</div>", "<div class='leaders'>" + cards_html + "</div>")
             .replace("const DATA=%s;", "const DATA=" + safe_json + ";")
-            .replace("let current=%s, metric='nav';", "let current=" + repr(first) + ", metric='nav';"))
+            .replace("let current=%s, metric='nav';", "let current=" + repr(first) + ", metric='nav';")
+            .replace("__AUTO_REFRESH__", "setTimeout(()=>location.reload(),3000);" if payload.get("refreshing") else ""))

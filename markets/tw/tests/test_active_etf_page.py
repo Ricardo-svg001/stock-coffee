@@ -1,7 +1,12 @@
 import importlib.util
+import os
 import sys
+import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[3]
 MOD_PATH = ROOT / "markets" / "tw" / "active_etf.py"
@@ -22,6 +27,7 @@ class ActiveEtfPageTest(unittest.TestCase):
         payload = {
             "period": "6m",
             "universe_count": 12,
+            "captured_at": "2026-09-25T14:30:00+08:00",
             "leaders": [{
                 "rank": 1,
                 "symbol": "00981A",
@@ -31,7 +37,7 @@ class ActiveEtfPageTest(unittest.TestCase):
                     {"date": "2026/08/01", "nav": 20.0, "return_pct": 0.0},
                     {"date": "2026/09/01", "nav": 23.0, "return_pct": 15.0},
                 ],
-                "holdings": {"rows": [
+                "holdings": {"as_of": "2026/09/24", "rows": [
                     {"name": "台積電(2330.TW)", "weight": 10.12},
                     {"name": "聯發科(2454.TW)", "weight": 9.18},
                 ]},
@@ -42,8 +48,62 @@ class ActiveEtfPageTest(unittest.TestCase):
         self.assertIn("00981A", html)
         self.assertIn("58.53%", html)
         self.assertIn("台積電(2330.TW)", html)
+        self.assertIn('"holdings_as_of": "2026/09/24"', html)
         self.assertIn("同期投報率", html)
         self.assertIn("const DATA=", html)
+        self.assertIn("資料擷取時間：2026/09/25 14:30", html)
+        self.assertIn("每月 1 日與 16 日起重新整理", html)
+        self.assertIn("href='/active-etfs?period=1m'", html)
+        self.assertNotIn("__DATA_TIME__", html)
+        self.assertNotIn("__AUTO_REFRESH__", html)
+
+    def test_half_month_boundary_and_stale_snapshot_are_nonblocking(self):
+        mod = load_module()
+        tz = ZoneInfo("Asia/Taipei")
+        self.assertEqual(mod._half_month_slot(datetime(2026, 9, 15, 23, 59, tzinfo=tz)), "2026-09-01")
+        self.assertEqual(mod._half_month_slot(datetime(2026, 9, 16, 0, 0, tzinfo=tz)), "2026-09-16")
+        self.assertEqual(mod._half_month_slot(datetime(2026, 10, 1, 0, 0, tzinfo=tz)), "2026-10-01")
+        self.assertTrue(mod._source_date("09/24").endswith("/09/24"))
+        snapshot = {"slot": "2026-09-01", "captured_at": "2026-09-01T08:00:00+08:00",
+                    "universe_count": 1, "rankings": {"6m": ["00981A"]},
+                    "profiles": {"00981A": {"symbol": "00981A", "returns": {"6m": 12.3}}},
+                    "details": {}}
+        with tempfile.TemporaryDirectory() as cache_dir, patch.dict(os.environ, {"TW_CACHE_DIR": cache_dir}), \
+                patch.object(mod, "_half_month_slot", return_value="2026-09-16"), \
+                patch.object(mod, "_schedule_refresh") as schedule:
+            mod._write_snapshot(snapshot)
+            payload = mod.page_payload("6m")
+            schedule.assert_called_once()
+            self.assertTrue(payload["stale"])
+            self.assertEqual(payload["leaders"][0]["returns"]["6m"], 12.3)
+            self.assertIn("顯示上次資料", mod.render_page(payload))
+
+    def test_snapshot_uses_taiwan_cache_in_combined_app(self):
+        mod = load_module()
+        with tempfile.TemporaryDirectory() as data_root, patch.dict(os.environ, {
+            "DATA_ROOT": data_root, "CACHE_DIR": os.path.join(data_root, "us")}, clear=True):
+            self.assertEqual(mod._snapshot_path(), os.path.join(data_root, "tw", "active_etf_snapshot.json"))
+
+    def test_snapshot_fetches_each_profile_once_for_all_periods(self):
+        mod = load_module()
+        profiles = {
+            "00981A": {"symbol": "00981A", "returns": {"1m": 2.0, "3m": 3.0, "6m": 4.0, "1y": 5.0}},
+            "00982A": {"symbol": "00982A", "returns": {"1m": 4.0, "3m": 2.0, "6m": 1.0, "1y": 3.0}},
+        }
+        calls = []
+
+        def fetch_profile(symbol):
+            calls.append(symbol)
+            return profiles[symbol]
+
+        with patch.object(mod, "discover_active_etfs", return_value=list(profiles)), \
+                patch.object(mod, "fetch_return_profile", side_effect=fetch_profile), \
+                patch.object(mod, "fetch_nav_history", return_value=[]), \
+                patch.object(mod, "fetch_holdings", return_value={"rows": []}):
+            snapshot = mod._build_snapshot()
+        self.assertCountEqual(calls, list(profiles))
+        self.assertEqual(snapshot["rankings"]["1m"][0], "00982A")
+        self.assertEqual(snapshot["rankings"]["6m"][0], "00981A")
 
     def test_active_etf_route_returns_200_with_loaded_module(self):
         import importlib.util
@@ -91,6 +151,27 @@ class ActiveEtfPageTest(unittest.TestCase):
             pd.read_html = original_read_html
         self.assertEqual(row["returns"]["6m"], 63.0)
         self.assertEqual(row["returns"]["1y"], 140.68)
+
+    def test_moneydj_declared_utf8_overrides_http_default(self):
+        mod = load_module()
+
+        class Response:
+            content = '<meta charset="UTF-8"><p>淨值</p>'.encode("utf-8") + b" " * 200
+            encoding = "ISO-8859-1"
+
+            def raise_for_status(self):
+                pass
+
+            @property
+            def text(self):
+                return self.content.decode(self.encoding)
+
+        class Session:
+            def get(self, url, timeout):
+                return Response()
+
+        mod._HTTP_LOCAL.session = Session()
+        self.assertIn("淨值", mod._get_html("https://example.test/etf"))
 
     def test_twse_short_name_column_discovers_active_etf(self):
         mod = load_module()
