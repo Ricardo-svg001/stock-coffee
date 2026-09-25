@@ -14934,6 +14934,12 @@ def active_etf_page():
     return response
 
 
+try:
+    _active_etf_module()._ensure_scheduler()
+except Exception:
+    pass  # ETF source failures must not prevent the rest of the US site from starting.
+
+
 # ⚠️ 路由名要把 "/" 換掉（"pro/rs"），Flask 的 endpoint 名不能含斜線。
 for _slug in PAGE_ROUTES:
     app.add_url_rule("/" + _slug, "page_" + _slug.replace("/", "_"),
