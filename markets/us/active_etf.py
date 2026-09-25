@@ -36,7 +36,7 @@ _LOCAL = threading.local()
 _LOCK = threading.Lock()
 _STATE = {"running": False, "retry_at": 0.0, "error": False}
 _SCHEDULER_STARTED = False
-_VERSION = 1
+_VERSION = 2
 _PERIODS = {"1m": 1, "3m": 3, "6m": 6, "1y": 12}
 
 
@@ -193,6 +193,41 @@ def _holdings(symbol):
     return {"as_of": as_of, "rows": rows}
 
 
+_EXCLUDED_STRATEGY = re.compile(
+    r"(?i)(?:\b(?:leveraged|inverse|ultrapro|weeklypay|single[- ]stock)\b|"
+    r"\b(?:[2-9](?:\.\d+)?|1\.[1-9]\d*)\s*x\b|\b(?:daily bull|daily bear)\b|"
+    r"\boption income strategy ETF\b)"
+)
+
+
+_SINGLE_ASSET = re.compile(
+    r"(?i)\b(bitcoin|ethereum|ether|solana|xrp|cardano|chainlink|stellar|"
+    r"dogecoin|litecoin|avalanche|polkadot|oil|crude)\b"
+)
+
+
+def _ordinary_strategy(name):
+    if _EXCLUDED_STRATEGY.search(name):
+        return False
+    assets = {match.group(1).lower() for match in _SINGLE_ASSET.finditer(name)}
+    crypto = assets - {"oil", "crude"}
+    basket_words = re.search(r"(?i)\b(ecosystem|mining|miners|infrastructure|companies|equity)\b", name)
+    return not (len(assets) == 1 and crypto and not basket_words)
+
+
+def _ordinary_holdings(holdings):
+    rows = (holdings or {}).get("rows") or []
+    if not rows:
+        return False
+    if any(abs(row["weight"]) > 60 for row in rows):
+        return False
+    if sum(abs(row["weight"]) for row in rows) > 120:
+        return False
+    investments = [row for row in rows
+                   if not re.fullmatch(r"cash(?:\s*&\s*other)?", row["name"], re.I)]
+    return len(investments) >= 2
+
+
 def _scanner_profiles(funds):
     columns = ["name", "description", "Perf.1M", "Perf.3M", "Perf.6M", "Perf.Y", "close", "time"]
     query = {"filter": [{"left": "type", "operation": "equal", "right": "fund"}],
@@ -243,27 +278,49 @@ def _build():
     start = _months_before(now.date(), 12) - timedelta(days=10)
     end = now.date()
     profiles = _scanner_profiles(funds)
-    rankings = {}
+    ordered = {}
     for period in _PERIODS:
-        eligible = (item for item in profiles.items() if period in item[1]["returns"])
-        rankings[period] = [symbol for symbol, _ in sorted(
-            eligible, key=lambda item: item[1]["returns"][period], reverse=True)[:5]]
-    leaders = set().union(*map(set, rankings.values()))
-    details = {symbol: {} for symbol in leaders}
+        eligible = (item for item in profiles.items()
+                    if period in item[1]["returns"] and _ordinary_strategy(item[1]["name"]))
+        ordered[period] = [symbol for symbol, _ in sorted(
+            eligible, key=lambda item: item[1]["returns"][period], reverse=True)]
+    rankings = {period: [] for period in _PERIODS}
+    cursors = {period: 0 for period in _PERIODS}
+    holdings = {}
     with ThreadPoolExecutor(max_workers=10) as pool:
-        futures = {}
-        for symbol in leaders:
-            futures[pool.submit(_history, symbol, start, end)] = (symbol, "prices")
-            futures[pool.submit(_holdings, symbol)] = (symbol, "holdings")
+        while any(len(rankings[period]) < 5 and cursors[period] < len(ordered[period])
+                  for period in _PERIODS):
+            batch = set()
+            for period in _PERIODS:
+                if len(rankings[period]) >= 5:
+                    continue
+                next_cursor = min(cursors[period] + 12, len(ordered[period]))
+                batch.update(ordered[period][cursors[period]:next_cursor])
+                cursors[period] = next_cursor
+            futures = {pool.submit(_holdings, symbol): symbol
+                       for symbol in batch if symbol not in holdings}
+            for future in as_completed(futures):
+                symbol = futures[future]
+                try:
+                    holdings[symbol] = future.result()
+                except Exception:
+                    logging.exception("US active ETF holdings failed: %s", symbol)
+                    holdings[symbol] = None
+            for period in _PERIODS:
+                rankings[period] = [
+                    symbol for symbol in ordered[period][:cursors[period]]
+                    if _ordinary_holdings(holdings.get(symbol))
+                ][:5]
+    leaders = set().union(*map(set, rankings.values()))
+    details = {symbol: {"holdings": holdings[symbol]} for symbol in leaders}
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        futures = {pool.submit(_history, symbol, start, end): symbol for symbol in leaders}
         for future in as_completed(futures):
-            symbol, kind = futures[future]
+            symbol = futures[future]
             try:
-                if kind == "prices":
-                    details[symbol]["prices"], details[symbol]["price_source"] = future.result()
-                else:
-                    details[symbol]["holdings"] = future.result()
+                details[symbol]["prices"], details[symbol]["price_source"] = future.result()
             except Exception:
-                logging.exception("US active ETF %s failed: %s", kind, symbol)
+                logging.exception("US active ETF prices failed: %s", symbol)
     return {"schema_version": _VERSION, "slot": _slot(now),
             "captured_at": _now().isoformat(timespec="minutes"),
             "universe_count": len(funds), "priced_count": len(profiles),
@@ -320,6 +377,8 @@ def page_payload(period="6m"):
     if stale:
         _schedule_refresh()
     snapshot = snapshot or {}
+    if snapshot.get("schema_version") != _VERSION:
+        snapshot = {}
     profiles = snapshot.get("profiles") or {}
     details = snapshot.get("details") or {}
     leaders = [{**profiles[symbol], "rank": rank, **details.get(symbol, {})}
@@ -404,7 +463,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:9px 6px;border-bottom:1p
 <div class='top'><a href='__HOME_URL__'>← 美股咖啡館</a></div>
 <section class='hero'><h1>主動式 ETF 報酬率統計</h1>
 <p>從 ETF Explorer 主動式篩選器所列的美國掛牌 ETF 中，依所選期間的市價報酬排序，只顯示前五名。點選基金可查看 1、3、6 個月或 1 年的價格走勢、區間報酬，以及公開持股比例。</p>
-<div class='periods'>%s</div><p class='note data-time'>__DATA_TIME__</p><p class='note'>目前掃描 __UNIVERSE__ 檔主動式 ETF，其中 __PRICED__ 檔取得可用期間報酬；排名只納入有完整期間數值的基金。來源篩選器預設排除槓桿與反向型基金。報酬為市價變動，未計配息；持股是資料來源最近公布的部位，並非即時持股。資料來源：<a href='https://etfexplorer.com/screener?mgmt=active'>ETF Explorer</a> 名單、持股與走勢；<a href='https://www.tradingview.com/etf-screener/'>TradingView</a> 期間報酬。走勢備援來源為 Yahoo Finance 和 Nasdaq。</p></section>
+<div class='periods'>%s</div><p class='note data-time'>__DATA_TIME__</p><p class='note'>目前掃描 __UNIVERSE__ 檔主動式 ETF，其中 __PRICED__ 檔取得可用期間報酬；排名只納入有完整期間數值、至少兩筆非現金持股，且個別持股比重不超過 60% 的基金；依公開名稱與持股資料排除可辨識的槓桿、反向及單一標的策略；持股絕對權重合計超過 120% 也不列入。持股資料無法取得時，基金暫不列入排名。報酬為市價變動，未計配息；持股是資料來源最近公布的部位，並非即時持股。資料來源：<a href='https://etfexplorer.com/screener?mgmt=active'>ETF Explorer</a> 名單、持股與走勢；<a href='https://www.tradingview.com/etf-screener/'>TradingView</a> 期間報酬。走勢備援來源為 Yahoo Finance 和 Nasdaq。</p></section>
 <section class='panel'><div class='leaders'>%s</div></section>
 <section class='panel'><div class='detail-grid'><div class='chart-wrap'><h2 id='detailTitle'>基金收盤價</h2>
 <div class='tabs'><button id='navTab' class='on' onclick="setMetric('price')">收盤價</button><button id='retTab' onclick="setMetric('return_pct')">區間報酬</button></div>
