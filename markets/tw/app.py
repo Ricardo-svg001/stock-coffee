@@ -8209,11 +8209,9 @@ try {
     #pind>.card:first-of-type .ind-taxonomy-meta{grid-column:1;grid-row:3}
     #pind>.card:first-of-type>h2{grid-column:2;grid-row:1;margin-bottom:12px}
     #pind>.card:first-of-type .ind-quad{grid-column:2;grid-row:2 / span 2;grid-template-columns:repeat(2,minmax(0,1fr));align-self:stretch}
-    #pind>.card:nth-of-type(2){display:grid;grid-template-columns:270px minmax(0,1fr);gap:0 22px;align-items:start}
-    #pind>.card:nth-of-type(2)>h2{grid-column:1;grid-row:1}
-    #pind>.card:nth-of-type(2) .ind-filter-tools{grid-column:1;grid-row:2;position:sticky;top:86px;align-self:start}
-    #pind>.card:nth-of-type(2)>#indStatus{grid-column:2;grid-row:1;align-self:end;margin:0 0 12px;text-align:left}
-    #pind>.card:nth-of-type(2)>#indRank{grid-column:2;grid-row:2;min-width:0}
+    /* 與美股 /industries 相同：預設展開的篩選列放在排名上方、吃滿卡片寬度；勿改回左側篩選欄。 */
+    #pind>.card:nth-of-type(2){display:block}
+    #pind>.card:nth-of-type(2) .ind-filter-tools{position:static;top:auto;width:100%;box-sizing:border-box}
     #pind .ind-row summary{grid-template-columns:minmax(190px,1.55fr) repeat(4,minmax(86px,.72fr))}
     #pind .ind-leader{grid-template-columns:minmax(0,1fr) repeat(3,minmax(78px,96px))}
 
@@ -8441,6 +8439,21 @@ try {
     .kurtosis-guide-dialog{padding:12px}
     .kurtosis-guide-card{padding:16px;border-radius:16px}
     .kurtosis-guide-actions button{width:100%}
+  }
+  /* 桌機咖啡館外觀：與美股同名區塊共用版面，/tw 與 /us 在桌機上要像同一家店。手機維持原樣。 */
+  @media(min-width:761px){
+    #home .home-industry-head h2 span{font:inherit;color:inherit}
+    #psearch>.pgintro{max-width:760px;margin:0 auto 14px;padding:0;background:transparent;box-shadow:none}
+    #psearch>.pgintro p{margin:0;color:var(--mocha);font-size:14px;line-height:1.7;text-align:center}
+  }
+  @media(min-width:1024px){
+    /* 拉回篩選與強勢股篩選共用同一個 1180 兩欄條件工作區。 */
+    #p3{max-width:1180px;margin-left:auto;margin-right:auto}
+    #p3>.pgintro{max-width:760px}
+    #p3>.pullback-screen-grid,#p3>.screen-summary,#p3>.screen-tools,#p3>.status,#p3>#result3{max-width:none;margin-left:0;margin-right:0}
+    #p3>.pullback-screen-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:stretch}
+    #p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}
+    #p3>.gobtn{max-width:360px;margin-right:0}
   }
 </style>
 <script>
@@ -9384,8 +9397,6 @@ try {
        style="color:var(--primary)" data-i18n="help.privacyLink">開啟隱私權政策頁面 →</a></div>
   </div>
 </div>
-  </div>
-</div>
 
 
 <div class="page" id="psearch">
@@ -9401,7 +9412,7 @@ try {
     <div id="stockLookupResults" class="stock-lookup-results"></div>
   </div>
 </div>
-</div>
+</div><!-- /wrap -->
 
 <footer class="site-footer">
   <div><span class="q-zh">本網站資料僅供投資研究與教育用途，不構成投資建議。</span>
@@ -15150,6 +15161,9 @@ __ALTS__
 <link rel="icon" href="__SITE__/icon.png?v=4" type="image/png" sizes="any">
 <link rel="shortcut icon" href="__SITE__/icon.png?v=4" type="image/png">
 <link rel="apple-touch-icon" href="__SITE__/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <script>
 /* 文章頁與文章索引頁也要有 AdSense 網站程式碼。
    但 iPhone 主畫面 PWA／TWA 仍刻意不載入，與主 App 的政策一致。 */
@@ -15241,6 +15255,32 @@ __ALTS__
       display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0;
     }
     body.art-list .alist li{ margin:0; height:100%; }
+  }
+  /* 桌機文章頁沿用主站桌機的咖啡館品牌列、島嶼色票與卡片（美股文章頁同一份）；手機維持深色頂欄。 */
+  @media(min-width:761px){
+    :root{ --milk:#EFE7D8; --foam:#FFFAF2; --grounds:rgba(47,62,48,.12); --espresso:#1F2A22;
+           --mocha:#4A574D; --caramel:#7A4A2B; --caramel-2:#3D5A45; --shadow:0 18px 40px rgba(60,42,20,.08); }
+    body{ background:radial-gradient(1200px 600px at 10% -10%,#F6EFE2 0%,transparent 55%),
+                     radial-gradient(900px 500px at 100% 0%,#E8DCC6 0%,transparent 50%),var(--milk);
+          font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif; }
+    .top{ height:72px; padding:0 16px; background:var(--milk); color:var(--espresso); }
+    .top a{ color:var(--espresso); }
+    .top>a:first-child{ font:800 20px/1.1 "Noto Serif TC",serif; }
+    .top .go{ display:inline-flex; align-items:center; height:46px; padding:0 17px; border:1.5px solid var(--grounds);
+              border-radius:23px; background:var(--foam); color:var(--caramel-2);
+              font:800 14px "Noto Serif TC",serif; box-shadow:0 6px 16px -6px rgba(51,36,26,.35); }
+    .top .go:hover{ background:var(--caramel); border-color:var(--caramel); color:#fff; }
+    h1,article h2,.more h2{ font-family:"Noto Serif TC",serif; }
+    article h3{ color:var(--caramel); }
+    .summary{ border:0; border-left:4px solid var(--caramel); box-shadow:var(--shadow); }
+    .art-toc,.art-tools,body.art-list .alist li{ border:0; border-radius:22px; box-shadow:var(--shadow); background:var(--foam); }
+    body.art-list .alist .t{ margin-right:8px; }
+    .cta{ border-radius:16px; background:linear-gradient(135deg,var(--caramel),var(--caramel-2));
+          box-shadow:0 12px 26px -12px rgba(122,74,43,.6); font-family:"Noto Serif TC",serif; letter-spacing:.08em; }
+  }
+  @media(min-width:1024px){
+    /* 品牌列與主站 #appTopbar 同為 125% 桌機比例；正文維持原本閱讀字級。 */
+    .top{ zoom:1.25; }
   }
 </style>
 </head>

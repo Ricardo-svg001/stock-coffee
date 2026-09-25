@@ -1,0 +1,93 @@
+"""桌機版台股與美股要像同一家咖啡館：色票、卡片、控制項與獨立頁面的品牌列一致。"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TW = (ROOT / "markets/tw/app.py").read_text(encoding="utf-8")
+US = (ROOT / "markets/us/app.py").read_text(encoding="utf-8")
+
+ISLAND_TOKENS = {
+    "--milk": "#EFE7D8", "--foam": "#FFFAF2", "--espresso": "#1F2A22", "--mocha": "#4A574D",
+    "--grounds": "rgba(47,62,48,.12)", "--caramel": "#7A4A2B", "--caramel-2": "#3D5A45",
+    "--shadow": "0 18px 40px rgba(60,42,20,.08)",
+}
+
+
+def _tokens(block):
+    return dict(re.findall(r"(--[\w-]+):\s*([^;}]+?)\s*(?=[;}])", block))
+
+
+def _block_after(source, marker):
+    start = source.index(marker)
+    return source[start:source.index("}", source.index(":root", start)) + 1]
+
+
+class DesktopCafeChromeTests(unittest.TestCase):
+    def test_both_markets_share_the_island_palette_on_desktop(self):
+        tw = _tokens(_block_after(TW, "2026-09 島嶼式介面"))
+        us = _tokens(_block_after(US, "桌機咖啡館外觀：與台股"))
+        for name, value in ISLAND_TOKENS.items():
+            self.assertEqual(tw.get(name), value, name)
+            self.assertEqual(us.get(name), value, name)
+
+    def test_cards_and_controls_use_the_same_island_surfaces(self):
+        self.assertIn(".card,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}", US)
+        self.assertIn(".card,.market-data-card,.market-now-hero,.home-screen,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}", TW)
+        for source in (TW, US):
+            self.assertIn(".market-now-badge{background:#24362C;color:#F7F1E6}", source)
+            self.assertIn("#home .hs-meta{display:block;margin:8px 0 0;font:500 13px/1.55 var(--font-body);color:var(--mocha)}", source)
+        self.assertIn("#topArticlesLink{height:46px;padding:0 17px;border-radius:23px;font-size:14px", US)
+
+    def test_pullback_conditions_span_the_desktop_workspace(self):
+        self.assertIn("#p3>.pullback-screen-grid{grid-column:1/-1;width:100%;max-width:none", US)
+        self.assertIn("#p3{max-width:1180px;margin-left:auto;margin-right:auto}", TW)
+        self.assertIn("#p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}", TW)
+        self.assertIn("#p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}", US)
+
+    def test_taiwan_industry_filters_sit_above_rankings_like_us(self):
+        for source in (TW, US):
+            self.assertIn("#pind>.card:nth-of-type(2){display:block}", source)
+            self.assertIn(
+                "#pind>.card:nth-of-type(2) .ind-filter-tools{position:static;top:auto;width:100%;box-sizing:border-box}",
+                source,
+            )
+        self.assertNotIn("#pind>.card:nth-of-type(2){display:grid", TW)
+
+    def test_every_spa_page_lives_inside_the_wrap(self):
+        for source in (TW, US):
+            start = source.index('<div class="wrap">')
+            end = source.index("</div><!-- /wrap -->") + len("</div>")
+            tags = re.findall(r"<div\b[^>]*>|</div>", source[start:end])
+            depth, pages = 0, []
+            for i, tag in enumerate(tags):
+                if tag == "</div>":
+                    depth -= 1
+                    if i < len(tags) - 1:
+                        self.assertGreater(depth, 0, "wrap closed before the last page")
+                else:
+                    if 'class="page' in tag:
+                        pages.append((depth, re.search(r'id="(\w+)"', tag).group(1)))
+                    depth += 1
+            self.assertEqual(depth, 0)
+            self.assertIn((1, "psearch"), pages)
+            self.assertTrue(all(d == 1 for d, _ in pages), pages)
+
+    def test_us_stock_page_brand_bar_matches_the_main_site(self):
+        self.assertIn(".cafe-bar .cafe-brand{color:var(--espresso)", US)
+        self.assertIn("點左上角看全部功能</small></a>", US)
+        self.assertIn('" + STOCK_PAGE_DESKTOP_CSS + "</style>"', US)
+        self.assertIn("@media(min-width:1024px){body{zoom:1.2}}", US)
+
+    def test_article_pages_use_the_milk_cafe_bar_on_desktop(self):
+        for source in (TW, US):
+            self.assertIn("桌機文章頁沿用主站桌機的咖啡館品牌列", source)
+            self.assertIn("fonts.googleapis.com/css2?family=Noto+Sans+TC", source)
+        self.assertIn(".top{ height:72px; padding:0 16px; background:var(--milk); color:var(--espresso); }", TW)
+        self.assertIn(".top{ zoom:1.25; }", TW)
+        self.assertIn(".top{height:64px;padding:0 14px;background:var(--milk);color:var(--espresso)}", US)
+        self.assertIn(".top{zoom:1.2}", US)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -8163,6 +8163,49 @@ __SEO_HEAD__
     .wrap { padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
     .site-footer { padding-bottom:calc(82px + env(safe-area-inset-bottom)); }
   }
+  /* 桌機咖啡館外觀：與台股「2026-09 島嶼式介面」同一套色票、卡片、控制項與首頁字級，
+     讓 /tw 與 /us 在桌機上像同一家店。改這裡時台股那份要一起改。手機維持原樣。 */
+  @media(min-width:761px){
+    :root{
+      --milk:#EFE7D8;--foam:#FFFAF2;--espresso:#1F2A22;--mocha:#4A574D;
+      --grounds:rgba(47,62,48,.12);--caramel:#7A4A2B;--caramel-2:#3D5A45;
+      --page-edge:#E8DCC6;--page-glow:#F6EFE2;--shadow:0 18px 40px rgba(60,42,20,.08)
+    }
+    body{background:radial-gradient(1200px 600px at 10% -10%,var(--page-glow) 0%,transparent 55%),radial-gradient(900px 500px at 100% 0%,var(--page-edge) 0%,transparent 50%),var(--milk)}
+    .wrap{padding-left:24px;padding-right:24px}
+    .card,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}
+    .home-industry{padding:18px;background:linear-gradient(180deg,var(--foam),#F6EAD6)}
+    #topArticlesLink{height:46px;padding:0 17px;border-radius:23px;font-size:14px;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}
+    #topArticlesLink:hover{background:var(--caramel);color:#fff;border-color:var(--caramel)}
+    .market-now-badge{background:#24362C;color:#F7F1E6}
+    #home .market-now-title h1{font:900 24px/1.2 var(--font-head);letter-spacing:.02em}
+    #home .market-chart-head h2,#home .market-data-card>h2,#home .home-industry-head h2{font:900 20px/1.25 var(--font-head);letter-spacing:.02em;color:var(--espresso)}
+    .home-actions .hs-box{padding:18px}
+    #home .hs-head>b{font:900 20px/1.2 var(--font-head);color:var(--espresso)}
+    #home .hs-meta{display:block;margin:8px 0 0;font:500 13px/1.55 var(--font-body);color:var(--mocha)}
+    #home .hs-list{margin-top:8px;font:400 13px/1.65 var(--font-body);color:var(--mocha)}
+    #home .hs-go{margin-top:10px;font:800 13px var(--font-body);color:var(--caramel-2)}
+    #home .island-shortcut{padding:18px}
+    #home .island-shortcut>b{font:900 19px/1.25 var(--font-head);color:var(--espresso)}
+    #home .island-shortcut>span{margin:10px 0;font:400 13px/1.7 var(--font-body);color:var(--mocha)}
+    .support-cafe-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #2F4A3A;border-radius:12px;font-size:14px}
+    .support-cafe-link:hover{border-color:#8A4F2D}
+    #psearch>.pgintro{max-width:760px;margin:0 auto 14px;padding:0;background:transparent;box-shadow:none}
+    #psearch>.pgintro p{margin:0;color:var(--mocha);font-size:14px;line-height:1.7;text-align:center}
+    #pm .alinks li,#pm .alinks li:first-child{border:1.5px solid var(--grounds);border-radius:16px;background:var(--milk)}
+    #pm .alinks a{height:100%;box-sizing:border-box;border:0;border-radius:16px;background:transparent}
+    .alinks .atag{padding:2px 10px;border:0;background:var(--caramel);color:#fff;font:700 11px var(--font-body)}
+    html[data-theme="c"] #home .hs-head>b,html[data-theme="c"] #home .island-shortcut>b{color:#f5ead7}
+    html[data-theme="c"] #home .island-shortcut>span{color:#b8c7c1}
+  }
+  @media(min-width:1024px){
+    /* 拉回篩選與強勢股篩選共用同一個兩欄條件工作區，不要讓條件卡縮在左半邊。 */
+    #p1>.pgintro{width:100%;max-width:none;margin-left:0;margin-right:0}
+    #p3>.pgintro{width:100%;justify-self:center}
+    #p1>.screen-grid .card{min-height:184px}
+    #p3>.pullback-screen-grid{grid-column:1/-1;width:100%;max-width:none;margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+    #p3>.pullback-screen-grid>.card{max-width:none;min-width:0;min-height:184px;margin:0}
+  }
 </style>
 </head>
 <body>
@@ -12467,6 +12510,9 @@ __ALTS__
 <meta property="og:title" content="__TITLE__"><meta property="og:description" content="__DESC__">
 <meta property="og:url" content="__URL__"><meta property="og:image" content="__SITE__/icon.png">
 <script type="application/ld+json">__JSONLD__</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--mocha:#6b5540;--caramel:#c68a3e;--caramel2:#a56c24}
 *{box-sizing:border-box}html{min-height:100%;background:var(--milk);overscroll-behavior-y:none}body{margin:0;min-height:100vh;min-height:100dvh;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;line-height:1.95;overflow-x:clip;overscroll-behavior-y:none}
@@ -12487,6 +12533,25 @@ footer{margin-top:30px;font-size:12px;color:var(--mocha);text-align:center;line-
   body.art-detail .art-aside{display:block;grid-area:aside;position:sticky;top:18px;align-self:start}
   body.art-detail .more{grid-area:more}
   body.art-detail footer{grid-area:foot}
+}
+/* 桌機文章頁沿用主站桌機的咖啡館品牌列、島嶼色票與卡片（台股文章頁同一份）；手機維持深色頂欄。 */
+@media(min-width:761px){
+  :root{--milk:#EFE7D8;--foam:#FFFAF2;--grounds:rgba(47,62,48,.12);--espresso:#1F2A22;--mocha:#4A574D;--caramel:#7A4A2B;--caramel2:#3D5A45;--shadow:0 18px 40px rgba(60,42,20,.08)}
+  body{background:radial-gradient(1200px 600px at 10% -10%,#F6EFE2 0%,transparent 55%),radial-gradient(900px 500px at 100% 0%,#E8DCC6 0%,transparent 50%),var(--milk);font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif}
+  .top{height:64px;padding:0 14px;background:var(--milk);color:var(--espresso)}
+  .top a{color:var(--espresso)}
+  .top>a:first-child{font:800 20px/1.1 "Noto Serif TC",serif}
+  .top .go{display:inline-flex;align-items:center;height:46px;padding:0 17px;border:1.5px solid var(--grounds);border-radius:23px;background:var(--foam);color:var(--caramel2);font:800 14px "Noto Serif TC",serif;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}
+  .top .go:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}
+  h1,article h2,.more b{font-family:"Noto Serif TC",serif}
+  article h3{color:var(--caramel)}
+  .summary{border:0;border-left:4px solid var(--caramel);box-shadow:var(--shadow)}
+  .art-toc,.art-tools{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}
+  .cta{border-radius:16px;background:linear-gradient(135deg,var(--caramel),var(--caramel2));box-shadow:0 12px 26px -12px rgba(122,74,43,.6);font-family:"Noto Serif TC",serif;letter-spacing:.08em}
+}
+@media(min-width:1024px){
+  /* 品牌列與主站 #brandBar 同為 120% 桌機比例；正文維持原本閱讀字級。 */
+  .top{zoom:1.2}
 }
 </style></head><body class="art-detail"><div class="top"><a href="__HOME__">☕ __BRAND__</a><a class="go" href="__HOME__">__CTA_TOP__</a></div>
 <main><div class="art-main"><nav class="crumb"><a href="__HOME__">__S_HOME__</a> › <a href="__PRE__/articles">__S_ARTS__</a> › __TITLE__</nav>
@@ -14169,7 +14234,7 @@ def stock_page():
 </style></head><body>
 <header class="cafe-bar" id="brandBar">
   <button type="button" class="cafe-menu" id="cafeMenuButton" aria-label="開啟選單" aria-expanded="false" aria-controls="cafeDrawer"><span></span><span></span><span></span></button>
-  <a class="cafe-brand" href="/">美股咖啡館</a>
+  <a class="cafe-brand" href="/">美股咖啡館<small>點左上角看全部功能</small></a>
   <a class="cafe-articles" href="/articles">投資教學</a>
 </header>
 <main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
@@ -14228,11 +14293,36 @@ try{const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json
     html = re.sub(r'<header class="cafe-topbar">.*?</header>', "", html, count=1, flags=re.S)
     html = html.replace(
         "</style>",
-        ".cafe-drawer{z-index:120}.cafe-overlay{z-index:110}</style>",
+        ".cafe-drawer{z-index:120}.cafe-overlay{z-index:110}" + STOCK_PAGE_DESKTOP_CSS + "</style>",
         1)
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
+
+
+# 導覽 helper 的 .cafe-brand 是給綠色頂欄用的白字，放在奶油色品牌列上會看不見。
+# 桌機品牌列、內容寬度與 120% 縮放要和主站 #brandBar 一致；標題區與台股個股頁同樣左名右價。
+STOCK_PAGE_DESKTOP_CSS = (
+    ".cafe-bar .cafe-brand{color:var(--espresso);font:800 21px/1.15 \"Noto Serif TC\",serif;letter-spacing:.04em}"
+    ".cafe-brand small{display:none}"
+    "@media(min-width:761px){"
+    ".cafe-bar{position:fixed;left:0;right:0;top:0;height:64px;min-height:0;gap:14px;padding:0 14px}"
+    ".cafe-menu{flex:0 0 46px;width:46px;height:46px;background:radial-gradient(circle at 30% 30%,#4A3A2A,#24362C);box-shadow:0 10px 24px rgba(36,54,44,.18)}"
+    ".cafe-menu span{width:20px;height:2.5px}"
+    ".cafe-bar .cafe-brand{flex:0 1 250px;font:800 20px/1.1 \"Noto Serif TC\",serif;letter-spacing:0}"
+    ".cafe-brand small{display:block;margin-top:5px;color:var(--mocha);font:500 11px \"Noto Sans TC\",sans-serif;letter-spacing:.04em}"
+    ".cafe-articles{margin-left:auto;height:46px;padding:0 17px;border:1.5px solid var(--grounds);border-radius:23px;color:var(--caramel-2);font:800 14px \"Noto Serif TC\",serif;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}"
+    ".cafe-articles:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}"
+    ".wrap{max-width:1180px;padding:78px 24px 40px}"
+    ".hero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:\"title price\" \"meta date\" \"en date\";column-gap:18px;row-gap:2px;align-items:end}"
+    ".hero>h1{grid-area:title;margin:0;padding-left:12px;border-left:4px solid var(--caramel)}"
+    ".hero>.meta:first-child{grid-area:meta;padding-left:16px}"
+    ".hero>.en-name{grid-area:en;padding-left:16px}"
+    ".hero>.price{grid-area:price}"
+    ".hero>.meta:last-child{grid-area:date;align-self:start;text-align:right}"
+    "}"
+    "@media(min-width:1024px){body{zoom:1.2}}"
+)
 
 
 @app.route("/eps-coverage")
