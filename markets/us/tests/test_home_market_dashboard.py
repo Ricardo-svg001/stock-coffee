@@ -244,8 +244,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("market-now-read", html)
         self.assertIn("#home:not(.market-data-view) .market-chart-card", html)
         self.assertNotIn("#home:not(.market-data-view) .home-industry", html)
-        self.assertIn('<details class="card home-industry" id="homeIndustryFold">', html)
-        self.assertNotIn('id="homeIndustryFold" open', html)
+        self.assertIn('<details class="card home-industry" id="homeIndustryFold" open>', html)
         shortcuts = html[html.find('class="home-shortcuts"'):html.find("support-cafe-card")]
         self.assertNotIn("飆股結構", shortcuts)
         self.assertNotIn("/breakout-structure", shortcuts)
