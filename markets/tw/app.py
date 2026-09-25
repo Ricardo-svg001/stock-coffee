@@ -6642,7 +6642,7 @@ def run_pro_rs(job_id, params):
         rows = []
         for code, ret in returns.items():
             score = int(scores.loc[code])
-            if score < threshold:
+            if score < threshold or (threshold == 80 and score == 80):
                 continue
             s = history[code]
             rows.append(dict(info[code], rs=score, gain=round(float(ret), 1),
@@ -8762,7 +8762,7 @@ try {
 
   <div class="home-shortcuts">
     <a class="island-shortcut" href="/pullback"><b><span class="q-zh">飆股拉回找買點</span><span class="q-en" style="display:none">Pullback entries</span></b><span><span class="q-zh">收盤回到均線 ±3%；等強勢股回頭，而不是追在最高點。</span><span class="q-en" style="display:none">Close back within ±3% of a moving average — wait for leaders to come back, instead of chasing highs.</span></span><em><span class="q-zh">進拉回頁 →</span><span class="q-en" style="display:none">Open pullback →</span></em></a>
-    <a class="island-shortcut" href="/pro/rs"><b><span class="q-zh">RS 指數</span><span class="q-en" style="display:none">RS Ranking</span></b><span><span class="q-zh">比較市場相對強弱，快速查看高 RS 排名股票。</span><span class="q-en" style="display:none">Compare relative strength and find the market's highest-RS stocks.</span></span><em><span class="q-zh">進 RS 頁 →</span><span class="q-en" style="display:none">Open RS →</span></em></a>
+    <a class="island-shortcut" href="/active-etfs"><b><span class="q-zh">主動式 ETF</span><span class="q-en" style="display:none">Active ETFs</span></b><span><span class="q-zh">查看主動式基金報酬排名、淨值走勢與最新持股。</span><span class="q-en" style="display:none">Explore active ETF returns, NAV trends and latest holdings.</span></span><em><span class="q-zh">進主動式 ETF 頁 →</span><span class="q-en" style="display:none">Open active ETFs →</span></em></a>
   </div>
 
   <section class="support-cafe-card" aria-label="支持這家咖啡館">
@@ -9336,7 +9336,7 @@ try {
     </div>
     <div style="font-size:13px;color:var(--mocha);font-weight:700;margin-bottom:6px" data-i18n="rs.threshold">最低 RS</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">
-      <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="80"><span>RS ≥ 80</span></label>
+      <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="80"><span>RS &gt; 80</span></label>
       <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="90" checked><span>RS ≥ 90</span></label>
       <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="95"><span>RS ≥ 95</span></label>
     </div>
@@ -12193,8 +12193,8 @@ function runProRs(){
   runJob('/api/pro/rs', {period, threshold, structure_history:wantStructureRs}, $('#proRsBtn'), $('#proRsStatus'), j => {
     const showStructureRs = structureColumnWanted(j.results, wantStructureRs);
     $('#proRsStatus').innerHTML = (LANG === 'en')
-      ? `Compared ${j.scanned} calculable stocks over ${j.period} trading days: <span class="count">${j.results.length}</span> scored RS ${j.threshold}+`
-      : `比較 ${j.scanned} 檔可計算股票的近 ${j.period} 個交易日：<span class="count">${j.results.length}</span> 檔 RS ≥ ${j.threshold}`;
+      ? `Compared ${j.scanned} calculable stocks over ${j.period} trading days: <span class="count">${j.results.length}</span> scored RS ${j.threshold === 80 ? "> 80" : j.threshold+"+"}`
+      : `比較 ${j.scanned} 檔可計算股票的近 ${j.period} 個交易日：<span class="count">${j.results.length}</span> 檔 RS ${j.threshold === 80 ? ">" : "≥"} ${j.threshold}`;
     $('#proRsStatus').innerHTML += dataDateNote(j);
     if (!j.results.length){
       $('#proRsResult').innerHTML = `<div class="concl gray">${LANG==='en'
@@ -13118,6 +13118,11 @@ function initDesktopStockSearch(){
 }
 /* ---- 全部宣告都就緒後，才啟動目前這一頁 ---- */
 if (START_PAGE && $('#' + START_PAGE)) goPage(START_PAGE);
+if (START_PAGE === 'p9' && new URLSearchParams(location.search).get('rs') === 'home') {
+  const threshold80 = document.querySelector('input[name="proRsThreshold"][value="80"]');
+  if (threshold80) threshold80.checked = true;
+  runProRs();
+}
 initDesktopStockSearch();
 document.querySelectorAll('#sidebar details.nav-more').forEach(d=>{
   if(d.querySelector('.navitem.active')) d.open=true;
@@ -13494,7 +13499,7 @@ def _page_seo(slug, lang):
 def index(slug=None):
     html = PAGE.replace("__VAPID_PUBLIC__", VAPID_PUBLIC)
     html = html.replace("__APP_TOKEN__", make_app_token())
-    html = html.replace("__HOME_SCREEN__", _home_screen_html())
+    html = html.replace("__HOME_SCREEN__", _home_rs_html())
     html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())
     html = html.replace("__HOME_ENVIRONMENT__", _home_environment_html())
     html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
@@ -14067,9 +14072,9 @@ def eps_forecast_coverage_page():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>台股 EPS 預估覆蓋｜Stock Coffee</title>
 <style>
-:root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--mocha:#735943;--caramel:#a56c24;--green:#42664c}
+:root{--milk:#f3ebdd;--foam:#fffaf2;--grounds:#dfd0bd;--espresso:#33241a;--mocha:#735943;--caramel:#8a4f2d;--green:#2f4a3a}
 *{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
-main{max-width:1100px;margin:auto;padding:24px 18px 70px}.top{display:flex;justify-content:space-between;gap:12px}.top a,.sym a,td a{color:var(--caramel);font-weight:800;text-decoration:none}
+main{max-width:1180px;margin:auto;padding:24px 18px 70px}.top{display:flex;justify-content:space-between;gap:12px}.top a,.sym a,td a{color:var(--caramel);font-weight:800;text-decoration:none}
 .hero,.panel,.stat{background:var(--foam);border:1px solid var(--grounds);border-radius:18px}.hero,.panel{padding:18px;margin-top:16px}.hero h1{margin:0 0 8px}.hero p{color:var(--mocha);line-height:1.7}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.stat{padding:14px}.stat small{display:block;color:var(--mocha);font-weight:700}.stat b{display:block;font-size:24px;margin-top:4px}
 .table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}table{width:100%%;border-collapse:collapse;min-width:820px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);font-size:13px;text-align:left;white-space:nowrap}th{background:#f7f0e3;color:var(--mocha);position:sticky;top:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}
@@ -14080,6 +14085,7 @@ main{max-width:1100px;margin:auto;padding:24px 18px 70px}.top{display:flex;justi
 <div class="stats"><div class="stat"><small>已抓到</small><b>%s</b></div><div class="stat"><small>尚無資料</small><b>%s</b></div><div class="stat"><small>總股票數</small><b>%s</b></div><div class="stat"><small>覆蓋率</small><b>%s%%</b></div></div>
 <section class="panel"><div class="table-wrap"><table><thead><tr><th>排名</th><th>股票</th><th>公司</th><th>狀態</th><th>預估年度</th><th>來源</th><th>抓取時間</th></tr></thead><tbody>%s</tbody></table></div></section>
 </main></body></html>""" % (data["covered"], data["missing"], data["total"], pct, "".join(rows))
+    html = _active_etf_module().add_cafe_navigation(html, "台股")
     return app.response_class(html, mimetype="text/html")
 
 
@@ -16335,6 +16341,8 @@ def _prefetch_stocks(force=False):
         _stage("RS 歷史收盤（251 個交易日）")
         try:
             _prefetch_rs_history(status_cb=lambda msg, pct=None: _stage(msg))
+            _stage("首頁 RS60 強勢股")
+            _build_home_rs()
         except Exception:
             pass
 
@@ -16710,6 +16718,56 @@ def _home_environment_html():
             + '。' + sample_zh + '；數字只描述已實現報酬。</span>'
             '<span class="q-en" style="display:none">As of ' + str(as_of)
             + '. ' + sample_en + '. Realised returns only.</span></div>')
+
+
+def _build_home_rs():
+    """收盤後建立首頁 RS60 預覽；訪客請求只讀這份快取。"""
+    jid = "__home_rs__%s" % uuid.uuid4().hex[:8]
+    JOBS[jid] = {}
+    try:
+        run_pro_rs(jid, {"period": 60, "threshold": 80})
+        result = JOBS[jid]
+        if result.get("status") != "done" or not result.get("data_date"):
+            return False
+        rows = [r for r in result.get("results", []) if int(r.get("rs") or 0) > 80]
+        _save_cache("home_rs60.json", {
+            "date": str(result["data_date"]).replace("/", "-")[:10],
+            "n": len(rows),
+            "top": [{"code": r["code"], "name": r["name"],
+                     "name_en": r.get("name_en") or r["name"], "rs": r["rs"]}
+                    for r in rows[:6]],
+        })
+        return True
+    finally:
+        JOBS.pop(jid, None)
+
+
+def _home_rs_html():
+    """首頁 RS60 島嶼：資料日期過舊時保留入口，但不顯示舊名單。"""
+    import html as _h
+    d = _load_cache("home_rs60.json", None) or {}
+    date = str(d.get("date") or "")
+    target = _home_screen_target_date()
+    fresh = bool(date and (not target or date >= target) and d.get("n") is not None)
+    names_zh = "・".join(_h.escape("%s %s（RS %s）" % (
+        r.get("code", ""), r.get("name", ""), r.get("rs", "")))
+        for r in d.get("top", [])) if fresh else ""
+    names_en = " · ".join(_h.escape("%s %s (RS %s)" % (
+        r.get("code", ""), r.get("name_en", ""), r.get("rs", "")))
+        for r in d.get("top", [])) if fresh else ""
+    count = ('<span class="hs-n">%d</span>' % d["n"]) if fresh else ""
+    return (
+        '<a class="home-screen" href="/pro/rs?rs=home">'
+        '<span class="hs-head"><b class="q-zh">RS 指數</b>'
+        '<b class="q-en" style="display:none">RS Ranking</b>' + count + '</span>'
+        '<span class="hs-meta q-zh">60 日波段・RS &gt; 80・市值前 300 大'
+        + (('（' + _h.escape(date) + ' 收盤）') if fresh else '（排名更新中）') + '</span>'
+        '<span class="hs-meta q-en" style="display:none">60 trading days · RS &gt; 80 · Top 300 by cap'
+        + ((' (as of ' + _h.escape(date) + ')') if fresh else ' (ranking updating)') + '</span>'
+        + (('<span class="hs-list q-zh">' + names_zh + '</span>') if names_zh else '')
+        + (('<span class="hs-list q-en" style="display:none">' + names_en + '</span>') if names_en else '')
+        + '<span class="hs-go q-zh">查看全部 →</span>'
+        '<span class="hs-go q-en" style="display:none">See all →</span></a>')
 
 
 def _home_screen_html():

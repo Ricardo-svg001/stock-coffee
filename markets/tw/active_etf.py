@@ -475,6 +475,64 @@ def page_payload(period="6m"):
             "stale": stale, "refreshing": refreshing, "error": error}
 
 
+NAV_CSS = """
+.cafe-topbar{height:64px;display:flex;align-items:center;gap:15px;padding:0 max(18px,calc((100vw - 1180px)/2));background:#2f4a3a;color:#fff;box-shadow:0 4px 16px #33241a22;position:sticky;top:0;z-index:31}
+.cafe-menu-button{width:42px;height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#fff1;border:1px solid #ffffff55;border-radius:11px;cursor:pointer;flex:none}
+.cafe-menu-button span{width:20px;height:2px;background:#fff;border-radius:2px}
+.cafe-brand{font-size:18px;font-weight:900;color:#fff;text-decoration:none}
+.cafe-topbar small{font-size:12px;color:#e9e0d0;margin-left:auto}
+.cafe-drawer{position:fixed;top:0;bottom:0;left:0;width:min(340px,86vw);padding:18px 14px 30px;background:#fffaf2;box-shadow:8px 0 30px #33241a33;z-index:41;overflow:auto;transform:translateX(-105%);transition:transform .2s}
+.cafe-drawer.open{transform:translateX(0)}
+.cafe-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 9px 18px;border-bottom:1px solid #dfd0bd;font-weight:900;color:#2f4a3a}
+.cafe-drawer-close{border:0;background:#e9ddca;border-radius:9px;width:36px;height:36px;font-size:22px;cursor:pointer;color:#33241a}
+.cafe-drawer-label{font-size:12px;font-weight:900;color:#735943;padding:18px 11px 7px}
+.cafe-drawer a{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 11px;margin:3px 0;border-radius:11px;color:#33241a;text-decoration:none;font-weight:800}
+.cafe-drawer a:hover,.cafe-drawer a:focus-visible,.cafe-drawer a[aria-current=page]{background:#f3ebdd;color:#2f4a3a}
+.cafe-overlay{position:fixed;inset:0;background:#1e1a17aa;z-index:40;display:none}
+.cafe-overlay.open{display:block}
+@media(max-width:700px){.cafe-topbar{height:60px;padding:0 14px}.cafe-topbar small{display:none}.cafe-brand{font-size:17px}}
+"""
+NAV_HTML = """<header class="cafe-topbar">
+<button type="button" class="cafe-menu-button" id="cafeMenuButton" aria-label="開啟選單" aria-expanded="false" aria-controls="cafeDrawer"><span></span><span></span><span></span></button>
+<a class="cafe-brand" href="__BASE__/">__MARKET__咖啡館</a><small>點左上角看全部功能</small>
+</header><div class="cafe-overlay" id="cafeOverlay"></div>
+<nav class="cafe-drawer" id="cafeDrawer" aria-label="網站選單">
+<div class="cafe-drawer-head"><span>☕ __MARKET__咖啡館</span><button type="button" class="cafe-drawer-close" id="cafeCloseButton" aria-label="關閉選單">×</button></div>
+<a href="__BASE__/">🏠 今日市場</a><a href="__OTHER__">__OTHER_FLAG__ 另一間咖啡館</a>
+<div class="cafe-drawer-label">選股</div>
+<a href="__BASE__/screener">🔥 強勢股篩選</a><a href="__BASE__/pro/rs">🏆 RS 指數</a>
+<a href="__BASE__/industries">🧱 產業分析</a><a href="__BASE__/search">🔎 股票查詢</a>
+<div class="cafe-drawer-label">資料與基金</div>
+<a href="__BASE__/active-etfs" __ACTIVE__>📊 主動式 ETF</a>
+<a href="__BASE__/__EPS_PATH__" __EPS__>📈 EPS 預估覆蓋</a>
+<a href="__BASE__/articles">📚 投資教學</a></nav>"""
+NAV_SCRIPT = """<script>
+(function(){
+ const button=document.getElementById('cafeMenuButton'),drawer=document.getElementById('cafeDrawer'),overlay=document.getElementById('cafeOverlay'),close=document.getElementById('cafeCloseButton');
+ function setOpen(open){drawer.classList.toggle('open',open);overlay.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open));if(open)close.focus();else button.focus()}
+ button.addEventListener('click',()=>setOpen(true));close.addEventListener('click',()=>setOpen(false));overlay.addEventListener('click',()=>setOpen(false));
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&drawer.classList.contains('open'))setOpen(false)});
+})();
+</script>"""
+
+
+def add_cafe_navigation(page_html, market, base_path=""):
+    """Use the same always-visible hamburger shell on standalone market pages."""
+    if market not in ("台股", "美股"):
+        raise ValueError("unknown market")
+    base_path = base_path if base_path in ("", "/us") else ""
+    eps_path = "eps-forecast-coverage" if market == "台股" else "eps-coverage"
+    nav = (NAV_HTML.replace("__BASE__", base_path).replace("__MARKET__", market)
+           .replace("__OTHER__", "/us/" if market == "台股" else "/tw/")
+           .replace("__OTHER_FLAG__", "🇺🇸" if market == "台股" else "🇹🇼")
+           .replace("__EPS_PATH__", eps_path)
+           .replace("__ACTIVE__", 'aria-current="page"' if "<title>" + market + "主動式" in page_html else "")
+           .replace("__EPS__", 'aria-current="page"' if "EPS" in page_html.split("</title>", 1)[0] else ""))
+    return (page_html.replace("</style>", NAV_CSS + "</style>", 1)
+            .replace("<body>", "<body>" + nav, 1)
+            .replace("</body>", NAV_SCRIPT + "</body>", 1))
+
+
 def render_page(payload):
     period = payload.get("period", "6m")
     leaders = payload.get("leaders", [])
@@ -532,7 +590,7 @@ def render_page(payload):
 <style>
 :root{--milk:#f3ebdd;--foam:#fffaf2;--grounds:#dfd0bd;--espresso:#33241a;--mocha:#735943;--green:#2f4a3a;--caramel:#8a4f2d}
 *{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
-main{max-width:1120px;margin:auto;padding:24px 18px 60px}.top a{color:var(--green);font-weight:850;text-decoration:none}
+main{max-width:1180px;margin:auto;padding:24px 18px 60px}.top a{color:var(--green);font-weight:850;text-decoration:none}
 .hero,.panel,.fund-card{background:var(--foam);border:1px solid var(--grounds);border-radius:18px}.hero,.panel{padding:20px;margin-top:16px}.hero h1{margin:0 0 8px}.hero p,.note{color:var(--mocha);line-height:1.7}
 .periods{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.period{padding:9px 13px;border:1px solid var(--grounds);border-radius:999px;color:var(--espresso);text-decoration:none;font-weight:800}.period.on{background:var(--green);color:white;border-color:var(--green)}
 .leaders{display:grid;gap:10px;margin-top:14px}.fund-card{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;padding:14px}.rank{font-size:22px;font-weight:900;color:var(--caramel)}h2{margin:0}.fund-card h2{font-size:17px}.fund-card h2 small{color:var(--mocha);font-size:12px}.ret{margin-top:5px;color:var(--mocha)}.fund-card button{border:0;border-radius:10px;padding:10px 12px;background:var(--green);color:#fff;font-weight:800}
@@ -627,11 +685,11 @@ render();__AUTO_REFRESH__
     universe_note = ("目前掃描 %s 檔主動式 ETF" % payload.get("universe_count", 0)
                      if captured_at else
                      "基金資料暫時無法更新" if payload.get("error") else "主動式 ETF 名單擷取中")
-    return (html.replace("<div class='periods'>%s</div>", "<div class='periods'>" + buttons + "</div>")
+    return add_cafe_navigation(html.replace("<div class='periods'>%s</div>", "<div class='periods'>" + buttons + "</div>")
             .replace("__DATA_TIME__", status)
             .replace("目前掃描 %s 檔主動式 ETF", universe_note)
             .replace("<div class='leaders'>%s</div>", "<div class='leaders'>" + cards_html + "</div>")
             .replace("const DATA=%s;", "const DATA=" + safe_json + ";")
             .replace("let current=%s, metric='nav',", "let current=" + repr(first) + ", metric='nav',")
             .replace("__CHART_PERIOD__", json.dumps(period))
-            .replace("__AUTO_REFRESH__", "setTimeout(()=>location.reload(),3000);" if payload.get("refreshing") else ""))
+            .replace("__AUTO_REFRESH__", "setTimeout(()=>location.reload(),3000);" if payload.get("refreshing") else ""), "台股")
