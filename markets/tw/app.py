@@ -8029,7 +8029,7 @@ try {
     #appTopbar #menuBtn,#appTopbar #topBrand,#appTopbar #topBtns{position:static;top:auto;left:auto;right:auto;z-index:auto}
     #appTopbar #menuBtn{order:0;flex:0 0 46px}
     #appTopbar #topBrand{order:1;flex:0 1 250px;min-width:180px}
-    #desktopStockSearch{order:2;position:relative;display:block;flex:1 1 520px;max-width:560px;min-width:260px}
+    #desktopStockSearch{order:2;position:relative;display:block;flex:1 1 720px;max-width:1100px;min-width:260px}
     #desktopStockSearchInput{width:100%;height:42px;box-sizing:border-box;border:1.5px solid var(--grounds);border-radius:13px;background:var(--foam);color:var(--espresso);padding:0 42px 0 14px;font:700 14px var(--font-body);outline:none}
     #desktopStockSearchInput:focus{border-color:var(--caramel-2);box-shadow:0 0 0 3px rgba(198,138,62,.12)}
     #desktopStockSearchIcon{position:absolute;right:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mocha);font-size:16px}
@@ -8044,7 +8044,7 @@ try {
     .desktop-stock-hit-code{margin-right:7px;color:var(--caramel-2);font-family:var(--font-num)}
     .desktop-stock-hit-arrow{font-size:18px;color:var(--caramel-2)}
     .desktop-stock-empty{padding:11px 12px;color:var(--mocha);font-size:12px}
-    #appTopbar #topBtns{order:3;flex:0 0 auto}
+    #appTopbar #topBtns{order:3;flex:0 0 auto;margin-left:auto}
     .wrap{padding-top:92px}
   }
   #topBrand{position:fixed;z-index:97;top:19px;left:76px;display:block;color:var(--espresso);line-height:1.1}
