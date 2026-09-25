@@ -34,7 +34,7 @@ from urllib.parse import quote, urlparse
 
 import requests
 import holidays
-from flask import Flask, jsonify, request, render_template_string
+from flask import Flask, jsonify, request, render_template_string, redirect
 
 _DEFAULT_BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/stock.coffee"
 
@@ -8282,7 +8282,6 @@ __SEO_HEAD__
   <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">動能擴散・產業領先股</small></a>
   <a class="navitem" data-page="pstructure" href="/breakout-structure"><i>🏗️</i><b data-i18n="nav.structure">飆股結構</b><small data-i18n="nav.structure.sub">6個月～5年・U型底與杯柄</small></a>
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="p3.title">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
-  <a class="navitem" data-page="p5" href="/pro"><i>🚀</i><b data-i18n="nav.proHigh">創新高</b><small data-i18n="nav.proHigh.sub">近期強勢突破股票</small></a>
   <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
   <a class="navitem" href="/active-etfs"><i>📊</i><b><span class="q-zh">主動式 ETF 報酬</span><span class="q-en" style="display:none">Active ETF returns</span></b><small><span class="q-zh">前五名・價格走勢與持股</span><span class="q-en" style="display:none">Top five, price charts and holdings</span></small></a>
   <div class="nav-section"><span class="q-zh">教學</span><span class="q-en" style="display:none">Learn</span></div>
@@ -12401,12 +12400,6 @@ PAGE_ROUTES = {
         "en": ("Price Alerts｜Close-Price Notifications",
                "Set a target price and get notified when the close lands within ±2%. In testing."),
     },
-    "pro": {
-        "page": "p5", "index": False,
-        "zh": ("專業版創新高股票篩選", "從市值前 300 大美股找出近期創 3 個月至 5 年新高的股票。功能試作中。"),
-        "en": ("Pro New-high Stock Screener",
-               "Find recent 3-month through 5-year highs among the top 300 US stocks. Prototype."),
-    },
     "pro/rs": {
         "page": "p9", "index": False,
         "zh": ("RS 相對強弱排名｜美股市場百分位",
@@ -12708,7 +12701,6 @@ ARTICLE_TOOL_LABELS = {
     "/deduction": ("均線扣抵", "MA deduction"),
     "/twr": ("我的績效", "TWR calculator"),
     "/growth": ("長期成長股", "Growth list"),
-    "/pro": ("創新高", "New highs"),
     "/pro/rs": ("RS 指數", "RS ranking"),
 }
 
@@ -14948,6 +14940,10 @@ except Exception:
 for _slug in PAGE_ROUTES:
     app.add_url_rule("/" + _slug, "page_" + _slug.replace("/", "_"),
                      (lambda s=_slug: (lambda: _render(s)))())
+
+@app.route("/pro")
+def retired_new_high_page():
+    return redirect(_market_href("/screener"), code=302)
 
 
 @app.route("/robots.txt")
