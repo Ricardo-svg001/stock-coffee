@@ -51,6 +51,63 @@ class ActiveEtfTests(unittest.TestCase):
         self.assertIn("chartTooltip", page)
         self.assertIn("2026/09/22", page)
 
+    def test_build_skips_leverage_single_asset_and_concentrated_holdings(self):
+        names = {
+            "AMDW": "Roundhill AMD WeeklyPay ETF",
+            "MRNY": "YieldMax MRNA Option Income Strategy ETF",
+            "CRDD": "Cardano ETF",
+            "QIS": "Alternative Strategy ETF",
+            "BIG": "Concentrated Active ETF",
+            "NOHD": "Undisclosed Active ETF",
+            **{"GOOD%d" % i: "Diversified Active ETF %d" % i for i in range(1, 6)},
+        }
+        profiles = {
+            symbol: {"symbol": symbol, "name": name,
+                     "returns": {period: 100 - rank for period in etf._PERIODS},
+                     "as_of": "2026-09-24", "source": "TradingView"}
+            for rank, (symbol, name) in enumerate(names.items())
+        }
+        ordinary = {"rows": [
+            {"name": "Company A", "weight": 40},
+            {"name": "Company B", "weight": 35},
+            {"name": "Company C", "weight": 25},
+        ]}
+        holdings = {
+            "QIS": {"rows": [
+                {"name": "Swap A", "weight": 55},
+                {"name": "Swap B", "weight": 50},
+                {"name": "Treasury", "weight": 20},
+            ]},
+            "BIG": {"rows": [
+                {"name": "Company A", "weight": 61},
+                {"name": "Company B", "weight": 39},
+            ]},
+            "NOHD": {"rows": []},
+            **{"GOOD%d" % i: ordinary for i in range(1, 6)},
+        }
+        with patch.object(etf, "_universe", return_value=names), \
+             patch.object(etf, "_scanner_profiles", return_value=profiles), \
+             patch.object(etf, "_holdings", side_effect=lambda symbol: holdings[symbol]) as fetch_holdings, \
+             patch.object(etf, "_history", return_value=([{"date": "2026-09-24", "price": 10}], "test")) as fetch_history:
+            snapshot = etf._build()
+        expected = ["GOOD%d" % i for i in range(1, 6)]
+        for period in etf._PERIODS:
+            self.assertEqual(snapshot["rankings"][period], expected)
+        self.assertEqual(fetch_history.call_count, 5)
+        self.assertEqual(fetch_holdings.call_count, 8)
+        self.assertEqual(snapshot["schema_version"], etf._VERSION)
+
+    def test_sixty_percent_is_allowed_but_single_position_is_not(self):
+        self.assertTrue(etf._ordinary_holdings({"rows": [
+            {"name": "Company A", "weight": 60},
+            {"name": "Company B", "weight": 40},
+        ]}))
+        self.assertFalse(etf._ordinary_holdings({"rows": [
+            {"name": "XRP future", "weight": 50},
+            {"name": "Cash & Other", "weight": 50},
+        ]}))
+
+
 
 if __name__ == "__main__":
     unittest.main()
