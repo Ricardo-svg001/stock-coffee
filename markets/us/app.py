@@ -10899,11 +10899,6 @@ function sortProRs(value){
 }
 if($("#proHighBtn")) $("#proHighBtn").onclick=()=>{ $("#proHighResult").innerHTML=""; runProJob("/api/pro/new-high",{days:Number(val("proHighDays")||1)},$("#proHighBtn"),$("#proHighStatus"),renderProHigh); };
 if($("#proRsBtn")) $("#proRsBtn").onclick=()=>{ $("#proRsResult").innerHTML=""; runProJob("/api/pro/rs",{period:Number(val("proRsPeriod")||60),threshold:Number(val("proRsThreshold")||90),structure_history:!!($("#structureHistoryRs")&&$("#structureHistoryRs").checked)},$("#proRsBtn"),$("#proRsStatus"),renderProRs); };
-if(START_PAGE==='p9' && new URLSearchParams(location.search).get('rs')==='home'){
-  const threshold80=document.querySelector('input[name="proRsThreshold"][value="80"]');
-  if(threshold80)threshold80.checked=true;
-  $('#proRsBtn')?.click();
-}
 
 /* ---- 我的績效：時間加權報酬率（TWR）---- */
 let twBuilt = false;
@@ -12231,6 +12226,11 @@ if (START_PAGE === "pind") loadIndustries();
 if (START_PAGE === "pstructure") loadBreakoutStructureScreen();
 if (START_PAGE === "psearch"){initStockLookup();initPrivateCoverageEntry()}
 initDesktopStockSearch();
+if(START_PAGE==='p9' && new URLSearchParams(location.search).get('rs')==='home'){
+  const threshold80=document.querySelector('input[name="proRsThreshold"][value="80"]');
+  if(threshold80)threshold80.checked=true;
+  $('#proRsBtn')?.click();
+}
 loadHomeIndustryBrief();
 applyCafeTheme(document.documentElement.dataset.theme||'b');
 const themePicker=$("#themePicker");if(themePicker){themePicker.onclick=e=>e.stopPropagation();document.querySelectorAll('[data-theme-choice]').forEach(el=>el.onclick=()=>{applyCafeTheme(el.dataset.themeChoice);closeThemePicker()});document.addEventListener('click',closeThemePicker);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeThemePicker()})}
