@@ -16,6 +16,17 @@ class HomeIslandLayoutTests(unittest.TestCase):
             "Never cap this panel with a fixed size; it must expand with the user's desktop viewport.",
             APP_SOURCE,
         )
+        self.assertIn('<details class="card home-industry" id="homeIndustryFold">', APP_SOURCE)
+        self.assertNotIn('id="homeIndustryFold" open', APP_SOURCE)
+        self.assertIn("產業速報", APP_SOURCE)
+        self.assertNotIn(
+            "#home:not(.market-data-view) .home-industry",
+            APP_SOURCE,
+        )
+        shortcuts = APP_SOURCE[
+            APP_SOURCE.find('class="home-shortcuts"'):APP_SOURCE.find("support-cafe-card")
+        ]
+        self.assertNotIn("飆股結構", shortcuts)
 
     def test_cbc_policy_panel_is_collapsed_chart_with_official_data_fallback(self):
         self.assertIn('__CBC_POLICY_PANEL__', APP_SOURCE)

@@ -19,6 +19,9 @@ def test_search_page_shows_private_coverage_link_only_after_access_check():
 def test_public_stock_page_contains_history_and_quarterly_eps():
     assert "<h2>個股資訊</h2>" in APP
     assert "<h2>今年與去年季度 EPS</h2>" in APP
+    assert 'class="cafe-bar" id="brandBar"' in APP
+    assert 'class="app-tabs" aria-label="App 快捷列"' in APP
+    assert 'id="cafeMenuButton"' in APP
     assert "eps_quarters" in APP
     assert "for year in (current_year, current_year - 1)" in APP
     assert "for quarter in (1, 2, 3, 4)" in APP

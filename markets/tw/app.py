@@ -8083,7 +8083,7 @@ try {
      Never cap this panel with a fixed size; it must expand with the user's desktop viewport. */
   .home-dashboard .home-industry{box-sizing:border-box;width:100%;max-width:none;margin:0 0 14px;justify-self:stretch}
   .home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard .market-chart-card,.home-dashboard .home-industry,.home-dashboard #baroBox{grid-column:1/-1}
-  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) .home-industry,#home:not(.market-data-view) #marketDetails{display:none!important}
+  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) #marketDetails{display:none!important}
   #home.market-data-view #baroBox{display:block;pointer-events:auto}
   #home.market-data-view #baroBox>summary{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
   #home.market-data-view #baroBox>summary>*{pointer-events:none}
@@ -8120,6 +8120,18 @@ try {
   #home .brandhead .bpromise{font:500 14px/1.7 var(--font-body);color:var(--mocha)}
   .home-screen{padding:18px}.hs-n{font-size:38px;color:#24362C}
   .home-industry{padding:18px;background:linear-gradient(180deg,var(--foam),#F6EAD6);border:0!important;border-radius:22px;box-shadow:var(--shadow)}
+  /* 產業速報預設收合，和「展開市場狀態」一樣點了才展開；不要再藏進市場狀態裡。 */
+  .home-industry>summary{cursor:pointer;list-style:none}
+  .home-industry>summary::-webkit-details-marker{display:none}
+  .home-industry:not([open])>:not(summary){display:none}
+  .home-industry:not([open])>.home-industry-head{margin-bottom:0}
+  #home .home-industry>summary h2{margin:0}
+  .home-industry-toggle{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha)!important;padding:6px 12px;font:700 12px var(--font-body)!important;box-shadow:var(--shadow);white-space:nowrap}
+  .home-industry .fold-open{display:none}
+  .home-industry[open] .fold-closed{display:none}
+  .home-industry[open] .fold-open.q-zh,.home-industry[open] .fold-open.q-en{display:inline}
+  .home-industry-more{display:inline-block;margin-top:12px;color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
+  html[data-theme="c"] .home-industry-toggle{background:#192c32;color:#f5ead7!important;border-color:#466068}
   .home-industry-list span{background:#FFF;border-radius:12px}
   .market-now-hero{background:linear-gradient(180deg,var(--foam),#F6EAD6)}
   .market-now-title h1::after{display:none}
@@ -8298,6 +8310,10 @@ try {
     html[data-theme="c"] #appTopbar{background:var(--milk);border:0;box-shadow:none}
     #desktopStockSearch{display:none!important}
     .wrap{padding:calc(74px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom))}
+    #pm .alinks{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+    #pm .alinks li{border:1.5px solid var(--grounds);border-radius:16px;background:var(--foam);margin:0}
+    #pm .alinks li:first-child{border-top:1.5px solid var(--grounds)}
+    #pm .alinks a{padding:14px 16px;border-radius:16px}
     #topBrand{position:static;top:auto;left:auto;z-index:auto;flex:1;min-width:0;order:1}
     #topBrand b{
       font:800 21px/1.15 var(--font-brand);letter-spacing:.04em;color:var(--espresso);
@@ -8715,10 +8731,14 @@ try {
 
   <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
 
-  <a class="card home-industry" href="/industries">
-    <div class="home-industry-head"><h2><span class="q-zh">產業動向</span><span class="q-en" style="display:none">Industries</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
+  <details class="card home-industry" id="homeIndustryFold">
+    <summary class="home-industry-head">
+      <h2><span class="q-zh">產業速報</span><span class="q-en" style="display:none">Sector brief</span></h2>
+      <span class="home-industry-toggle"><span class="fold-closed q-zh">展開</span><span class="fold-open q-zh">收合</span><span class="fold-closed q-en" style="display:none">Show</span><span class="fold-open q-en" style="display:none">Hide</span></span>
+    </summary>
     <div id="homeIndustryBrief" class="home-industry-list"><span>整理產業強弱與領先股中…</span></div>
-  </a>
+    <a class="home-industry-more" href="/industries"><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></a>
+  </details>
 
   <!-- 融資 details 不能自己 display:none：收合層揭開後 native <details> 會點不開。 -->
   <div id="marketDetails">
@@ -15109,7 +15129,7 @@ ARTICLE_PAGE = r"""<!DOCTYPE html>
 <html lang="__LANG__">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>__TITLE__</title>
 <meta name="description" content="__DESC__">
 <link rel="canonical" href="__URL__">
@@ -15157,12 +15177,13 @@ __ALTS__
   body{ margin:0; min-height:100vh; min-height:100dvh; background:var(--milk); color:var(--espresso);
         font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",
                     "Microsoft JhengHei",sans-serif; line-height:1.95; }
-  .top{ background:var(--espresso); color:var(--foam); padding:12px 18px;
+  .top{ background:var(--espresso); color:var(--foam);
+        padding:calc(12px + env(safe-area-inset-top)) 18px 12px;
         display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .top a{ color:var(--foam); text-decoration:none; font-weight:700; }
   .top .go{ border:1.5px solid var(--caramel); color:#F0C88A; border-radius:999px;
             padding:5px 14px; font-size:13px; white-space:nowrap; }
-  main{ max-width:760px; margin:0 auto; padding:22px 18px 60px; }
+  main{ max-width:760px; margin:0 auto; padding:22px 18px calc(60px + env(safe-area-inset-bottom)); }
   .art-main{ min-width:0; }
   .art-aside{ display:none; }
   .crumb{ font-size:12.5px; color:var(--mocha); margin-bottom:14px; }
