@@ -19,7 +19,12 @@ import pandas as pd
 import requests
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; Stock-Coffee/1.0; +https://stock-coffee.com)"
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                  "AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/140.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.7",
+    "Referer": "https://www.moneydj.com/",
 }
 TWSE_WEEKLY = "https://www.twse.com.tw/zh/ETFReport/ETFWeekly?response=html"
 MONEYDJ_RETURN = "https://www.moneydj.com/ETF/X/Basic/Basic0008.xdjhtm?etfid={symbol}.TW"
@@ -53,10 +58,36 @@ def _cache_set(key, value):
     return value
 
 
+def _get_html(url):
+    last_exc = None
+    for _ in range(2):
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=15)
+            r.raise_for_status()
+            if len(r.text or "") < 200:
+                raise ValueError("unexpectedly short html")
+            return r.text
+        except Exception as exc:
+            last_exc = exc
+            time.sleep(0.4)
+    raise last_exc
+
+
 def _read_tables(url):
-    r = requests.get(url, headers=HEADERS, timeout=15)
-    r.raise_for_status()
-    return pd.read_html(StringIO(r.text))
+    return pd.read_html(StringIO(_get_html(url)))
+
+
+def _col_text(col):
+    if isinstance(col, tuple):
+        return " ".join(str(x) for x in col if str(x) != "nan")
+    return str(col)
+
+
+def _find_col(table, needle):
+    for c in table.columns:
+        if needle in _col_text(c):
+            return c
+    return None
 
 
 def _num(v):
@@ -79,11 +110,13 @@ def discover_active_etfs():
     symbols = []
     try:
         for table in _read_tables(TWSE_WEEKLY):
-            cols = [str(c) for c in table.columns]
-            if not any("證券代號" in c for c in cols) or not any("證券名稱" in c for c in cols):
+            cols = [_col_text(c) for c in table.columns]
+            if not any("證券代號" in c for c in cols):
                 continue
-            code_col = next(c for c in table.columns if "證券代號" in str(c))
-            name_col = next(c for c in table.columns if "證券名稱" in str(c))
+            code_col = _find_col(table, "證券代號")
+            name_col = _find_col(table, "證券名稱") or _find_col(table, "證券簡稱")
+            if code_col is None or name_col is None:
+                continue
             for _, row in table.iterrows():
                 code = str(row.get(code_col, "")).strip()
                 name = str(row.get(name_col, "")).strip()
@@ -104,9 +137,7 @@ def fetch_return_profile(symbol):
     out = {"symbol": symbol, "name": symbol, "returns": {}}
     try:
         url = MONEYDJ_RETURN.format(symbol=symbol)
-        response = requests.get(url, headers=HEADERS, timeout=15)
-        response.raise_for_status()
-        page_text = response.text
+        page_text = _get_html(url)
         tables = pd.read_html(StringIO(page_text))
         title_match = re.search(r"<title[^>]*>(.*?)</title>", page_text, flags=re.I | re.S)
         if title_match:
@@ -118,7 +149,7 @@ def fetch_return_profile(symbol):
         for table in tables:
             if table.empty:
                 continue
-            text_cols = [str(c) for c in table.columns]
+            text_cols = [_col_text(c) for c in table.columns]
             if not any("一個月" in c for c in text_cols):
                 continue
             first = table.iloc[0]
@@ -133,7 +164,7 @@ def fetch_return_profile(symbol):
                     break
             mapping = {"1m":"一個月","3m":"三個月","6m":"六個月","1y":"一年"}
             for k, label_text in mapping.items():
-                col = next((c for c in table.columns if label_text in str(c)), None)
+                col = next((c for c in table.columns if label_text in _col_text(c)), None)
                 out["returns"][k] = _num(chosen.get(col)) if col is not None else None
             m = re.search(r"\(([^()]+)\)", str(chosen.iloc[0]))
             out["as_of"] = m.group(1) if m else ""
@@ -180,11 +211,13 @@ def fetch_nav_history(symbol):
     rows = []
     try:
         for table in _read_tables(MONEYDJ_NAV.format(symbol=symbol)):
-            cols = [str(c) for c in table.columns]
+            cols = [_col_text(c) for c in table.columns]
             if not (any("日期" in c for c in cols) and any("淨值" in c for c in cols)):
                 continue
-            dcol = next(c for c in table.columns if "日期" in str(c))
-            ncol = next(c for c in table.columns if "淨值" in str(c))
+            dcol = _find_col(table, "日期")
+            ncol = _find_col(table, "淨值")
+            if dcol is None or ncol is None:
+                continue
             for _, r in table.iterrows():
                 nav = _num(r.get(ncol))
                 date = str(r.get(dcol, "")).strip()
@@ -210,11 +243,13 @@ def fetch_holdings(symbol):
     rows, as_of = [], ""
     try:
         for table in _read_tables(MONEYDJ_HOLD.format(symbol=symbol)):
-            cols = [str(c) for c in table.columns]
+            cols = [_col_text(c) for c in table.columns]
             if not any("投資比例" in c for c in cols):
                 continue
-            name_col = table.columns[0]
-            weight_col = next(c for c in table.columns if "投資比例" in str(c))
+            name_col = _find_col(table, "個股名稱") or table.columns[0]
+            weight_col = _find_col(table, "投資比例")
+            if weight_col is None:
+                continue
             for _, r in table.iterrows():
                 name = str(r.get(name_col, "")).strip()
                 weight = _num(r.get(weight_col))
