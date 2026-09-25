@@ -8280,6 +8280,7 @@ __SEO_HEAD__
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="p3.title">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
   <a class="navitem" data-page="p5" href="/pro"><i>🚀</i><b data-i18n="nav.proHigh">創新高</b><small data-i18n="nav.proHigh.sub">近期強勢突破股票</small></a>
   <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
+  <a class="navitem" href="/active-etfs"><i>📊</i><b><span class="q-zh">主動式 ETF 報酬</span><span class="q-en" style="display:none">Active ETF returns</span></b><small><span class="q-zh">前五名・價格走勢與持股</span><span class="q-en" style="display:none">Top five, price charts and holdings</span></small></a>
   <div class="nav-section"><span class="q-zh">教學</span><span class="q-en" style="display:none">Learn</span></div>
   <a class="navitem" data-page="pm" href="/articles"><i>📚</i><b data-i18n="pm.title">文章區</b><small data-i18n="pm.sub">美股大盤與動量交易教學</small></a>
   <div class="nav-more">
@@ -14891,6 +14892,46 @@ self.addEventListener('notificationclick', e => {
 @app.route("/")
 def index():
     return _render(None)
+
+
+def _active_etf_module():
+    """Load the sibling module without relying on the process working directory."""
+    import importlib.util
+    import sys
+    mod_name = "stock_coffee_us_active_etf"
+    cached = sys.modules.get(mod_name)
+    if cached is not None:
+        return cached
+    path = os.path.join(BASE_DIR, "active_etf.py")
+    spec = importlib.util.spec_from_file_location(mod_name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError("unable to load active_etf.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@app.route("/active-etfs")
+def active_etf_page():
+    """US active ETF price-return ranking, chart and disclosed holdings."""
+    period = request.args.get("period", "6m")
+    if period not in {"1m", "3m", "6m", "1y"}:
+        period = "6m"
+    try:
+        mod = _active_etf_module()
+        payload = mod.page_payload(period)
+        payload["base_path"] = _public_base_path()
+        page = mod.render_page(payload)
+    except Exception:
+        import logging
+        logging.exception("US active ETF page failed")
+        page = """<!doctype html><html lang='zh-Hant-TW'><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'><title>美股主動式 ETF</title>
+<body style='font-family:sans-serif;padding:32px'><h1>美股主動式 ETF</h1><p>資料暫時無法取得，請稍後重試。</p></body></html>"""
+    response = app.response_class(page, mimetype="text/html")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 # ⚠️ 路由名要把 "/" 換掉（"pro/rs"），Flask 的 endpoint 名不能含斜線。
