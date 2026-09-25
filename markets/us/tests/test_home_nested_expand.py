@@ -79,7 +79,9 @@ class HomeNestedExpandTest(unittest.TestCase):
         page = app.PAGE
         self.assertIn("展開市場狀態", page)
         self.assertIn("#home:not(.market-data-view) .market-chart-card", page)
-        self.assertIn("#home:not(.market-data-view) .home-industry", page)
+        self.assertNotIn("#home:not(.market-data-view) .home-industry", page)
+        self.assertIn('<details class="card home-industry" id="homeIndustryFold">', page)
+        self.assertNotIn('id="homeIndustryFold" open', page)
 
 
 if __name__ == "__main__":

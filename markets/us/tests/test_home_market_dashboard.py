@@ -243,7 +243,12 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("展開市場狀態", html)
         self.assertIn("market-now-read", html)
         self.assertIn("#home:not(.market-data-view) .market-chart-card", html)
-        self.assertIn("#home:not(.market-data-view) .home-industry", html)
+        self.assertNotIn("#home:not(.market-data-view) .home-industry", html)
+        self.assertIn('<details class="card home-industry" id="homeIndustryFold">', html)
+        self.assertNotIn('id="homeIndustryFold" open', html)
+        shortcuts = html[html.find('class="home-shortcuts"'):html.find("support-cafe-card")]
+        self.assertNotIn("飆股結構", shortcuts)
+        self.assertNotIn("/breakout-structure", shortcuts)
         self.assertIn("#home:not(.market-data-view) #marketDetails", html)
         self.assertNotIn("#home:not(.market-data-view) .fed-policy-panel{display:none!important}", html)
         self.assertIn("class=\"nav-more\"", html)

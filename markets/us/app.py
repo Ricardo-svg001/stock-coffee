@@ -7575,7 +7575,6 @@ __SEO_HEAD__
   #home:not(.market-data-view) .market-returns-card,
   #home:not(.market-data-view) .market-breadth-card,
   #home:not(.market-data-view) .market-chart-card,
-  #home:not(.market-data-view) .home-industry,
   #home:not(.market-data-view) #marketDetails{display:none!important}
   #home.market-data-view .fed-policy-fold{display:block;pointer-events:auto}
   #home.market-data-view .fed-policy-fold>summary{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
@@ -7616,6 +7615,7 @@ __SEO_HEAD__
   .home-actions .hs-n{font-size:38px;color:#24362C}
   html[data-theme="c"] .home-actions .hs-n{color:#8fc5a5}
   .home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .home-shortcuts>.island-shortcut:only-child{grid-column:1/-1}
   .island-shortcut{display:flex;min-height:150px;flex-direction:column;padding:20px;background:linear-gradient(180deg,var(--foam),#F6EAD6);color:var(--espresso);text-decoration:none}
   html[data-theme="c"] .island-shortcut{background:#21343a;color:#f5ead7}
   .island-shortcut>b{display:block;font:800 22px/1.3 var(--font-head);letter-spacing:.02em;color:var(--espresso)}
@@ -7640,6 +7640,18 @@ __SEO_HEAD__
   html[data-theme="c"] .home-industry{background:#21343A;border-color:#466068}
   html[data-theme="c"] .home-industry-item{background:#17252B;color:#F5EAD7}
   html[data-theme="c"] .home-industry-item b{color:#F5EAD7}
+  /* 產業速報預設收合，和「展開市場狀態」一樣點了才展開；不要再藏進市場狀態裡。 */
+  .home-industry>summary{cursor:pointer;list-style:none}
+  .home-industry>summary::-webkit-details-marker{display:none}
+  .home-industry:not([open])>:not(summary){display:none}
+  .home-industry:not([open])>.home-industry-head{margin-bottom:0}
+  .home-industry>summary h2{margin:0}
+  .home-industry-toggle{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha)!important;padding:6px 12px;font:700 12px var(--font-body)!important;box-shadow:var(--shadow);white-space:nowrap}
+  .home-industry .fold-open{display:none}
+  .home-industry[open] .fold-closed{display:none}
+  .home-industry[open] .fold-open.q-zh,.home-industry[open] .fold-open.q-en{display:inline}
+  .home-industry-more{display:inline-block;margin-top:12px;color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
+  html[data-theme="c"] .home-industry-toggle{background:#17252B;color:#F5EAD7!important;border-color:#466068}
   .liquidity-dashboard{padding:0!important;margin:0 0 12px}
   .liquidity-chart-wrap{padding:0 16px 16px}.fed-policy-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}.fed-policy-head h2{margin:0 0 6px;border:0;padding:0;font:800 22px/1.25 var(--font-head);letter-spacing:.02em;color:var(--espresso)}.fed-policy-head h2 span{font:inherit;color:inherit}.fed-policy-head p{margin:0;color:var(--mocha);font:400 13px/1.6 var(--font-body)}.fed-policy-status{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.policy-status{white-space:nowrap;border:1px solid var(--grounds);border-radius:999px;padding:4px 8px;font-size:11px;color:var(--mocha);background:var(--foam)}.policy-status.ok{color:var(--up);border-color:color-mix(in srgb,var(--up) 45%,var(--grounds))}.policy-status.warn{color:var(--caramel-2)}.policy-status.danger{color:var(--down)}
   .fed-policy-fold{border:1px solid var(--grounds);border-radius:14px;background:color-mix(in srgb,var(--foam) 92%,var(--grounds));overflow:hidden}.fed-policy-fold+.fed-policy-fold{margin-top:10px}.fed-policy-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;font-family:var(--font-head);font-weight:850;color:var(--espresso)}.fed-policy-fold>summary::-webkit-details-marker{display:none}.fed-policy-fold>summary:after{content:'›';font:700 24px/1 var(--font-num);color:var(--caramel-2);transform:rotate(90deg);transition:transform .18s}.fed-policy-fold[open]>summary:after{transform:rotate(-90deg)}.fed-policy-fold>summary small{margin-left:8px;font:500 11px var(--font-num);color:var(--mocha)}.policy-detail-fold>.policy-board{padding:0 16px 4px}.liquidity-dashboard{padding:0 16px 16px}.liquidity-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:13px;background:linear-gradient(135deg,color-mix(in srgb,var(--caramel) 22%,var(--foam)),color-mix(in srgb,var(--up) 10%,var(--foam)));border:1px solid color-mix(in srgb,var(--caramel) 45%,var(--grounds))}.liquidity-hero small{color:var(--mocha)}.liquidity-hero h3{margin:3px 0 2px;font:850 27px var(--font-num)}.liquidity-delta{white-space:nowrap;padding:6px 9px;border-radius:999px;background:var(--foam);color:var(--up);font:700 12px var(--font-num)}.liquidity-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 16px}.liquidity-metric{min-width:0;padding:12px;border:1px solid var(--grounds);border-radius:12px;background:var(--foam)}.liquidity-metric-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:var(--espresso)}.liquidity-metric code{font-size:9px;color:var(--mocha)}.liquidity-metric>b{display:block;margin:8px 0 1px;font:800 17px var(--font-num);overflow-wrap:anywhere}.liquidity-metric>small{display:block;color:var(--caramel-2);font:700 10px var(--font-num)}.liquidity-metric>p{margin:8px 0 0;color:var(--mocha);font-size:10.5px;line-height:1.45}.liquidity-chart-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}.liquidity-chart-head h3{margin:0;font-size:16px}.liquidity-chart-formula{color:var(--mocha);font:600 10px/1.45 var(--font-num)}.liquidity-chart-head p{margin:2px 0 0;color:var(--mocha);font-size:10px}.liquidity-tabs{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.liquidity-tabs button{border:1px solid var(--grounds);border-radius:999px;background:var(--foam);color:var(--mocha);padding:5px 9px;font:700 10px var(--font-num);cursor:pointer}.liquidity-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}#liquidityChart{position:relative;min-height:220px;border:1px solid var(--grounds);border-radius:12px;padding:7px;background:var(--foam)}#liquidityChart svg{display:block;width:100%;height:auto;touch-action:none}.liquidity-chart-read{min-height:18px;padding:2px 5px;color:var(--espresso);font:700 11px var(--font-num)}.liquidity-formula-note{margin:8px 2px 0;color:var(--mocha);font-size:10px;line-height:1.5}
@@ -8330,21 +8342,20 @@ __HOME_MARKET_DASHBOARD__
 
   <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
 
-    <a class="card home-industry" href="/industries">
-      <div class="home-industry-head"><h2><span class="q-zh">產業速報</span><span class="q-en" style="display:none">Sector brief</span></h2><span><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></span></div>
+    <details class="card home-industry" id="homeIndustryFold">
+      <summary class="home-industry-head">
+        <h2><span class="q-zh">產業速報</span><span class="q-en" style="display:none">Sector brief</span></h2>
+        <span class="home-industry-toggle"><span class="fold-closed q-zh">展開</span><span class="fold-open q-zh">收合</span><span class="fold-closed q-en" style="display:none">Show</span><span class="fold-open q-en" style="display:none">Hide</span></span>
+      </summary>
       <div id="homeIndustryBrief" class="home-industry-list">__HOME_INDUSTRY_BRIEF__</div>
-    </a>
+      <a class="home-industry-more" href="/industries"><span class="q-zh">完整分析 →</span><span class="q-en" style="display:none">Full analysis →</span></a>
+    </details>
 
 <div id="marketDetails">
 __FED_POLICY_PANEL__
 </div>
   </div>
   <div class="home-shortcuts">
-    <a class="island-shortcut" href="/breakout-structure">
-      <b><span class="q-zh">飆股結構</span><span class="q-en" style="display:none">Breakout structure</span></b>
-      <span><span class="q-zh">前高回落後重新靠近前高；查看 U 型底與杯柄結構。</span><span class="q-en" style="display:none">After a pullback from a prior high, look for U-bottoms and cup-with-handle outlines.</span></span>
-      <em><span class="q-zh">進結構頁 →</span><span class="q-en" style="display:none">Open structure →</span></em>
-    </a>
     <a class="island-shortcut" href="/active-etfs">
       <b><span class="q-zh">主動式 ETF</span><span class="q-en" style="display:none">Active ETFs</span></b>
       <span><span class="q-zh">查看主動式基金報酬排名、價格走勢與最新持股。</span><span class="q-en" style="display:none">Explore active ETF returns, price trends and latest holdings.</span></span>
@@ -12459,36 +12470,46 @@ __ALTS__
 <style>
 :root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--mocha:#6b5540;--caramel:#c68a3e;--caramel2:#a56c24}
 *{box-sizing:border-box}html{min-height:100%;background:var(--milk);overscroll-behavior-y:none}body{margin:0;min-height:100vh;min-height:100dvh;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;line-height:1.95;overflow-x:clip;overscroll-behavior-y:none}
-.top{background:var(--espresso);padding:12px 18px;display:flex;justify-content:space-between}.top a{color:var(--foam);text-decoration:none;font-weight:800}.top .go{color:#f0c88a}
-main{max-width:760px;margin:auto;padding:24px 18px calc(60px + env(safe-area-inset-bottom))}.crumb{font-size:13px;color:var(--mocha)}.crumb a{color:var(--caramel2);text-decoration:none}.tag{display:inline-block;margin-top:18px;background:var(--caramel);color:white;border-radius:999px;padding:2px 11px;font-size:12px;font-weight:700}
-h1{font-size:28px;line-height:1.45;margin:12px 0 5px}.meta{font-size:12px;color:var(--mocha)}.summary{margin:18px 0 28px;background:var(--foam);border:1px solid var(--grounds);border-left:4px solid var(--caramel);border-radius:0 12px 12px 0;padding:12px 16px;color:var(--mocha)}
-article{font-size:16.5px}article h2{font-size:20px;margin:34px 0 10px;border-left:4px solid var(--caramel);padding-left:10px}article h3{font-size:17px;color:var(--caramel2);margin:26px 0 8px}article p{margin:12px 0}article li{margin:7px 0}article strong{color:var(--espresso)}
-.cta{display:block;margin-top:36px;padding:13px;text-align:center;background:var(--caramel);color:white;border-radius:999px;text-decoration:none;font-weight:800}.more{margin-top:35px;border-top:1px solid var(--grounds);padding-top:18px}.more a{color:var(--caramel2);text-decoration:none}
+.top{background:var(--espresso);color:var(--foam);padding:calc(12px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.top a{color:var(--foam);text-decoration:none;font-weight:700}.top .go{border:1.5px solid var(--caramel);color:#F0C88A;border-radius:999px;padding:5px 14px;font-size:13px;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:22px 18px calc(60px + env(safe-area-inset-bottom))}.crumb{font-size:12.5px;color:var(--mocha);margin-bottom:14px}.crumb a{color:var(--caramel2);text-decoration:none}.tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--caramel);border-radius:999px;padding:3px 12px}
+h1{font-size:27px;font-weight:900;letter-spacing:.02em;margin:14px 0 8px;line-height:1.45}.meta{font-size:12.5px;color:var(--mocha);margin-bottom:6px}.summary{font-size:15.5px;color:var(--mocha);background:var(--foam);border:1.5px solid var(--grounds);border-left:4px solid var(--caramel);border-radius:0 14px 14px 0;padding:12px 16px;margin:16px 0 26px}
+article{font-size:16.5px}article h2{font-size:19px;font-weight:800;margin:34px 0 10px;border-left:4px solid var(--caramel);padding-left:10px}article h3{font-size:16.5px;font-weight:800;margin:24px 0 8px;color:var(--caramel2)}article p{margin:12px 0}article ul{padding-left:22px}article li{margin:7px 0}article a{color:var(--caramel2)}article b,article strong{color:var(--espresso)}
+.cta{display:block;text-align:center;margin-top:34px;background:var(--caramel);color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:14px}.more{margin-top:44px;border-top:1.5px solid var(--grounds);padding-top:22px}.more h2,.more b{font-size:16px;margin:0 0 12px}.more ul{list-style:none;padding:0;margin:0}.more li{margin:0 0 9px}.more a{color:var(--caramel2);text-decoration:none;font-weight:600}
+footer{margin-top:30px;font-size:12px;color:var(--mocha);text-align:center;line-height:1.9}footer a{color:var(--caramel2)}
 .art-main{min-width:0}.art-aside{display:none}
 .art-toc,.art-tools{background:var(--foam);border:1.5px solid var(--grounds);border-radius:16px;padding:14px 16px;margin:0 0 12px}
 .art-toc h2,.art-tools h2{font-size:13px;font-weight:800;margin:0 0 10px;letter-spacing:.08em;color:var(--mocha);border:0;padding:0}
 .art-toc ol{list-style:none;padding:0;margin:0}.art-toc li{margin:0 0 8px}.art-toc a{color:var(--espresso);text-decoration:none;font-size:13.5px;line-height:1.5}
 .art-tools a{display:block;color:var(--caramel2);text-decoration:none;font-size:13.5px;font-weight:700;padding:6px 0}
 @media(min-width:1024px){
-  body.art-detail main{max-width:1180px;display:grid;grid-template-columns:minmax(0,760px) minmax(220px,280px);grid-template-areas:"main aside" "more aside";column-gap:28px;align-items:start}
+  body.art-detail main{max-width:1100px;display:grid;grid-template-columns:minmax(0,760px) minmax(220px,280px);grid-template-areas:"main aside" "more aside" "foot foot";column-gap:28px;align-items:start}
   body.art-detail .art-main{grid-area:main;max-width:760px}
   body.art-detail .art-aside{display:block;grid-area:aside;position:sticky;top:18px;align-self:start}
   body.art-detail .more{grid-area:more}
+  body.art-detail footer{grid-area:foot}
 }
-</style></head><body class="art-detail"><div class="top"><a href="__HOME__">☕ 美股咖啡館</a><a class="go" href="__HOME__">__CTA_TOP__</a></div>
+</style></head><body class="art-detail"><div class="top"><a href="__HOME__">☕ __BRAND__</a><a class="go" href="__HOME__">__CTA_TOP__</a></div>
 <main><div class="art-main"><nav class="crumb"><a href="__HOME__">__S_HOME__</a> › <a href="__PRE__/articles">__S_ARTS__</a> › __TITLE__</nav>
 <span class="tag">__TAG__</span><h1>__TITLE__</h1><div class="meta">__DATE__</div>
 <div class="summary">__DESC__</div><article>__BODY__</article>
 <a class="cta" href="__HOME__">__CTA__</a></div>
 <aside class="art-aside">__ASIDE__</aside>
-<div class="more"><b>__S_MORE__</b><ul>__MORE__</ul></div></main></body></html>"""
+<div class="more"><b>__S_MORE__</b><ul>__MORE__</ul></div>
+<footer>__FOOT__<br><a href="/privacy">__PRIV__</a> · <a href="mailto:seer51000@gmail.com?subject=US%20Stock%20Coffee%20Feedback">__CONTACT__</a></footer>
+</main></body></html>"""
 
 ARTICLE_STRINGS = {
     "zh": {"home": "首頁", "arts": "文章區", "more": "其他文章",
            "cta_top": "開啟選股工具", "cta": "免費使用美股選股工具，免註冊 →",
+           "brand": "美股咖啡館",
+           "foot": "美股咖啡館 US Stock Coffee · 免費美股選股工具。本站內容不構成任何投資建議。",
+           "priv": "隱私權政策", "contact": "聯絡我們",
            "htmllang": "zh-Hant-TW"},
     "en": {"home": "Home", "arts": "Articles", "more": "More articles",
            "cta_top": "Open the screener", "cta": "Use the free US stock screener — no sign-up →",
+           "brand": "US Stock Coffee",
+           "foot": "US Stock Coffee · A free US stock screener. Nothing here is investment advice.",
+           "priv": "Privacy Policy", "contact": "Contact",
            "htmllang": "en"},
 }
 
@@ -12568,6 +12589,8 @@ def _render_article(a, lang, others):
             "__HOME__": _market_home_href(lang),
             "__S_HOME__": S["home"], "__S_ARTS__": S["arts"], "__S_MORE__": S["more"],
             "__CTA_TOP__": S["cta_top"], "__CTA__": S["cta"],
+            "__BRAND__": S["brand"], "__FOOT__": S["foot"],
+            "__PRIV__": S["priv"], "__CONTACT__": S["contact"],
             "__SITE__": SITE_URL, "__JSONLD__": json.dumps(ld, ensure_ascii=False),
             "__ASIDE__": _article_aside(a["html"], lang)}
     for k, v in vals.items():
@@ -14101,11 +14124,55 @@ def stock_page():
     yld = valuation.get("yield")
     yield_text = (fmt(yld) + "%") if yld is not None else "—"
     html = """<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'>
-<meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>
+<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><meta name='robots' content='noindex,nofollow'>
 <title>%s %s｜美股咖啡館</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Noto+Serif+TC:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--milk:#f3ebdd;--foam:#fffaf2;--grounds:#dfd0bd;--espresso:#33241a;--mocha:#735943;--green:#2f4a3a;--caramel:#8a4f2d}*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}.wrap{max-width:1040px;margin:auto;padding:24px 18px 60px}.back{color:var(--green);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:20px;padding:22px;margin-top:16px}.hero h1{margin:5px 0 4px;font-size:30px}.en-name{color:var(--mocha);font-size:14px;margin-bottom:10px}.meta{color:var(--mocha);line-height:1.8}.price{font-size:26px;font-weight:850}.panel h2{margin:0 0 6px}.note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}.info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.info-card,.quarter-card{border:1px solid var(--grounds);border-radius:14px;padding:13px;background:white}.info-card small,.quarter-card small{display:block;color:var(--mocha);font-weight:750}.info-card strong,.quarter-card strong{display:block;margin-top:5px;font-size:18px}.quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.eps-card{border:1px solid var(--grounds);border-radius:16px;padding:16px;background:white}.eps-cagr-card{grid-column:1/-1;background:#f2f7f0}.eps-card small,.eps-card span,.eps-card em{display:block}.eps-card small{font-weight:850;color:var(--green)}.eps-card strong{display:block;font-size:28px;margin:7px 0}.eps-card span,.eps-card em{font-size:12px;color:var(--mocha);font-style:normal;line-height:1.6}.source{margin-top:15px;padding-top:12px;border-top:1px solid var(--grounds);font-size:12px;color:var(--mocha)}.source a{color:var(--caramel);font-weight:800}.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--grounds);border-radius:14px;color:var(--mocha)}@media(max-width:760px){.info-grid,.quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}}
-</style></head><body><main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
+:root{--milk:#EFE7D8;--foam:#FFFAF2;--grounds:rgba(47,62,48,.12);--espresso:#1F2A22;--mocha:#4A574D;--caramel:#7A4A2B;--caramel-2:#3D5A45;--shadow:0 18px 40px rgba(60,42,20,.08)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 10%% -10%%,#F6EFE2 0%%,transparent 55%%),var(--milk);color:var(--espresso);font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif}
+.cafe-bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;min-height:56px;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;background:var(--milk)}
+.cafe-menu{appearance:none;display:flex;flex:0 0 40px;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:50%%;background:radial-gradient(circle at 30%% 28%%,#5A4030,#24362C);box-shadow:0 6px 14px rgba(36,54,44,.18);cursor:pointer}
+.cafe-menu span{display:block;width:16px;height:2px;border-radius:2px;background:#F7F1E6}
+.cafe-brand{flex:1;min-width:0;color:var(--espresso);font:800 21px/1.15 "Noto Serif TC",serif;letter-spacing:.04em;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cafe-articles{display:inline-flex;align-items:center;height:40px;padding:0 12px;border:1px solid var(--grounds);border-radius:20px;background:var(--foam);color:var(--espresso);text-decoration:none;font:800 13px "Noto Sans TC",sans-serif}
+.wrap{max-width:1040px;margin:auto;padding:8px 14px calc(96px + env(safe-area-inset-bottom))}
+.back{display:inline-block;margin:4px 0 10px;color:var(--caramel-2);font:800 13px "Noto Sans TC",sans-serif;text-decoration:none}
+.hero,.panel{background:var(--foam);border:0;border-radius:22px;box-shadow:var(--shadow);padding:18px;margin-top:14px}
+.hero{display:flex;justify-content:space-between;gap:14px;align-items:flex-end}
+.hero h1{margin:4px 0 2px;font:900 25px/1.25 "Noto Serif TC",serif}
+.en-name{color:var(--mocha);font-size:13px;margin-bottom:0}.meta{color:var(--mocha);line-height:1.7;font-size:13px}
+.price{font:700 30px/1.1 "Space Mono",ui-monospace,monospace;text-align:right;color:var(--espresso)}
+.price small{display:block;margin-top:4px;color:var(--mocha);font:500 12px "Noto Sans TC",sans-serif}
+.panel h2{margin:0 0 8px;padding-left:10px;border-left:4px solid var(--caramel);font:800 18px/1.3 "Noto Serif TC",serif}
+.note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}
+.info-grid,.quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.info-card,.quarter-card{border:0;border-radius:12px;padding:11px;background:color-mix(in srgb,var(--milk) 72%%,white);text-align:center}
+.info-card small,.quarter-card small{display:block;color:var(--mocha);font-weight:700}
+.info-card strong,.quarter-card strong{display:block;margin-top:4px;font:700 18px "Space Mono",ui-monospace,monospace}
+.eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.eps-card{border:0;border-radius:16px;padding:16px;background:color-mix(in srgb,var(--milk) 72%%,white);box-shadow:none}
+.eps-cagr-card{grid-column:1/-1;background:#F3EBDD}
+.eps-card small,.eps-card span,.eps-card em{display:block}.eps-card small{font-weight:800;color:var(--caramel-2)}
+.eps-card strong{display:block;font:700 28px "Space Mono",ui-monospace,monospace;margin:7px 0}
+.eps-card span,.eps-card em{font-size:12px;color:var(--mocha);font-style:normal;line-height:1.6}
+.source{margin-top:15px;padding-top:12px;border-top:1px solid var(--grounds);font-size:12px;color:var(--mocha)}
+.source a{color:var(--caramel-2);font-weight:800}.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--grounds);border-radius:14px;color:var(--mocha)}
+.app-tabs{display:none}
+.app-tab{appearance:none;border:0;background:transparent;color:var(--mocha);text-decoration:none;min-width:0;min-height:50px;padding:4px 2px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 11px "Noto Sans TC",sans-serif}
+.app-tab i{font-style:normal;font-size:20px;line-height:1}
+@media(max-width:760px){
+  .app-tabs{display:grid;position:fixed;z-index:90;left:0;right:0;bottom:0;grid-template-columns:repeat(4,1fr);min-height:62px;padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:rgba(255,250,242,.94);border-top:1px solid var(--grounds);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(60,42,20,.1)}
+  .info-grid,.quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}
+}
+@media(max-width:560px){.hero{align-items:flex-start;flex-direction:column}.price{text-align:left;font-size:26px}}
+</style></head><body>
+<header class="cafe-bar" id="brandBar">
+  <button type="button" class="cafe-menu" id="cafeMenuButton" aria-label="開啟選單" aria-expanded="false" aria-controls="cafeDrawer"><span></span><span></span><span></span></button>
+  <a class="cafe-brand" href="/">美股咖啡館</a>
+  <a class="cafe-articles" href="/articles">投資教學</a>
+</header>
+<main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
 <section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='en-name'>%s</div><div class='price' id='currentStockPrice'>最近收盤 %s</div><div class='meta'>資料日 %s</div></section>
 <section class='panel'><h2>個股資訊</h2><p class='note'>以下為公開歷史與基本資料，未登入也可查看。</p>
 <div class='info-grid'>
@@ -14123,6 +14190,12 @@ def stock_page():
 <p class='note'>未來 EPS consensus 為私人研究資料，只對指定 Firebase 帳戶開放；未授權帳戶無法取得預估 JSON。<br><a href='/eps-coverage' style='color:var(--caramel);font-weight:800'>查看目前 EPS 資料覆蓋 →</a></p>
 <div class='eps-grid' id='privateEpsGrid'><div class='empty'>正在確認私人研究權限…</div></div>
 <div class='source' id='privateEpsSource'>資料未載入</div></section></main>
+<nav class="app-tabs" aria-label="App 快捷列">
+  <a class="app-tab" href="/"><i>☀️</i><span>今天</span></a>
+  <a class="app-tab" href="/screener"><i>🔥</i><span>選股</span></a>
+  <a class="app-tab" href="/search"><i>🔎</i><span>查詢</span></a>
+  <a class="app-tab" href="/"><i>☰</i><span>更多</span></a>
+</nav>
 <script type='module'>
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
@@ -14150,6 +14223,13 @@ try{const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json
         html_escape((fmt(fund.get("eps_yoy")) + "%") if fund.get("eps_yoy") is not None else "—"),
         quarterly_html, html_escape(symbol, quote=True))
     html = _active_etf_module().add_cafe_navigation(html, "美股", _public_base_path())
+    # The shared helper also injects a green top bar. This page already has the
+    # milk café bar used by the main app, so keep only the drawer.
+    html = re.sub(r'<header class="cafe-topbar">.*?</header>', "", html, count=1, flags=re.S)
+    html = html.replace(
+        "</style>",
+        ".cafe-drawer{z-index:120}.cafe-overlay{z-index:110}</style>",
+        1)
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
