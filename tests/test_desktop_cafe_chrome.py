@@ -82,7 +82,10 @@ class DesktopCafeChromeTests(unittest.TestCase):
     def test_article_pages_use_the_milk_cafe_bar_on_desktop(self):
         for source in (TW, US):
             self.assertIn("桌機文章頁沿用主站桌機的咖啡館品牌列", source)
-            self.assertIn("fonts.googleapis.com/css2?family=Noto+Sans+TC", source)
+            self.assertRegex(
+                source,
+                r'fonts\.googleapis\.com/css2\?family=Noto\+Sans\+TC[^"]*" rel="stylesheet" media="\(min-width:761px\)"',
+            )
         self.assertIn(".top{ height:72px; padding:0 16px; background:var(--milk); color:var(--espresso); }", TW)
         self.assertIn(".top{ zoom:1.25; }", TW)
         self.assertIn(".top{height:64px;padding:0 14px;background:var(--milk);color:var(--espresso)}", US)

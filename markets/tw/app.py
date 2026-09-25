@@ -15163,7 +15163,7 @@ __ALTS__
 <link rel="apple-touch-icon" href="__SITE__/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" media="(min-width:761px)">
 <script>
 /* 文章頁與文章索引頁也要有 AdSense 網站程式碼。
    但 iPhone 主畫面 PWA／TWA 仍刻意不載入，與主 App 的政策一致。 */
