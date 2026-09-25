@@ -8241,6 +8241,7 @@ try {
       "chart trend"
       "chart industry"
       "chart fundamentals"
+      "eps eps"
       "peers peers";gap:14px}
     #stockDetail>.card{max-width:none;min-width:0;margin:0}
     #stockDetail>.card:first-child{grid-area:hero}
@@ -8250,6 +8251,8 @@ try {
     #stockDetail>.stock-trend-card{grid-area:trend}
     #stockDetail>.stock-industry-card{grid-area:industry}
     #stockDetail>.stock-fundamentals-card{grid-area:fundamentals}
+    #stockDetail>.stock-eps-forecast-card{grid-area:eps}
+    #stockDetail>.stock-eps-forecast-card .stock-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
     #stockDetail>.stock-peers-card{grid-area:peers}
     #pstock .stock-facts{grid-template-columns:1fr}
     #pstock .stock-facts div{gap:18px}
