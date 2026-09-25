@@ -3182,7 +3182,15 @@ def build_rs_cache(universe=None, histories=None):
         for sym, score in scores.items():
             detail[sym]["rs"] = score
         periods[str(period)] = detail
+    home_rows = []
+    for u in universe:
+        value = (periods.get("60") or {}).get(u["symbol"]) or {}
+        if int(value.get("rs") or 0) > 80:
+            home_rows.append({"symbol": u["symbol"], "name_zh": zh_company(u["symbol"], u["name"]),
+                              "rs": value["rs"], "gain": value["gain"]})
+    home_rows.sort(key=lambda r: (-r["rs"], -r["gain"], r["symbol"]))
     out = {"as_of": as_of, "universe": len(universe), "periods": periods,
+           "home_rs60": {"n": len(home_rows), "top": home_rows[:6]},
            "updated_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC")}
     _save_cache(RS_CACHE_FILE, out)
     return out
@@ -3205,7 +3213,7 @@ def screen_pro_rs(period=60, threshold=90, structure_history=False, status_cb=No
     rows = []
     for rank, u in enumerate(universe, 1):
         sym, d = u["symbol"], data.get(u["symbol"])
-        if not d or int(d.get("rs") or 0) < threshold:
+        if not d or int(d.get("rs") or 0) < threshold or (threshold == 80 and int(d.get("rs") or 0) == 80):
             continue
         rows.append({"rank": rank, "symbol": sym, "name": u["name"],
                      "name_zh": zh_company(sym, u["name"]), "sector": u["sector"],
@@ -5858,6 +5866,35 @@ def _maybe_rebuild_home_screen():
         return False
 
 
+def _home_rs_html():
+    """首頁 RS60 島嶼只讀每日預抓快取。"""
+    import html as _h
+    cache = _load_cache(RS_CACHE_FILE, None) or {}
+    date = str(cache.get("as_of") or "")
+    target = _home_screen_target_date()
+    summary = cache.get("home_rs60") or {}
+    fresh = bool(date and (not target or date >= target) and "n" in summary)
+    names_zh = "、".join(_h.escape("%s %s（RS %s）" % (
+        r.get("symbol", ""), r.get("name_zh", ""), r.get("rs", "")))
+        for r in summary.get("top", [])) if fresh else ""
+    names_en = ", ".join(_h.escape("%s (RS %s)" % (
+        r.get("symbol", ""), r.get("rs", "")))
+        for r in summary.get("top", [])) if fresh else ""
+    count = ('<span class="hs-n">%d</span>' % summary["n"]) if fresh else ""
+    return (
+        '<a class="hs-box" href="/pro/rs?rs=home">'
+        '<span class="hs-head"><b class="q-zh">RS 指數</b>'
+        '<b class="q-en" style="display:none">RS Ranking</b>' + count + '</span>'
+        '<span class="hs-meta q-zh">60 日波段・RS &gt; 80・市值前 300 大'
+        + (('（' + _h.escape(date) + ' 收盤）') if fresh else '（排名更新中）') + '</span>'
+        '<span class="hs-meta q-en" style="display:none">60 trading days · RS &gt; 80 · Top 300 by cap'
+        + ((' (as of ' + _h.escape(date) + ')') if fresh else ' (ranking updating)') + '</span>'
+        + (('<span class="hs-list q-zh">' + names_zh + '</span>') if names_zh else '')
+        + (('<span class="hs-list q-en" style="display:none">' + names_en + '</span>') if names_en else '')
+        + '<span class="hs-go q-zh">查看全部 →</span>'
+        '<span class="hs-go q-en" style="display:none">See all →</span></a>')
+
+
 def _home_screen_html():
     """首頁「本日推薦」區塊。**只讀快取**，讀不到就回空字串。
 
@@ -8343,10 +8380,10 @@ __FED_POLICY_PANEL__
       <span><span class="q-zh">前高回落後重新靠近前高；查看 U 型底與杯柄結構。</span><span class="q-en" style="display:none">After a pullback from a prior high, look for U-bottoms and cup-with-handle outlines.</span></span>
       <em><span class="q-zh">進結構頁 →</span><span class="q-en" style="display:none">Open structure →</span></em>
     </a>
-    <a class="island-shortcut" href="/pro/rs">
-      <b><span class="q-zh">RS 指數</span><span class="q-en" style="display:none">RS Ranking</span></b>
-      <span><span class="q-zh">比較市場相對強弱，快速查看高 RS 排名股票。</span><span class="q-en" style="display:none">Compare relative strength and find the market's highest-RS stocks.</span></span>
-      <em><span class="q-zh">進 RS 頁 →</span><span class="q-en" style="display:none">Open RS →</span></em>
+    <a class="island-shortcut" href="/active-etfs">
+      <b><span class="q-zh">主動式 ETF</span><span class="q-en" style="display:none">Active ETFs</span></b>
+      <span><span class="q-zh">查看主動式基金報酬排名、價格走勢與最新持股。</span><span class="q-en" style="display:none">Explore active ETF returns, price trends and latest holdings.</span></span>
+      <em><span class="q-zh">進主動式 ETF 頁 →</span><span class="q-en" style="display:none">Open active ETFs →</span></em>
     </a>
   </div>
 
@@ -8936,7 +8973,7 @@ __FED_POLICY_PANEL__
     </div>
     <div style="font-size:13px;color:var(--mocha);font-weight:700;margin-bottom:6px" data-i18n="rs.threshold">最低 RS</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">
-      <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="80"><span>RS ≥ 80</span></label>
+      <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="80"><span>RS &gt; 80</span></label>
       <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="90" checked><span>RS ≥ 90</span></label>
       <label class="opt" style="margin:0"><input type="radio" name="proRsThreshold" value="95"><span>RS ≥ 95</span></label>
     </div>
@@ -10830,7 +10867,7 @@ function zhSectorFromRows(rows,key){ const x=rows.find(r=>r.sector===key); retur
 function renderProRs(j){
   lastProRs=j; const rows=j.rows||[];
   const showStructureRs=structureColumnWanted(rows, !!($("#structureHistoryRs")&&$("#structureHistoryRs").checked));
-  $("#proRsStatus").innerHTML=(LANG==="en"?`Compared ${j.scanned} stocks over ${j.period} days: `:`比較 ${j.scanned} 檔股票近 ${j.period} 日：`)+`<span class="count">${rows.length}</span> ${LANG==="en"?`scored RS ${j.threshold}+`:`檔 RS ≥ ${j.threshold}`} · ${j.as_of||"—"}`;
+  $("#proRsStatus").innerHTML=(LANG==="en"?`Compared ${j.scanned} stocks over ${j.period} days: `:`比較 ${j.scanned} 檔股票近 ${j.period} 日：`)+`<span class="count">${rows.length}</span> ${LANG==="en"?`scored RS ${j.threshold===80?"> 80":j.threshold+"+"}`:`檔 RS ${j.threshold===80?">":"≥"} ${j.threshold}`} · ${j.as_of||"—"}`;
   if(!rows.length){$("#proRsResult").innerHTML=`<div class="concl gray">${LANG==="en"?"No stocks match.":"目前沒有股票符合這個 RS 門檻。"}</div>`;return;}
   const sectors={};rows.forEach(s=>sectors[s.sector]=(sectors[s.sector]||0)+1);
   let opts=`<option value="">${LANG==="en"?"All sectors":"全部產業"}（${rows.length}）</option>`;
@@ -10862,6 +10899,11 @@ function sortProRs(value){
 }
 if($("#proHighBtn")) $("#proHighBtn").onclick=()=>{ $("#proHighResult").innerHTML=""; runProJob("/api/pro/new-high",{days:Number(val("proHighDays")||1)},$("#proHighBtn"),$("#proHighStatus"),renderProHigh); };
 if($("#proRsBtn")) $("#proRsBtn").onclick=()=>{ $("#proRsResult").innerHTML=""; runProJob("/api/pro/rs",{period:Number(val("proRsPeriod")||60),threshold:Number(val("proRsThreshold")||90),structure_history:!!($("#structureHistoryRs")&&$("#structureHistoryRs").checked)},$("#proRsBtn"),$("#proRsStatus"),renderProRs); };
+if(START_PAGE==='p9' && new URLSearchParams(location.search).get('rs')==='home'){
+  const threshold80=document.querySelector('input[name="proRsThreshold"][value="80"]');
+  if(threshold80)threshold80.checked=true;
+  $('#proRsBtn')?.click();
+}
 
 /* ---- 我的績效：時間加權報酬率（TWR）---- */
 let twBuilt = false;
@@ -12666,7 +12708,7 @@ article{font-size:16.5px}article h2{font-size:20px;margin:34px 0 10px;border-lef
 .art-toc ol{list-style:none;padding:0;margin:0}.art-toc li{margin:0 0 8px}.art-toc a{color:var(--espresso);text-decoration:none;font-size:13.5px;line-height:1.5}
 .art-tools a{display:block;color:var(--caramel2);text-decoration:none;font-size:13.5px;font-weight:700;padding:6px 0}
 @media(min-width:1024px){
-  body.art-detail main{max-width:1100px;display:grid;grid-template-columns:minmax(0,760px) minmax(220px,280px);grid-template-areas:"main aside" "more aside";column-gap:28px;align-items:start}
+  body.art-detail main{max-width:1180px;display:grid;grid-template-columns:minmax(0,760px) minmax(220px,280px);grid-template-areas:"main aside" "more aside";column-gap:28px;align-items:start}
   body.art-detail .art-main{grid-area:main;max-width:760px}
   body.art-detail .art-aside{display:block;grid-area:aside;position:sticky;top:18px;align-self:start}
   body.art-detail .more{grid-area:more}
@@ -14023,7 +14065,7 @@ def _render(slug=None):
     html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
     html = html.replace("__UPDATE_NOTE__", _update_note_html())
     html = html.replace("__FED_POLICY_PANEL__", _fed_policy_panel_html())
-    html = html.replace("__HOME_SCREEN__", _home_screen_html())
+    html = html.replace("__HOME_SCREEN__", _home_rs_html())
     html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())
     html = html.replace("__HOME_INDUSTRY_BRIEF__", _home_industry_brief_html())
     html = html.replace("__BUILD_INFO__", _build_badge_html())
@@ -14426,7 +14468,7 @@ def stock_page():
 <meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>
 <title>%s %s｜美股咖啡館</title>
 <style>
-:root{--milk:#f8f2e8;--foam:#fffdf8;--grounds:#ded1c0;--espresso:#2f241c;--mocha:#756657;--green:#264f42;--caramel:#a96f3f}*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}.wrap{max-width:1040px;margin:auto;padding:24px 18px 60px}.back{color:var(--green);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:20px;padding:22px;margin-top:16px}.hero h1{margin:5px 0 4px;font-size:30px}.en-name{color:var(--mocha);font-size:14px;margin-bottom:10px}.meta{color:var(--mocha);line-height:1.8}.price{font-size:26px;font-weight:850}.panel h2{margin:0 0 6px}.note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}.info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.info-card,.quarter-card{border:1px solid var(--grounds);border-radius:14px;padding:13px;background:white}.info-card small,.quarter-card small{display:block;color:var(--mocha);font-weight:750}.info-card strong,.quarter-card strong{display:block;margin-top:5px;font-size:18px}.quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.eps-card{border:1px solid var(--grounds);border-radius:16px;padding:16px;background:white}.eps-cagr-card{grid-column:1/-1;background:#f2f7f0}.eps-card small,.eps-card span,.eps-card em{display:block}.eps-card small{font-weight:850;color:var(--green)}.eps-card strong{display:block;font-size:28px;margin:7px 0}.eps-card span,.eps-card em{font-size:12px;color:var(--mocha);font-style:normal;line-height:1.6}.source{margin-top:15px;padding-top:12px;border-top:1px solid var(--grounds);font-size:12px;color:var(--mocha)}.source a{color:var(--caramel);font-weight:800}.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--grounds);border-radius:14px;color:var(--mocha)}@media(max-width:760px){.info-grid,.quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}}
+:root{--milk:#f3ebdd;--foam:#fffaf2;--grounds:#dfd0bd;--espresso:#33241a;--mocha:#735943;--green:#2f4a3a;--caramel:#8a4f2d}*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}.wrap{max-width:1040px;margin:auto;padding:24px 18px 60px}.back{color:var(--green);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:20px;padding:22px;margin-top:16px}.hero h1{margin:5px 0 4px;font-size:30px}.en-name{color:var(--mocha);font-size:14px;margin-bottom:10px}.meta{color:var(--mocha);line-height:1.8}.price{font-size:26px;font-weight:850}.panel h2{margin:0 0 6px}.note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}.info-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.info-card,.quarter-card{border:1px solid var(--grounds);border-radius:14px;padding:13px;background:white}.info-card small,.quarter-card small{display:block;color:var(--mocha);font-weight:750}.info-card strong,.quarter-card strong{display:block;margin-top:5px;font-size:18px}.quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.eps-card{border:1px solid var(--grounds);border-radius:16px;padding:16px;background:white}.eps-cagr-card{grid-column:1/-1;background:#f2f7f0}.eps-card small,.eps-card span,.eps-card em{display:block}.eps-card small{font-weight:850;color:var(--green)}.eps-card strong{display:block;font-size:28px;margin:7px 0}.eps-card span,.eps-card em{font-size:12px;color:var(--mocha);font-style:normal;line-height:1.6}.source{margin-top:15px;padding-top:12px;border-top:1px solid var(--grounds);font-size:12px;color:var(--mocha)}.source a{color:var(--caramel);font-weight:800}.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--grounds);border-radius:14px;color:var(--mocha)}@media(max-width:760px){.info-grid,.quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}}
 </style></head><body><main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
 <section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='en-name'>%s</div><div class='price' id='currentStockPrice'>最近收盤 %s</div><div class='meta'>資料日 %s</div></section>
 <section class='panel'><h2>個股資訊</h2><p class='note'>以下為公開歷史與基本資料，未登入也可查看。</p>
@@ -14471,6 +14513,7 @@ try{const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json
         html_escape(fmt(ma50)), html_escape(fmt(ma150)),
         html_escape((fmt(fund.get("eps_yoy")) + "%") if fund.get("eps_yoy") is not None else "—"),
         quarterly_html, html_escape(symbol, quote=True))
+    html = _active_etf_module().add_cafe_navigation(html, "美股", _public_base_path())
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
@@ -14485,7 +14528,7 @@ def eps_coverage_page():
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EPS 資料覆蓋｜美股咖啡館</title><meta name="robots" content="noindex,nofollow">
 <style>
-:root{--milk:#f1ead9;--foam:#fbf6ec;--grounds:#e4d7c1;--espresso:#33241a;--mocha:#735943;--caramel:#a56c24;--green:#42664c}
+:root{--milk:#f3ebdd;--foam:#fffaf2;--grounds:#dfd0bd;--espresso:#33241a;--mocha:#735943;--caramel:#8a4f2d;--green:#2f4a3a}
 *{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
 main{max-width:1100px;margin:auto;padding:24px 18px 70px}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .top a{color:var(--caramel);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(60,42,20,.06)}
@@ -14548,6 +14591,7 @@ try{
 }catch(e){$('#status').textContent=e.message;$('#rows').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'}
 </script></body></html>"""
     html = html.replace("__HOME__", home_href).replace("__SEARCH__", search_href)
+    html = _active_etf_module().add_cafe_navigation(html, "美股", _public_base_path())
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
