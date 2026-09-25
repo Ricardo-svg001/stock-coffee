@@ -13534,8 +13534,8 @@ def active_etf_page():
     except Exception:
         try:
             mod = _active_etf_module()
-            html = mod.render_page({"period": period, "leaders": [], "universe_count": 0})
-            html = html.replace("目前掃描 0 檔主動式 ETF", "基金資料暫時無法更新")
+            html = mod.render_page({"period": period, "leaders": [], "universe_count": 0,
+                                    "error": True})
         except Exception:
             html = """<!doctype html><html lang='zh-Hant-TW'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'><title>主動式 ETF</title></head>
@@ -13545,6 +13545,12 @@ def active_etf_page():
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
+
+
+try:
+    _active_etf_module()._ensure_scheduler()
+except Exception:
+    pass  # An ETF source failure must not prevent the rest of the Taiwan site from starting.
 
 
 # ---- 舊網址 301 ----
