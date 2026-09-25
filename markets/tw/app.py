@@ -8120,7 +8120,7 @@ try {
   #home .brandhead .bpromise{font:500 14px/1.7 var(--font-body);color:var(--mocha)}
   .home-screen{padding:18px}.hs-n{font-size:38px;color:#24362C}
   .home-industry{padding:18px;background:linear-gradient(180deg,var(--foam),#F6EAD6);border:0!important;border-radius:22px;box-shadow:var(--shadow)}
-  /* 產業速報預設收合，和「展開市場狀態」一樣點了才展開；不要再藏進市場狀態裡。 */
+  /* 產業速報預設展開，仍可點收合；不要再藏進市場狀態裡。 */
   .home-industry>summary{cursor:pointer;list-style:none}
   .home-industry>summary::-webkit-details-marker{display:none}
   .home-industry:not([open])>:not(summary){display:none}
@@ -8617,24 +8617,25 @@ try {
   <a class="navitem" href="__US_CAFE_URL__"><i>🇺🇸</i><b data-i18n="nav.us">美股咖啡館</b><small data-i18n="nav.us.sub">同一套菜單的另一間店</small></a>
   <div class="nav-section" data-i18n="nav.sec.picks">選股</div>
   <a class="navitem" data-page="p1" href="/screener"><i>🔥</i><b data-i18n="nav.screen">強勢股篩選</b><small data-i18n="nav.screen.sub">市值前300、多頭排列、站上10日線</small></a>
-  <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">輪動・擴散・領先股</small></a>
-  <a class="navitem" data-page="pstructure" href="/breakout-structure"><i>🏗️</i><b data-i18n="nav.structure">飆股結構</b><small data-i18n="nav.structure.sub">U 型底・杯柄・長期整理</small></a>
+  <a class="navitem" data-page="pind" href="/industries"><i>🧱</i><b data-i18n="nav.industry">產業分析</b><small data-i18n="nav.industry.sub">動能擴散・產業領先股</small></a>
+  <a class="navitem" data-page="pstructure" href="/breakout-structure"><i>🏗️</i><b data-i18n="nav.structure">飆股結構</b><small data-i18n="nav.structure.sub">6個月～5年・U型底與杯柄</small></a>
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="nav.pull">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
+  <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
+  <a class="navitem" href="/active-etfs"><i>📊</i><b><span class="q-zh">主動式 ETF 報酬</span><span class="q-en" style="display:none">Active ETF returns</span></b><small><span class="q-zh">前五名・淨值・持股</span><span class="q-en" style="display:none">Top five, NAV and holdings</span></small></a>
   <div class="nav-section" data-i18n="nav.sec.learn">教學</div>
-  <a class="navitem" data-page="pm" href="/member"><i>💬</i><b data-i18n="nav.member">文章區</b><small data-i18n="nav.member.sub">投資教學與交流</small></a>
+  <a class="navitem" data-page="pm" href="/member"><i>📚</i><b data-i18n="nav.member">文章區</b><small data-i18n="nav.member.sub">投資教學與交流</small></a>
   <div class="nav-more">
   <button class="nav-more-toggle" type="button" aria-expanded="false" data-i18n="nav.more">更多</button>
   <div class="nav-more-body">
-  <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="nav.alert">到價提醒</b><small data-i18n="nav.alert.sub">收盤價提醒・測試中</small></a>
+  <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="nav.alert">到價提醒</b><small data-i18n="nav.alert.sub">收盤到價提醒（測試中）</small></a>
   <a class="navitem" data-page="p10" href="/deduction"><i>📐</i><b data-i18n="nav.deduct">均線扣抵法</b><small data-i18n="nav.deduct.sub">季線與半年線何時追上</small></a>
   <a class="navitem" data-page="pmac" href="/macro"><i>🏦</i><b data-i18n="nav.macro">利率與購買力</b><small data-i18n="nav.macro.sub">台美日公債・台灣 CPI</small></a>
   <a class="navitem" data-page="p11" href="/consolidation"><i>🧭</i><b data-i18n="nav.lev">正 2 逐月績效</b><small data-i18n="nav.lev.sub">00631L・實際倍數</small></a>
-  <a class="navitem" href="/active-etfs"><i>🏆</i><b>主動式 ETF 排名</b><small>前五名・淨值・持股</small></a>
   <a class="navitem" data-page="p8" href="/risk"><i>🛡️</i><b data-i18n="nav.risk">風控管理</b><small data-i18n="nav.risk.sub">ATR・波動・換手・Beta</small></a>
   <a class="navitem" data-page="pgrow" href="/growth"><i>🌱</i><b data-i18n="nav.grow">長期成長股</b><small data-i18n="nav.grow.sub">十年累計・年化報酬</small></a>
   <a class="navitem" data-page="p7" href="/twr"><i>📈</i><b data-i18n="nav.twr">我的績效</b><small data-i18n="nav.twr.sub">年化報酬與大盤對比</small></a>
-  <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button class="navitem menu-action" id="menuThemeBtn" type="button"><i>☕</i><b data-i18n="nav.theme">外觀</b><small data-i18n="nav.theme.sub">切換店面配色</small></button>
+  <a class="navitem" data-page="p6" href="/about"><i>📖</i><b data-i18n="nav.help">關於我</b><small data-i18n="nav.help.sub">理念與工具說明</small></a>
   <button id="installPwaNav" class="navitem" type="button"><i>📲</i><b data-i18n="nav.install">安裝手機 App</b><small data-i18n="nav.install.sub">加入主畫面，像 App 一樣開啟</small></button>
   </div>
   </div>
@@ -8731,7 +8732,7 @@ try {
 
   <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
 
-  <details class="card home-industry" id="homeIndustryFold">
+  <details class="card home-industry" id="homeIndustryFold" open>
     <summary class="home-industry-head">
       <h2><span class="q-zh">產業速報</span><span class="q-en" style="display:none">Sector brief</span></h2>
       <span class="home-industry-toggle"><span class="fold-closed q-zh">展開</span><span class="fold-open q-zh">收合</span><span class="fold-closed q-en" style="display:none">Show</span><span class="fold-open q-en" style="display:none">Hide</span></span>
@@ -9455,9 +9456,9 @@ const I18N = {
     "nav.group": "Screeners", "nav.group.sub": "Strong stocks · Pullbacks · Purchasing power",
     "nav.baro": "Today's Market", "nav.baro.sub": "Index, breadth, relative median",
     "nav.screen": "Strong Stock Screener", "nav.screen.sub": "Top 300 · bullish stack · above 10MA",
-    "nav.industry": "Industry Analysis", "nav.industry.sub": "Rotation · diffusion · leaders",
+    "nav.industry": "Industry Analysis", "nav.industry.sub": "Momentum diffusion · industry leaders",
     "nav.pull": "Pullback Entries", "nav.pull.sub": "Close back to MA ±3%",
-    "nav.structure": "Breakout Structure", "nav.structure.sub": "U-base · cup · long consolidation",
+    "nav.structure": "Breakout Structure", "nav.structure.sub": "6 months–5 years · U-base and cup",
     "nav.lev": "2x ETF Monthly", "nav.lev.sub": "00631L · realised multiple",
     "nav.macro": "Rates & Purchasing Power", "nav.macro.sub": "TW/US/JP bonds · Taiwan CPI",
     "nav.twr": "My Performance", "nav.twr.sub": "Annualized return vs the index",
@@ -9510,12 +9511,12 @@ const I18N = {
     "risk.needEntry": "Enter an entry price to start stop tracking",
     "risk.t1": "Strong uptrend", "risk.t2": "Leaning bullish", "risk.t3": "Mixed",
     "risk.t4": "Leaning bearish", "risk.t5": "Strong downtrend",
-    "nav.alert": "Price Alerts", "nav.alert.sub": "Close-price alerts · beta",
+    "nav.alert": "Price Alerts", "nav.alert.sub": "Close-price alerts (beta)",
     "nav.fb": "Send Feedback", "nav.fb.sub": "Email the developer",
     "nav.member": "Articles", "nav.member.sub": "Guides & community",
     "nav.pro": "Go Pro", "nav.pro.sub": "New highs · RS ranking",
     "nav.proHigh": "New Highs", "nav.proHigh.sub": "Recent breakout leaders",
-    "nav.proRs": "RS Ranking", "nav.proRs.sub": "Relative strength percentile",
+    "nav.proRs": "RS Ranking", "nav.proRs.sub": "Market relative-strength percentile",
     "nav.help": "About Me", "nav.help.sub": "Philosophy & this tool",
     "nav.support": "Support the café", "nav.support.sub": "Core features stay free · fully optional",
     /* --- 關於我 --- */
@@ -10285,7 +10286,8 @@ applyLang();   /* 依上次選擇的語言與目前分頁初始化介面 */
 fetch('/api/stocklist').then(r=>r.json()).then(list=>{rememberStocks(list);if(LANG==='en'){if(typeof GROW!=='undefined'&&GROW)growRender();if(typeof IND_DATA!=='undefined'&&IND_DATA)renderIndustries();}}).catch(()=>{});
 const activeTab = START_PAGE === 'home' ? 'market'
                 : (START_PAGE === 'p1' || START_PAGE === 'pind'
-                   || START_PAGE === 'pstructure' || START_PAGE === 'p3') ? 'screen'
+                   || START_PAGE === 'pstructure' || START_PAGE === 'p3'
+                   || START_PAGE === 'p9') ? 'screen'
                 : START_PAGE === 'psearch' ? 'search' : 'more';
 document.querySelectorAll('.app-tab').forEach(el =>
   el.classList.toggle('active', el.dataset.tab === activeTab));
