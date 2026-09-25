@@ -91,7 +91,7 @@ def test_gzip_html_is_rewritten_and_sibling_tw_stays():
                 b"<html><head></head><body>"
                 b"<a href='/screener'>screen</a>"
                 b"<a href='/articles'>arts</a>"
-                b"<a href='/comparison'>cmp</a>"
+                b"<a href='/risk'>risk</a>"
                 b"<a href='/industries'>ind</a>"
                 b"<a href='/privacy'>priv</a>"
                 b"<a href='/tw/'>tw cafe</a>"
@@ -122,7 +122,7 @@ def test_gzip_html_is_rewritten_and_sibling_tw_stays():
     text = gzip.decompress(body).decode()
     assert "href='/us/screener'" in text or 'href="/us/screener"' in text
     assert "href='/us/articles'" in text or 'href="/us/articles"' in text
-    assert "href='/us/comparison'" in text or 'href="/us/comparison"' in text
+    assert "href='/us/risk'" in text or 'href="/us/risk"' in text
     assert "href='/us/industries'" in text or 'href="/us/industries"' in text
     assert "href='/us/privacy'" in text or 'href="/us/privacy"' in text
     assert "href='/us/twr'" in text or 'href="/us/twr"' in text
