@@ -1,7 +1,10 @@
 import unittest
 from pathlib import Path
 
-APP = Path(__file__).resolve().parents[1].joinpath("app.py").read_text()
+ROOT = Path(__file__).resolve().parents[3]
+APP = ROOT.joinpath("markets/tw/app.py").read_text()
+MEMBER = ROOT.joinpath("member_system.py").read_text()
+ACCOUNT = ROOT.joinpath("static/account.js").read_text()
 
 
 class TaiwanEpsForecastTest(unittest.TestCase):
@@ -16,12 +19,31 @@ class TaiwanEpsForecastTest(unittest.TestCase):
         self.assertIn('"analyst_count": analyst_count', APP)
         self.assertIn('"estimates": rows[:4]', APP)
 
-    def test_stock_detail_and_coverage_page_include_forecast(self):
-        self.assertIn('"eps_forecast": get_tw_eps_forecast(requested_code)', APP)
-        self.assertIn('<h2>市場 EPS 預估</h2>', APP)
+    def test_eps_forecast_is_not_embedded_in_public_stock_detail(self):
+        self.assertNotIn('"eps_forecast": get_tw_eps_forecast(requested_code)', APP)
+        self.assertIn('data-eps-code="', APP)
+        self.assertIn("loadPrivateTwEpsForecast(d.code, d.close)", APP)
+        self.assertIn("client.api('/tw-eps-forecast/'", APP)
+
+    def test_coverage_page_requires_authenticated_account_api(self):
         self.assertIn('@app.route("/eps-forecast-coverage")', APP)
-        self.assertIn('@app.route("/api/eps-forecast-coverage")', APP)
-        self.assertIn('查看台股 EPS 預估覆蓋', APP)
+        self.assertIn('請先登入 Stock Coffee 帳戶後再查看台股 EPS 預估', APP)
+        self.assertIn("client.api('/tw-eps-coverage')", APP)
+        self.assertIn('return jsonify(ok=False, error="authentication required"), 401', APP)
+
+    def test_member_api_protects_taiwan_eps_with_firebase_login(self):
+        self.assertIn('@app.get("/api/account/tw-eps-forecast/<symbol>")', MEMBER)
+        self.assertIn('@app.get("/api/account/tw-eps-coverage")', MEMBER)
+        block = MEMBER.split('@app.get("/api/account/tw-eps-forecast/<symbol>")', 1)[1]
+        block = block.split('if market == "us"', 1)[0]
+        self.assertGreaterEqual(block.count('@_auth_required'), 2)
+        self.assertIn('market_module.get_tw_eps_forecast(symbol)', block)
+        self.assertIn('market_module.tw_eps_forecast_coverage()', block)
+
+    def test_account_client_exposes_safe_authenticated_fetch(self):
+        self.assertIn('window.StockCoffeeAccount = {', ACCOUNT)
+        self.assertIn('isSignedIn: () => Boolean(state.auth?.currentUser)', ACCOUNT)
+        self.assertIn('window.dispatchEvent(new CustomEvent("stockcoffee-auth-changed"', ACCOUNT)
 
     def test_stock_detail_calculates_three_year_cagr_and_forward_pe(self):
         self.assertIn("targets=[2026,2027,2028]", APP)
