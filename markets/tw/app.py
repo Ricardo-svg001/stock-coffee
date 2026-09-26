@@ -8228,8 +8228,11 @@ try {
     #stockDetail>.card{max-width:none;min-width:0;margin:0}
     #stockDetail>.card:first-child{grid-area:hero}
     #stockDetail>.card:nth-child(2){grid-area:metrics}
-    #stockDetail>.stock-chart{grid-area:chart;display:flex;flex-direction:column;min-height:540px}
+    #stockDetail>.stock-chart{grid-area:chart;display:flex;flex-direction:column;min-height:540px;position:relative;overflow:visible}
     #stockDetail>.stock-chart svg{flex:1;min-height:0;height:100%}
+    /* 保留原行情列的空間，避免上移 tooltip 後改變折線圖高度。 */
+    #stockDetail>.stock-chart::after{content:"";display:block;min-height:22px;margin-top:6px}
+    #stockDetail>.stock-chart>.stock-chart-hover-read{position:absolute;bottom:calc(100% + 10px);top:auto;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center;overflow-wrap:anywhere;pointer-events:none;z-index:5}
     #stockDetail>.stock-trend-card{grid-area:trend}
     #stockDetail>.stock-industry-card{grid-area:industry}
     #stockDetail>.stock-fundamentals-card{grid-area:fundamentals}
