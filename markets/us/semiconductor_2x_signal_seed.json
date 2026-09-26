@@ -943,6 +943,505 @@
     "recession": "FRED / USREC (NBER recession indicator)",
     "sahm": "FRED / SAHMREALTIME"
   },
-  "fetched_at": "2026-09-26 11:28 UTC",
+  "monthly": {
+    "rows": [
+      {
+        "m": "2024-09",
+        "idx": 0.28,
+        "etf": 1.3,
+        "ratio": 4.71,
+        "partial": false,
+        "from_date": "2024-08-30",
+        "to_date": "2024-09-30"
+      },
+      {
+        "m": "2024-10",
+        "idx": -4.37,
+        "etf": 3.25,
+        "ratio": -0.74,
+        "partial": false,
+        "from_date": "2024-09-30",
+        "to_date": "2024-10-31"
+      },
+      {
+        "m": "2024-11",
+        "idx": -0.41,
+        "etf": 1.77,
+        "ratio": -4.33,
+        "partial": false,
+        "from_date": "2024-10-31",
+        "to_date": "2024-11-29"
+      },
+      {
+        "m": "2024-12",
+        "idx": 1.08,
+        "etf": 3.4,
+        "ratio": 3.14,
+        "partial": false,
+        "from_date": "2024-11-29",
+        "to_date": "2024-12-31"
+      },
+      {
+        "m": "2025-01",
+        "idx": 0.72,
+        "etf": -15.12,
+        "ratio": -20.96,
+        "partial": false,
+        "from_date": "2024-12-31",
+        "to_date": "2025-01-31"
+      },
+      {
+        "m": "2025-02",
+        "idx": -4.97,
+        "etf": -3.18,
+        "ratio": 0.64,
+        "partial": false,
+        "from_date": "2025-01-31",
+        "to_date": "2025-02-28"
+      },
+      {
+        "m": "2025-03",
+        "idx": -10.41,
+        "etf": -24.6,
+        "ratio": 2.36,
+        "partial": false,
+        "from_date": "2025-02-28",
+        "to_date": "2025-03-31"
+      },
+      {
+        "m": "2025-04",
+        "idx": -0.94,
+        "etf": -4.34,
+        "ratio": 4.59,
+        "partial": false,
+        "from_date": "2025-03-31",
+        "to_date": "2025-04-30"
+      },
+      {
+        "m": "2025-05",
+        "idx": 12.48,
+        "etf": 42.24,
+        "ratio": 3.38,
+        "partial": false,
+        "from_date": "2025-04-30",
+        "to_date": "2025-05-30"
+      },
+      {
+        "m": "2025-06",
+        "idx": 16.57,
+        "etf": 34.74,
+        "ratio": 2.1,
+        "partial": false,
+        "from_date": "2025-05-30",
+        "to_date": "2025-06-30"
+      },
+      {
+        "m": "2025-07",
+        "idx": 1.11,
+        "etf": 15.89,
+        "ratio": 14.36,
+        "partial": false,
+        "from_date": "2025-06-30",
+        "to_date": "2025-07-31"
+      },
+      {
+        "m": "2025-08",
+        "idx": 1.09,
+        "etf": -1.62,
+        "ratio": -1.49,
+        "partial": false,
+        "from_date": "2025-07-31",
+        "to_date": "2025-08-29"
+      },
+      {
+        "m": "2025-09",
+        "idx": 12.36,
+        "etf": 17.36,
+        "ratio": 1.4,
+        "partial": false,
+        "from_date": "2025-08-29",
+        "to_date": "2025-09-30"
+      },
+      {
+        "m": "2025-10",
+        "idx": 13.48,
+        "etf": 22.1,
+        "ratio": 1.64,
+        "partial": false,
+        "from_date": "2025-09-30",
+        "to_date": "2025-10-31"
+      },
+      {
+        "m": "2025-11",
+        "idx": -2.82,
+        "etf": -12.97,
+        "ratio": 4.61,
+        "partial": false,
+        "from_date": "2025-10-31",
+        "to_date": "2025-11-28"
+      },
+      {
+        "m": "2025-12",
+        "idx": 0.83,
+        "etf": -0.19,
+        "ratio": -0.23,
+        "partial": false,
+        "from_date": "2025-11-28",
+        "to_date": "2025-12-31"
+      },
+      {
+        "m": "2026-01",
+        "idx": 12.92,
+        "etf": 11.46,
+        "ratio": 0.89,
+        "partial": false,
+        "from_date": "2025-12-31",
+        "to_date": "2026-01-30"
+      },
+      {
+        "m": "2026-02",
+        "idx": 1.25,
+        "etf": -9.7,
+        "ratio": -7.77,
+        "partial": false,
+        "from_date": "2026-01-30",
+        "to_date": "2026-02-27"
+      },
+      {
+        "m": "2026-03",
+        "idx": -6.3,
+        "etf": -9.27,
+        "ratio": 1.47,
+        "partial": false,
+        "from_date": "2026-02-27",
+        "to_date": "2026-03-31"
+      },
+      {
+        "m": "2026-04",
+        "idx": 38.42,
+        "etf": 62.17,
+        "ratio": 1.62,
+        "partial": false,
+        "from_date": "2026-03-31",
+        "to_date": "2026-04-30"
+      },
+      {
+        "m": "2026-05",
+        "idx": 22.14,
+        "etf": 31.33,
+        "ratio": 1.41,
+        "partial": false,
+        "from_date": "2026-04-30",
+        "to_date": "2026-05-29"
+      },
+      {
+        "m": "2026-06",
+        "idx": 11.05,
+        "etf": 2.1,
+        "ratio": 0.19,
+        "partial": false,
+        "from_date": "2026-05-29",
+        "to_date": "2026-06-30"
+      },
+      {
+        "m": "2026-07",
+        "idx": -20.61,
+        "etf": -24.53,
+        "ratio": 1.19,
+        "partial": false,
+        "from_date": "2026-06-30",
+        "to_date": "2026-07-31"
+      },
+      {
+        "m": "2026-08",
+        "idx": 1.98,
+        "etf": 7.56,
+        "ratio": 3.82,
+        "partial": false,
+        "from_date": "2026-07-31",
+        "to_date": "2026-08-31"
+      },
+      {
+        "m": "2026-09",
+        "idx": 9.83,
+        "etf": 12.85,
+        "ratio": 1.31,
+        "partial": true,
+        "from_date": "2026-08-31",
+        "to_date": "2026-09-25"
+      }
+    ],
+    "years": [
+      {
+        "y": 2026,
+        "n": 8,
+        "partial": true,
+        "idx": 62.85,
+        "etf": 61.19,
+        "ratio": 0.97,
+        "months": [
+          {
+            "m": "2026-09",
+            "idx": 9.83,
+            "etf": 12.85,
+            "ratio": 1.31,
+            "partial": true,
+            "from_date": "2026-08-31",
+            "to_date": "2026-09-25"
+          },
+          {
+            "m": "2026-08",
+            "idx": 1.98,
+            "etf": 7.56,
+            "ratio": 3.82,
+            "partial": false,
+            "from_date": "2026-07-31",
+            "to_date": "2026-08-31"
+          },
+          {
+            "m": "2026-07",
+            "idx": -20.61,
+            "etf": -24.53,
+            "ratio": 1.19,
+            "partial": false,
+            "from_date": "2026-06-30",
+            "to_date": "2026-07-31"
+          },
+          {
+            "m": "2026-06",
+            "idx": 11.05,
+            "etf": 2.1,
+            "ratio": 0.19,
+            "partial": false,
+            "from_date": "2026-05-29",
+            "to_date": "2026-06-30"
+          },
+          {
+            "m": "2026-05",
+            "idx": 22.14,
+            "etf": 31.33,
+            "ratio": 1.41,
+            "partial": false,
+            "from_date": "2026-04-30",
+            "to_date": "2026-05-29"
+          },
+          {
+            "m": "2026-04",
+            "idx": 38.42,
+            "etf": 62.17,
+            "ratio": 1.62,
+            "partial": false,
+            "from_date": "2026-03-31",
+            "to_date": "2026-04-30"
+          },
+          {
+            "m": "2026-03",
+            "idx": -6.3,
+            "etf": -9.27,
+            "ratio": 1.47,
+            "partial": false,
+            "from_date": "2026-02-27",
+            "to_date": "2026-03-31"
+          },
+          {
+            "m": "2026-02",
+            "idx": 1.25,
+            "etf": -9.7,
+            "ratio": -7.77,
+            "partial": false,
+            "from_date": "2026-01-30",
+            "to_date": "2026-02-27"
+          },
+          {
+            "m": "2026-01",
+            "idx": 12.92,
+            "etf": 11.46,
+            "ratio": 0.89,
+            "partial": false,
+            "from_date": "2025-12-31",
+            "to_date": "2026-01-30"
+          }
+        ]
+      },
+      {
+        "y": 2025,
+        "n": 12,
+        "partial": false,
+        "idx": 42.23,
+        "etf": 61.22,
+        "ratio": 1.45,
+        "months": [
+          {
+            "m": "2025-12",
+            "idx": 0.83,
+            "etf": -0.19,
+            "ratio": -0.23,
+            "partial": false,
+            "from_date": "2025-11-28",
+            "to_date": "2025-12-31"
+          },
+          {
+            "m": "2025-11",
+            "idx": -2.82,
+            "etf": -12.97,
+            "ratio": 4.61,
+            "partial": false,
+            "from_date": "2025-10-31",
+            "to_date": "2025-11-28"
+          },
+          {
+            "m": "2025-10",
+            "idx": 13.48,
+            "etf": 22.1,
+            "ratio": 1.64,
+            "partial": false,
+            "from_date": "2025-09-30",
+            "to_date": "2025-10-31"
+          },
+          {
+            "m": "2025-09",
+            "idx": 12.36,
+            "etf": 17.36,
+            "ratio": 1.4,
+            "partial": false,
+            "from_date": "2025-08-29",
+            "to_date": "2025-09-30"
+          },
+          {
+            "m": "2025-08",
+            "idx": 1.09,
+            "etf": -1.62,
+            "ratio": -1.49,
+            "partial": false,
+            "from_date": "2025-07-31",
+            "to_date": "2025-08-29"
+          },
+          {
+            "m": "2025-07",
+            "idx": 1.11,
+            "etf": 15.89,
+            "ratio": 14.36,
+            "partial": false,
+            "from_date": "2025-06-30",
+            "to_date": "2025-07-31"
+          },
+          {
+            "m": "2025-06",
+            "idx": 16.57,
+            "etf": 34.74,
+            "ratio": 2.1,
+            "partial": false,
+            "from_date": "2025-05-30",
+            "to_date": "2025-06-30"
+          },
+          {
+            "m": "2025-05",
+            "idx": 12.48,
+            "etf": 42.24,
+            "ratio": 3.38,
+            "partial": false,
+            "from_date": "2025-04-30",
+            "to_date": "2025-05-30"
+          },
+          {
+            "m": "2025-04",
+            "idx": -0.94,
+            "etf": -4.34,
+            "ratio": 4.59,
+            "partial": false,
+            "from_date": "2025-03-31",
+            "to_date": "2025-04-30"
+          },
+          {
+            "m": "2025-03",
+            "idx": -10.41,
+            "etf": -24.6,
+            "ratio": 2.36,
+            "partial": false,
+            "from_date": "2025-02-28",
+            "to_date": "2025-03-31"
+          },
+          {
+            "m": "2025-02",
+            "idx": -4.97,
+            "etf": -3.18,
+            "ratio": 0.64,
+            "partial": false,
+            "from_date": "2025-01-31",
+            "to_date": "2025-02-28"
+          },
+          {
+            "m": "2025-01",
+            "idx": 0.72,
+            "etf": -15.12,
+            "ratio": -20.96,
+            "partial": false,
+            "from_date": "2024-12-31",
+            "to_date": "2025-01-31"
+          }
+        ]
+      },
+      {
+        "y": 2024,
+        "n": 4,
+        "partial": true,
+        "idx": -3.47,
+        "etf": 10.06,
+        "ratio": -2.9,
+        "months": [
+          {
+            "m": "2024-12",
+            "idx": 1.08,
+            "etf": 3.4,
+            "ratio": 3.14,
+            "partial": false,
+            "from_date": "2024-11-29",
+            "to_date": "2024-12-31"
+          },
+          {
+            "m": "2024-11",
+            "idx": -0.41,
+            "etf": 1.77,
+            "ratio": -4.33,
+            "partial": false,
+            "from_date": "2024-10-31",
+            "to_date": "2024-11-29"
+          },
+          {
+            "m": "2024-10",
+            "idx": -4.37,
+            "etf": 3.25,
+            "ratio": -0.74,
+            "partial": false,
+            "from_date": "2024-09-30",
+            "to_date": "2024-10-31"
+          },
+          {
+            "m": "2024-09",
+            "idx": 0.28,
+            "etf": 1.3,
+            "ratio": 4.71,
+            "partial": false,
+            "from_date": "2024-08-30",
+            "to_date": "2024-09-30"
+          }
+        ]
+      }
+    ],
+    "months": 24,
+    "data_date": "2026-09-25",
+    "from_date": "2024-08-30",
+    "cum_idx": 123.6,
+    "cum_etf": 186.02,
+    "cum_ratio": 1.51,
+    "idx_symbol": "SOX",
+    "etf_symbol": "USD",
+    "sources": {
+      "idx": "FRED / NASDAQSOX",
+      "etf": "Nasdaq / USD"
+    },
+    "return_basis": "split-adjusted price return, excluding dividends"
+  },
+  "fetched_at": "2026-09-26 12:20 UTC",
   "data_source": "seed"
 }

@@ -2998,7 +2998,7 @@ def _std(values):
 LEV_SYMBOL = "QLD"
 LEV_NAME = "ProShares Ultra QQQ"
 
-SEMICONDUCTOR_2X_SIGNAL_CACHE = "semiconductor_2x_signal_v1.json"
+SEMICONDUCTOR_2X_SIGNAL_CACHE = "semiconductor_2x_signal_v2.json"
 SEMICONDUCTOR_2X_BAND_PCT = 3.0
 SEMICONDUCTOR_2X_SEED_FILE = os.path.join(BASE_DIR, "semiconductor_2x_signal_seed.json")
 _SEMICONDUCTOR_2X_REFRESH_LOCK = threading.Lock()
@@ -3089,6 +3089,140 @@ def _semiconductor_2x_snapshot(sox_rows, usrec_rows, sahm_rows,
     }
 
 
+def _semiconductor_2x_etf_history():
+    """Actual split-adjusted USD closing prices; never synthesize a 2x return."""
+    start = (_utcnow() - timedelta(days=950)).strftime("%Y-%m-%d")
+    end = _utcnow().strftime("%Y-%m-%d")
+    try:
+        response = requests.get(
+            "https://api.nasdaq.com/api/quote/USD/historical",
+            params={"assetclass": "etf", "fromdate": start, "todate": end, "limit": 9999},
+            headers=HEADERS, timeout=(5, 15))
+        response.raise_for_status()
+        raw = ((response.json().get("data") or {}).get("tradesTable") or {}).get("rows") or []
+        rows = []
+        for item in raw:
+            try:
+                value = float(str(item["close"]).replace("$", "").replace(",", ""))
+                day = datetime.strptime(item["date"], "%m/%d/%Y").strftime("%Y-%m-%d")
+                if math.isfinite(value) and value > 0:
+                    rows.append((day, value))
+            except (KeyError, TypeError, ValueError):
+                continue
+        if len(rows) < 500:
+            raise ValueError("USD history is incomplete")
+        return {"rows": sorted(rows), "source": "Nasdaq / USD"}
+    except Exception:
+        # Yahoo's close is split-adjusted; adjclose would also include distributions.
+        response = requests.get(
+            "https://query1.finance.yahoo.com/v8/finance/chart/USD",
+            params={"range": "5y", "interval": "1d"},
+            headers={"User-Agent": "Mozilla/5.0"}, timeout=(5, 15))
+        response.raise_for_status()
+        result = response.json()["chart"]["result"][0]
+        values = result["indicators"]["quote"][0]["close"]
+        rows = [(datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d"), float(v))
+                for t, v in zip(result["timestamp"], values)
+                if v is not None and math.isfinite(float(v)) and float(v) > 0]
+        if len(rows) < 500:
+            raise ValueError("USD history is incomplete")
+        return {"rows": sorted(rows), "source": "Yahoo Finance / USD"}
+
+
+def _semiconductor_2x_monthly(sox_rows, etf_rows, months=24, etf_source="Nasdaq / USD"):
+    """24 completed calendar months plus MTD, using common-date month-end closes."""
+    def clean(rows):
+        out = {}
+        for day, value in rows:
+            try:
+                datetime.strptime(str(day), "%Y-%m-%d")
+                value = float(value)
+                if math.isfinite(value) and value > 0:
+                    out[str(day)] = value
+            except (TypeError, ValueError):
+                continue
+        return out
+
+    idx, etf = clean(sox_rows), clean(etf_rows)
+    dates = sorted(set(idx) & set(etf))
+    if not dates:
+        raise ValueError("SOX and USD have no shared trading dates")
+    last = dates[-1]
+    ends = {}
+    for day in dates:
+        ends[day[:7]] = (day, idx[day], etf[day])
+
+    def expected_end(month):
+        year, number = map(int, month.split("-"))
+        following = datetime(year + (number == 12), number % 12 + 1, 1)
+        day = (following - timedelta(days=1)).date()
+        holidays = _market_holidays("us", [year])
+        while day.weekday() >= 5 or day in holidays:
+            day -= timedelta(days=1)
+        return day.isoformat()
+
+    ordered, rows = sorted(ends), []
+    for previous, current in zip(ordered, ordered[1:]):
+        py, pm = map(int, previous.split("-"))
+        cy, cm = map(int, current.split("-"))
+        if cy * 12 + cm != py * 12 + pm + 1:
+            continue  # A missing month must not become a multi-month "monthly" return.
+        baseline, close = ends[previous], ends[current]
+        if baseline[0] != expected_end(previous):
+            continue
+        ir, er = close[1] / baseline[1] - 1, close[2] / baseline[2] - 1
+        rows.append({"m": current, "idx": round(ir * 100, 2), "etf": round(er * 100, 2),
+                     "ratio": round(er / ir, 2) if abs(ir) > 0.002 + 1e-12 else None,
+                     "partial": close[0] < expected_end(current),
+                     "from_date": baseline[0], "to_date": close[0], "_ir": ir, "_er": er})
+    full = [r for r in rows if not r["partial"]][-months:]
+    if len(full) < months:
+        raise ValueError("SOX / USD require %s complete monthly returns" % months)
+    month_numbers = [int(r["m"][:4]) * 12 + int(r["m"][5:]) for r in full]
+    if any(b - a != 1 for a, b in zip(month_numbers, month_numbers[1:])):
+        raise ValueError("SOX / USD monthly history has missing calendar months")
+    rows = [r for r in rows if r["m"] >= full[0]["m"]]
+
+    def cum(rs, key):
+        result = 1.0
+        for row in rs:
+            result *= 1 + row[key]
+        return result - 1
+
+    def public(row):
+        return {k: v for k, v in row.items() if not k.startswith("_")}
+
+    years = []
+    for year in sorted({r["m"][:4] for r in rows}, reverse=True):
+        group = [r for r in rows if r["m"].startswith(year)]
+        complete = [r for r in group if not r["partial"]]
+        ir, er = (cum(complete, k) if complete else None for k in ("_ir", "_er"))
+        years.append({"y": int(year), "n": len(complete), "partial": len(complete) < 12,
+                      "idx": round(ir * 100, 2) if ir is not None else None,
+                      "etf": round(er * 100, 2) if er is not None else None,
+                      "ratio": round(er / ir, 2) if ir is not None and abs(ir) > 0.002 + 1e-12 else None,
+                      "months": [public(r) for r in reversed(group)]})
+    ir, er = (cum(full, k) for k in ("_ir", "_er"))
+    return {"rows": [public(r) for r in rows], "years": years, "months": len(full),
+            "data_date": last, "from_date": full[0]["from_date"],
+            "cum_idx": round(ir * 100, 2), "cum_etf": round(er * 100, 2),
+            "cum_ratio": round(er / ir, 2) if abs(ir) > 0.002 + 1e-12 else None,
+            "idx_symbol": "SOX", "etf_symbol": "USD",
+            "sources": {"idx": "FRED / NASDAQSOX", "etf": etf_source},
+            "return_basis": "split-adjusted price return, excluding dividends"}
+
+
+def _semiconductor_2x_monthly_fallback():
+    candidates = [(_load_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, None) or {}).get("monthly"),
+                  (_load_semiconductor_2x_seed() or {}).get("monthly")]
+    candidates = [d for d in candidates if isinstance(d, dict) and d.get("months") == 24]
+    if not candidates:
+        return None
+    view = dict(max(candidates, key=lambda d: d.get("data_date", "")))
+    view["stale"] = True
+    return view
+
+
 def _semiconductor_2x_usable(data):
     if not isinstance(data, dict):
         return False
@@ -3121,13 +3255,22 @@ def _load_semiconductor_2x_seed():
 def _refresh_semiconductor_2x_signal():
     """Only replace the last successful snapshot after all three series succeed."""
     try:
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            etf_future = pool.submit(_semiconductor_2x_etf_history)
             futures = [
-                pool.submit(lambda: _fred_series_raw("NASDAQSOX", years=2)),
+                pool.submit(lambda: _fred_series_raw("NASDAQSOX", years=3)),
                 pool.submit(lambda: _fred_series_raw("USREC", years=2)),
                 pool.submit(lambda: _fred_series_raw("SAHMREALTIME", years=2)),
             ]
-            payload = _semiconductor_2x_snapshot(*(f.result() for f in futures))
+            series = [f.result() for f in futures]
+            payload = _semiconductor_2x_snapshot(*series)
+            try:
+                etf = etf_future.result()
+                payload["monthly"] = _semiconductor_2x_monthly(
+                    series[0], etf["rows"], etf_source=etf["source"])
+            except Exception as exc:
+                payload["monthly"] = _semiconductor_2x_monthly_fallback()
+                app.logger.warning("Semiconductor monthly refresh failed: %s", type(exc).__name__)
         if not _semiconductor_2x_usable(payload):
             raise ValueError("incomplete semiconductor strategy data")
         payload["fetched_at"] = _utcnow().strftime("%Y-%m-%d %H:%M UTC")
@@ -14545,8 +14688,9 @@ main{max-width:960px;margin:auto;padding:24px 18px 70px}.back{color:var(--carame
 .hero h1{margin:0 0 8px;font-size:28px}.muted{color:var(--mocha);line-height:1.7}.status{font-size:24px;font-weight:900;margin-top:12px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metric{padding:14px;border:1px solid var(--grounds);border-radius:14px;background:#fff}
 .metric small{display:block;color:var(--mocha);font-weight:700}.metric b{display:block;font-size:24px;margin-top:5px}.ok{color:var(--green)}.bad{color:var(--red)}
-.rule{line-height:1.8}.locked{text-align:center;padding:28px}.chart{width:100%;height:250px;margin-top:12px}.chart svg{width:100%;height:100%;overflow:visible}.chart text{font-size:11px;fill:var(--mocha)}
-@media(max-width:680px){.grid{grid-template-columns:1fr}.hero h1{font-size:24px}}
+.rule{line-height:1.8}.locked{text-align:center;padding:28px}.chart{width:100%;height:250px;margin-top:12px}.chart svg{width:100%;height:100%;overflow:visible;touch-action:pan-y;cursor:crosshair}#chartRead{min-height:44px;margin-top:12px;font-size:13px;line-height:1.7;color:var(--mocha);overflow-wrap:anywhere}.chart text{font-size:11px;fill:var(--mocha)}
+.monthly-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.monthly-summary small,.monthly-summary b{display:block}.monthly-summary b{font-size:24px;margin-top:6px}.monthly-year{border:1px solid var(--grounds);border-radius:14px;margin-top:12px;overflow:hidden}.monthly-year summary{cursor:pointer;padding:14px;background:var(--milk);font-weight:800}.monthly-year-body{padding:12px}.year-totals{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:10px;font-size:13px}.monthly-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}.monthly-table th,.monthly-table td{padding:10px 5px;border-bottom:1px solid var(--grounds);text-align:right}.monthly-table th:first-child,.monthly-table td:first-child{text-align:left}.monthly-table tr:last-child td{border-bottom:0}.monthly-badge{font-size:10px;color:var(--mocha);white-space:nowrap}.monthly-meta{font-size:13px;line-height:1.8;color:var(--mocha)}
+@media(max-width:680px){.monthly-summary{grid-template-columns:1fr}.monthly-summary b{font-size:22px}.monthly-table{font-size:12px}.monthly-table th,.monthly-table td{padding:10px 3px}.grid{grid-template-columns:1fr}.hero h1{font-size:24px}}
 </style></head><body><main>
 <a class="back" href="/consolidation">← 返回正2 逐月績效</a>
 <section class="hero"><div class="muted">僅限私人研究帳戶</div><h1>SOX 100MA × 半導體正二</h1><div id="headline" class="status">正在確認登入與權限…</div><div id="asof" class="muted"></div></section>
@@ -14555,7 +14699,7 @@ main{max-width:960px;margin:auto;padding:24px 18px 70px}.back{color:var(--carame
 <div class="metric"><small>費半 SOX</small><b id="soxClose">—</b></div>
 <div class="metric"><small>100MA</small><b id="ma100">—</b></div>
 <div class="metric"><small>距 100MA</small><b id="gap">—</b></div>
-</div><div id="chart" class="chart"></div><p class="muted" id="band"></p></section>
+</div><div id="chartRead" aria-live="polite">移動滑鼠或拖曳折線圖，查看每日 SOX 與 100MA。</div><div id="chart" class="chart"></div><p class="muted" id="band"></p></section>
 <section class="card"><h2>景氣衰退濾網</h2><div class="grid">
 <div class="metric"><small>NBER / USREC</small><b id="usrec">—</b><span class="muted" id="usrecDate"></span></div>
 <div class="metric"><small>Sahm Rule</small><b id="sahm">—</b><span class="muted" id="sahmDate"></span></div>
@@ -14566,6 +14710,11 @@ main{max-width:960px;margin:auto;padding:24px 18px 70px}.back{color:var(--carame
 <p><b>景氣條件：</b>NBER recession indicator（USREC）進入衰退，或 Sahm Rule 即時指標 ≥ 0.50，則暫停正二買入。</p>
 <p><b>執行工具：</b>USD（ProShares Ultra Semiconductors）為半導體每日 2x；它追蹤 Dow Jones U.S. Semiconductors Index，並不是 SOX 本身的 2x。</p>
 <p class="muted">這一頁只把既定策略機械化，不預測高低點；槓桿 ETF 為每日重設，長期報酬不等於標的區間報酬固定乘二。</p>
+</section>
+<section class="card"><h2>近兩年逐月報酬與實際倍數</h2>
+<p class="monthly-meta">正1：SOX 費半指數 · 正2：USD 半導體每日 2x ETF。USD 追蹤 Dow Jones U.S. Semiconductors Index，與 SOX 成分及權重不同，這是兩者實際報酬的比較。</p>
+<div id="monthlyStatus" class="monthly-meta"></div><div id="monthlySummary" class="monthly-summary"></div><div id="monthlyYears"></div>
+<p class="monthly-meta">月報酬＝本月底收盤價 ÷ 上月底收盤價 − 1；實際倍數＝正2 月報酬 ÷ 正1 月報酬。採兩邊同日期的收盤價，已還原拆股、不含配息；倍數以未四捨五入的報酬計算。SOX 月報酬絕對值 ≤ 0.2% 時，倍數顯示「—」。彙總只計入 24 個完整月份，本月另標示「未完月」。</p>
 </section></div>
 <section id="locked" class="card locked">私人研究資料尚未解鎖。</section>
 <script type="module">
@@ -14575,13 +14724,55 @@ const $=s=>document.querySelector(s);
 const fmt=(v,d=2)=>Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
 function draw(rows){
  if(!Array.isArray(rows)||rows.length<2)return;
- const w=820,h=220,p=28, vals=rows.flatMap(r=>[Number(r.close),Number(r.ma100)]).filter(Number.isFinite);
+ const w=820,h=220,p=28,vals=rows.flatMap(r=>[Number(r.close),Number(r.ma100)]).filter(Number.isFinite);
  const lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,hi-lo),x=i=>p+i*(w-p*2)/(rows.length-1),y=v=>h-p-(v-lo)*(h-p*2)/span;
  const path=k=>rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(Number(r[k])).toFixed(1)).join(' ');
- $('#chart').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="SOX 與 100MA 走勢"><path d="'+path('close')+'" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="'+path('ma100')+'" fill="none" stroke="#8a4f2d" stroke-width="2"/><text x="'+p+'" y="16">SOX</text><text x="'+(p+48)+'" y="16" fill="#8a4f2d">100MA</text></svg>';
+ $('#chart').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" tabindex="0" aria-label="SOX 與 100MA 走勢，可用左右方向鍵查看日期"><path d="'+path('close')+'" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="'+path('ma100')+'" fill="none" stroke="#8a4f2d" stroke-width="2"/><line class="sox-guide" y1="'+p+'" y2="'+(h-p)+'" stroke="#735943" stroke-dasharray="4 3" opacity=".5"/><circle class="sox-dot" r="4" fill="currentColor"/><circle class="ma-dot" r="4" fill="#8a4f2d"/><text x="'+p+'" y="16">SOX</text><text x="'+(p+48)+'" y="16">100MA</text><text x="'+p+'" y="'+(h-3)+'">'+rows[0].date+'</text><text x="'+(w-p)+'" y="'+(h-3)+'" text-anchor="end">'+rows.at(-1).date+'</text></svg>';
+ const svg=$('#chart svg'),guide=svg.querySelector('.sox-guide'),dot=svg.querySelector('.sox-dot'),maDot=svg.querySelector('.ma-dot');
+ let selected=rows.length-1;
+ const show=i=>{
+  selected=Math.max(0,Math.min(rows.length-1,i));const r=rows[selected],gx=x(selected),gap=(Number(r.close)/Number(r.ma100)-1)*100;
+  $('#chartRead').textContent=r.date+'　SOX '+fmt(r.close)+'　100MA '+fmt(r.ma100)+'　距 100MA '+(gap>=0?'+':'')+fmt(gap)+'%';
+  guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);dot.setAttribute('cx',gx);dot.setAttribute('cy',y(Number(r.close)));maDot.setAttribute('cx',gx);maDot.setAttribute('cy',y(Number(r.ma100)));
+ };
+ const inspect=e=>{
+  const matrix=svg.getScreenCTM();if(!matrix)return;
+  const point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;
+  const local=point.matrixTransform(matrix.inverse());show(Math.round((local.x-p)/(w-p*2)*(rows.length-1)));
+ };
+ svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId))inspect(e)});
+ svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);inspect(e)});
+ const release=e=>{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)};
+ svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);
+ svg.addEventListener('mouseleave',()=>show(rows.length-1));
+ svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(selected+(e.key==='ArrowLeft'?-1:1))}});
+ show(selected);
 }
+function renderMonthly(data){
+ const status=$('#monthlyStatus'),summary=$('#monthlySummary'),years=$('#monthlyYears');summary.innerHTML='';years.innerHTML='';
+ if(!data?.years?.length){status.textContent='月報酬資料正在背景更新，請稍後重新整理。';return}
+ const pct=v=>v==null?'—':(Number(v)>0?'+':'')+fmt(v)+'%';
+ const multiple=v=>v==null?'—':fmt(v)+'x';
+ const color=v=>Number(v)>0?'ok':Number(v)<0?'bad':'';
+ status.textContent='近 '+data.months+' 個完整月份 · '+data.from_date+' ～ '+data.data_date+(data.stale?' · 沿用最近成功月報酬資料':'')+'；未完月不列入彙總。';
+ [['SOX 正1累積',data.cum_idx,pct],['USD 正2累積',data.cum_etf,pct],['累積實際倍數',data.cum_ratio,multiple]].forEach(([label,value,format])=>{
+  const card=document.createElement('div');card.className='metric';const small=document.createElement('small'),big=document.createElement('b');small.textContent=label;big.textContent=format(value);big.className=color(value);card.append(small,big);summary.append(card);
+ });
+ data.years.forEach((year,i)=>{
+  const details=document.createElement('details');details.className='monthly-year';details.open=i===0;
+  const heading=document.createElement('summary');heading.textContent=year.y+' 年 · '+year.n+' 個完整月'+(year.partial?'（區間年度）':'');details.append(heading);
+  const body=document.createElement('div');body.className='monthly-year-body';
+  const totals=document.createElement('div');totals.className='year-totals';totals.textContent='SOX 正1 '+pct(year.idx)+'　USD 正2 '+pct(year.etf)+'　實際倍數 '+multiple(year.ratio);body.append(totals);
+  const table=document.createElement('table');table.className='monthly-table';table.innerHTML='<thead><tr><th scope="col">月份</th><th scope="col">正1 SOX</th><th scope="col">正2 USD</th><th scope="col">實際倍數</th></tr></thead>';const tbody=document.createElement('tbody');
+  year.months.forEach(row=>{const tr=document.createElement('tr');tr.title=row.from_date+' ～ '+row.to_date;
+   [row.m.slice(5)+'月'+(row.partial?'（未完月）':''),pct(row.idx),pct(row.etf),multiple(row.ratio)].forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===1||index===2)td.className=color(index===1?row.idx:row.etf);tr.append(td)});tbody.append(tr);
+  });table.append(tbody);body.append(table);details.append(body);years.append(details);
+ });
+}
+
 async function render(user){
  const locked=$('#locked'),content=$('#content'),headline=$('#headline');
+ content.style.display='none';locked.style.display='block';
  if(!user){headline.textContent='請先登入你的 Stock Coffee 帳戶';locked.textContent='未登入，策略內容不顯示。';return}
  try{
   const token=await user.getIdToken();
@@ -14601,7 +14792,7 @@ async function render(user){
   $('#usrec').textContent=n.triggered?'衰退期':'非衰退期';$('#usrec').className=n.triggered?'bad':'ok';$('#usrecDate').textContent=n.date||'';
   $('#sahm').textContent=fmt(sh.value,2)+' / 0.50';$('#sahm').className=sh.triggered?'bad':'ok';$('#sahmDate').textContent=sh.date||'';
   $('#blocked').textContent=r.blocked?'暫停':'未阻擋';$('#blocked').className=r.blocked?'bad':'ok';
-  draw(d.history||[]);locked.style.display='none';content.style.display='block';
+  draw(d.history||[]);renderMonthly(d.monthly);locked.style.display='none';content.style.display='block';
  }catch(e){headline.textContent='私人策略資料目前無法載入';locked.textContent=String(e.message||e)}
 }
 try{
