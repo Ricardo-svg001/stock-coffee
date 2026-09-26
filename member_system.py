@@ -199,18 +199,30 @@ def _auth_required(fn):
 def _private_research_allowlists() -> tuple[set[str], set[str]]:
     """Return normalized private-research emails and Firebase UIDs.
 
-    Backward compatibility: early setup guidance led some deployments to put an
-    email address in PRIVATE_RESEARCH_UIDS. Treat any value containing "@" as
-    an email regardless of which of the two env vars it came from. This keeps
-    access fail-closed while avoiding a silent lockout for an already-authenticated
-    owner account.
+    Accept common deployment-console input shapes such as:
+    - owner@example.com
+    - "owner@example.com"
+    - PRIVATE_RESEARCH_EMAILS=owner@example.com
+    - newline / semicolon / comma separated values
+
+    Any value containing "@" is matched as an email; other values are treated
+    as Firebase UIDs. Empty or malformed entries are ignored.
     """
     raw_values = []
     for env_name in ("PRIVATE_RESEARCH_EMAILS", "PRIVATE_RESEARCH_UIDS"):
-        raw_values.extend(
-            x.strip() for x in (os.environ.get(env_name) or "").split(",")
-            if x.strip()
-        )
+        raw = (os.environ.get(env_name) or "").strip()
+        if not raw:
+            continue
+        for part in raw.replace("\n", ",").replace(";", ",").split(","):
+            value = part.strip().strip('"').strip("'").strip()
+            if not value:
+                continue
+            if "=" in value:
+                key, maybe_value = value.split("=", 1)
+                if key.strip() in ("PRIVATE_RESEARCH_EMAILS", "PRIVATE_RESEARCH_UIDS"):
+                    value = maybe_value.strip().strip('"').strip("'").strip()
+            if value:
+                raw_values.append(value)
     allowed_emails = {x.lower() for x in raw_values if "@" in x}
     allowed_uids = {x for x in raw_values if "@" not in x}
     return allowed_emails, allowed_uids
@@ -360,12 +372,28 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
         @app.get("/api/account/private-research-access")
         @_auth_required
         def account_private_research_access():
-            if not _private_research_configured():
-                return jsonify(ok=True, allowed=False, configured=False)
+            allowed_emails, allowed_uids = _private_research_allowlists()
+            claims = request.firebase_claims
+            email = str(claims.get("email") or "").strip().lower()
+            uid = str(claims.get("uid") or claims.get("sub") or "").strip()
+            configured = bool(allowed_emails or allowed_uids)
+            allowed = bool(
+                configured
+                and ((email and email in allowed_emails) or (uid and uid in allowed_uids))
+            )
             return jsonify(
                 ok=True,
-                configured=True,
-                allowed=_private_research_allowed(request.firebase_claims),
+                allowed=allowed,
+                configured=configured,
+                matched_by=(
+                    "email" if email and email in allowed_emails
+                    else "uid" if uid and uid in allowed_uids
+                    else None
+                ),
+                allowlist_email_count=len(allowed_emails),
+                allowlist_uid_count=len(allowed_uids),
+                signed_in_email_present=bool(email),
+                signed_in_uid_present=bool(uid),
             )
 
         @app.get("/api/account/semiconductor-2x-signal")
