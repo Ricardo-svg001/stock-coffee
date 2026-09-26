@@ -329,6 +329,25 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
         except RuntimeError as exc:
             return jsonify(ok=False, error=str(exc)), 503
 
+    if market == "tw" and market_module is not None:
+        @app.get("/api/account/tw-eps-forecast/<symbol>")
+        @_auth_required
+        def account_tw_eps_forecast(symbol):
+            symbol = _clean_symbol(symbol)
+            if not symbol.isdigit() or len(symbol) != 4:
+                return jsonify(ok=False, error="invalid Taiwan stock symbol"), 400
+            stocks = list(market_module.get_top_stocks(300))[:300]
+            allowed = {str(row[0]) for row in stocks if row}
+            if symbol not in allowed:
+                return jsonify(ok=False, error="symbol is outside the top-300 universe"), 404
+            return jsonify(ok=True, data=market_module.get_tw_eps_forecast(symbol) or {})
+
+        @app.get("/api/account/tw-eps-coverage")
+        @_auth_required
+        def account_tw_eps_coverage():
+            data = market_module.tw_eps_forecast_coverage()
+            return jsonify(ok=True, data=data)
+
     if market == "us" and market_module is not None:
         @app.get("/api/account/private-research-access")
         @_auth_required

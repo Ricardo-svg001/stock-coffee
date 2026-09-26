@@ -6000,7 +6000,6 @@ def get_stock_detail(code):
             "mas": mas, "trend": trend, "volatility": vol, "chart": chart,
             "price_basis": "adjusted_close",
             "industry_stats": industry, "peers": peers[:8],
-            "eps_forecast": get_tw_eps_forecast(requested_code),
             "fundamentals": {"per": valuation.get("per"), "yield": valuation.get("yield"),
                              "revenue_m": revenue.get("m"), "revenue_acc": revenue.get("acc"),
                              "eps_half": eps.get(requested_code), "eps_label": eps.get("__label__", "")}}
@@ -11013,11 +11012,50 @@ async function loadStockDetail(){
       <div class="card stock-trend-card"><h2>${t('stock.trendVol','目前趨勢與波動')}</h2><div class="stock-facts"><div><span>${t('stock.align','均線排列')}</span><b>${alignName(d.trend)}</b></div><div><span>${t('stock.vol','近半年年化波動率')}</span><b>${d.volatility==null?'—':d.volatility+'%'}</b></div>${Object.entries(d.mas||{}).map(([p,v])=>`<div><span>${p}MA</span><b>${v}</b></div>`).join('')}</div></div>
       <div class="card stock-industry-card"><h2>${t('stock.sectorPos','所屬產業位置')}</h2><div class="stock-facts"><div><span>${t('stock.industry','產業')}</span><b>${industryName(d.industry)}</b></div><div><span>${t('stock.ind20','產業 20 日中位')}</span><b>${stockPct(ind.median20)}</b></div><div><span>${t('stock.ind60','產業 60 日中位')}</span><b>${stockPct(ind.median60)}</b></div><div><span>${t('stock.above60','站上季線比例')}</span><b>${ind.above60_pct==null?'—':ind.above60_pct+'%'}</b></div></div></div>
       <div class="card stock-fundamentals-card"><h2>${t('stock.fund','基本面摘要')}</h2><div class="stock-facts"><div><span>${t('stock.per','本益比')}</span><b>${f.per??'—'}</b></div><div><span>${t('stock.yield','殖利率')}</span><b>${f.yield==null?'—':f.yield+'%'}</b></div><div><span>${t('stock.revM','月營收年增')}</span><b>${stockPct(f.revenue_m)}</b></div><div><span>${t('stock.revAcc','累計營收年增')}</span><b>${stockPct(f.revenue_acc)}</b></div><div><span>${f.eps_label||'最近半年'} ${t('stock.epsYoY','EPS 年增')}</span><b>${stockPct(f.eps_half)}</b></div></div></div>
-      <div class="card stock-eps-forecast-card"><h2>市場 EPS 預估</h2>${(()=>{const x=d.eps_forecast||{},rows=x.estimates||[];if(!rows.length)return '<div class="status">目前尚未找到公開 EPS 預估資料。背景排程會定期重新搜尋。</div><div style="margin-top:8px"><a href="/eps-forecast-coverage" style="color:var(--primary);font-weight:800">查看 EPS 預估覆蓋 →</a></div>';const price=Number(d.close),byYear=new Map(rows.map(r=>[Number(r.fiscal_year),Number(r.eps)])),targets=[2026,2027,2028],targetEps=targets.map(y=>byYear.get(y)),hasThree=targetEps.every(Number.isFinite),canCagr=hasThree&&targetEps.every(v=>v>0),cagr=canCagr?(Math.pow(targetEps[2]/targetEps[0],1/2)-1)*100:null,cagrHtml=hasThree?`<div class="status" style="margin:0 0 12px"><b>2026→2028 EPS CAGR：</b>${cagr==null?'EPS 含非正值，無法計算':cagr.toFixed(1)+String.fromCharCode(37)}</div>`:'';const cards=rows.map(r=>{const eps=Number(r.eps),forwardPe=Number.isFinite(price)&&price>0&&Number.isFinite(eps)&&eps>0?price/eps:null;return `<div class="stock-metric"><small>${r.fiscal_year||'—'}E</small><b>${r.eps==null?'—':eps.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}</b><small>${r.low!=null||r.high!=null?'低 '+(r.low??'—')+' / 高 '+(r.high??'—'):''}</small><small>Forward P/E ${forwardPe==null?'—':forwardPe.toFixed(1)+'x'}</small></div>`}).join('');return `${cagrHtml}<div class="stock-metrics">${cards}</div><div style="font-size:12px;color:var(--mocha);margin-top:10px;line-height:1.7">Forward P/E 以目前收盤價 ÷ 該年度預估 EPS 計算。<br>資料來源：${x.source_url?`<a href="${x.source_url}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:800">${x.source||'公開來源'}</a>`:(x.source||'公開來源')}<br>${x.note||'預估值可能隨分析師更新而變動。'}</div><div style="margin-top:8px"><a href="/eps-forecast-coverage" style="color:var(--primary);font-weight:800">查看 EPS 預估覆蓋 →</a></div>`})()}</div>
+      <div class="card stock-eps-forecast-card" data-eps-code="${d.code}" data-eps-price="${d.close}"><h2>市場 EPS 預估</h2><div class="tw-eps-private-status status">登入後可查看未來 EPS 預估。</div></div>
       <div class="card stock-peers-card"><h2>${t('stock.peers','同產業 60 日比較')}</h2>${(d.peers||[]).map(p=>`<a class="stock-peer" href="/stock?code=${p.code}"><span><b>${p.code}</b> ${stockName(p)}</span><span>${stockPct(p.ret60)}</span></a>`).join('')||'<div class="status">'+t('stock.noPeers','同產業樣本不足')+'</div>'}</div>`;
     initStockChartHover(box.querySelector('.stock-detail-price-chart'), d.chart);
+    loadPrivateTwEpsForecast(d.code, d.close);
   }catch(e){st.textContent=e.message||t('stock.fail','個股資料讀取失敗');}
 }
+
+function renderPrivateTwEpsForecast(card, data, price){
+  if(!card)return;
+  const x=data||{},rows=x.estimates||[];
+  if(!rows.length){
+    card.innerHTML='<h2>市場 EPS 預估</h2><div class="status">目前尚未找到公開 EPS 預估資料。背景排程會定期重新搜尋。</div><div style="margin-top:8px"><a href="/eps-forecast-coverage" style="color:var(--primary);font-weight:800">查看 EPS 預估覆蓋 →</a></div>';
+    return;
+  }
+  const byYear=new Map(rows.map(r=>[Number(r.fiscal_year),Number(r.eps)]));
+  const targets=[2026,2027,2028],targetEps=targets.map(y=>byYear.get(y));
+  const hasThree=targetEps.every(Number.isFinite),canCagr=hasThree&&targetEps.every(v=>v>0);
+  const cagr=canCagr?(Math.pow(targetEps[2]/targetEps[0],1/2)-1)*100:null;
+  const cagrHtml=hasThree?`<div class="status" style="margin:0 0 12px"><b>2026→2028 EPS CAGR：</b>${cagr==null?'EPS 含非正值，無法計算':cagr.toFixed(1)+String.fromCharCode(37)}</div>`:'';
+  const cards=rows.map(r=>{const eps=Number(r.eps),forwardPe=Number.isFinite(Number(price))&&Number(price)>0&&Number.isFinite(eps)&&eps>0?Number(price)/eps:null;return `<div class="stock-metric"><small>${r.fiscal_year||'—'}E</small><b>${r.eps==null?'—':eps.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}</b><small>${r.low!=null||r.high!=null?'低 '+(r.low??'—')+' / 高 '+(r.high??'—'):''}</small><small>Forward P/E ${forwardPe==null?'—':forwardPe.toFixed(1)+'x'}</small></div>`}).join('');
+  card.innerHTML=`<h2>市場 EPS 預估</h2>${cagrHtml}<div class="stock-metrics">${cards}</div><div style="font-size:12px;color:var(--mocha);margin-top:10px;line-height:1.7">Forward P/E 以目前收盤價 ÷ 該年度預估 EPS 計算。<br>資料來源：${x.source_url?`<a href="${x.source_url}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:800">${x.source||'公開來源'}</a>`:(x.source||'公開來源')}<br>${x.note||'預估值可能隨分析師更新而變動。'}</div><div style="margin-top:8px"><a href="/eps-forecast-coverage" style="color:var(--primary);font-weight:800">查看 EPS 預估覆蓋 →</a></div>`;
+}
+
+async function loadPrivateTwEpsForecast(code, price){
+  const card=document.querySelector('.stock-eps-forecast-card[data-eps-code="'+String(code)+'"]');
+  if(!card)return;
+  const client=window.StockCoffeeAccount;
+  if(!client||!client.isSignedIn()){
+    const st=card.querySelector('.tw-eps-private-status');
+    if(st)st.textContent='登入後可查看未來 EPS 預估。';
+    return;
+  }
+  try{
+    const body=await client.api('/tw-eps-forecast/'+encodeURIComponent(code));
+    renderPrivateTwEpsForecast(card, body.data||{}, price);
+  }catch(e){
+    const st=card.querySelector('.tw-eps-private-status')||card;
+    st.textContent=(e&&e.message)||'EPS 預估目前無法載入。';
+  }
+}
+window.addEventListener('stockcoffee-auth-changed',()=>{
+  const card=document.querySelector('.stock-eps-forecast-card[data-eps-code]');
+  if(card)loadPrivateTwEpsForecast(card.dataset.epsCode, card.dataset.epsPrice);
+});
 
 function loadMacro(){
   const box = document.getElementById('macroBox');
@@ -13846,36 +13884,12 @@ def api_breakout_structure_diagnose():
 @app.route("/api/eps-forecast-coverage")
 @guard
 def api_eps_forecast_coverage():
-    data = tw_eps_forecast_coverage()
-    return jsonify(ok=True, **data)
+    return jsonify(ok=False, error="authentication required"), 401
 
 
 @app.route("/eps-forecast-coverage")
 def eps_forecast_coverage_page():
-    data = tw_eps_forecast_coverage()
-    rows = []
-    for r in data["rows"]:
-        code = html_escape(str(r["code"]))
-        name = html_escape(str(r["name"]))
-        if r["has_data"]:
-            code_html = '<a href="/stock?code=%s">%s</a>' % (code, code)
-            state = '<span class="ok">已有預估</span>'
-        else:
-            code_html = code
-            state = '<span class="miss">尚無資料</span>'
-        source = html_escape(str(r.get("source") or "—"))
-        if r.get("source_url"):
-            source = '<a href="%s" target="_blank" rel="noopener">%s</a>' % (
-                html_escape(str(r["source_url"]), quote=True), source)
-        rows.append(
-            "<tr><td>#%s</td><td class='sym'>%s</td><td>%s</td><td>%s</td>"
-            "<td>%s</td><td>%s</td><td>%s</td></tr>" %
-            (r["rank"], code_html, name, state,
-             html_escape(" / ".join(str(y) for y in r.get("years") or []) or "—"),
-             source, html_escape(str(r.get("fetched_at") or "—")))
-        )
-    pct = round(data["covered"] / data["total"] * 100, 1) if data["total"] else 0
-    html = """<!doctype html><html lang="zh-Hant-TW"><head>
+    html = r"""<!doctype html><html lang="zh-Hant-TW"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>台股 EPS 預估覆蓋｜Stock Coffee</title>
 <style>
@@ -13884,14 +13898,38 @@ def eps_forecast_coverage_page():
 main{max-width:1180px;margin:auto;padding:24px 18px 70px}.top{display:flex;justify-content:space-between;gap:12px}.top a,.sym a,td a{color:var(--caramel);font-weight:800;text-decoration:none}
 .hero,.panel,.stat{background:var(--foam);border:1px solid var(--grounds);border-radius:18px}.hero,.panel{padding:18px;margin-top:16px}.hero h1{margin:0 0 8px}.hero p{color:var(--mocha);line-height:1.7}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.stat{padding:14px}.stat small{display:block;color:var(--mocha);font-weight:700}.stat b{display:block;font-size:24px;margin-top:4px}
-.table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}table{width:100%%;border-collapse:collapse;min-width:820px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);font-size:13px;text-align:left;white-space:nowrap}th{background:#f7f0e3;color:var(--mocha);position:sticky;top:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}
+.table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}table{width:100%;border-collapse:collapse;min-width:820px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);font-size:13px;text-align:left;white-space:nowrap}th{background:#f7f0e3;color:var(--mocha);position:sticky;top:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}.locked{padding:22px;text-align:center;color:var(--mocha)}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><main>
 <div class="top"><a href="/search">← 股票查詢</a><a href="/">台股咖啡館</a></div>
-<section class="hero"><h1>台股 EPS 預估覆蓋</h1><p>整理公開網站對市值前 300 大台股的未來年度 EPS 預估。預估值不是公司公告財報，可能隨分析師更新而變動；每筆資料保留原始來源連結。</p></section>
-<div class="stats"><div class="stat"><small>已抓到</small><b>%s</b></div><div class="stat"><small>尚無資料</small><b>%s</b></div><div class="stat"><small>總股票數</small><b>%s</b></div><div class="stat"><small>覆蓋率</small><b>%s%%</b></div></div>
-<section class="panel"><div class="table-wrap"><table><thead><tr><th>排名</th><th>股票</th><th>公司</th><th>狀態</th><th>預估年度</th><th>來源</th><th>抓取時間</th></tr></thead><tbody>%s</tbody></table></div></section>
-</main></body></html>""" % (data["covered"], data["missing"], data["total"], pct, "".join(rows))
+<section class="hero"><h1>台股 EPS 預估覆蓋</h1><p>登入後才可查看市值前 300 大台股的未來年度 EPS 預估覆蓋與來源。</p></section>
+<div id="locked" class="panel locked">正在確認登入狀態…</div>
+<div id="privateContent" hidden>
+<div class="stats"><div class="stat"><small>已抓到</small><b id="covered">—</b></div><div class="stat"><small>尚無資料</small><b id="missing">—</b></div><div class="stat"><small>總股票數</small><b id="total">—</b></div><div class="stat"><small>覆蓋率</small><b id="pct">—</b></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>排名</th><th>股票</th><th>公司</th><th>狀態</th><th>預估年度</th><th>來源</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="7">載入中…</td></tr></tbody></table></div></section>
+</div>
+</main>
+<script>
+(function(){
+ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+ async function load(){
+  const locked=document.getElementById('locked'),content=document.getElementById('privateContent');
+  const client=window.StockCoffeeAccount;
+  if(!client){locked.textContent='帳號模組載入中…';return}
+  if(!client.isSignedIn()){locked.textContent='請先登入 Stock Coffee 帳戶後再查看台股 EPS 預估。';content.hidden=true;return}
+  try{
+   const body=await client.api('/tw-eps-coverage'),d=body.data||{};
+   document.getElementById('covered').textContent=d.covered??0;document.getElementById('missing').textContent=d.missing??0;document.getElementById('total').textContent=d.total??0;
+   document.getElementById('pct').textContent=((d.total?Number(d.covered||0)/Number(d.total)*100:0).toFixed(1))+'%';
+   document.getElementById('rows').innerHTML=(d.rows||[]).map(r=>{const code=esc(r.code),name=esc(r.name),years=esc((r.years||[]).join(' / ')||'—'),state=r.has_data?'<span class="ok">已有預估</span>':'<span class="miss">尚無資料</span>',codeHtml=r.has_data?'<a href="/stock?code='+encodeURIComponent(r.code)+'">'+code+'</a>':code,source=r.source_url?'<a href="'+esc(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source||'公開來源')+'</a>':esc(r.source||'—');return '<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+codeHtml+'</td><td>'+name+'</td><td>'+state+'</td><td>'+years+'</td><td>'+source+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>'}).join('')||'<tr><td colspan="7">目前沒有資料。</td></tr>';
+   locked.hidden=true;content.hidden=false;
+  }catch(e){locked.hidden=false;content.hidden=true;locked.textContent=(e&&e.message)||'EPS 預估資料目前無法載入。'}
+ }
+ window.addEventListener('stockcoffee-auth-changed',load);
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(load,0));
+ setTimeout(load,600);
+})();
+</script></body></html>"""
     html = _active_etf_module().add_cafe_navigation(html, "台股")
     return app.response_class(html, mimetype="text/html")
 
