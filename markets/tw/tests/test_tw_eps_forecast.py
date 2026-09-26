@@ -48,7 +48,7 @@ class TaiwanEpsForecastTest(unittest.TestCase):
     def test_stock_detail_calculates_three_year_cagr_and_forward_pe(self):
         self.assertIn("targets=[2026,2027,2028]", APP)
         self.assertIn("Math.pow(targetEps[2]/targetEps[0],1/2)-1", APP)
-        self.assertIn("price/eps", APP)
+        self.assertIn("Number(price)/eps", APP)
         self.assertIn("Forward P/E", APP)
         self.assertIn("EPS 含非正值，無法計算", APP)
 
