@@ -14521,8 +14521,8 @@ async function render(user){
   const token=await user.getIdToken();
   const res=await fetch('/api/account/semiconductor-2x-signal',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   const body=await res.json().catch(()=>({}));
-  if(res.status===403){headline.textContent='此帳戶沒有私人研究權限';locked.textContent='只有私人研究白名單帳戶可以查看。';return}
-  if(res.status===503&&body.code==='private_research_not_configured'){headline.textContent='私人研究白名單尚未設定';return}
+  if(res.status===403){headline.textContent='已登入，但此帳戶未命中私人研究白名單';locked.textContent='請確認 Zeabur 的 PRIVATE_RESEARCH_EMAILS 或 PRIVATE_RESEARCH_UIDS 與目前 Google 帳戶一致。';return}
+  if(res.status===503&&body.code==='private_research_not_configured'){headline.textContent='已登入，但私人研究白名單尚未設定';locked.textContent='Zeabur 尚未設定 PRIVATE_RESEARCH_EMAILS / PRIVATE_RESEARCH_UIDS。';return}
   if(!res.ok||!body.ok)throw new Error(body.error||'讀取失敗');
   const d=body.data||{},s=d.sox||{},r=d.recession||{},st=d.strategy||{};
   headline.textContent=st.label_zh||'—';headline.className='status '+(st.status==='recession_block'?'bad':'ok');

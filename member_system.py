@@ -197,14 +197,22 @@ def _auth_required(fn):
 
 
 def _private_research_allowlists() -> tuple[set[str], set[str]]:
-    allowed_emails = {
-        x.strip().lower() for x in (os.environ.get("PRIVATE_RESEARCH_EMAILS") or "").split(",")
-        if x.strip()
-    }
-    allowed_uids = {
-        x.strip() for x in (os.environ.get("PRIVATE_RESEARCH_UIDS") or "").split(",")
-        if x.strip()
-    }
+    """Return normalized private-research emails and Firebase UIDs.
+
+    Backward compatibility: early setup guidance led some deployments to put an
+    email address in PRIVATE_RESEARCH_UIDS. Treat any value containing "@" as
+    an email regardless of which of the two env vars it came from. This keeps
+    access fail-closed while avoiding a silent lockout for an already-authenticated
+    owner account.
+    """
+    raw_values = []
+    for env_name in ("PRIVATE_RESEARCH_EMAILS", "PRIVATE_RESEARCH_UIDS"):
+        raw_values.extend(
+            x.strip() for x in (os.environ.get(env_name) or "").split(",")
+            if x.strip()
+        )
+    allowed_emails = {x.lower() for x in raw_values if "@" in x}
+    allowed_uids = {x for x in raw_values if "@" not in x}
     return allowed_emails, allowed_uids
 
 
