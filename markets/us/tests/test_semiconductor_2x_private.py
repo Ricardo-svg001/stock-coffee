@@ -47,3 +47,156 @@ def test_private_strategy_page_never_embeds_signal_payload():
     assert "fetch('/api/account/semiconductor-2x-signal'" in APP
     assert "Authorization:'Bearer '+token" in APP
     assert 'Cache-Control' in APP
+
+import copy
+import csv
+import json
+import math
+import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+import requests
+
+
+def data_namespace():
+    """Isolate the data path without starting the market app's other workers."""
+    functions = {
+        '_semiconductor_2x_snapshot', '_semiconductor_2x_usable',
+        '_load_semiconductor_2x_seed', '_refresh_semiconductor_2x_signal',
+        '_kick_semiconductor_2x_refresh', 'get_semiconductor_2x_signal',
+        '_fred_series_raw',
+    }
+    constants = {
+        'SEMICONDUCTOR_2X_SIGNAL_CACHE', 'SEMICONDUCTOR_2X_BAND_PCT',
+        'SEMICONDUCTOR_2X_SEED_FILE', 'SEMICONDUCTOR_2X_VEHICLE',
+        '_SEMICONDUCTOR_2X_REFRESH_LOCK', '_SEMICONDUCTOR_2X_REFRESH_STATE',
+    }
+    tree = ast.parse(APP)
+    nodes = [n for n in tree.body if
+             isinstance(n, ast.FunctionDef) and n.name in functions or
+             isinstance(n, ast.Assign) and any(
+                 isinstance(t, ast.Name) and t.id in constants for t in n.targets)]
+    ns = dict(os=os, BASE_DIR=str(APP_PATH.parent), json=json, math=math,
+              threading=threading, time=time, ThreadPoolExecutor=ThreadPoolExecutor,
+              datetime=datetime, timedelta=timedelta, csv=csv,
+              _utcnow=lambda: datetime(2026, 9, 26, tzinfo=timezone.utc),
+              FRED_CSV='https://fred.stlouisfed.org/graph/fredgraph.csv',
+              requests=SimpleNamespace(get=Mock()),
+              app=SimpleNamespace(logger=Mock()),
+              _load_cache=Mock(return_value=None), _save_cache=Mock())
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), '<sox>', 'exec'), ns)
+    ns['threading'] = SimpleNamespace(Thread=Mock())
+    return ns
+
+
+def test_first_request_returns_official_seed_without_waiting_for_fred():
+    ns = data_namespace()
+    ns['requests'].get.side_effect = requests.ReadTimeout('unavailable')
+    data = ns['get_semiconductor_2x_signal']()
+    assert ns['_semiconductor_2x_usable'](data)
+    assert data['data_source'] == 'seed'
+    assert data['stale'] is True
+    assert data['refreshing'] is True
+    ns['requests'].get.assert_not_called()
+    ns['threading'].Thread.assert_called_once()
+    assert data['sources']['sox'] == 'FRED / NASDAQSOX'
+
+
+def test_fresh_cache_does_not_start_refresh():
+    ns = data_namespace()
+    data = ns['_load_semiconductor_2x_seed']()
+    ns['_load_cache'].return_value = data
+    assert ns['get_semiconductor_2x_signal']() is data
+    ns['threading'].Thread.assert_not_called()
+
+
+def test_newer_successful_cache_wins_over_bundled_seed():
+    ns = data_namespace()
+    data = copy.deepcopy(ns['_load_semiconductor_2x_seed']())
+    data['as_of'] = '2026-09-28'
+    data['data_source'] = 'live'
+    ns['_load_cache'].side_effect = [None, data]
+    view = ns['get_semiconductor_2x_signal']()
+    assert view['as_of'] == '2026-09-28'
+    assert view['data_source'] == 'live'
+    assert view['stale'] is True
+    assert 'stale' not in data
+
+
+def test_refresh_timeout_preserves_cache_and_throttles_retries():
+    ns = data_namespace()
+    ns['_fred_series_raw'] = Mock(side_effect=requests.ReadTimeout())
+    ns['_SEMICONDUCTOR_2X_REFRESH_LOCK'].acquire()
+    ns['_refresh_semiconductor_2x_signal']()
+    ns['_save_cache'].assert_not_called()
+    assert not ns['_SEMICONDUCTOR_2X_REFRESH_LOCK'].locked()
+    assert ns['_SEMICONDUCTOR_2X_REFRESH_STATE']['retry_after'] > time.monotonic()
+    ns['_kick_semiconductor_2x_refresh']()
+    ns['threading'].Thread.assert_not_called()
+    assert not ns['_SEMICONDUCTOR_2X_REFRESH_LOCK'].locked()
+
+
+def test_concurrent_requests_only_schedule_one_refresh():
+    ns = data_namespace()
+    for _ in range(5):
+        ns['get_semiconductor_2x_signal']()
+    ns['threading'].Thread.assert_called_once()
+
+
+def test_refresh_saves_only_complete_official_snapshot():
+    ns = data_namespace()
+    ns['_fred_series_raw'] = Mock(side_effect=lambda series, years: {
+        'NASDAQSOX': [('2026-09-25', 100.0)] * 100,
+        'USREC': [('2026-08-01', 0.0)],
+        'SAHMREALTIME': [('2026-08-01', 0.3)],
+    }[series])
+    ns['_SEMICONDUCTOR_2X_REFRESH_LOCK'].acquire()
+    ns['_refresh_semiconductor_2x_signal']()
+    key, data = ns['_save_cache'].call_args.args
+    assert key == 'semiconductor_2x_signal_v1.json'
+    assert data['data_source'] == 'live'
+    assert data['strategy']['status'] == 'buy_window'
+    assert not ns['_SEMICONDUCTOR_2X_REFRESH_LOCK'].locked()
+
+
+@pytest.mark.parametrize('usrec,sahm', [([], [('2026-08-01', 0.3)]),
+                                      ([('2026-08-01', 0)], [])])
+def test_missing_recession_data_cannot_produce_buy_signal(usrec, sahm):
+    ns = data_namespace()
+    with pytest.raises(ValueError, match='景氣衰退濾網資料不完整'):
+        ns['_semiconductor_2x_snapshot']([('2026-09-25', 100)] * 100, usrec, sahm)
+
+
+def test_cacheable_fred_url_preserves_date_filter_and_missing_value_handling():
+    ns = data_namespace()
+    ns['requests'].get.return_value = SimpleNamespace(
+        raise_for_status=lambda: None,
+        text='observation_date,NASDAQSOX\n2020-01-01,20\n2026-09-23,.\n2026-09-24,NA\n2026-09-25,123.45\n',
+    )
+    assert ns['_fred_series_raw']('NASDAQSOX', years=2) == [('2026-09-25', 123.45)]
+    call = ns['requests'].get.call_args.kwargs
+    assert call['params'] == {'id': 'NASDAQSOX'}
+    assert 'headers' not in call
+    assert call['timeout'] == (5, 15)
+
+
+def test_missing_seed_and_cache_gives_retry_message_without_network_wait(tmp_path):
+    ns = data_namespace()
+    ns['SEMICONDUCTOR_2X_SEED_FILE'] = str(tmp_path / 'missing.json')
+    with pytest.raises(RuntimeError, match='背景更新'):
+        ns['get_semiconductor_2x_signal']()
+    ns['requests'].get.assert_not_called()
+
+
+def test_incomplete_seed_is_rejected(tmp_path):
+    ns = data_namespace()
+    path = tmp_path / 'incomplete.json'
+    path.write_text('{"as_of":"2026-09-25","sox":{}}')
+    ns['SEMICONDUCTOR_2X_SEED_FILE'] = str(path)
+    assert ns['_load_semiconductor_2x_seed']() is None
