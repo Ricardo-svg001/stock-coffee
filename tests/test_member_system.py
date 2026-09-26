@@ -54,3 +54,25 @@ class MemberSystemTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_semiconductor_snapshot_is_only_returned_to_authorized_owner():
+    from types import SimpleNamespace
+    market = SimpleNamespace(get_semiconductor_2x_signal=lambda: {"as_of": "2026-09-25"})
+    application = Flask('private-semiconductor-regression')
+    member_system.attach_member_api(application, market='us', market_module=market)
+    endpoint = '/api/account/semiconductor-2x-signal'
+    with patch.dict(os.environ, {'PRIVATE_RESEARCH_EMAILS': 'owner@example.com',
+                                 'PRIVATE_RESEARCH_UIDS': ''}, clear=False):
+        with application.test_client() as client:
+            assert client.get(endpoint).status_code == 401
+            with patch.object(member_system, '_verify_id_token',
+                              return_value={'email': 'other@example.com', 'uid': 'other'}):
+                response = client.get(endpoint, headers={'Authorization': 'Bearer test'})
+                assert response.status_code == 403
+                assert 'data' not in response.get_json()
+            with patch.object(member_system, '_verify_id_token',
+                              return_value={'email': 'owner@example.com', 'uid': 'owner'}):
+                response = client.get(endpoint, headers={'Authorization': 'Bearer test'})
+                assert response.status_code == 200
+                assert response.get_json() == {'ok': True, 'data': {'as_of': '2026-09-25'}}

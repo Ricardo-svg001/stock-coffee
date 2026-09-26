@@ -3000,6 +3000,9 @@ LEV_NAME = "ProShares Ultra QQQ"
 
 SEMICONDUCTOR_2X_SIGNAL_CACHE = "semiconductor_2x_signal_v1.json"
 SEMICONDUCTOR_2X_BAND_PCT = 3.0
+SEMICONDUCTOR_2X_SEED_FILE = os.path.join(BASE_DIR, "semiconductor_2x_signal_seed.json")
+_SEMICONDUCTOR_2X_REFRESH_LOCK = threading.Lock()
+_SEMICONDUCTOR_2X_REFRESH_STATE = {"retry_after": 0.0}
 SEMICONDUCTOR_2X_VEHICLE = {
     "symbol": "USD",
     "name": "ProShares Ultra Semiconductors",
@@ -3027,6 +3030,9 @@ def _semiconductor_2x_snapshot(sox_rows, usrec_rows, sahm_rows,
 
     usrec_date, usrec_value = latest(usrec_rows)
     sahm_date, sahm_value = latest(sahm_rows)
+    if not usrec_date or not sahm_date or not all(
+            math.isfinite(v) for v in (usrec_value, sahm_value)):
+        raise ValueError("景氣衰退濾網資料不完整")
     nber_recession = bool(usrec_value is not None and usrec_value >= 0.5)
     sahm_triggered = bool(sahm_value is not None and sahm_value >= 0.50)
     recession_block = nber_recession or sahm_triggered
@@ -3083,27 +3089,86 @@ def _semiconductor_2x_snapshot(sox_rows, usrec_rows, sahm_rows,
     }
 
 
-def get_semiconductor_2x_signal(max_age_hours=3):
-    """Private owner dashboard payload. Cache FRED reads to avoid request-time churn."""
-    cached = _load_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, max_age_hours)
-    if cached is not None:
-        return cached
-    stale = _load_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, None)
+def _semiconductor_2x_usable(data):
+    if not isinstance(data, dict):
+        return False
+    sox = data.get("sox") or {}
+    recession = data.get("recession") or {}
     try:
-        payload = _semiconductor_2x_snapshot(
-            _fred_series_raw("NASDAQSOX", years=2),
-            _fred_series_raw("USREC", years=2),
-            _fred_series_raw("SAHMREALTIME", years=2),
+        return bool(
+            data.get("as_of") and isinstance(data.get("history"), list)
+            and len(data["history"]) >= 1
+            and all(math.isfinite(float(sox[k])) and float(sox[k]) > 0
+                    for k in ("close", "ma100"))
+            and all(recession.get(k, {}).get("date")
+                    and recession[k].get("value") is not None
+                    and math.isfinite(float(recession[k]["value"]))
+                    for k in ("nber", "sahm"))
         )
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
+def _load_semiconductor_2x_seed():
+    try:
+        with open(SEMICONDUCTOR_2X_SEED_FILE, encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data if _semiconductor_2x_usable(data) else None
+    except (OSError, ValueError):
+        return None
+
+
+def _refresh_semiconductor_2x_signal():
+    """Only replace the last successful snapshot after all three series succeed."""
+    try:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futures = [
+                pool.submit(lambda: _fred_series_raw("NASDAQSOX", years=2)),
+                pool.submit(lambda: _fred_series_raw("USREC", years=2)),
+                pool.submit(lambda: _fred_series_raw("SAHMREALTIME", years=2)),
+            ]
+            payload = _semiconductor_2x_snapshot(*(f.result() for f in futures))
+        if not _semiconductor_2x_usable(payload):
+            raise ValueError("incomplete semiconductor strategy data")
         payload["fetched_at"] = _utcnow().strftime("%Y-%m-%d %H:%M UTC")
+        payload["data_source"] = "live"
         _save_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, payload)
-        return payload
+    except Exception as exc:
+        _SEMICONDUCTOR_2X_REFRESH_STATE["retry_after"] = time.monotonic() + 300
+        app.logger.warning("Semiconductor strategy refresh failed: %s", type(exc).__name__)
+    finally:
+        _SEMICONDUCTOR_2X_REFRESH_LOCK.release()
+
+
+def _kick_semiconductor_2x_refresh():
+    if not _SEMICONDUCTOR_2X_REFRESH_LOCK.acquire(blocking=False):
+        return
+    if time.monotonic() < _SEMICONDUCTOR_2X_REFRESH_STATE["retry_after"]:
+        _SEMICONDUCTOR_2X_REFRESH_LOCK.release()
+        return
+    try:
+        threading.Thread(target=_refresh_semiconductor_2x_signal, daemon=True).start()
     except Exception:
-        if stale:
-            stale = dict(stale)
-            stale["stale"] = True
-            return stale
+        _SEMICONDUCTOR_2X_REFRESH_LOCK.release()
         raise
+
+
+def get_semiconductor_2x_signal(max_age_hours=3):
+    """Serve a complete snapshot immediately; refresh FRED outside the HTTP request."""
+    cached = _load_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, max_age_hours)
+    if _semiconductor_2x_usable(cached):
+        return cached
+    candidates = [d for d in (
+        _load_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, None),
+        _load_semiconductor_2x_seed(),
+    ) if _semiconductor_2x_usable(d)]
+    _kick_semiconductor_2x_refresh()
+    if not candidates:
+        raise RuntimeError("策略資料正在背景更新，請稍後重新整理")
+    view = dict(max(candidates, key=lambda d: d["as_of"]))
+    view["stale"] = True
+    view["refreshing"] = _SEMICONDUCTOR_2X_REFRESH_LOCK.locked()
+    return view
 
 
 def get_leverage_monthly(months=24):
@@ -3739,8 +3804,9 @@ def _macro_refresh_due(data):
 def _fred_series_raw(series_id, years=3):
     """FRED 官方 CSV；回傳已去除缺值的 (日期, 數值) 序列。"""
     start = (_utcnow() - timedelta(days=366 * years + 14)).strftime("%Y-%m-%d")
-    r = requests.get(FRED_CSV, params={"id": series_id, "cosd": start},
-                     headers=HEADERS, timeout=25)
+    # Use the cacheable official CSV URL, then apply the same date range locally.
+    # Date-query variants and the site's generic JSON headers can time out on FRED.
+    r = requests.get(FRED_CSV, params={"id": series_id}, timeout=(5, 15))
     r.raise_for_status()
     rows = []
     for item in csv.DictReader(r.text.splitlines()):
@@ -3751,7 +3817,7 @@ def _fred_series_raw(series_id, years=3):
             rows.append((str(item.get("observation_date") or "")[:10], float(raw)))
         except (TypeError, ValueError):
             continue
-    return [row for row in rows if len(row[0]) == 10]
+    return [row for row in rows if len(row[0]) == 10 and row[0] >= start]
 
 
 def _fred_policy_series_raw():
@@ -14523,10 +14589,11 @@ async function render(user){
   const body=await res.json().catch(()=>({}));
   if(res.status===403){headline.textContent='已登入，但此帳戶未命中私人研究白名單';locked.textContent='請確認 Zeabur 的 PRIVATE_RESEARCH_EMAILS 或 PRIVATE_RESEARCH_UIDS 與目前 Google 帳戶一致。';return}
   if(res.status===503&&body.code==='private_research_not_configured'){headline.textContent='已登入，但私人研究白名單尚未設定';locked.textContent='Zeabur 尚未設定 PRIVATE_RESEARCH_EMAILS / PRIVATE_RESEARCH_UIDS。';return}
+  if(res.status===503&&body.code==='semiconductor_2x_data_unavailable')throw new Error('策略資料正在背景更新，請稍後重新整理。');
   if(!res.ok||!body.ok)throw new Error(body.error||'讀取失敗');
   const d=body.data||{},s=d.sox||{},r=d.recession||{},st=d.strategy||{};
   headline.textContent=st.label_zh||'—';headline.className='status '+(st.status==='recession_block'?'bad':'ok');
-  $('#asof').textContent='SOX 資料截至 '+(d.as_of||'—')+(d.stale?' · 目前沿用最近一次成功快取':'');
+  $('#asof').textContent='SOX 資料截至 '+(d.as_of||'—')+(d.data_source==='seed'?' · 使用部署時官方資料快照':d.stale?' · 目前沿用最近一次成功快取':'')+(d.refreshing?' · 背景更新中':'');
   $('#soxClose').textContent=fmt(s.close);$('#ma100').textContent=fmt(s.ma100);
   $('#gap').textContent=(Number(s.gap_pct)>=0?'+':'')+fmt(s.gap_pct)+'%';
   $('#band').textContent='100MA ±'+fmt(s.band_pct,1)+'% 區間：'+fmt(s.lower)+' ～ '+fmt(s.upper)+'；目前'+(s.near_100ma?'已進入':'尚未進入')+'買入觀察區。';
