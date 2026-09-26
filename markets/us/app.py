@@ -2998,6 +2998,113 @@ def _std(values):
 LEV_SYMBOL = "QLD"
 LEV_NAME = "ProShares Ultra QQQ"
 
+SEMICONDUCTOR_2X_SIGNAL_CACHE = "semiconductor_2x_signal_v1.json"
+SEMICONDUCTOR_2X_BAND_PCT = 3.0
+SEMICONDUCTOR_2X_VEHICLE = {
+    "symbol": "USD",
+    "name": "ProShares Ultra Semiconductors",
+    "daily_leverage": "2x",
+    "tracked_index": "Dow Jones U.S. Semiconductors Index",
+}
+
+
+def _semiconductor_2x_snapshot(sox_rows, usrec_rows, sahm_rows,
+                               band_pct=SEMICONDUCTOR_2X_BAND_PCT):
+    """Apply the owner's SOX-100MA rule without adding extra trend gates."""
+    sox = [(str(d)[:10], float(v)) for d, v in (sox_rows or [])
+           if d and v is not None]
+    if len(sox) < 100:
+        raise ValueError("SOX 至少需要 100 個交易日資料")
+    close = sox[-1][1]
+    ma100 = sum(v for _d, v in sox[-100:]) / 100.0
+    gap_pct = (close / ma100 - 1.0) * 100.0
+    near_100ma = abs(gap_pct) <= float(band_pct)
+
+    def latest(rows):
+        clean = [(str(d)[:10], float(v)) for d, v in (rows or [])
+                 if d and v is not None]
+        return clean[-1] if clean else (None, None)
+
+    usrec_date, usrec_value = latest(usrec_rows)
+    sahm_date, sahm_value = latest(sahm_rows)
+    nber_recession = bool(usrec_value is not None and usrec_value >= 0.5)
+    sahm_triggered = bool(sahm_value is not None and sahm_value >= 0.50)
+    recession_block = nber_recession or sahm_triggered
+
+    if recession_block:
+        status = "recession_block"
+        label = "景氣衰退濾網觸發：暫停正二買入"
+    elif near_100ma:
+        status = "buy_window"
+        label = "SOX 回到 100MA 買入觀察區"
+    else:
+        status = "wait_price"
+        label = "等待 SOX 回到 100MA"
+
+    history = []
+    values = [v for _d, v in sox]
+    for i in range(max(99, len(sox) - 180), len(sox)):
+        history.append({
+            "date": sox[i][0],
+            "close": round(values[i], 2),
+            "ma100": round(sum(values[i - 99:i + 1]) / 100.0, 2),
+        })
+
+    return {
+        "as_of": sox[-1][0],
+        "sox": {
+            "close": round(close, 2),
+            "ma100": round(ma100, 2),
+            "gap_pct": round(gap_pct, 2),
+            "band_pct": float(band_pct),
+            "lower": round(ma100 * (1 - float(band_pct) / 100.0), 2),
+            "upper": round(ma100 * (1 + float(band_pct) / 100.0), 2),
+            "near_100ma": near_100ma,
+        },
+        "recession": {
+            "blocked": recession_block,
+            "nber": {"series": "USREC", "date": usrec_date, "value": usrec_value,
+                     "triggered": nber_recession},
+            "sahm": {"series": "SAHMREALTIME", "date": sahm_date, "value": sahm_value,
+                     "threshold": 0.50, "triggered": sahm_triggered},
+        },
+        "strategy": {
+            "status": status,
+            "label_zh": label,
+            "rule": "SOX 距 100MA ±3% 且景氣衰退濾網未觸發",
+        },
+        "vehicle": dict(SEMICONDUCTOR_2X_VEHICLE),
+        "history": history,
+        "sources": {
+            "sox": "FRED / NASDAQSOX",
+            "recession": "FRED / USREC (NBER recession indicator)",
+            "sahm": "FRED / SAHMREALTIME",
+        },
+    }
+
+
+def get_semiconductor_2x_signal(max_age_hours=3):
+    """Private owner dashboard payload. Cache FRED reads to avoid request-time churn."""
+    cached = _load_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, max_age_hours)
+    if cached is not None:
+        return cached
+    stale = _load_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, None)
+    try:
+        payload = _semiconductor_2x_snapshot(
+            _fred_series_raw("NASDAQSOX", years=2),
+            _fred_series_raw("USREC", years=2),
+            _fred_series_raw("SAHMREALTIME", years=2),
+        )
+        payload["fetched_at"] = _utcnow().strftime("%Y-%m-%d %H:%M UTC")
+        _save_cache(SEMICONDUCTOR_2X_SIGNAL_CACHE, payload)
+        return payload
+    except Exception:
+        if stale:
+            stale = dict(stale)
+            stale["stale"] = True
+            return stale
+        raise
+
 
 def get_leverage_monthly(months=24):
     """QLD（2 倍納斯達克100）與納斯達克綜合指數的逐月報酬。
@@ -8610,6 +8717,32 @@ __FED_POLICY_PANEL__
   <button class="gobtn" id="goLev" data-i18n="lev.run">查看逐月績效</button>
   <div class="status" id="statusLev"></div>
   <div id="resultLev"></div>
+  <div id="privateSox2xEntry" style="display:none;margin-top:14px">
+    <a href="/private/semiconductor-2x" style="display:block;padding:14px 16px;border:1px solid var(--grounds);border-radius:14px;background:var(--foam);color:var(--caramel-2);font-weight:850;text-decoration:none">
+      🔒 私人研究：SOX 100MA × 半導體正二策略 →
+    </a>
+  </div>
+  <script type="module">
+  import { initializeApp as initPrivateApp, getApps as getPrivateApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+  import { getAuth as getPrivateAuth, onAuthStateChanged as onPrivateAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+  (async()=>{
+    const entry=document.getElementById('privateSox2xEntry');
+    if(!entry)return;
+    try{
+      const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json();
+      if(!cfg?.enabled||!cfg.firebase)return;
+      const fb=getPrivateApps().length?getPrivateApps()[0]:initPrivateApp(cfg.firebase);
+      onPrivateAuthStateChanged(getPrivateAuth(fb),async user=>{
+        entry.style.display='none';
+        if(!user)return;
+        const token=await user.getIdToken();
+        const access=await fetch('/api/account/private-research-access',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+        const body=await access.json().catch(()=>({}));
+        if(access.ok&&body.allowed===true)entry.style.display='block';
+      });
+    }catch(_e){entry.style.display='none'}
+  })();
+  </script>
 </div>
 
 <!-- ============ 長期成長股列表 ============ -->
@@ -14330,6 +14463,90 @@ STOCK_PAGE_DESKTOP_CSS = (
     "}"
     "@media(min-width:1024px){body{zoom:1.2}}"
 )
+
+
+@app.route("/private/semiconductor-2x")
+def semiconductor_2x_private_page():
+    """Noindex shell; strategy payload is only returned by the authenticated owner API."""
+    html = r"""<!doctype html><html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>SOX 100MA × 半導體正二｜私人研究</title>
+<style>
+:root{--milk:#f3ebdd;--foam:#fffaf2;--grounds:#dfd0bd;--espresso:#33241a;--mocha:#735943;--caramel:#8a4f2d;--green:#2f4a3a;--red:#a0463c}
+*{box-sizing:border-box}body{margin:0;background:var(--milk);color:var(--espresso);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:960px;margin:auto;padding:24px 18px 70px}.back{color:var(--caramel);font-weight:800;text-decoration:none}
+.hero,.card{background:var(--foam);border:1px solid var(--grounds);border-radius:18px;padding:18px;margin-top:14px;box-shadow:0 8px 24px rgba(60,42,20,.06)}
+.hero h1{margin:0 0 8px;font-size:28px}.muted{color:var(--mocha);line-height:1.7}.status{font-size:24px;font-weight:900;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metric{padding:14px;border:1px solid var(--grounds);border-radius:14px;background:#fff}
+.metric small{display:block;color:var(--mocha);font-weight:700}.metric b{display:block;font-size:24px;margin-top:5px}.ok{color:var(--green)}.bad{color:var(--red)}
+.rule{line-height:1.8}.locked{text-align:center;padding:28px}.chart{width:100%;height:250px;margin-top:12px}.chart svg{width:100%;height:100%;overflow:visible}.chart text{font-size:11px;fill:var(--mocha)}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.hero h1{font-size:24px}}
+</style></head><body><main>
+<a class="back" href="/consolidation">← 返回正2 逐月績效</a>
+<section class="hero"><div class="muted">僅限私人研究帳戶</div><h1>SOX 100MA × 半導體正二</h1><div id="headline" class="status">正在確認登入與權限…</div><div id="asof" class="muted"></div></section>
+<div id="content" style="display:none">
+<section class="card"><div class="grid">
+<div class="metric"><small>費半 SOX</small><b id="soxClose">—</b></div>
+<div class="metric"><small>100MA</small><b id="ma100">—</b></div>
+<div class="metric"><small>距 100MA</small><b id="gap">—</b></div>
+</div><div id="chart" class="chart"></div><p class="muted" id="band"></p></section>
+<section class="card"><h2>景氣衰退濾網</h2><div class="grid">
+<div class="metric"><small>NBER / USREC</small><b id="usrec">—</b><span class="muted" id="usrecDate"></span></div>
+<div class="metric"><small>Sahm Rule</small><b id="sahm">—</b><span class="muted" id="sahmDate"></span></div>
+<div class="metric"><small>策略阻擋</small><b id="blocked">—</b></div>
+</div></section>
+<section class="card rule"><h2>固定規則</h2>
+<p><b>價格條件：</b>SOX 收盤距 100MA 在 ±3% 內。</p>
+<p><b>景氣條件：</b>NBER recession indicator（USREC）進入衰退，或 Sahm Rule 即時指標 ≥ 0.50，則暫停正二買入。</p>
+<p><b>執行工具：</b>USD（ProShares Ultra Semiconductors）為半導體每日 2x；它追蹤 Dow Jones U.S. Semiconductors Index，並不是 SOX 本身的 2x。</p>
+<p class="muted">這一頁只把既定策略機械化，不預測高低點；槓桿 ETF 為每日重設，長期報酬不等於標的區間報酬固定乘二。</p>
+</section></div>
+<section id="locked" class="card locked">私人研究資料尚未解鎖。</section>
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+const $=s=>document.querySelector(s);
+const fmt=(v,d=2)=>Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
+function draw(rows){
+ if(!Array.isArray(rows)||rows.length<2)return;
+ const w=820,h=220,p=28, vals=rows.flatMap(r=>[Number(r.close),Number(r.ma100)]).filter(Number.isFinite);
+ const lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(1,hi-lo),x=i=>p+i*(w-p*2)/(rows.length-1),y=v=>h-p-(v-lo)*(h-p*2)/span;
+ const path=k=>rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(Number(r[k])).toFixed(1)).join(' ');
+ $('#chart').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="SOX 與 100MA 走勢"><path d="'+path('close')+'" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="'+path('ma100')+'" fill="none" stroke="#8a4f2d" stroke-width="2"/><text x="'+p+'" y="16">SOX</text><text x="'+(p+48)+'" y="16" fill="#8a4f2d">100MA</text></svg>';
+}
+async function render(user){
+ const locked=$('#locked'),content=$('#content'),headline=$('#headline');
+ if(!user){headline.textContent='請先登入你的 Stock Coffee 帳戶';locked.textContent='未登入，策略內容不顯示。';return}
+ try{
+  const token=await user.getIdToken();
+  const res=await fetch('/api/account/semiconductor-2x-signal',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const body=await res.json().catch(()=>({}));
+  if(res.status===403){headline.textContent='此帳戶沒有私人研究權限';locked.textContent='只有私人研究白名單帳戶可以查看。';return}
+  if(res.status===503&&body.code==='private_research_not_configured'){headline.textContent='私人研究白名單尚未設定';return}
+  if(!res.ok||!body.ok)throw new Error(body.error||'讀取失敗');
+  const d=body.data||{},s=d.sox||{},r=d.recession||{},st=d.strategy||{};
+  headline.textContent=st.label_zh||'—';headline.className='status '+(st.status==='recession_block'?'bad':'ok');
+  $('#asof').textContent='SOX 資料截至 '+(d.as_of||'—')+(d.stale?' · 目前沿用最近一次成功快取':'');
+  $('#soxClose').textContent=fmt(s.close);$('#ma100').textContent=fmt(s.ma100);
+  $('#gap').textContent=(Number(s.gap_pct)>=0?'+':'')+fmt(s.gap_pct)+'%';
+  $('#band').textContent='100MA ±'+fmt(s.band_pct,1)+'% 區間：'+fmt(s.lower)+' ～ '+fmt(s.upper)+'；目前'+(s.near_100ma?'已進入':'尚未進入')+'買入觀察區。';
+  const n=r.nber||{},sh=r.sahm||{};
+  $('#usrec').textContent=n.triggered?'衰退期':'非衰退期';$('#usrec').className=n.triggered?'bad':'ok';$('#usrecDate').textContent=n.date||'';
+  $('#sahm').textContent=fmt(sh.value,2)+' / 0.50';$('#sahm').className=sh.triggered?'bad':'ok';$('#sahmDate').textContent=sh.date||'';
+  $('#blocked').textContent=r.blocked?'暫停':'未阻擋';$('#blocked').className=r.blocked?'bad':'ok';
+  draw(d.history||[]);locked.style.display='none';content.style.display='block';
+ }catch(e){headline.textContent='私人策略資料目前無法載入';locked.textContent=String(e.message||e)}
+}
+try{
+ const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json();
+ if(!cfg?.enabled||!cfg.firebase)throw new Error('登入服務目前無法使用');
+ const fb=getApps().length?getApps()[0]:initializeApp(cfg.firebase);
+ onAuthStateChanged(getAuth(fb),u=>render(u||null));
+}catch(e){$('#headline').textContent='登入服務目前無法使用';$('#locked').textContent=e.message}
+</script></main></body></html>"""
+    resp = app.response_class(html, mimetype="text/html")
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
 
 
 @app.route("/eps-coverage")

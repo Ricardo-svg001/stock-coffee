@@ -341,6 +341,31 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
                 allowed=_private_research_allowed(request.firebase_claims),
             )
 
+        @app.get("/api/account/semiconductor-2x-signal")
+        @_auth_required
+        def account_semiconductor_2x_signal():
+            if not _private_research_configured():
+                return jsonify(
+                    ok=False,
+                    error="private research allowlist is not configured",
+                    code="private_research_not_configured",
+                ), 503
+            if not _private_research_allowed(request.firebase_claims):
+                return jsonify(
+                    ok=False,
+                    error="private research access denied",
+                    code="private_research_access_denied",
+                ), 403
+            try:
+                payload = market_module.get_semiconductor_2x_signal() or {}
+            except Exception as exc:
+                return jsonify(
+                    ok=False,
+                    error="semiconductor strategy data unavailable: %s" % type(exc).__name__,
+                    code="semiconductor_2x_data_unavailable",
+                ), 503
+            return jsonify(ok=True, data=payload)
+
         @app.get("/api/account/eps-forecast/<symbol>")
         @_auth_required
         def account_eps_forecast(symbol):
