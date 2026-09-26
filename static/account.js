@@ -75,6 +75,11 @@ async function api(path, options = {}) {
   return data;
 }
 
+window.StockCoffeeAccount = {
+  api,
+  isSignedIn: () => Boolean(state.auth?.currentUser),
+};
+
 function setStatus(message, isError = false) {
   if (message) console[isError ? "warn" : "info"](`[Stock Coffee] ${message}`);
 }
@@ -235,6 +240,9 @@ async function initializeAuth() {
   onAuthStateChanged(state.auth, async (user) => {
     state.user = user || null; state.profile = null; state.ready = false;
     renderMemberStatus();
+    window.dispatchEvent(new CustomEvent("stockcoffee-auth-changed", {
+      detail: { signedIn: Boolean(user) },
+    }));
     if (!user) return;
     try {
       const me = await api("/me");
