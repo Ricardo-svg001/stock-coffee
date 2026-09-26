@@ -46,7 +46,7 @@ class MemberClientInjector:
     """
 
     TW_SCRIPTS = (
-        b'<script type="module" src="/static/account.js?v=20260917-menu-status-2"></script>'
+        b'<script type="module" src="/static/account.js?v=20260926-tw-eps-auth-1"></script>'
         b'<script type="module" src="/static/account-alerts.js?v=20260917-menu-status-2"></script>'
         b'<script type="module" src="/static/account-tw-menu-actions.js?v=20260917-tw-menu-actions-1"></script>'
     )
