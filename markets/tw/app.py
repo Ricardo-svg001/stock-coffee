@@ -5959,7 +5959,13 @@ def get_stock_detail(code):
             for c, v in values.items() if v}
     s = hist.get(requested_code)
     if s is None or len(s) < 61:
-        return None
+        # 上櫃股的歷史收盤多由個股長期快取補齊；篩選器會使用這份資料，
+        # 個股頁也必須走同一路徑，否則篩選結果點進去會回 404。
+        s, _fetched = _price_history_backfill(
+            requested_code, 260, True, day_points=values.get(requested_code))
+        if s is None or len(s) < 61:
+            return None
+        hist[requested_code] = s
 
     periods = (20, 60, 120, 250)
     returns = {}
@@ -11208,8 +11214,9 @@ function pullbackWhyText(){
   return (LANG==='en'?'Close back to ':'收盤回到')+(ma[val('ma3')]||'')+' ±3%';
 }
 function companyCell(s){
-  return '<a class="res-co" href="/stock?code='+s.code+'"><b>'+s.code+'</b><span>'+stockName(s)+'</span></a>';
+  return '<a class="res-co" href="'+stockDetailHref(s)+'"><b>'+screenEsc(s.code)+'</b><span>'+screenEsc(stockName(s))+'</span></a>';
 }
+function stockDetailHref(s){return '/stock?code='+encodeURIComponent(s.code);}
 function toggleResDetail(btn){
   const tb=btn.closest('tbody'); if(!tb) return;
   const open=tb.classList.toggle('is-open');
@@ -11701,9 +11708,9 @@ $('#go1') && ($('#go1').onclick = () => {
           + kv(t('col.high','創新高'), hl)
           + (mom ? kv(t('col.strength','近期強弱'), mom) : '')
           + (showStructure?structurePanel(s):'')
-          + `<div class="kv"><span></span><b><a href="/stock?code=${s.code}">${t('res.stock','個股頁')} →</a></b></div>`;
+          + `<div class="kv"><span></span><b><a href="${stockDetailHref(s)}">${t('res.stock','個股頁')} →</a></b></div>`;
         rows += `<tbody class="res-pair" data-order="${idx}" ${attrs}><tr class="res-main"><td>${companyCell(s)}${epsHalfPanel(s,halfPeriods)}</td><td>${s.ret20==null?'—':fmtPct(s.ret20)}</td><td>${s.ret60==null?'—':fmtPct(s.ret60)}</td><td class="res-why">${why} <button type="button" class="res-more" onclick="toggleResDetail(this)" aria-expanded="false">${t('res.more','詳情')}</button></td></tr><tr class="res-detail" hidden><td colspan="4"><div class="scard-body">${detail}</div></td></tr></tbody>`;
-        cards += `<details class="scard" data-order="${idx}" ${attrs}><summary><span class="sc-l"><a href="/stock?code=${s.code}"><b>${s.code}</b> ${stockName(s)}</a><small class="res-why">${why}</small></span><span class="sc-r">${s.ret20==null?'—':fmtPct(s.ret20)}</span></summary><div class="scard-body">`
+        cards += `<details class="scard" data-order="${idx}" ${attrs}><summary><span class="sc-l"><a href="${stockDetailHref(s)}"><b>${screenEsc(s.code)}</b> ${screenEsc(stockName(s))}</a><small class="res-why">${why}</small></span><span class="sc-r">${s.ret20==null?'—':fmtPct(s.ret20)}</span></summary><div class="scard-body">`
           + kv(t('col.ret60','60日累積漲幅'), s.ret60==null?'—':fmtPct(s.ret60))
           + detail + `</div></details>`;
       }
@@ -12006,9 +12013,10 @@ $('#go3') && ($('#go3').onclick = () => {
           + epsHalfPanel(s, halfPeriods3)
           + kv(t('col.high','創新高'), hl)
           + (mom ? kv(t('col.strength','近期強弱'), mom) : '')
-          + (showStructure3?structurePanel(s):'');
+          + (showStructure3?structurePanel(s):'')
+          + `<div class="kv"><span></span><b><a href="${stockDetailHref(s)}">${t('res.stock','個股頁')} →</a></b></div>`;
         rows += `<tbody class="res-pair" data-order="${idx}" ${attrs}><tr class="res-main"><td>${companyCell(s)}${epsHalfPanel(s,halfPeriods3)}</td><td>${fmtPct(s.dist)}</td><td>${fmtPct(s.ret20)}</td><td class="res-why">${why} <button type="button" class="res-more" onclick="toggleResDetail(this)" aria-expanded="false">${t('res.more','詳情')}</button></td></tr><tr class="res-detail" hidden><td colspan="4"><div class="scard-body">${detail}</div></td></tr></tbody>`;
-        cards += `<details class="scard" data-order="${idx}" ${attrs}><summary><span class="sc-l"><b>${s.code}</b> ${stockName(s)}<small class="res-why">${why}</small></span><span class="sc-r">${fmtPct(s.dist)}</span></summary><div class="scard-body">`
+        cards += `<details class="scard" data-order="${idx}" ${attrs}><summary><span class="sc-l"><a href="${stockDetailHref(s)}"><b>${screenEsc(s.code)}</b> ${screenEsc(stockName(s))}</a><small class="res-why">${why}</small></span><span class="sc-r">${fmtPct(s.dist)}</span></summary><div class="scard-body">`
           + kv(t('col.ret20','20日累積漲幅'), fmtPct(s.ret20))
           + detail + `</div></details>`;
       }
