@@ -8237,7 +8237,7 @@ try {
     #stockDetail>.stock-chart svg{flex:1;min-height:0;height:100%}
     /* 保留原行情列的空間，避免上移 tooltip 後改變折線圖高度。 */
     #stockDetail>.stock-chart::after{content:"";display:block;min-height:22px;margin-top:6px}
-    #stockDetail>.stock-chart>.stock-chart-hover-read{position:absolute;bottom:calc(100% + 10px);top:auto;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center;overflow-wrap:anywhere;pointer-events:none;z-index:5}
+    #stockDetail>.stock-chart>.stock-chart-hover-read{position:absolute;top:16px;right:18px;bottom:auto;left:auto;transform:none;margin-top:0!important;width:max-content;max-width:calc(100% - 220px);text-align:right;overflow-wrap:anywhere;pointer-events:none;z-index:5}
     #stockDetail>.stock-trend-card{grid-area:trend}
     #stockDetail>.stock-industry-card{grid-area:industry}
     #stockDetail>.stock-fundamentals-card{grid-area:fundamentals}
