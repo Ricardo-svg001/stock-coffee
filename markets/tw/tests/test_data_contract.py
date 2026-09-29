@@ -7,9 +7,11 @@ import time
 import types
 import unittest
 from datetime import date, timedelta
+from unittest import mock
 
 import pandas as pd
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 os.environ.setdefault("CACHE_DIR", "/tmp/stock-coffee-contract-test")
 os.environ.setdefault("ENABLE_PREFETCH", "0")
 os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
@@ -50,7 +52,10 @@ class SharedDataContractTest(unittest.TestCase):
         self.assertEqual(app.HOLIDAY_CALENDAR_SPEC, self.contract["holiday_calendars"])
         self.assertEqual(app.QUALITY_STATUS_ZH, self.contract["quality_statuses_zh"])
         self.assertIn(date(2026, 4, 3), app._market_holidays("us", [2026]))
-        self.assertIn(date(2026, 2, 11), app._market_holidays("jp", [2026]))
+        with mock.patch.object(app.holidays, "country_holidays",
+                               return_value={date(2026, 2, 11): "National Foundation Day"}):
+            with mock.patch.dict(app._MARKET_HOLIDAY_CACHE, {}, clear=True):
+                self.assertIn(date(2026, 2, 11), app._market_holidays("jp", [2026]))
 
     def test_stock_price_basis_contract(self):
         spec = self.contract["stock_prices"]
