@@ -4,6 +4,7 @@ import tempfile
 import types
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 os.environ.setdefault("ENABLE_PREFETCH", "0")
 os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
 try:
@@ -211,7 +212,8 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn('data-i18n="nav.sec.learn">教學</div>', page)
         self.assertIn('class="nav-more"', page)
         self.assertIn('data-i18n="nav.tab.picks">選股</span>', page)
-        self.assertIn('data-i18n="nav.tab.learn">教學</span>', page)
+        self.assertIn('data-tab="search" href="/search"', page)
+        self.assertIn('id="appMoreBtn" data-tab="more"', page)
         self.assertIn("market-now-read", page)
         self.assertNotIn("#home:not(.market-data-view) .home-action-panel .home-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}", page)
         self.assertLess(page.find("home-action-panel"), page.find('id="marketViewBtn"'))
