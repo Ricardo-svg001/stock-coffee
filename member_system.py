@@ -18,6 +18,8 @@ import psycopg2
 from psycopg2.extras import Json, RealDictCursor
 from flask import jsonify, request
 
+from eps_forecast_metrics import future_eps_cagr
+
 _FIREBASE_APP = None
 
 
@@ -503,6 +505,7 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
                     "source_updated_at": payload.get("source_updated_at"),
                     "estimate_count": len(estimates),
                     "fiscal_years": fiscal_years,
+                    **future_eps_cagr(estimates, datetime.now(timezone.utc).year),
                 })
 
             total = len(rows)
