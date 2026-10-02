@@ -14822,7 +14822,7 @@ main{max-width:1100px;margin:auto;padding:24px 18px 70px}.top{display:flex;gap:1
 .top a{color:var(--caramel);font-weight:800;text-decoration:none}.hero,.panel{background:var(--foam);border:1px solid var(--grounds);border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(60,42,20,.06)}
 .hero h1{margin:0 0 8px;font-size:27px}.hero p{margin:0;color:var(--mocha);line-height:1.7}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
 .stat{background:var(--foam);border:1px solid var(--grounds);border-radius:14px;padding:14px}.stat small{display:block;color:var(--mocha);font-weight:700}.stat b{display:block;margin-top:4px;font-size:24px}
-.controls{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.controls input,.controls select{min-height:42px;border:1px solid var(--grounds);border-radius:11px;background:#fff;padding:0 12px;color:var(--espresso);font:700 14px inherit}.controls input{flex:1 1 260px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.controls input,.controls select{min-height:42px;border:1px solid var(--grounds);border-radius:11px;background:#fff;padding:0 12px;color:var(--espresso);font:inherit;font-weight:700;font-size:14px}.controls input{flex:1 1 260px}.controls label{font-size:13px;font-weight:700;color:var(--mocha)}
 .status{color:var(--mocha);font-size:13px;margin:8px 0 12px}.table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}
 table{width:100%;border-collapse:collapse;min-width:780px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);text-align:left;font-size:13px;white-space:nowrap}th{position:sticky;top:0;background:#f7f0e3;z-index:1;color:var(--mocha)}
 tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}.sym a{color:var(--caramel);text-decoration:none}.sym a:hover{text-decoration:underline}.name{max-width:260px;overflow:hidden;text-overflow:ellipsis}
@@ -14830,7 +14830,7 @@ tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{co
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:23px}}
 </style></head><body><main>
 <div class="top"><a href="__HOME__">← 美股咖啡館</a><a href="__SEARCH__">股票查詢</a></div>
-<section class="hero"><h1>私人 EPS 資料覆蓋</h1><p>只列出快取覆蓋狀態與資料來源，不在此頁公開 EPS 數值。必須使用已授權的 Firebase 帳戶登入後才能取得清單。</p></section>
+<section class="hero"><h1>私人 EPS 資料覆蓋</h1><p>列出市值前 300 大美股的 EPS 預估覆蓋、資料來源與未來三年 EPS CAGR。必須使用已授權的 Firebase 帳戶登入後才能取得清單。</p></section>
 <div class="stats">
   <div class="stat"><small>已抓到</small><b id="covered">—</b></div>
   <div class="stat"><small>尚無資料</small><b id="missing">—</b></div>
@@ -14838,23 +14838,52 @@ tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{co
   <div class="stat"><small>覆蓋率</small><b id="pct">—</b></div>
 </div>
 <section class="panel">
-<div class="controls"><input id="q" type="search" placeholder="搜尋 NVDA、NVIDIA…"><select id="filter"><option value="all">全部</option><option value="covered">已有 EPS</option><option value="missing">尚無 EPS</option></select></div>
+<div class="controls"><input id="q" type="search" placeholder="搜尋 NVDA、NVIDIA…"><select id="filter"><option value="all">全部</option><option value="covered">已有 EPS</option><option value="missing">尚無 EPS</option></select><label for="capScope">市值範圍 <select id="capScope"><option value="300">前 300 大市值</option><option value="100">前 100 大市值</option><option value="50">前 50 大市值</option></select></label><label for="epsSort">排序 <select id="epsSort"><option value="rank">市值排名</option><option value="cagr">CAGR 由高到低</option></select></label></div><p class="status">未來三年 EPS CAGR＝（末年 EPS ÷ 首年 EPS）^(1/2) − 1，採當年度起最早的連續三個預估年度；各年 EPS 均須大於 0。無法計算者在 CAGR 排序時置於最後。</p><div id="filterSummary" class="status" role="status" aria-live="polite"></div>
 <div class="status" id="status">正在確認登入與私人研究權限…</div>
-<div class="table-wrap"><table><thead><tr><th>排名</th><th>股票</th><th>公司</th><th>狀態</th><th>來源</th><th>年度</th><th>來源更新</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="8" class="empty">載入中…</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>市值排名</th><th>股票</th><th>公司</th><th>狀態</th><th>來源</th><th>年度</th><th>未來三年 EPS CAGR</th><th>來源更新</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">載入中…</td></tr></tbody></table></div>
 </section>
 </main>
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-let DATA=[];
+let DATA=[],LOAD_VERSION=0;
+function coverageSelection(data,scope,sort){
+ const rows=data.filter(r=>Number(r.rank)>0&&Number(r.rank)<=Number(scope));
+ return rows.sort((a,b)=>{
+  const av=typeof a.cagr_pct==='number'&&Number.isFinite(a.cagr_pct),bv=typeof b.cagr_pct==='number'&&Number.isFinite(b.cagr_pct);
+  if(sort==='cagr'){
+   if(av!==bv)return av?-1:1;
+   if(av&&a.cagr_pct!==b.cagr_pct)return b.cagr_pct-a.cagr_pct;
+  }
+  return Number(a.rank)-Number(b.rank);
+ });
+}
+function coverageCagrCell(r){
+ const valid=typeof r.cagr_pct==='number'&&Number.isFinite(r.cagr_pct),years=r.cagr_years||[];
+ const period=years.length===3?years[0]+'E → '+years[2]+'E':'';
+ return valid?'<td><b>'+esc(r.cagr_pct.toFixed(2))+'%</b><br><small>'+esc(period)+'</small></td>':'<td title="'+esc(r.cagr_reason||'尚無可計算資料')+'">—<br><small>'+esc(r.cagr_reason||'尚無可計算資料')+'</small></td>';
+}
+function coverageStats(rows){
+ const covered=rows.filter(r=>r.has_data).length,total=rows.length;
+ document.getElementById('covered').textContent=covered;
+ document.getElementById('missing').textContent=total-covered;
+ document.getElementById('total').textContent=total;
+ document.getElementById('pct').textContent=(total?covered/total*100:0).toFixed(1)+'%';
+ const calculable=rows.filter(r=>typeof r.cagr_pct==='number'&&Number.isFinite(r.cagr_pct)).length;
+ document.getElementById('filterSummary').textContent='目前顯示 '+total+' 檔，其中 '+calculable+' 檔可計算 CAGR。';
+}
 function render(){
  const raw=($('#q').value||'').trim().toUpperCase(),f=$('#filter').value;
- const rows=DATA.filter(r=>(!raw||String(r.symbol||'').toUpperCase().includes(raw)||String(r.name||'').toUpperCase().includes(raw)||String(r.name_zh||'').toUpperCase().includes(raw))&&(f==='all'||(f==='covered'&&r.has_data)||(f==='missing'&&!r.has_data)));
- $('#rows').innerHTML=rows.length?rows.map(r=>{const sym=esc(r.symbol),stockLink=r.has_data?'<a href="/stock?code='+encodeURIComponent(r.symbol)+'" title="查看 '+sym+' EPS 預估">'+sym+'</a>':sym;return '<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+stockLink+'</td><td class="name">'+esc(r.name_zh||r.name||'—')+'</td><td class="'+(r.has_data?'ok':'miss')+'">'+(r.has_data?'已有':'缺少')+'</td><td>'+(r.provider?'<span class="badge">'+esc(r.provider)+'</span>':'—')+'</td><td>'+esc((r.fiscal_years||[]).join(' / ')||'—')+'</td><td>'+esc(r.source_updated_at||'—')+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">沒有符合條件的股票。</td></tr>';
+ const rows=coverageSelection(DATA,$('#capScope').value,$('#epsSort').value).filter(r=>(!raw||String(r.symbol||'').toUpperCase().includes(raw)||String(r.name||'').toUpperCase().includes(raw)||String(r.name_zh||'').toUpperCase().includes(raw))&&(f==='all'||(f==='covered'&&r.has_data)||(f==='missing'&&!r.has_data)));
+ coverageStats(rows);
+ $('#rows').innerHTML=rows.length?rows.map(r=>{const sym=esc(r.symbol),stockLink=r.has_data?'<a href="/stock?code='+encodeURIComponent(r.symbol)+'" title="查看 '+sym+' EPS 預估">'+sym+'</a>':sym;return '<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+stockLink+'</td><td class="name">'+esc(r.name_zh||r.name||'—')+'</td><td class="'+(r.has_data?'ok':'miss')+'">'+(r.has_data?'已有':'缺少')+'</td><td>'+(r.provider?'<span class="badge">'+esc(r.provider)+'</span>':'—')+'</td><td>'+esc((r.fiscal_years||[]).join(' / ')||'—')+'</td>'+coverageCagrCell(r)+'<td>'+esc(r.source_updated_at||'—')+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty">沒有符合條件的股票。</td></tr>';
 }
 async function load(user){
- if(!user){$('#status').textContent='請先回 Stock Coffee 首頁登入你的帳戶。';$('#rows').innerHTML='<tr><td colspan="8" class="empty">私人資料未解鎖。</td></tr>';return}
+ const version=++LOAD_VERSION;DATA=[];$('#rows').innerHTML='<tr><td colspan="9" class="empty">正在確認登入與私人研究權限…</td></tr>';
+ for(const id of ['covered','missing','total','pct'])document.getElementById(id).textContent='—';
+ $('#filterSummary').textContent='';
+ if(!user){$('#status').textContent='請先回 Stock Coffee 首頁登入你的帳戶。';$('#rows').innerHTML='<tr><td colspan="9" class="empty">私人資料未解鎖。</td></tr>';return}
  try{
   const token=await user.getIdToken();
   const res=await fetch('/api/account/eps-coverage',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
@@ -14863,20 +14892,20 @@ async function load(user){
   if(res.status===403)throw new Error('目前登入帳戶不在私人研究白名單內');
   if(res.status===401)throw new Error('登入狀態已失效，請重新登入');
   if(!res.ok||!body.ok)throw new Error(body.error||'讀取失敗');
+  if(version!==LOAD_VERSION)return;
   const d=body.data||{};DATA=d.rows||[];
-  $('#covered').textContent=d.covered??0;$('#missing').textContent=d.missing??0;$('#total').textContent=d.total??0;$('#pct').textContent=(d.coverage_pct??0)+'%';
   const providers=Object.entries(d.provider_counts||{}).map(([k,v])=>k+' '+v).join('、');
-  $('#status').textContent='資料來源分布：'+(providers||'尚無 EPS 快取')+'。此頁只讀取目前 Zeabur 快取，不會為 300 檔逐一觸發外部 API。';
+  $('#status').textContent='全 300 檔資料來源分布：'+(providers||'尚無 EPS 快取')+'。此頁只讀取目前 Zeabur 快取，不會為 300 檔逐一觸發外部 API。';
   render();
- }catch(e){$('#status').textContent=e.message;$('#rows').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'}
+ }catch(e){if(version!==LOAD_VERSION)return;DATA=[];$('#status').textContent=e.message;$('#rows').innerHTML='<tr><td colspan="9" class="empty">'+esc(e.message)+'</td></tr>'}
 }
-$('#q').addEventListener('input',render);$('#filter').addEventListener('change',render);
+$('#q').addEventListener('input',render);$('#filter').addEventListener('change',render);$('#capScope').addEventListener('change',render);$('#epsSort').addEventListener('change',render);
 try{
  const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json();
  if(!cfg?.enabled||!cfg.firebase)throw new Error('登入服務目前無法使用');
  const app=getApps().length?getApps()[0]:initializeApp(cfg.firebase);
  onAuthStateChanged(getAuth(app),u=>load(u||null));
-}catch(e){$('#status').textContent=e.message;$('#rows').innerHTML='<tr><td colspan="8" class="empty">'+esc(e.message)+'</td></tr>'}
+}catch(e){$('#status').textContent=e.message;$('#rows').innerHTML='<tr><td colspan="9" class="empty">'+esc(e.message)+'</td></tr>'}
 </script></body></html>"""
     html = html.replace("__HOME__", home_href).replace("__SEARCH__", search_href)
     html = _active_etf_module().add_cafe_navigation(html, "美股", _public_base_path())

@@ -5835,6 +5835,9 @@ def refresh_tw_eps_forecast(code, name="", force=False):
 
 
 def tw_eps_forecast_coverage(stocks=None):
+    from eps_forecast_metrics import future_eps_cagr
+
+    current_year = _tpe_now().year
     stocks = list(stocks or get_top_stocks(300))[:300]
     rows = []
     covered = 0
@@ -5848,6 +5851,7 @@ def tw_eps_forecast_coverage(stocks=None):
             "source": data.get("source"), "source_url": data.get("source_url"),
             "fetched_at": data.get("fetched_at"),
             "years": [r.get("fiscal_year") for r in data.get("estimates", []) if r.get("fiscal_year")],
+            **future_eps_cagr(data.get("estimates"), current_year),
         })
     return {"covered": covered, "missing": len(rows) - covered,
             "total": len(rows), "rows": rows}
@@ -13907,6 +13911,7 @@ main{max-width:1180px;margin:auto;padding:24px 18px 70px}.top{display:flex;justi
 .hero,.panel,.stat{background:var(--foam);border:1px solid var(--grounds);border-radius:18px}.hero,.panel{padding:18px;margin-top:16px}.hero h1{margin:0 0 8px}.hero p{color:var(--mocha);line-height:1.7}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.stat{padding:14px}.stat small{display:block;color:var(--mocha);font-weight:700}.stat b{display:block;font-size:24px;margin-top:4px}
 .table-wrap{overflow:auto;border:1px solid var(--grounds);border-radius:14px}table{width:100%;border-collapse:collapse;min-width:820px;background:var(--foam)}th,td{padding:10px 12px;border-bottom:1px solid var(--grounds);font-size:13px;text-align:left;white-space:nowrap}th{background:#f7f0e3;color:var(--mocha);position:sticky;top:0}.ok{color:var(--green);font-weight:800}.miss{color:#9a574c;font-weight:800}.sym{font-weight:900}.locked{padding:22px;text-align:center;color:var(--mocha)}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}.controls label{font-size:13px;font-weight:700;color:var(--mocha)}.controls select{min-height:42px;max-width:100%;padding:0 12px;border:1px solid var(--grounds);border-radius:11px;background:var(--foam);color:var(--espresso);font:inherit}.status{font-size:13px;color:var(--mocha);line-height:1.7;margin:8px 0 12px}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><main>
 <div class="top"><a href="/search">← 股票查詢</a><a href="/">台股咖啡館</a></div>
@@ -13914,24 +13919,58 @@ main{max-width:1180px;margin:auto;padding:24px 18px 70px}.top{display:flex;justi
 <div id="locked" class="panel locked">正在確認登入狀態…</div>
 <div id="privateContent" hidden>
 <div class="stats"><div class="stat"><small>已抓到</small><b id="covered">—</b></div><div class="stat"><small>尚無資料</small><b id="missing">—</b></div><div class="stat"><small>總股票數</small><b id="total">—</b></div><div class="stat"><small>覆蓋率</small><b id="pct">—</b></div></div>
-<section class="panel"><div class="table-wrap"><table><thead><tr><th>排名</th><th>股票</th><th>公司</th><th>狀態</th><th>預估年度</th><th>來源</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="7">載入中…</td></tr></tbody></table></div></section>
+<section class="panel"><div class="controls"><label for="capScope">市值範圍 <select id="capScope"><option value="300">前 300 大市值</option><option value="100">前 100 大市值</option><option value="50">前 50 大市值</option></select></label><label for="epsSort">排序 <select id="epsSort"><option value="rank">市值排名</option><option value="cagr">CAGR 由高到低</option></select></label></div><p class="status">未來三年 EPS CAGR＝（末年 EPS ÷ 首年 EPS）^(1/2) − 1，採當年度起最早的連續三個預估年度；各年 EPS 均須大於 0。無法計算者在 CAGR 排序時置於最後。</p><div id="filterSummary" class="status" role="status" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>市值排名</th><th>股票</th><th>公司</th><th>狀態</th><th>預估年度</th><th>未來三年 EPS CAGR</th><th>來源</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="8">載入中…</td></tr></tbody></table></div></section>
 </div>
 </main>
 <script>
 (function(){
  const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+ let DATA=[],LOAD_VERSION=0;
+ function coverageSelection(data,scope,sort){
+ const rows=data.filter(r=>Number(r.rank)>0&&Number(r.rank)<=Number(scope));
+ return rows.sort((a,b)=>{
+  const av=typeof a.cagr_pct==='number'&&Number.isFinite(a.cagr_pct),bv=typeof b.cagr_pct==='number'&&Number.isFinite(b.cagr_pct);
+  if(sort==='cagr'){
+   if(av!==bv)return av?-1:1;
+   if(av&&a.cagr_pct!==b.cagr_pct)return b.cagr_pct-a.cagr_pct;
+  }
+  return Number(a.rank)-Number(b.rank);
+ });
+}
+function coverageCagrCell(r){
+ const valid=typeof r.cagr_pct==='number'&&Number.isFinite(r.cagr_pct),years=r.cagr_years||[];
+ const period=years.length===3?years[0]+'E → '+years[2]+'E':'';
+ return valid?'<td><b>'+esc(r.cagr_pct.toFixed(2))+'%</b><br><small>'+esc(period)+'</small></td>':'<td title="'+esc(r.cagr_reason||'尚無可計算資料')+'">—<br><small>'+esc(r.cagr_reason||'尚無可計算資料')+'</small></td>';
+}
+function coverageStats(rows){
+ const covered=rows.filter(r=>r.has_data).length,total=rows.length;
+ document.getElementById('covered').textContent=covered;
+ document.getElementById('missing').textContent=total-covered;
+ document.getElementById('total').textContent=total;
+ document.getElementById('pct').textContent=(total?covered/total*100:0).toFixed(1)+'%';
+ const calculable=rows.filter(r=>typeof r.cagr_pct==='number'&&Number.isFinite(r.cagr_pct)).length;
+ document.getElementById('filterSummary').textContent='目前顯示 '+total+' 檔，其中 '+calculable+' 檔可計算 CAGR。';
+}
+ function render(){
+  const rows=coverageSelection(DATA,document.getElementById('capScope').value,document.getElementById('epsSort').value);
+  coverageStats(rows);
+  document.getElementById('rows').innerHTML=rows.map(r=>{const code=esc(r.code),name=esc(r.name),years=esc((r.years||[]).join(' / ')||'—'),state=r.has_data?'<span class="ok">已有預估</span>':'<span class="miss">尚無資料</span>',codeHtml=r.has_data?'<a href="/stock?code='+encodeURIComponent(r.code)+'">'+code+'</a>':code,source=r.source_url?'<a href="'+esc(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source||'公開來源')+'</a>':esc(r.source||'—');return '<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+codeHtml+'</td><td>'+name+'</td><td>'+state+'</td><td>'+years+'</td>'+coverageCagrCell(r)+'<td>'+source+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>'}).join('')||'<tr><td colspan="8">目前沒有資料。</td></tr>';
+ }
+ document.getElementById('capScope').addEventListener('change',render);
+ document.getElementById('epsSort').addEventListener('change',render);
  async function load(){
+  const version=++LOAD_VERSION;DATA=[];
   const locked=document.getElementById('locked'),content=document.getElementById('privateContent');
+  content.hidden=true;locked.hidden=false;
   const client=window.StockCoffeeAccount;
   if(!client){locked.textContent='帳號模組載入中…';return}
   if(!client.isSignedIn()){locked.textContent='請先登入 Stock Coffee 帳戶後再查看台股 EPS 預估。';content.hidden=true;return}
   try{
    const body=await client.api('/tw-eps-coverage'),d=body.data||{};
-   document.getElementById('covered').textContent=d.covered??0;document.getElementById('missing').textContent=d.missing??0;document.getElementById('total').textContent=d.total??0;
-   document.getElementById('pct').textContent=((d.total?Number(d.covered||0)/Number(d.total)*100:0).toFixed(1))+'%';
-   document.getElementById('rows').innerHTML=(d.rows||[]).map(r=>{const code=esc(r.code),name=esc(r.name),years=esc((r.years||[]).join(' / ')||'—'),state=r.has_data?'<span class="ok">已有預估</span>':'<span class="miss">尚無資料</span>',codeHtml=r.has_data?'<a href="/stock?code='+encodeURIComponent(r.code)+'">'+code+'</a>':code,source=r.source_url?'<a href="'+esc(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source||'公開來源')+'</a>':esc(r.source||'—');return '<tr><td>#'+esc(r.rank)+'</td><td class="sym">'+codeHtml+'</td><td>'+name+'</td><td>'+state+'</td><td>'+years+'</td><td>'+source+'</td><td>'+esc(r.fetched_at||'—')+'</td></tr>'}).join('')||'<tr><td colspan="7">目前沒有資料。</td></tr>';
+   if(version!==LOAD_VERSION)return;
+   DATA=d.rows||[];render();
    locked.hidden=true;content.hidden=false;
-  }catch(e){locked.hidden=false;content.hidden=true;locked.textContent=(e&&e.message)||'EPS 預估資料目前無法載入。'}
+  }catch(e){if(version!==LOAD_VERSION)return;DATA=[];locked.hidden=false;content.hidden=true;locked.textContent=(e&&e.message)||'EPS 預估資料目前無法載入。'}
  }
  window.addEventListener('stockcoffee-auth-changed',load);
  document.addEventListener('DOMContentLoaded',()=>setTimeout(load,0));
