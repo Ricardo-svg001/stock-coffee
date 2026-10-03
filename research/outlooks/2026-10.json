@@ -616,6 +616,109 @@
   },
   "reports": {
     "tw": {
+      "1216": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "食品與零售需求正走向多場景、品牌差異化和線上線下整合，消費者同時重視價格、便利與產品品質。統一2026年上半年營運說明顯示，台灣食品本業、中國飲食及流通事業共同支持成長。產業機會來自更貼近日常生活的服務，但原物料、匯率及不同地區消費景氣仍會影響表現，不能把集團所有業務視為同一種消費循環。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以食品製造、流通、商流與投資的專業分工，打造泛亞洲生活與流通平台。集團透過超商、量販、藥妝、咖啡和電商連結通路，提高品牌及供應鏈協作。研究判斷，會員與物流整合若能增加購買頻率和交叉使用，會比單靠展店更有價值；惟各子公司獲利與母公司投資收益仍需分開檢視。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品展望包括飲料、生活麵、鮮食與咖啡茶飲的持續創新，以及會員、預購與寄取件等生活服務。官方食糧事業說明亦列出寵物食品、烘焙用粉和機能性元素研發，提供品牌高值化方向。這些布局並不代表每項新品已有公開上市日期。每月應追蹤新品銷售、會員使用、同店成長與供應鏈效率，並核對食品和流通不同事業的獲利，評估跨品牌協作是否增加客戶終身價值。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "集團專業事業體系與泛亞洲經營策略",
+            "publisher": "統一企業",
+            "url": "https://www.uni-president.com.tw/04business/departments.asp",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "食糧群品牌與研究發展方向",
+            "publisher": "統一企業",
+            "url": "https://www.uni-president.com.tw/01aboutus/aboutus05-1.asp",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "2026上半年本業及流通事業展望",
+            "publisher": "經濟日報",
+            "url": "https://udn.com/news/story/7252/9675989",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-06"
+          }
+        ]
+      },
+      "1301": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "傳統石化面臨亞洲供給增加與需求不均，半導體製造和低碳材料則提供較高技術門檻的成長方向。台塑2026年股東會說明轉型布局，反映公司希望降低對一般塑化景氣的依賴。產業展望仍須分開看原料成本、產品價差與高階材料導入；油價變動可能改善或侵蝕存貨及利差，不能只以原料降價判斷獲利方向。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司決策是利用既有化學製程、供應鏈與轉投資能力，推動技術合作及產品高值化。2026年5月董事長表示將投入前瞻產品，聚焦半導體、綠能環保與醫療保健，同時推進海內外擴建。研究判斷，轉型關鍵在於電子級純度、客戶認證與可持續成本優勢，而非只把既有產線改名；新產品也需要時間累積可靠度和訂單。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品規劃包括電子級氫氣、氨水、鹽酸和硫酸，並開發原子層沉積前驅物、光阻稀釋劑，以及聚烯烴彈性體等新材料。公開報導中的新增產值為公司目標，不能當作已實現營收或保證獲利。每月應核對合作案、設備投產、半導體客戶認證及新材料收入占比，同時檢查傳統塑化稼動率和現金流，評估高值化布局是否足以逐步改善整體營運結構。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "台塑公司與集團季度營運資料",
+            "publisher": "台塑企業",
+            "url": "https://www.fpg.taipei/en/about/ir/quarterly",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026股東會：半導體、綠能與前瞻產品規劃",
+            "publisher": "中央社",
+            "url": "https://www.cna.com.tw/news/afe/202605280063.aspx",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-05-28"
+          }
+        ]
+      },
       "1303": {
         "status": "published",
         "updated_at": "2026-10-03",
@@ -704,6 +807,52 @@
             "primary": false,
             "accessed_at": "2026-10-03",
             "published_at": "2026-08-07"
+          }
+        ]
+      },
+      "2301": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI資料中心正從單機電源需求，走向機櫃與整座設施的能源管理。高密度運算提高電流、散熱與備援難度，帶動高壓直流、BBU及液冷需求。光寶2026年第二季法說指出，雲端與AIoT成長支持公司向高價值解決方案轉型。產業機會雖大，客戶電力建置與新平台導入仍可能延後，因此應把實際交付與展示方案分開觀察。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是由傳統ODM、OEM模式，延伸到電源、機構、散熱及機櫃整合，並透過全球研發與產能布局提高協同開發能力。光寶已展示與NVIDIA合作的800VDC方案，目的包括降低電流、轉換損耗和銅材使用。研究判斷，客戶若採用整合設計，可提升單一專案價值，但供應商也須承擔更完整的可靠度驗證與交付責任。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來產品線包括800VDC電源機櫃、Power Shelf、電容機架、備援電源，以及MGX架構液冷機櫃、CDU與熱交換設備。2025年OCP展示已建立技術方向，但不同客戶的商用放量時程應以後續確認為準，不能全部視為既有大量收入。每月更新應核對雲端產品占比、機櫃級訂單、液冷認證與新增產能利用率，評估解決方案轉型能否同步提升營收品質與營運效率。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "OCP 2025：800VDC與液冷整合方案",
+            "publisher": "光寶科技",
+            "url": "https://www.liteon.com/zh-tw/news/press-center/content/liteon-ocp-nvidia-2025",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 earnings call transcript",
+            "publisher": "Stock Analysis",
+            "url": "https://stockanalysis.com/quote/tpe/2301/transcripts/658163-q2-2026/",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-31"
           }
         ]
       },
@@ -845,6 +994,51 @@
           }
         ]
       },
+      "2327": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI 伺服器對電源、溫度與可靠度的要求提高，使被動元件需求由一般標準品延伸至高階電容、電感與感測元件。國巨第二季簡報指出 AI 是成長動能，標準品與特殊品也同步改善，但電腦市場仍有疲弱部分。研究判斷是，成長來自多種終端與規格變化，不能把所有元件都視為相同的 AI 受益產品；原料與投入成本上升也可能抵銷部分價格調整效果。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司已把感測器列為重要事業，先前公開策略強調以研發、客戶關係、通路和製造效率支援產品拓展。配合現有電容、電阻與磁性元件組合，決策方向是由大量標準品走向更多客製與高可靠度解決方案。後續應看特殊品占比、各終端需求及營業費用效率，確認多品牌產品能形成互補。併購與擴充也須重視人員、技術和流程整合，規模增加並不自動產生綜效。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "既有揭露的產品方向包括 AI 電源用磁性元件、溫度感測器，以及支援工業、車用與運算平台的高可靠度電容和電阻。研究展望是，若能把感測與電源元件共同納入客戶設計，國巨可增加整套解決方案的價值；但不同應用仍有長短不一的認證周期。這些方向不代表每項新品都已有確定量產日期，月度更新應查核客戶導入與產品收入，而不是把市場潛力直接當成公司訂單。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 年第 2 季法說會簡報",
+            "publisher": "國巨",
+            "url": "https://yageogroup.com/content/Resource%20Library/Financial/YAGEO%202Q26_Earnings%20Conference%20Presentation_CH.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "感測器、研發與製造整合策略公告（2025）",
+            "publisher": "國巨",
+            "url": "https://www.yageo.com/jp/PressRoom/Content/press_room?category=ir_pr&news_id=20250513&page=6",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
       "2330": {
         "status": "published",
         "updated_at": "2026-10-03",
@@ -890,6 +1084,52 @@
           }
         ]
       },
+      "2344": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI伺服器需求正在改變記憶體供需結構，帶動客製化記憶體及高可靠度儲存需求，也讓成熟製程產品重新受到重視。華邦電第二季指出，AI相關需求推升CMS產品組合與平均售價，24及32奈米SLC NAND的貢獻亦增加。不過價格上升包含產品組合改善，不能直接視為所有產品等幅漲價；下一階段仍須觀察客戶庫存與產業擴產後的供需變化。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司決策方向是把製程升級、產能配置與長期合約結合。第二季法說表示20奈米產品收入持續增加，16奈米產能爬坡按計畫推進，高雄廠Module B的下一階段擴建仍在規劃，長約滲透率提升則有助於訂單能見度。研究判斷，相較單靠現貨價格上漲，先取得長期需求再投入產能，更能支持產品轉型的持續性。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來產品線重點包括16奈米客製化記憶體、較先進製程的SLC NAND與NOR Flash，以及CUBE、Si-Cap等新方向。公司預期16奈米自2027年起有較明顯貢獻，並把CUBE及Si-Cap定位為2027年之後的新成長動能，尚不能當作本期已大量認列收入。每月應核對客戶導入、良率、長約覆蓋與新增產能進度，評估技術提升能否抵銷下一輪價格循環。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 investor conference and roadmap",
+            "publisher": "華邦電",
+            "url": "https://www.winbond.com/export/sites/winbond/about-winbond/investor/investor-conference/2Q26-investor-conference_EN_Final.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年第二季營運結果",
+            "publisher": "華邦電",
+            "url": "https://www.winbond.com/hq/about-winbond/news-and-events/news/news00582.html?__locale=tw",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-06"
+          }
+        ]
+      },
       "2345": {
         "status": "published",
         "updated_at": "2026-10-03",
@@ -930,6 +1170,143 @@
             "title": "2025 年致股東報告書與 2026 展望",
             "publisher": "智邦",
             "url": "https://www.accton.com.tw/shareholder/",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "2357": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI需求正把電腦品牌競爭擴大到伺服器、企業推論、邊緣裝置與軟體服務。華碩2026年第二季簡報顯示，伺服器及AI PC已成為重要動能，但企業部署還涉及電力、散熱、儲存與安全，不能只靠硬體規格促成採購。未來產業重點是把雲端算力與本地資料需求結合，提供可運作、可維護的完整方案，同時面對零組件供應和平台轉換風險。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "華碩以Ubiquitous AI策略串聯系統、開放平台、基礎設施與AIoT，並設專責團隊服務企業與新一波雲端客戶。2026年Computex展示與NVIDIA DSX整合的AI工廠方案，利用數位孿生先驗證電力、冷卻、網路及場地，再進入實體建置。研究判斷，從品牌產品延伸到部署服務，可提高合作深度，但也要求更強的工程交付與售後能力。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品規劃包含Vera Rubin NVL72全液冷AI POD、HGX Rubin平台、MGX伺服器與桌上型高效AI系統，並保留AI PC和醫療AI應用線。展會公布的是產品與方案布局，各平台實際可交付時間仍須依公司後續公告核對。每月應追蹤伺服器訂單轉換、液冷系統驗證、商用PC採用與服務收入，評估這套端到端生態系能否帶來可持續的企業客戶關係。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 investor conference：AI生態系策略",
+            "publisher": "華碩",
+            "url": "https://www.asus.com/EVENT/Investor/Content/attachment_en/2026Q2%20IR.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "Computex 2026：NVIDIA DSX與AI工廠方案",
+            "publisher": "華碩",
+            "url": "https://press.asus.com/news/press-releases/asus-nvidia-dsx-ai-factory-platform-computex-2026/",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-06-02"
+          }
+        ]
+      },
+      "2360": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI 晶片與資料中心的功率、速度及可靠度要求上升，測試設備必須同步處理半導體功能、熱管理與電源驗證。致茂七月技術公告指出，AI、HPC 及資料中心需求帶動更複雜測試。研究判斷是，產業競爭將由測試數量擴大，轉向測試精度、成本及多階段整合；但新型設備仍須通過客戶驗證，不能把晶片市場需求直接當作已確定的設備訂單。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司強調自行開發測試系統 ASIC 的能力，並以不同平台服務高階運算、電源與成熟製程晶片，形成專業化產品組合。這顯示決策方向是提高核心技術自主性，同時支援不同客戶應用，而非只聚焦單一 AI 題材。後續應追蹤新平台導入、重複訂單與服務支援，確認研發可形成可持續的競爭優勢。零件成本與設備交期變動，也可能影響價格調整及毛利轉換。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "已公布的產品方向包含 3680 高階測試平台、3650 系列電源及 SoC 測試，以及新推出的 3650-S2C 高功率設備；AI 應用頁亦提供主動溫控、超低溫與多站點 SLT 等方案。研究展望是，更高功率晶片與資料中心能源系統會增加整合測試價值，產品線可沿半導體、電源與熱管理協同深化。但既有產品能力並非所有未來專案的量產保證，仍須追蹤客戶認證、測試效率及實際商業導入。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 年 7 月自主 ASIC 與半導體測試平台公告",
+            "publisher": "致茂",
+            "url": "https://www.chromaate.com/en/newsroom/news1172",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-21"
+          },
+          {
+            "id": "s2",
+            "title": "AI 晶片、電源與熱管理測試應用",
+            "publisher": "致茂",
+            "url": "https://www.chromaate.com/en/chroma/pages/chroma_ai_test_applications",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "2368": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI伺服器和高速交換網路升級，推動PCB朝高層數、低損耗、厚銅與更精密互連發展。金像電2025年年報指出，400G及800G網路板已成為重要產品，1.6T則進入送樣階段。產業需求增加同時也提高製程與良率門檻，原料、設備交期及客戶認證可能成為限制；不能把規格升級直接等同於當期量產收入。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是維持伺服器與網路板核心，同時增加區域供應彈性。年報說明泰國一期已於2025年下半年量產，良率逐步追上既有廠區，二期開始建設並預期2027年第四季量產；台灣中壢五廠亦啟動建置。研究判斷，產能配置須配合客戶需求分期推進，增加產能之外，也要控制新廠折舊和爬坡成本。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來產品重點包括AI伺服器高階多層板、HDI、厚銅與背板，以及下一代1.6T網路應用板。公司既有技術也服務半導體測試和其他運算領域，但新應用是否放量仍須個別核對。每月更新應追蹤1.6T送樣轉認證、泰國及中壢擴產、AI與網路產品占比和良率，判斷高值化產品能否使新增產能維持合理回報，並檢查主要客戶需求集中對營運的影響。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2025年年報：2026產品與產能計畫",
+            "publisher": "金像電子",
+            "url": "https://www.gce.com.tw/file/st/114%E9%87%91%E5%83%8F%E5%B9%B4%E5%A0%B1(%E8%8B%B1).pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年3月法人說明會與製程能力",
+            "publisher": "金像電子",
+            "url": "https://www.gce.com.tw/file/%E6%B3%95%E8%AA%AA%E6%9C%8320260318%E4%B8%AD%E6%96%87%E7%89%88.pdf",
             "primary": true,
             "accessed_at": "2026-10-03"
           }
@@ -1026,6 +1403,63 @@
           }
         ]
       },
+      "2395": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "工業AI正從雲端分析走向現場感知、即時判斷與設備自主執行，帶動邊緣運算、工業電腦和可靠通訊需求。研華2026年Computex把Edge AI與Physical AI列為重點，應用涵蓋機器人、製造、能源、醫療與零售。產業機會來自既有設備的智慧化，但客戶導入仍需處理資料品質、環境可靠度和投資回收，市場成長不會只有硬體換機一條路徑。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是建立跨晶片商、開發者與產業夥伴的協作體系，以Edge Computing和WISE方案串接平台、軟體與導入服務。2026年官方說明強調與NVIDIA、Qualcomm及Intel合作，讓AI從模型運算延伸到真實場域。研究判斷，研華若能把長期工業客戶關係與軟體工具結合，可提高方案黏著度，但仍須證明實際部署與維護效率。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品線規劃包括AI-on-Modules、AI appliance、高效運算系統，以及WEDA開發者架構和WISE-IoT垂直方案，並延伸至工廠、交通及醫療零售的強固型設備。這些是官方展示的技術布局，個別專案的商用規模仍需後續核對。每月更新應追蹤邊緣AI訂單、軟體和導入服務占比、產業別採用及原料成本變化，評估平台化能否帶來超越單次設備銷售的持續價值。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年邊緣AI生態系與夥伴策略",
+            "publisher": "研華",
+            "url": "https://www.advantech.com/en-us/resources/news/advantech-integrates-world-partner-conference-with-computex-to-strengthen-global-edge-ai-ecosystem-connectivity",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-05-14"
+          },
+          {
+            "id": "s2",
+            "title": "Computex 2026產品與WISE平台展示",
+            "publisher": "研華",
+            "url": "https://www.advantech.com/en-us/events/computex/",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "2026第二季投資人簡報",
+            "publisher": "研華",
+            "url": "https://advcloudfiles.advantech.com/investor/Events/Advantech_2Q_2026_Investors_Meeting_English.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
       "2408": {
         "status": "published",
         "updated_at": "2026-10-03",
@@ -1072,6 +1506,51 @@
           }
         ]
       },
+      "2412": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "中華電面對的需求正由基本連線延伸到 AI 資料中心、企業雲端與韌性通訊。第二季簡報指出資通訊專案簽約增加，國際業務也受 AI 供應鏈專案支持。研究判斷是，客戶將更重視可靠度、資料安全與算力設施整合，而非只比較頻寬；但大型工程專案的收入認列與經常性服務收入有不同特性，應分別觀察，避免將一次性交付成長視為固定的長期收益。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司已擴大 AIDC 布局，崙坪園區落成，台中亦建置服務金融客戶的資料中心，並以海纜、地面與衛星等網路能力強化韌性。決策方向是把既有電信網路與企業技術服務結合，形成亞太 AI 及通訊樞紐。後續應追蹤機房使用率、簽約轉收入與資本支出回收，確認基礎設施投資能帶來穩定服務；電力需求、節能與客戶導入速度也會影響長期營運效率。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務線包括 AI 資料中心、企業雲端與資安、金融機構雲端服務及衛星韌性通訊，並透過 IOWN 生態系與相關技術投資深化全光網路能力。簡報中的崙坪最高 36MW 指全面建置後容量，不能當成目前全部已投入使用。研究展望是，網路與算力服務整合可增加企業客戶黏著，但仍須核對實際容量、合約與營運成本；新服務的商業成效比單純擴大機房面積更值得持續追蹤。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 年第 2 季營運與策略簡報",
+            "publisher": "中華電信",
+            "url": "https://www.cht.com.tw/home/cht/-/media/web/pdf/investors/shareholder-services/ir-calendar/20260805/2q26-presentationch0805.pdf?sc_lang=zh-tw",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 年第 2 季財報公告",
+            "publisher": "中華電信",
+            "url": "https://www.cht.com.tw/home/cht/-/media/web/pdf/investors/shareholder-services/en/ir-calendar-en/20260805/cht-operating-results-for-2q26-en0804.pdf?sc_lang=en",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
       "2454": {
         "status": "published",
         "updated_at": "2026-10-03",
@@ -1114,6 +1593,97 @@
             "url": "https://www.mediatek.com/hubfs/MediaTek%20Assets/Pdfs/Quarterly%20Earnings%20Release/2026/Quarterly%20Earnings%20Release-2026Q2/Transcript.pdf",
             "primary": true,
             "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "2603": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "貨櫃航運同時受到全球貿易、航線繞行和新船交付影響，運價表現不能只由貨量判斷。供應鏈重組增加航線調度難度，歐洲減碳規範則提高燃料與船隊效率的重要性。長榮2026年法說把市場展望、船隊和營運策略並列，顯示未來競爭不只是運能規模，也包括服務可靠度、成本控制及對貨主低碳需求的回應。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以新船替換舊船、優化航線和港口作業，並發展雙燃料船與替代燃料供應。2026年綠色融資框架說明甲醇、LNG及生質燃料布局，也列出航速、氣象導航、燃油監控與岸電措施。研究判斷，低碳投資有助於維持長期航線競爭力，但仍須核對新船折舊、替代燃料取得成本與客戶付費意願，避免只以減碳目標推定獲利改善。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務與資產規劃包括新一代甲醇雙燃料貨櫃船、節能船隊及更低碳的運輸選擇。公司揭露2026至2029年的新船交付計畫，以及與綠色甲醇供應商簽署合作備忘錄；備忘錄不等同於已具備完整燃料供應，船舶交付也須逐批確認。每月應追蹤交船與退船、替代燃料實際使用、航線配置和單箱成本，並比較運價與運能利用率，評估船隊轉型能否抵禦下一輪航運循環。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年投資人簡報：航運展望與船隊",
+            "publisher": "長榮海運",
+            "url": "https://www.evergreen-marine.com/doc/financial/pdf/en/presentation/Presentation-en-2026-04.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年3月綠色融資框架與低碳船隊計畫",
+            "publisher": "長榮海運",
+            "url": "https://www.evergreen-marine.com/doc/financial/pdf/EMC_GreenFinanceFramework.pdf?v=202603",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "2880": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "金融市場活絡與企業融資增加，讓公股金控同時受益於銀行利息收入、財管與證券業务。華南金2026年上半年說明顯示，非銀行子公司獲利貢獻提高，但其中仍包含資本市場景氣影響。未來競爭重點是把存放款、薪轉和投資客群連結成長期往來，並在市場波動時維持授信和投資風險紀律，而不是只依賴交易熱度。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司2026年策略聚焦資本使用效益與獲利來源多元化，銀行端調整放款結構、發展中小企業與聯貸，並深耕高資產客群；證券與產險則強化專業服務和效率。研究判斷，集團資料治理與客戶需求分析若能支持跨子公司合作，可提高服務深度，但產品適合度、內控及客戶信任仍是成長前提。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "服務規劃包括華南銀行+APP、銀行與證券一站式服務、華南e指沖與多元投資方案，產險則拓展住宅及中小企業火險。公司亦規劃AI、自動化與流程優化，用於提升營運效率。各項功能和保險商品應依實際公告確認，不推定已全面導入。每月應核對數位活躍度、高資產管理規模、非銀行經常性收入及資產品質，評估多元引擎能否降低景氣循環對集團獲利的影響。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年策略焦點與子公司產品服務規劃",
+            "publisher": "華南金控／公開資訊觀測站",
+            "url": "https://mopsov.twse.com.tw/nas/STR/288020260325M001.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026下半年資本效率與多元獲利策略",
+            "publisher": "工商時報",
+            "url": "https://www.ctee.com.tw/news/20260827702098-430304",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-27"
           }
         ]
       },
@@ -1208,6 +1778,291 @@
           }
         ]
       },
+      "2883": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "保險會計接軌IFRS17後，金融集團的獲利評估更需要區分保險服務、投資收益與直接列入權益的股票處分利益。凱基金2026年第二季說明，銀行、證券與人壽共同支持成長，也揭示FVOCI處分利益對保留盈餘的貢獻。未來不能把所有權益增加都當成EPS成長；利率、匯率和資本市場變化仍會影響投資及資產負債管理。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是深化ONE KGI，連結保險、銀行、證券與資產管理，並維持審慎股利政策和財務結構。官方法說列出證券客戶轉介銀行存款、香港業務及高資產服務，顯示整合重點是客戶資產與通路協作。研究判斷，跨子公司合作若能提高經常性手續費和保險服務收入，將比單次處分利益更能支撐長期價值。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務包括Digital Banking 2.0統一財富平台、私人銀行與香港財管布局，以及保險投保、保全和理賠的數位化。法說提到香港相關執照申請，須區分送件與取得核准；受監管虛擬資產服務也需遵循當地規範。每月應追蹤CSM新增及釋放、財管收入、數位平台使用、執照進度與交叉推薦成效，確認產品整合是否帶來可持續的服務價值。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 financial results and ONE KGI roadmap",
+            "publisher": "凱基金控",
+            "url": "https://www.irpro.co/2883/events/232/EN/20260831140345-1.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026上半年業績與集團三大策略",
+            "publisher": "凱基",
+            "url": "https://www.kgi.com/en/press/news-detail-content?dtlsrc=ce44e7f6813e4e76a4eacf65ef9388d8&id=a15fbeabc32043cf9d2fa6ba6787aa4c",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-31"
+          }
+        ]
+      },
+      "2884": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "金融服務正由單一銀行往來，延伸至跨境企業金融、財富配置與保險保障整合。台商海外投資提供外幣融資和現金管理需求，高資產客群則期待完整顧問服務；利率與資產價格波動仍會影響收入。玉山第二季法說把海外布局及三商美邦人壽併購列為重要方向，未來的挑戰是讓客戶服務互補轉化為持續收益，而不是只增加集團規模。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "玉山官方併購資料確認以股份轉換取得三商壽全部股權的規劃，股東會通過後續推進主管機關核准與整合程序。第二季管理層說明將銀行、證券與保險視為核心引擎，並規劃日本、印度及北美服務網絡。研究判斷，保險整合應同時看資產負債管理、資本需求和銀行客群合作，新據點則須逐一確認核准與開業狀態。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著企業跨境融資、財富管理與保險保障的整合發展，讓企業主和家庭客戶在同一體系完成投資、傳承與風險管理。這是依既有策略推估的服務方向，尚不能將交叉銷售視為已實現收入，也不能假定所有規劃中的分行已開業。每月應追蹤併購整合里程碑、保險資本與風險管理、財管手續費及海外客戶成長，評估多元引擎是否提升獲利穩定性。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "三商美邦人壽併購案獲股東會通過",
+            "publisher": "玉山金控",
+            "url": "https://www.esunfhc.com/zh-tw/news-center/news-center/news/detail?id=F271F1F4810D4485A70280DC597E8DF6&p=2B4822BDE7BF44D3BFB4B81E00E842A6",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-01-23"
+          },
+          {
+            "id": "s2",
+            "title": "三商美邦人壽併購進度與公告彙整",
+            "publisher": "玉山金控",
+            "url": "https://www.esunfhc.com/zh-tw/investor-relations/mergers-and-acquisitions",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "2026 Q2 earnings call transcript",
+            "publisher": "Stock Analysis",
+            "url": "https://stockanalysis.com/quote/tpe/2884/transcripts/718769-q2-2026/",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-13"
+          }
+        ]
+      },
+      "2885": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "資本市場活絡與ETF普及，正讓金融業的收入重心由單純放款，擴展到交易、資產管理與財富服務。元大兼具證券、投信及期貨業務，受益於投資人參與度提高，但成交量下滑、資產價格修正及基金贖回仍會影響手續費。未來的競爭重點是能否讓投資人長期留在服務體系，而不是只靠市場多頭帶動短期交易。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "元大2026年第二季法說強調泛證券業務的自然避險效果、擴展多元收入來源，以及2026至2030年的ROE目標與股利政策。方向是以證券經紀優勢連結投信、期貨及銀行，兼顧資本使用效率與股東回報。研究判斷，跨子公司服務若能提高客戶往來深度，將比單一業務市占增加更有助於降低獲利波動。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品展望可從現有完整基金產品線、全球期貨交易與避險通路，以及銀行金融服務延伸。依此策略推估，資產配置、長期投資、企業避險與數位交易整合會是值得觀察的服務方向；這些是研究展望，並非公司已公告的新基金發行時程。每月更新應核對管理資產規模、經紀市占、非交易收入占比及資本報酬，確認產品多元化是否轉化為持續的客戶資產流入。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年第二季法人說明會簡報",
+            "publisher": "元大金控",
+            "url": "https://www.yuanta.com/Files/60ce5bb0-78d2-43ee-90da-bcf22e0ffe82/2Q26-C.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 investor presentation",
+            "publisher": "元大金控",
+            "url": "https://www.yuanta.com/Files/8d07e0f3-9c8a-43ad-a14c-245c64062894/2Q26-E.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "2886": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "台商供應鏈海外布局與AI基礎設施投資，持續帶動企業融資、外匯及跨境資金管理需求。銀行同時面對利率變動和授信集中風險，放款成長須配合信用品質。兆豐2026年第一季法說把AI、半導體、綠能與5G列為企業放款動能，並強調聯貸與高資產業務。未來競爭會更重視客戶跨境營運整合，而不只是放款餘額大小。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是深化企業金融與外匯優勢，連結財富管理、非銀行子公司及永續金融，同時調整海外據點效率。法說列出部分分支行整併及新據點申請仍待核准，不能直接當作已完成。研究判斷，海外布局應看服務台商的完整性與成本效率，聯貸成長則須檢查產業分散、風險定價及後續資產品質。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著AIO整合平台、企業ERP直連與Global eBanking發展，把收付款、融資及資金管理嵌入客戶流程。公司營業報告亦列出GEB智慧助理與FAST-ID應用，顯示數位化重點是提高操作效率與降低人工風險。依此策略，跨境現金管理和高資產整合服務值得持續追蹤，惟新功能時程仍須公告確認。每月應核對費用收入、財管資產、數位使用量與海外授信品質，衡量成長的可持續性。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年第一季法人說明會",
+            "publisher": "兆豐金控",
+            "url": "https://www.megaholdings.com.tw/upload/41/2026060515555786845.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2025營業報告與數位金融發展",
+            "publisher": "兆豐金控",
+            "url": "https://www.megaholdings.com.tw/upload/72/2026070216143684734.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "2887": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "台新新光金的產業環境包含財富管理成長、保險新制接軌與金融業整併。九月公布的上半年資料顯示銀行、保險及證券均有成長動能，但合併前後規模與會計基礎不同，年增率不能直接視為同等的內生成長。研究判斷是，未來競爭在於如何把擴大的客戶群轉成穩定服務收入，並以資本管理支持保障商品，市場行情與投資處分利益仍可能造成獲利波動。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司第一季簡報列出投信、人壽及證券合併里程碑，九月說明銀行合併仍依規劃推進，並持續深化四大核心事業整合。決策方向是讓通路、服務及集團資源形成互補，建立更均衡的獲利結構。後續應追蹤系統整合、客戶留存、營運成本及壽險契約服務邊際，確認綜效有實際成果。規模擴大同時帶來管理複雜度，不能只用總資產或單季收益判斷整併已完成。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務規劃可關注整合後財管與信用卡服務、價值型保險，以及銀行、證券和投信之間更一致的數位客戶體驗。這是依已揭露的核心業務與整合方向所作的研究推估，不代表公司為所有新商品設定上市日期。若跨通路服務能改善客戶使用與資本效率，長期收入可更穩定；每月更新仍應核對銀行合併進度、保險資本與投資收益品質，避免將合併綜效直接當成保證的未來獲利。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 年第 1 季營運與合併里程碑簡報",
+            "publisher": "台新新光金控",
+            "url": "https://www.tsholdings.com.tw/tsh/relations/files/1Q26_TS-Holdings_Analyst-meeting_ENG_final.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 年上半年法說會與整合進度",
+            "publisher": "現代保險（資料來源：台新新光金控）",
+            "url": "https://www.rmim.com.tw/news-detail-45141",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-09-03"
+          }
+        ]
+      },
+      "2890": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "金融業正透過併購、財富管理與數位服務，擴大客戶覆蓋和非利息收入。永豐金2026年第二季簡報顯示，併購與有機成長共同推升資產規模，銀行財管和資本市場活絡亦支持收益。產業景氣有利於拓展業務，但市場多頭、資金成本下降與新納入子公司的基期效果必須分開，才能判斷可持續的成長來源。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以銀行與證券協作提高資本報酬，並整合京城銀行等新加入的業務。官方資料列出京城銀行於2025年10月納入，以及區域通路和海外布局，強調創造客戶價值。研究判斷，整合的核心在於產品、系統、資料治理與風險管理協同，不能只把分行或資產相加；增加規模也須維持資本適足與授信品質。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著企業金融、財富配置、證券交易與跨境資金管理深化，利用南部通路和既有客群提供更多一站式選擇。這是依集團整合策略推估的發展方向，各項新服務仍須以公告為準，海外持股增購也應按核准和完成進度確認。每月應追蹤新子公司整合成本、銀行與證券客戶互薦、財管手續費、成本收入比及逾放變化，檢查併購是否形成可重複的營運改善，而非一次性的規模跳升。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年第二季法人說明會",
+            "publisher": "永豐金控",
+            "url": "https://www.sinopac.com/upload/sinopac/spfcMenu/1a03745c75900000a0e7.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2投資人簡報：子公司與集團策略",
+            "publisher": "永豐金控",
+            "url": "https://www.sinopac.com/upload/sinopac/spfcMenu/1a04296099b000007252.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
       "2891": {
         "status": "published",
         "updated_at": "2026-10-03",
@@ -1250,6 +2105,110 @@
             "url": "https://www.ctbcholding.com/content/dam/twhoo/file/news/2026/20260114.pdf",
             "primary": true,
             "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "2892": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI科技投資與台商跨境供應鏈調整，持續帶動企業外幣融資、資金管理及財富服務需求。第一金2026年上半年說明顯示，銀行之外的證券、投信與創投貢獻增加，但資本市場行情仍是重要因素。未來成長應區分經常性手續費、放款利息和市場投資收益，並留意企業景氣與授信品質，才能判斷獲利結構是否真正更穩定。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是維持銀行核心、拓展非銀行業務，兼顧中小企業、跨境融資和永續金融。管理層對整併保持開放，但列出法規、長期策略與綜效、利害關係人權益等原則，尚不能據此推定已有確定交易。研究判斷，資本使用與風險定價應優先於規模擴張，海外業務也須觀察區域利差與產業集中度。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著企業供應鏈融資、退休與安養信託、e-First智慧理財及行動金融深化。官方董事長訊息亦提到AI法遵、防詐與數位普惠金融，顯示產品價值包含安心使用與長期財务規劃。這些是既有方向的延伸，新功能時程仍須逐項確認。每月應核對中小企業和外幣放款、非銀行經常性收入、信託資產、數位服務成效與資本適足，評估多元發展能否支持持續的客戶價值。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2025年董事長訊息與金融服務方向",
+            "publisher": "第一金控",
+            "url": "https://csr.firstholding.com.tw/en/message.html",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年第二季法說：跨境放款與整併原則",
+            "publisher": "鏡週刊",
+            "url": "https://www.mirrormedia.mg/story/20260828-179fin-200140",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-28"
+          }
+        ]
+      },
+      "3008": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "智慧手機市場逐漸成熟，高階影像功能的競爭仍推動更複雜鏡頭與製造要求。大立光七月法說報導指出，新鏡頭毛利取決於良率，變焦與可變光圈等模組也面臨更高製造難度。研究判斷是，未來價值來自光學性能、精度和良率共同提升，而非單純增加出貨量；高階手機的需求及零件規格變動，仍可能使產能利用與獲利表現出現落差。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司年報維持研發與製造能力投入，強調創新、專業、速度及彈性；法說則說明在光互連方向選擇自身擅長的耦合技術路徑。這顯示決策方向是以精密光學能力延伸應用，並優先確保新產品可穩定量產。後續應追蹤高階鏡頭良率、客戶採用及研發轉量產效率。市場對新光學題材的期待，不能取代實際認證與產線複製能力，也不能用送樣直接估計成熟收入。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品線可關注先進手機鏡頭、可變光圈相關模組，以及面向資料中心光互連的精密光學元件。七月法說當時描述 CPO 相關專案的送樣與驗證，之後仍需試產和產線複製，並未保證固定量產日期。研究展望是，若精密製造能從手機延伸至新型光通訊，大立光可增加應用多元性；但這條路徑需要客戶驗證、可靠度與供應規格同步，月度更新應優先查核實際進展，而非把技術方向視為已完成轉型。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2025 年年報與 2026 營運計畫",
+            "publisher": "大立光",
+            "url": "https://www.largan.com.tw/en/tool-download/page_en_size/file/204/2025%20Company%20Annual%20Report?note=",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 年第 2 季法說會：鏡頭與光互連進度",
+            "publisher": "科技新報",
+            "url": "https://technews.tw/2026/07/09/largan-2026-q2-financial-report/",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-09"
+          },
+          {
+            "id": "s3",
+            "title": "新型鏡頭良率與毛利展望",
+            "publisher": "Taipei Times",
+            "url": "https://www.taipeitimes.com/News/biz/archives/2026/07/10/2003860494",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-10"
           }
         ]
       },
@@ -1345,6 +2304,292 @@
           }
         ]
       },
+      "3045": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "電信需求正由連線和資費，擴展到企業AI、資安、資料中心及數位內容。台灣大2026年第二季說明把Telco、Telco+與Telco+Tech列為三層飛輪，企業系統整合和AIDC成為新增動能。產業競爭將更重視可靠部署與服務整合，但專案收入、電商景氣及電信經常性收入有不同波動，必須分別觀察，不能只以整體營收成長判斷轉型成功。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是穩固電信核心，將企業AICT方案和數位服務連結既有客群，並透過AI、通路費用與資本支出管理改善效率。管理層在第二季法說強調AI整合與營運成本優化，同時利用資料中心和電信可靠度服務企業。研究判斷，這種布局可提高合作深度，但AIDC利用率、專案交付與服務品質仍是決定投資效益的關鍵。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來產品服務包括企業AI與資安整合、AI資料中心、內容訂閱和電信帳單代收，momo則發展第三方平台與廣告。不同項目處於各自的擴張階段，不能把所有商業模式都視為同等成熟；公司對精誠公開收購的指引排除項也應另行確認。每月應追蹤企業專案收入、AIDC使用、momo平台變化和核心電信用戶價值，評估新服務是否形成持續現金流，而非僅靠成本節省推升獲利。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2三層飛輪與營運指引",
+            "publisher": "台灣大哥大",
+            "url": "https://english.taiwanmobile.com/english/upload/investor/2Q26webcast_English_final.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年8月14日法說逐字稿",
+            "publisher": "台灣大哥大",
+            "url": "https://english.taiwanmobile.com/english/upload/investor/2Q26_Conference_Call_transcript(withQA)_updated.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "3189": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI與高效運算推動先進封裝，讓載板朝大面積、高層數、細線路和更薄結構發展。景碩官方董事長訊息指出，產品重心轉向高階FCBGA與SiP，並提升大型ABF與超薄載板良率。產業復甦仍具應用差異，手機、記憶體和雲端需求各有循環，因此不能把AI需求成長直接套用到全部產品；材料與製程瓶頸也會影響供應能力。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以技術升級和產能部署配合客戶認證，推進新豐廠升級與青年廠擴建，同時強化風險治理、節能和水資源管理。官方說明把青年廠按期投入列為短期重點。研究判斷，擴產的價值取決於已認證產品能否放量，並須比較新設備折舊、良率和稼動率；具備技術能力不代表所有產能立即達到高獲利。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線可沿著高階ABF、FCBGA、SiP及精細互連發展，服務AI和HPC晶片，也維持既有BT載板等應用。這些方向來自公司公開布局，各客戶下一代平台的具體量產時間仍需後續確認。每月應追蹤青年廠進度、高階產品認證、ABF需求與單位成本改善，並留意原料和環境法規影響，判斷產品組合提升能否持續改善營運，而不只是伴隨產業補庫短期回升。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "董事長訊息：AI載板與產能升級策略",
+            "publisher": "景碩科技",
+            "url": "https://www.kinsus.com.tw/en/html/message_from_the_chairman/index",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年2月公司與封裝產品簡報",
+            "publisher": "景碩科技／臺灣證券交易所",
+            "url": "https://www.twse.com.tw/staticFiles/news/event/8a8216d69d2e8217019d6674e5ba00c5.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "3231": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI伺服器需求正帶動ODM從單機製造，走向高功率系統、網路與全球交付能力競爭。緯創2025年年報指出，雲端訓練和推論擴張、企業私有雲及邊緣部署，成為伺服器主要動能；記憶體和先進封裝供應則可能影響成本與出貨。未來成長需看平台轉換和客戶部署節奏，不能只以當季AI熱度推算所有產能都能持續滿載。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司2026年8月董事會通過台灣、美國及越南的新增投資，管理層說明將提前做好未來一至兩年資本支出與資金安排。這反映決策方向是擴大AI交付能力、提高全球供應鏈彈性，並建置內部算力基礎。研究判斷，區域布局可貼近客戶與因應政策，但新廠設備、人才和良率爬坡仍會影響投資回收。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品展望沿著GPU與ASIC伺服器、企業運算及相關網路設備發展，年報也把AI PC和本地生成式AI應用列為商用換機方向。公司尚未對所有下一代產品給出公開量產日期，因此不預設特定平台已全面出貨。每月應追蹤新產能投入、重要零組件供應、系統認證與現金周轉，並比較營收成長和資本投入，確認全球擴張能否同時提升服務能力與資本效率。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2025年年報：企業運算與未來市場展望",
+            "publisher": "緯創",
+            "url": "https://www.wistron.com/file/0fcd25d9-5b6f-4991-a9bb-ca1512967f89/2025_WistronAnnualReport_EN_04.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年8月董事會投資與產能布局",
+            "publisher": "中央社",
+            "url": "https://www.cna.com.tw/news/afe/202608040280.aspx",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-04"
+          }
+        ]
+      },
+      "3443": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "雲端業者自研AI晶片，使ASIC設計服務的價值從邏輯設計，延伸到HBM、先進封裝及高速互連。創意2026年第二季官方財報顯示，量產Turnkey與NRE收入同步成長，但產品組合也讓毛利率下降。產業趨勢因此不能只看營收成長，還需區分設計階段收入、量產收入與專案成本；大型客戶的開案及出貨節奏仍可能造成季度波動。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司以台積電先進製程和封裝生態系為核心，結合自有矽智財，提供完整ASIC設計與製造服務。2025年年報列出的2026年方向，包含HBM4、HBM4E、UCIe、3D互連及矽光子設計流程。研究判斷，能否把已驗證IP快速組合成客戶方案，比單一製程節點更能決定接案效率；但研發、人力與備料需求也會提高。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線上，創意已於2026年4月展示3奈米12Gbps HBM4 PHY及控制器平台，並搭配CoWoS與3D整合。年報規劃2奈米HBM4E開發、UCIe 64G驗證及CPO客戶投片，這些須依原公告時點理解，不能直接推定均已完成。後續應逐月核對矽驗證、客戶採用與量產轉換，並檢查NRE和Turnkey毛利差異，確認技術投入是否形成可重複的專案收入。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年第二季官方營運結果",
+            "publisher": "創意電子",
+            "url": "https://www.guc-asic.com/upload/2026_07_30/8_20260730150614vk7g0sPpn4.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2025年年報：2026研發與業務計畫",
+            "publisher": "創意電子",
+            "url": "https://www.guc-asic.com/upload/2026_04_16/8_202604161551145dnuwxrHk5.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "3奈米12Gbps HBM4平台展示",
+            "publisher": "創意電子",
+            "url": "https://www.guc-asic.com/en/news/PressRelease/PR_20260423",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-04-23"
+          }
+        ]
+      },
+      "3653": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI晶片功耗提升，讓散熱需求由傳統金屬蓋板，擴展至高階均熱片、微流道與液冷零組件。健策管理層2026年6月接受採訪時表示，ASIC相關產品單月出貨已超過GPU，反映客製化運算平台成為另一條成長來源。散熱市場雖擴大，但晶片封裝、系統冷卻與漏液可靠度須共同驗證，技術規格升級不會自動轉為每一家供應商的訂單。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "健策的基礎能力是精密模具、金屬加工與自動化生產，既有研發方向包括資料中心散熱、新能源車水冷模組及高效運算機構。近期公司規劃2027年在台灣啟動新廠，以配合高階散熱需求與在地封裝供應鏈。研究判斷，擴產效益應看設備到位、客戶認證和產品良率，不能將新廠面積增加直接等同於同幅營收成長。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來產品重點包括VC均熱片、Micro Channel Lid與後續新世代散熱架構，水冷相關產品比重也預期逐步提升。依公司既有研發方向，車用液冷與伺服器固定機構仍是可延伸的領域，但新增平台的量產時間須另行確認。每月更新應追蹤ASIC與GPU需求比例、微流道產品驗證、新廠投產進度和高階產品毛利，判斷公司能否從製造能力優勢走向更深的共同設計合作。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "股東會營業報告與研發方向（2024年）",
+            "publisher": "健策",
+            "url": "https://www.jentech.com.tw/_files/ugd/e8883b_076092e6ca854d298bdd715fabfabf51.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "管理層說明ASIC需求與2027年擴產規劃",
+            "publisher": "MoneyDJ",
+            "url": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=dc8c0c35-30a3-4a61-9a0d-d8d60d748fb6",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-06-03"
+          }
+        ]
+      },
+      "3665": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI基礎設施的瓶頸正由取得晶片，延伸到如何安全送電、傳輸資料與部署高密度機櫃。貿聯2026年第二季管理層指出，機會取決於客戶實際部署需要，連接器和電纜之外，系統整合與工程服務愈來愈重要。產業技術變化快，銅、光與高壓電力的採用會依場景不同，不能假定單一技術會立即取代全部既有產品。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是由互連零件供應，延伸至電力、高速資料、光連接及整合製造能力，並保持資本配置紀律。法說強調因應客戶工程問題，以及新產品導入與製造協作，而不是只根據需求訊號大量擴產。研究判斷，若能在設計階段介入更多系統，可提高長期合作價值，但也需要驗證整合能力和可靠交付。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括支援800VDC的連接器、電纜與匯流排，可用於PDU、電源模組、運算與電源機櫃，並延伸到液冷匯流排和高速互連。官方公告描述的是開發與合作方向，各客戶導入時間仍須確認。每月應追蹤高壓電力產品認證、銅光方案採用、AI與資本設備訂單及新產品良率，確認公司從零件走向整合方案時，能否維持成本效率、毛利和資金周轉品質。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "800VDC AI基礎設施電力連接方案",
+            "publisher": "貿聯",
+            "url": "https://www.bizlinktech.com/zh-tw/news/bizlink-advances-800-vdc-power-solutions-for-ai-infrastructure-with-nvidia",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2025-10-14"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 earnings call：部署與工程策略",
+            "publisher": "Stock Analysis",
+            "url": "https://stockanalysis.com/quote/tpe/3665/transcripts/666276-q2-2026/",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-21"
+          }
+        ]
+      },
       "3711": {
         "status": "published",
         "updated_at": "2026-10-03",
@@ -1386,6 +2631,212 @@
             "publisher": "日月光投控",
             "url": "https://media-aseholdco.todayir.com/202607301424321791420294_en.pdf",
             "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "4958": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI基礎設施投資正提高PCB的技術含量，需求由伺服器擴展到光模組、IC載板與邊緣裝置。臻鼎2026年上半年官方說明顯示，伺服器、光模組及載板收入成長帶動產品組合改善，其中1.6T光模組需要更精密的mSAP製程。未來產業機會不只來自數量增加，也包括單一平台用板價值提升，但技術認證與客戶採購節奏仍會影響放量。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司採取提前布局高值產品與分階段擴產的方向，2026年法說指出持續投資HDI／mSAP、高層板、IC載板和先進軟板，新產能按客戶認證與量產安排陸續投入。研究判斷，大規模資本支出能提高接單能力，也會增加折舊及執行負擔；投資價值須看良率、利用率與現金回收，而不能只以新廠數量衡量。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括光模組高階PCB、GPU與ASIC使用的iHDI和HLC，以及高階載板與軟板，並關注邊緣AI和人形機器人延伸需求。公司提出2027年高階光模組PCB供應地位目標，屬於經營目標而非已達成結果。每月應追蹤光模組產能預訂、客戶驗證、新廠投產和高值收入占比，確認AI布局能否持續改善毛利，也觀察消費電子景氣對既有業務的影響。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026上半年營運成果與高階AI產品策略",
+            "publisher": "臻鼎科技",
+            "url": "https://www.zdtco.com/upload/2026_08_102/202608101512576j1sybLC41.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026年8月投資人簡報",
+            "publisher": "臻鼎科技",
+            "url": "https://www.zdtco.com/download/upload2026_08_112202608111606493ctshqHOe1pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "5880": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "企業轉型、中小企業融資與高齡社會需求，使銀行服務由一般放款，擴展到政策金融、綠能專案和多元財務安排。合庫金2026年上半年說明指出，銀行維持核心貢獻，證券和人壽亦支持收益。未來成長須區分銀行經常性收入與資本市場行情，並留意政策貸款的風險定價、企業現金流及利率變化，避免只以業務規模評估金融服務價值。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是穩健經營、優化資產品質，並布局數位與綠色金融。官方2026年投資人暨ESG簡報以韌性、普惠、協作和價值提升為策略，結合再生能源融資、永續商品及廣泛客群服務。研究判斷，既有通路與中小企業關係是基礎，若能配合數位流程和集團合作提升效率，將有助於形成更深的客戶往來。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著中小企業轉型融資、再生能源專案、永續基金與包容性金融發展，並利用數位工具改善申請、交易和客戶管理。這些是依官方策略提出的展望，個別新品或功能仍須確認實際公告，不推定已全面導入。每月應追蹤綠色融資品質、數位使用、非銀行經常性收益及成本效率，並檢查資本適足與逾放變化，衡量擴大服務是否同時維持銀行的風險承受能力。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 investor & ESG presentation",
+            "publisher": "合庫金控",
+            "url": "https://www.tcfhc.com.tw/-/media/files/tcfhc/investors-relations/overview/2026-tcfhc-investor--esg-presentation.pdf?h=400&hash=216E5CB4A5D528D7471347F8F62B221E&sc_lang=en&w=1920",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026第二季法說：數位與綠色金融方向",
+            "publisher": "MoneyDJ",
+            "url": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=6ecc3e58-965c-4192-976a-6137246fbc27",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-09-01"
+          }
+        ]
+      },
+      "6446": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "骨髓增生性腫瘤治療正朝長期疾病控制與便利用藥發展，藥品市場擴張須同時具備臨床證據、主管機關核准與醫師採用。藥華藥2026年8月31日公告，BESREMi獲FDA核准用於成人原發性血小板過多症，FDA核准函也確認新增適應症，讓商業化範圍由PV延伸至ET。新適應症提供機會，但實際滲透率仍取決於醫療支付、病患選擇與持續用藥。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3",
+              "s4"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以Ropeg為核心，結合美日商業團隊、醫學事務與生產能力，先提高既有產品覆蓋，再逐步擴充管線。第二季營運說明指出，團隊與行銷投入支持市場成長，注射筆亦已在美國上市。研究判斷，接下來的重點由等待ET審查，轉為上市執行、醫師教育與供應保障，並須檢查擴編費用能否維持合理的營運槓桿。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3",
+              "s4"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品展望包括PV和ET的Ropeg服務，以及仍在臨床開發的早期原發性骨髓纖維化適應症。公司2026年策略列出Early PMF三期試驗，這部分不能因ET獲准就推定同樣成功；更早期的新療法也應按試驗階段個別評估。每月更新應追蹤ET處方與給付、注射筆使用、臨床收案及製造驗證，區分已核准產品成長與尚待證據支持的研發選項。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3",
+              "s4"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "FDA核准BESREMi成人ET適應症公告",
+            "publisher": "藥華藥",
+            "url": "https://us.pharmaessentia.com/fda-approves-pharmaessentias-besremi-ropeginterferon-alfa-2b-njft-for-adults-with-essential-thrombocythemia-a-rare-blood-cancer/",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-31"
+          },
+          {
+            "id": "s2",
+            "title": "BESREMi ET適應症核准函",
+            "publisher": "美國FDA",
+            "url": "https://www.accessdata.fda.gov/drugsatfda_docs/appletter/2026/761166Orig1s03ltr.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "2026年策略優先事項與臨床里程碑",
+            "publisher": "藥華藥",
+            "url": "https://us.pharmaessentia.com/pharmaessentia-announces-presentation-at-j-p-morgan-healthcare-conference-and-strategic-priorities-for-2026/",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2025-12-15"
+          },
+          {
+            "id": "s4",
+            "title": "2026年第二季營運說明",
+            "publisher": "經濟日報",
+            "url": "https://money.udn.com/money/story/11799/9688111",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-13"
+          }
+        ]
+      },
+      "6505": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "煉油與石化市場正面臨兩種不同循環：油品受交通需求、原油價格與煉油價差影響，烯烴則受到亞洲新增產能和終端復甦速度牽動。台塑化2025年年報指出，石化供給過剩仍壓抑價差，而能源轉型及碳費提高效率改善的重要性。展望未來，即使油價回升，也不能推定石化獲利同步改善；存貨、原料配置與設備定檢都可能改變季度表現。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司以煉油和基本石化原料為雙核心，採取彈性進料、下游整合與產銷調度，並將AI應用於製程參數和能源效率優化。2026年計畫強調依市場價差安排出口、降低成本及穩定供應園區能源。研究判斷，現階段優先事項是提高既有資產效率與現金產出，低碳轉型則須結合客戶需求，避免只增加投資而缺乏可回收的產品價值。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品方向除汽柴油、乙烯、丙烯與丁二烯，也包含永續航空燃油。公司已採共煉方式供應國籍航空公司，2026年仍以既有年度供應目標推進，待廢食用油回收設備完成後再提高產量；數位通路則持續發展台塑石油APP。每月應核對SAF設備與認證進度、低碳產品訂單、煉油和烯烴價差，以及定檢後稼動率，確認轉型效益能否抵銷傳統業務的景氣壓力。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2025年年報：2026銷售計畫與低碳轉型",
+            "publisher": "台塑石化",
+            "url": "https://www.fpcc.com.tw/uploads/images/ir/AGM/2025%E5%B9%B4%E5%BA%A6%E8%82%A1%E6%9D%B1%E6%9C%83%E5%B9%B4%E5%A0%B1.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026第一季業績報告與產業展望",
+            "publisher": "DiveInvest法說資料整理",
+            "url": "https://finmoconf.diveinvest.net/presentation/6a203814bab52fb5c818104b",
+            "primary": false,
             "accessed_at": "2026-10-03"
           }
         ]
@@ -1433,6 +2884,96 @@
             "primary": true,
             "accessed_at": "2026-10-03",
             "published_at": "2026-08-07"
+          }
+        ]
+      },
+      "7769": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI 與高效能運算晶片的功耗、封裝尺寸和測試複雜度增加，半導體測試設備必須兼顧精準溫控、自動化與可靠度。鴻勁的交易所簡報將高階最終測試、系統級測試及主動溫控列為成長動能。研究判斷是，測試不只是產能擴充，更是確保昂貴晶片能穩定運作的工程環節；但設備需求仍受客戶量產與驗證排程影響，不能將晶片市場成長直接換算為同幅度設備收入。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司公開資料強調自主機構與溫控研發，並與合作夥伴設計符合客戶需求的測試方案。這顯示決策方向是深化高功率、客製化與自動化能力，而非只增加傳統分類機供應。後續應追蹤工程驗證轉量產、服務能力與產能配置，確認新客戶需求可重複交付。設備種類與不同測試階段的成本結構也不相同，應避免只用單季收入推斷所有新平台的獲利能力。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品規劃包括高階 FT、SLT 主動溫控分類機、不同溫度與多站點測試、冷板及光電同測方案，並持續推進矽光子與高功耗 AI／HPC 測試。公司既有簡報已描述微通道與多區控溫能力，這是技術方向，並非所有新案均已全面量產。研究展望是，若能在熱抑制、接觸精度與自動化間取得平衡，鴻勁可提高新型晶片測試價值；實際產品時點仍要逐月核對客戶認證與交付。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "AI 與綠能主題業績發表會：產品與 ATC 藍圖",
+            "publisher": "鴻勁／臺灣證券交易所",
+            "url": "https://www.twse.com.tw/staticFiles/news/event/8a8216d69dbea9fd019ddce02ea000d0.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "公司資訊、AI／HPC 與矽光子研發簡報（2025）",
+            "publisher": "鴻勁",
+            "url": "https://www.honprec.com/en/upload/stock/20250630RPT_Dhamma.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "8046": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "資料中心擴建使載板需求由一般運算，走向大尺寸、多層數與更高速的訊號傳輸。南電2026年第二季簡報指出，1.6T交換器載板量產帶動季營收成長，顯示網路升級已開始轉成實際訂單。同時車用需求仍偏弱，產業並非所有領域同步復甦。未來競爭將更重視高階製程良率、客戶認證速度與材料可靠度，而不只是載板總產能。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司提出產品、事業、數位與低碳四大轉型，提升雲端、邊緣運算及高速傳輸產品比重，並開發新材料與技術。南電與客戶合作開發下一代ASIC、CPU及高速交換晶片載板，讓資本與研發投入更貼近高值化需求。研究判斷，數位化營運與節能若能改善良率和單位成本，會是接單放量之外，維持獲利的重要條件。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品規劃涵蓋大尺寸高層數ABF載板、高階AI PC晶片載板，以及智慧眼鏡、行動裝置SiP與伺服器電源控制晶片使用的BT載板；一般PCB則朝伺服器主板、配板、高層交換器板和邊緣AI應用拓展。這些方向來自公司簡報，並不代表每項都已進入大量出貨。後續應分別追蹤開發、認證及量產階段，以及高值產品占比，確認產品組合改善能否延續。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026年第二季營運概況與產品發展方向",
+            "publisher": "南亞電路板",
+            "url": "https://www.nanyapcb.com.tw/nypcb/images/InvestorRelations/FinancialReport/NYPCBCH20260506.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q1 operational strategies",
+            "publisher": "南亞電路板",
+            "url": "https://www.nanyapcb.com.tw/nypcb/images/InvestorRelations/FinancialReport/NYPCBENG20260612.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
           }
         ]
       }
