@@ -8,6 +8,10 @@ on:
       - "tests/test_private_eps_paths.py"
       - "tests/test_eps_coverage_filters.py"
       - "eps_forecast_metrics.py"
+      - "stock_outlook.py"
+      - "tests/test_stock_outlook.py"
+      - "scripts/validate_stock_outlooks.py"
+      - "research/outlooks/**"
       - "member_system.py"
       - "prefix.py"
       - "AGENTS.md"
@@ -21,6 +25,10 @@ on:
       - "tests/test_private_eps_paths.py"
       - "tests/test_eps_coverage_filters.py"
       - "eps_forecast_metrics.py"
+      - "stock_outlook.py"
+      - "tests/test_stock_outlook.py"
+      - "scripts/validate_stock_outlooks.py"
+      - "research/outlooks/**"
       - "member_system.py"
       - "prefix.py"
       - "AGENTS.md"
@@ -45,7 +53,7 @@ jobs:
           cache-dependency-path: markets/tw/requirements.txt
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest tests.test_about_sponsor tests.test_home_island_layout tests.test_sidebar_market_switch tests.test_breakout_structure tests.test_breakout_structure_daily tests.test_tw_eps_forecast tests.test_eps_coverage_route tests.test_tw_eps_cnyes_markup tests.test_tw_eps_backfill tests.test_active_etf_page
+      - run: python -m unittest tests.test_about_sponsor tests.test_home_island_layout tests.test_sidebar_market_switch tests.test_breakout_structure tests.test_breakout_structure_daily tests.test_tw_eps_forecast tests.test_eps_coverage_route tests.test_tw_eps_cnyes_markup tests.test_tw_eps_backfill tests.test_active_etf_page tests.test_stock_detail_links
 
   us-support-and-layout:
     name: US support and layout regression check
@@ -65,5 +73,7 @@ jobs:
       - run: python -m pip install -r requirements.txt pytest
       - run: python -m unittest tests.test_support_and_industry_layout
       - run: python -m pytest tests/test_finra_margin_debt.py tests/test_finnhub_eps_provider.py tests/test_desktop_stock_search.py tests/test_eps_eager_fetch.py tests/test_eps_coverage_dashboard.py tests/test_eps_parser_prefetch.py tests/test_eps_coverage_links.py tests/test_stock_detail_quarterly_eps.py tests/test_eps_maintenance_schedule.py -q
-      - run: python -m pytest tests/test_private_eps_paths.py tests/test_prefix.py tests/test_eps_coverage_filters.py -q
+      - run: python -m pytest tests/test_private_eps_paths.py tests/test_prefix.py tests/test_eps_coverage_filters.py tests/test_stock_outlook.py -q
+        working-directory: .
+      - run: python scripts/validate_stock_outlooks.py
         working-directory: .

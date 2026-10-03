@@ -14537,6 +14537,8 @@ def stock_page():
     per = valuation.get("per")
     yld = valuation.get("yield")
     yield_text = (fmt(yld) + "%") if yld is not None else "—"
+    from stock_outlook import get_outlook, render_outlook
+    outlook_html = render_outlook(get_outlook("us", symbol, stocks=top), "us")
     html = """<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><meta name='robots' content='noindex,nofollow'>
 <title>%s %s｜美股咖啡館</title>
@@ -14588,6 +14590,7 @@ def stock_page():
 </header>
 <main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
 <section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='en-name'>%s</div><div class='price' id='currentStockPrice'>最近收盤 %s</div><div class='meta'>資料日 %s</div></section>
+__STOCK_OUTLOOK__
 <section class='panel'><h2>個股資訊</h2><p class='note'>以下為公開歷史與基本資料，未登入也可查看。</p>
 <div class='info-grid'>
 <div class='info-card'><small>市值</small><strong>%s</strong></div>
@@ -14636,6 +14639,7 @@ try{const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json
         html_escape(fmt(ma50)), html_escape(fmt(ma150)),
         html_escape((fmt(fund.get("eps_yoy")) + "%") if fund.get("eps_yoy") is not None else "—"),
         quarterly_html, html_escape(symbol, quote=True))
+    html = html.replace("__STOCK_OUTLOOK__", outlook_html)
     html = _active_etf_module().add_cafe_navigation(html, "美股", _public_base_path())
     # The shared helper also injects a green top bar. This page already has the
     # milk café bar used by the main app, so keep only the drawer.
