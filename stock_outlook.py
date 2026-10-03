@@ -142,6 +142,7 @@ def validate_month(data, today=None, require_complete=False):
     today = today or datetime.now(ZoneInfo("Asia/Taipei")).date()
     if not isinstance(data, dict):
         return ["月度資料必須是物件"]
+    require_complete = require_complete or data.get("publication_status") == "published"
     errors = []
     month = data.get("month")
     if (not isinstance(month, str)

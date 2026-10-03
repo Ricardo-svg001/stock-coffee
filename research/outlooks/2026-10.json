@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "month": "2026-10",
-  "publication_status": "pending",
+  "publication_status": "published",
   "selection": {
     "tw": {
       "as_of": "2026-08-27",
@@ -3170,7 +3170,7 @@
             "url": "https://www.apple.com/newsroom/2026/04/apple-reports-second-quarter-results/",
             "primary": true,
             "accessed_at": "2026-10-03",
-            "published_at": "2026-04-01"
+            "published_at": "2026-04-30"
           }
         ]
       },
@@ -3179,7 +3179,7 @@
         "updated_at": "2026-10-03",
         "sections": {
           "industry_trends": {
-            "text": "搜尋與企業雲端正被生成式AI重新塑造，使用者希望直接完成複雜問題，企業則需要低成本、可規模化的模型與運算。Alphabet2026年第二季說明，AI Overviews與AI Mode共同擴展搜尋體驗，Cloud也受AI基礎設施和解決方案帶動。未來競爭包括模型品質、推論成本與商業化能力，同时內容授權、廣告形式及監管要求仍可能改變收入結構。",
+            "text": "搜尋與企業雲端正被生成式AI重新塑造，使用者希望直接完成複雜問題，企業則需要低成本、可規模化的模型與運算。Alphabet2026年第二季說明，AI Overviews與AI Mode共同擴展搜尋體驗，Cloud也受AI基礎設施和解決方案帶動。未來競爭包括模型品質、推論成本與商業化能力，同時內容授權、廣告形式及監管要求仍可能改變收入結構。",
             "source_ids": [
               "s1",
               "s2"
@@ -3290,14 +3290,14 @@
             ]
           },
           "company_direction": {
-            "text": "公司方向是先以AI強化既有應用，再建立個人代理人與企業API等新收入來源，同时投入資料中心和智慧眼鏡。官方法說強調AI對廣告和開發效率的實際貢獻，並把硬體視為日常互動入口。研究判斷，既有社群通路可加速新服務分發，但企業付費市場和消費硬體需要各自證明需求與經濟性。",
+            "text": "公司方向是先以AI強化既有應用，再建立個人代理人與企業API等新收入來源，同時投入資料中心和智慧眼鏡。官方法說強調AI對廣告和開發效率的實際貢獻，並把硬體視為日常互動入口。研究判斷，既有社群通路可加速新服務分發，但企業付費市場和消費硬體需要各自證明需求與經濟性。",
             "source_ids": [
               "s1",
               "s2"
             ]
           },
           "product_roadmap": {
-            "text": "產品規劃包括Muse模型與公開API、AI廣告創意工具、個人及企業代理人，並延伸智慧眼鏡上的情境理解。第二季已披露產品布局，後續版本、合作通路與新硬體應以正式公告核對，不能將探索中的算力服務視為成熟收入。每月應追蹤廣告成效、AI工具使用、API付費採用、眼鏡銷售及資料中心支出，評估新產品能否提高客戶價值，同时維持應用業務的獲利能力。",
+            "text": "產品規劃包括Muse模型與公開API、AI廣告創意工具、個人及企業代理人，並延伸智慧眼鏡上的情境理解。第二季已披露產品布局，後續版本、合作通路與新硬體應以正式公告核對，不能將探索中的算力服務視為成熟收入。每月應追蹤廣告成效、AI工具使用、API付費採用、眼鏡銷售及資料中心支出，評估新產品能否提高客戶價值，同時維持應用業務的獲利能力。",
             "source_ids": [
               "s1",
               "s2"
@@ -3391,7 +3391,7 @@
             ]
           },
           "company_direction": {
-            "text": "公司2026年6月完成上市，方向是以垂直整合硬體、軟體和基礎設施擴大營運能力。季度申報強調Starship開發、製造和部署，以及連線和AI服務的規模化，同时揭露電力、GPU和監管等風險。研究判斷，跨平台整合可能提高服務效率，但必須分別驗證太空、通訊與AI的經濟性，不能以募資規模推定所有計畫都能按時完成。",
+            "text": "公司2026年6月完成上市，方向是以垂直整合硬體、軟體和基礎設施擴大營運能力。季度申報強調Starship開發、製造和部署，以及連線和AI服務的規模化，同時揭露電力、GPU和監管等風險。研究判斷，跨平台整合可能提高服務效率，但必須分別驗證太空、通訊與AI的經濟性，不能以募資規模推定所有計畫都能按時完成。",
             "source_ids": [
               "s1",
               "s2"
@@ -3430,14 +3430,14 @@
         "updated_at": "2026-10-03",
         "sections": {
           "industry_trends": {
-            "text": "電動車市場正與自動駕駛、儲能和機器人技術交會，但每個領域的商業成熟度不同。Tesla2026年第二季更新指出，車輛、儲能與服務仍是核心，同时增加AI和製造基礎建設投資。未來需求受車價、競爭、能源成本與監管影響，Robotaxi和機器人则需另外驗證安全、可靠度及實際使用，不能把技術展示直接視為穩定收益。",
+            "text": "電動車市場正與自動駕駛、儲能和機器人技術交會，但每個領域的商業成熟度不同。Tesla2026年第二季更新指出，車輛、儲能與服務仍是核心，同時增加AI和製造基礎建設投資。未來需求受車價、競爭、能源成本與監管影響，Robotaxi和機器人则需另外驗證安全、可靠度及實際使用，不能把技術展示直接視為穩定收益。",
             "source_ids": [
               "s1",
               "s2"
             ]
           },
           "company_direction": {
-            "text": "公司方向是強化既有業務，同步投入Cybercab、Semi、Megafactory和Optimus產線。第二季說明電池包產能仍限制近期車輛擴張，部分新廠和製造計畫尚在建设。研究判斷，這些投資可能拓展長期市場，但當期自由現金流與產能爬坡也須留意；自製晶片相關布局更需要逐項核對，而非直接推定已具備完整製造能力。",
+            "text": "公司方向是強化既有業務，同步投入Cybercab、Semi、Megafactory和Optimus產線。第二季說明電池包產能仍限制近期車輛擴張，部分新廠和製造計畫尚在建設。研究判斷，這些投資可能拓展長期市場，但當期自由現金流與產能爬坡也須留意；自製晶片相關布局更需要逐項核對，而非直接推定已具備完整製造能力。",
             "source_ids": [
               "s1",
               "s2"
@@ -3482,7 +3482,7 @@
             ]
           },
           "company_direction": {
-            "text": "公司方向是維持AI記憶體技術與供應能力，結合長期合約、產能投入與財務紀律。2026年7月ADR在Nasdaq上市，拓展全球投資人基礎，業務核心仍是記憶體和資料中心解决方案。研究判斷，長約有助於能見度，但必須核對承諾範圍、客戶平台時程與資本支出效率，才能判斷擴產是否符合長期需求。",
+            "text": "公司方向是維持AI記憶體技術與供應能力，結合長期合約、產能投入與財務紀律。2026年7月ADR在Nasdaq上市，拓展全球投資人基礎，業務核心仍是記憶體和資料中心解決方案。研究判斷，長約有助於能見度，但必須核對承諾範圍、客戶平台時程與資本支出效率，才能判斷擴產是否符合長期需求。",
             "source_ids": [
               "s1",
               "s2"
@@ -3522,7 +3522,7 @@
         "updated_at": "2026-10-03",
         "sections": {
           "industry_trends": {
-            "text": "肥胖與代謝疾病治療持續擴大，但市場競爭正從減重效果，延伸到給付、便利性、長期依從性和其他健康結果。Lilly2026年第二季說明，Mounjaro與Zepbound需求和支付可及性支持成長，同时推進口服及新機轉藥物。未來市場規模不能只由潜在病患數推算，實際處方、停藥率、價格與保險覆蓋仍會决定收入。",
+            "text": "肥胖與代謝疾病治療持續擴大，但市場競爭正從減重效果，延伸到給付、便利性、長期依從性和其他健康結果。Lilly2026年第二季說明，Mounjaro與Zepbound需求和支付可及性支持成長，同時推進口服及新機轉藥物。未來市場規模不能只由潜在病患數推算，實際處方、停藥率、價格與保險覆蓋仍會決定收入。",
             "source_ids": [
               "s1",
               "s2"
@@ -3575,7 +3575,7 @@
             ]
           },
           "company_direction": {
-            "text": "公司方向是推進先進製程、高值產品與全球製造擴張，並提高長期客戶合作。官方第三季更新列出1-gamma DRAM、G9 NAND和HBM產品進度，第四季则強調美國供應布局及多年度協議。研究判斷，技術升級能改善密度與成本，但新廠支出和量产時間長，須以實際晶圓產出、良率和客戶需求檢驗投資回報。",
+            "text": "公司方向是推進先進製程、高值產品與全球製造擴張，並提高長期客戶合作。官方第三季更新列出1-gamma DRAM、G9 NAND和HBM產品進度，第四季则強調美國供應布局及多年度協議。研究判斷，技術升級能改善密度與成本，但新廠支出和量產時間長，須以實際晶圓產出、良率和客戶需求檢驗投資回報。",
             "source_ids": [
               "s1",
               "s2",
@@ -3626,14 +3626,14 @@
         "updated_at": "2026-10-03",
         "sections": {
           "industry_trends": {
-            "text": "企業投資、資本市場活動與財富配置，正共同影響大型銀行的收入結構。JPMorgan2026年第二季說法指出，投行、交易、支付和資产管理需求強勁，但也提醒通膨、地緣政治與高資產估值風險。未來展望應區分利息收入、客戶交易手續費及一次性投資收益，不能把有利市場環境直接當作長期正常獲利水準。",
+            "text": "企業投資、資本市場活動與財富配置，正共同影響大型銀行的收入結構。JPMorgan2026年第二季說法指出，投行、交易、支付和資產管理需求強勁，但也提醒通膨、地緣政治與高資產估值風險。未來展望應區分利息收入、客戶交易手續費及一次性投資收益，不能把有利市場環境直接當作長期正常獲利水準。",
             "source_ids": [
               "s1",
               "s2"
             ]
           },
           "company_direction": {
-            "text": "公司方向是持續投入技術、人才和客戶服務，同时保留資本與風險緩衝，以應對多種經濟情境。第二季管理層強调多年一致投資及審慎資本配置，也說明零售、企業和財富業務的增長。研究判斷，完整通路能提高客戶合作深度，但放款、信用卡循環與市場融資增長仍須配合信用損失和資本要求，不能只看收入擴大。",
+            "text": "公司方向是持續投入技術、人才和客戶服務，同時保留資本與風險緩衝，以應對多種經濟情境。第二季管理層強調多年一致投資及審慎資本配置，也說明零售、企業和財富業務的增長。研究判斷，完整通路能提高客戶合作深度，但放款、信用卡循環與市場融資增長仍須配合信用損失和資本要求，不能只看收入擴大。",
             "source_ids": [
               "s1",
               "s2"
@@ -3671,21 +3671,21 @@
         "updated_at": "2026-10-03",
         "sections": {
           "industry_trends": {
-            "text": "零售需求正將價格、便利配送與數位購物結合，實體門店也成為電商履約節點。Walmart2027會計年度第二季資料顯示，門店配送、Marketplace、廣告與會員服務持續增加。未來產業競爭不只是銷售規模，也包括配送速度、客單、庫存與廣告轉換；關稅、藥品價格政策和運费變化仍會影響表現，不能把單季毛利提升全部归因於經營改善。",
+            "text": "零售需求正將價格、便利配送與數位購物結合，實體門店也成為電商履約節點。Walmart2027會計年度第二季資料顯示，門店配送、Marketplace、廣告與會員服務持續增加。未來產業競爭不只是銷售規模，也包括配送速度、客單、庫存與廣告轉換；關稅、藥品價格政策和運费變化仍會影響表現，不能把單季毛利提升全部歸因於經營改善。",
             "source_ids": [
               "s1",
               "s2"
             ]
           },
           "company_direction": {
-            "text": "公司方向是利用門店網絡提供更快、更廣的線上服務，同时以Walmart+、廣告和第三方平台提高收入多元性。第二季指引說法明確說明關稅退款與後續價格投資影響，應合並觀察相關季度。研究判斷，低價和便利若能促進長期會员往来，可提高競爭力，但物流、人员與折旧成本也須配合規模改善。",
+            "text": "公司方向是利用門店網絡提供更快、更廣的線上服務，同時以Walmart+、廣告和第三方平台提高收入多元性。第二季指引說法明確說明關稅退款與後續價格投資影響，應合並觀察相關季度。研究判斷，低價和便利若能促進長期會员往來，可提高競爭力，但物流、人员與折舊成本也須配合規模改善。",
             "source_ids": [
               "s1",
               "s2"
             ]
           },
           "product_roadmap": {
-            "text": "未來服務包括店铺快速配送、Walmart Connect廣告、Marketplace商品擴充與會员權益，並持續改造門店。既有業務成長說明平台化方向，但未公告的新增功能不預设推出時間。每月應追踪電商履約成本、會員續約、第三方賣家和廣告採用，以及同店交易與庫存，評估線上線下整合能否增加持續收益，同时檢查促銷與價格投資對長期利润的影響。",
+            "text": "未來服務包括店铺快速配送、Walmart Connect廣告、Marketplace商品擴充與會员權益，並持續改造門店。既有業務成長說明平台化方向，但未公告的新增功能不預設推出時間。每月應追踪電商履約成本、會員續約、第三方賣家和廣告採用，以及同店交易與庫存，評估線上線下整合能否增加持續收益，同時檢查促銷與價格投資對長期利潤的影響。",
             "source_ids": [
               "s1",
               "s2"
@@ -3716,21 +3716,21 @@
         "updated_at": "2026-10-03",
         "sections": {
           "industry_trends": {
-            "text": "AI算力需求正由训练擴展到大規模推论、企業和實體AI，CPU、GPU與網絡需共同配合。AMD2026年第二季說明，EPYC與Instinct需求推動資料中心業務，Helios機柜開始爬坡。未來競爭重點是整體任務成本、記憶體帶寬和軟件使用便利，而不只晶片規格；客戶認證、電力和供應限制仍會影響採用節奏。",
+            "text": "AI算力需求正由训練擴展到大規模推论、企業和實體AI，CPU、GPU與網絡需共同配合。AMD2026年第二季說明，EPYC與Instinct需求推動資料中心業務，Helios機櫃開始爬坡。未來競爭重點是整體任務成本、記憶體帶寬和軟件使用便利，而不只晶片規格；客戶認證、電力和供應限制仍會影響採用節奏。",
             "source_ids": [
               "s1",
               "s2"
             ]
           },
           "company_direction": {
-            "text": "公司方向是以CPU、GPU、網絡與ROCm軟體形成完整平台，並透過云端和AI實驗室合作擴大部署。第二季公告列出與Microsoft、Anthropic及其他夥伴的項目，結合硬體與軟體共同優化。研究判斷，多元客戶有助於提高平台能見度，但合作規劃和實際交付仍須分別評估，軟件生态與長期維護也是競爭核心。",
+            "text": "公司方向是以CPU、GPU、網絡與ROCm軟體形成完整平台，並透過云端和AI實驗室合作擴大部署。第二季公告列出與Microsoft、Anthropic及其他夥伴的項目，結合硬體與軟體共同優化。研究判斷，多元客戶有助於提高平台能見度，但合作規劃和實際交付仍須分別評估，軟件生態與長期維護也是競爭核心。",
             "source_ids": [
               "s1",
               "s2"
             ]
           },
           "product_roadmap": {
-            "text": "產品路線包括Instinct MI400系列、Helios、第六代EPYC和ROCm.ai，並延伸Ryzen AI Embedded與Kria機器人工具。官方也列出多年度部署承诺，不能把最大規劃量直接視為已完成出貨。每月應追踪新GPU與機柜認證、云端採用、開發者軟件支持與產能爬坡，評估產品組合能否提高推论和企業市場份額，同时檢查系統交付成本與產品換代風險。",
+            "text": "產品路線包括Instinct MI400系列、Helios、第六代EPYC和ROCm.ai，並延伸Ryzen AI Embedded與Kria機器人工具。官方也列出多年度部署承诺，不能把最大規劃量直接視為已完成出貨。每月應追踪新GPU與機櫃認證、云端採用、開發者軟件支持與產能爬坡，評估產品組合能否提高推论和企業市場份額，同時檢查系統交付成本與產品換代風險。",
             "source_ids": [
               "s1",
               "s2"
@@ -3800,8 +3800,7 @@
             "publisher": "Bullfincher",
             "url": "https://bullfincher.io/companies/visa/earnings-call/fy2026-q3",
             "primary": false,
-            "accessed_at": "2026-10-03",
-            "published_at": "2026-07-27"
+            "accessed_at": "2026-10-03"
           },
           {
             "id": "s3",
@@ -4464,6 +4463,939 @@
             "primary": true,
             "accessed_at": "2026-10-03",
             "published_at": "2026-07-29"
+          }
+        ]
+      },
+      "CAT": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI資料中心與分散式電力需求，使重型設備公司的成長來源由建設和採礦，擴展到主要及備援發電。Caterpillar2026年電力簡報指出，資料中心、公共電網和能源基礎設施需要可靠供電。未來需求仍須區分建設、資源和Power & Energy，客戶投資、燃料價格與電網接入會影響採購，不能把AI熱度直接套用全部機械產品。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以資本紀律擴大引擎、渦輪和電力方案能力，並提高服務與數位監測價值。第二季資料列出燃氣渦輪產能擴張與設施轉換，持續配合訂單和客戶需求。研究判斷，新產能必須和零件供應、設備測試及客戶安裝同步，售後服務則能提高長期收入，但也要求可靠維修和交付。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括往復式引擎、燃氣渦輪、資料中心整場供電、控制與開關設備，以及混合、電池電動和替代燃料選項。公司亦發展長期服務、再製和設備狀況監測，各應用的商用成熟度不同。每月應追蹤電力訂單、產能投入、服務合約與客戶場地準備，並檢查傳統工程和採礦景氣，評估完整能源方案能否在降低停機風險的同時，支持持續現金產出。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 analyst presentation and capacity strategy",
+            "publisher": "Caterpillar",
+            "url": "https://s25.q4cdn.com/358376879/files/doc_financials/2026/q2/2Q-2026-Analyst-Slide-Deck_Final.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Power & Energy investor presentation",
+            "publisher": "Caterpillar",
+            "url": "https://s25.q4cdn.com/358376879/files/doc_downloads/2026/03/Power-Energy-Investor-Presentation-2026.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "MRK": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "腫瘤治療正走向聯合療法、較早期治療和新機轉藥物，製藥公司也需要提前準備成熟產品的專利競爭。Merck2026年第二季表示，KEYTRUDA、動物保健和新產品支持收入，並持續擴大管線。未來成長不能只由現有主力藥推估，臨床療效、給付與病患採用仍是關鍵，新候選藥的市場價值須以證據和核準檢驗。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是延伸KEYTRUDA的治療價值，同時增加免疫、心血管和其他領域的成長來源。第二季管理層說明擴充和多元化管線、推進臨床與商業里程碑。研究判斷，成熟產品現金流能支持研發，但候選藥取得和開發投入不代表一定成功，應觀察投資組合是否降低長期對單一藥物的依賴。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括KEYTRUDA QLEX、新組合適應症、sac-TMT等抗體藥物複合體，以及tulisokibart和其他新療法。官方簡報列出三期或初步正面結果，這些應與正式上市分開，地區核準和給付也需逐項確認。每月應追蹤新劑型採用、主要試驗結果、申請進度和新產品收入，評估管線能否補足未來競爭壓力，同時核對製造供應、研發費用及商業化成本。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 earnings presentation and pipeline",
+            "publisher": "Merck",
+            "url": "https://www.merck.com/wp-content/uploads/sites/124/2026/08/2Q26-Merck-Earnings-Presentation.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 prepared remarks：portfolio diversification",
+            "publisher": "Merck",
+            "url": "https://www.merck.com/wp-content/uploads/sites/124/2026/08/2Q26-Merck-Prepared-Remarks.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "AMAT": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "AI效能和耗電限制，讓半導體競爭更依賴材料、電晶體結構和先進封裝。Applied Materials2026年第三季說明，先進邏輯、DRAM與封裝是主要創新領域，製程工具需要共同最佳化。未來需求不僅來自新增晶圓產能，也包括每片晶圓的設備與材料複雜度，但客戶支出、出口限制和製程轉換時程仍會造成波動。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是從設備創新擴展到材料工程與系統合作，透過EPIC Center讓晶片商、研究機構和夥伴共同開發。第三季官方資料新增Broadcom、UC Berkeley與SCREEN等合作，目的是縮短研究到量產時間。研究判斷，共同創新可提高方案採用機會，但實際商業成果仍需認證和量產驗證，不能把合作數量直接換算收入。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括Gate-All-Around沉積、DRAM材料與佈線、先進封裝，以及提高良率和產出效率的服務。第三季簡報把EPIC營運與後續揭幕列為計畫，尚不能提前視為已完成。每月應追蹤新製程設備採用、封裝產品、合作中心進度和服務轉換，評估技術投入能否降低客戶製造成本，同時核對新產品放量、供應和地區收入變化，以判斷增長的可持續性。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "FY2026 Q3 results and EPIC partnerships",
+            "publisher": "Applied Materials",
+            "url": "https://ir.appliedmaterials.com/news-releases/news-release-details/applied-materials-announces-third-quarter-2026-results",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-13"
+          },
+          {
+            "id": "s2",
+            "title": "FY2026 Q3 earnings presentation and product strategy",
+            "publisher": "Applied Materials",
+            "url": "https://ir.appliedmaterials.com/static-files/9d5d182d-f060-4b22-a32c-4582257fdc9b",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "FY2026 Q2 GAA and packaging roadmap",
+            "publisher": "Applied Materials",
+            "url": "https://ir.appliedmaterials.com/static-files/8b93db9d-50dd-42de-b440-560cf41f0071",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "HSBC": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "供應鏈重組與跨境財富流動，提高銀行在企業資金、國際支付及財富管理的服務需求。HSBC2026年中期說明，英國、香港、企業機構金融和國際財富業務共同支持策略。未來成長仍受利率、地區信用風險與市場活動影響，應分開看存放款利差、手續費和資產管理，而不是只用全球資產規模衡量競爭力。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是簡化組織、提高客戶導向，並把資本和技術集中於具優勢的業務。2026年官方資料列出流程重整、非核心應用退役與AI支持，並以香港和亞洲財富、全球企業連結作為重點。研究判斷，重整價值須由服務速度、成本和客戶成長驗證，節省目標與已實現效益也應分開。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著跨境財富、Premier與私人銀行、企業融資和全球資金管理整合，並改善開戶、KYC和授信流程。這些來自公司公開策略，各地新品和流程推出仍須確認法規與進度。每月應追蹤財富淨流入、企業跨境往來、數位效率及重整成本，並核對地區曝險、存款成本與資本使用，評估簡化能否提高客戶體驗和持續回報，而非只縮減組織。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 interim results investor presentation",
+            "publisher": "HSBC",
+            "url": "https://www.hsbc.com/-/files/hsbc/investors/hsbc-results/2026/interim/pdfs/hsbc-holdings-plc/260804-hsbc-holdings-plc-interim-results-2026-presentation-to-investors-and-analysts.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 interim official transcript and strategic priorities",
+            "publisher": "HSBC",
+            "url": "https://www.hsbc.com/-/files/hsbc/investors/hsbc-results/2026/interim/pdfs/hsbc-holdings-plc/260806-interim-results-2026-presentation-to-investors-and-analysts-transcript.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "UNH": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "醫療成本上升與高齡化，提高保險定價、照護管理和服務透明度的重要性。UnitedHealth2026年第二季指出，以產品設計、醫療管理和定價調整回應成本，也投資技術與病患體驗。未來展望須觀察醫療使用量、政府支付與保戶組合，不能只以會員規模判斷獲利，醫療成本率和前期估計調整也需分開檢視。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是簡化作業、提高可負擔性，結合UnitedHealthcare保障和Optum照護、資料及藥品服務。第二季官方說明基礎設施、AI和照護改善投資，並強調消費者及醫療提供者的體驗。研究判斷，服務整合若能減少行政成本和改善照護，可增加價值，但监管、利益衝突與實際病患結果仍是必要的評估面向。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著更清楚的保險設計、照護協調、Optum數位工具和藥品服務效率發展，利用技術協助操作與資訊整合。這是依公開方向提出的展望，並非假定特定AI功能已全面導入。每月應追蹤醫療成本率、照護成效、服務透明度、會員組合與費用投入，並核對主管機關和政策變化，評估營運改善能否同時提高病患體驗、支付效率和可持續的業務品質。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 official results and operational reform",
+            "publisher": "UnitedHealth Group",
+            "url": "https://www.unitedhealthgroup.com/content/dam/UHG/PDF/investors/2026/unh-reports-second-quarter-2026-results.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 Form 10-Q：healthcare costs and segments",
+            "publisher": "UnitedHealth Group",
+            "url": "https://www.unitedhealthgroup.com/content/dam/UHG/PDF/investors/2026/UNH_2026.6.30_10-Q.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "GE": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "航空需求與既有機隊使用增加，帶動引擎新機交付和售後維修；供應鏈與維修周轉成為航空公司的主要限制。GE Aerospace2026年第二季指出，服務需求和引擎出貨增加，並投資提升在翼時間與持有成本。未來競爭不只是引擎效能，也包括安全、零件供應和停機時間，飛行量與航空公司財務仍會影響需求。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以FLIGHT DECK精實營運，優先改善安全、品質、交付和成本，同時擴大LEAP維修及產能能力。第二季管理層強調供應商協作、服務產出和長期技術投資。研究判斷，龐大安裝基礎可支持持續售後收入，但產品耐久度、維修成本與供應可靠度同樣重要，不能只把訂單累積當作已完成收入。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括LEAP與既有商用、軍用引擎，配合維修、升級和壽命改善；下一代飛行技術則包含CFM RISE等探索。官方簡報明確表示RISE是技術展示計畫，尚非可銷售產品，因此不預設商用日期。每月應追蹤引擎交付、MRO容量、維修周轉和在翼表現，並核對示範技術里程碑及研發支出，評估現有服務成長能否支持長期技術轉型。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 earnings slides and future-flight programs",
+            "publisher": "GE Aerospace",
+            "url": "https://www.geaerospace.com/sites/default/files/geaerospace_webcast_presentation_07162026_2.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 official transcript：FLIGHT DECK and MRO",
+            "publisher": "GE Aerospace",
+            "url": "https://www.geaerospace.com/sites/default/files/geaerospace_webcast_transcript_07162026.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "NFLX": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "串流娛樂競爭正從訂閱內容，延伸到廣告、直播、創作者和互動遊戲。Netflix2026年第二季說明，會員、定價與廣告共同支持收入，觀看時間和經濟價值並非線性關係。未來需看內容是否提高取得和留存、廣告是否增加收益，不能把單一熱門節目直接視為長期成長，製作成本與競爭平台仍會影響市場。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是擴大娛樂類型，同時建立自有廣告技術與測量能力，透過直播及內容連結品牌。2026年Upfront官方資料提出廣告方案跨國擴展，並提高廣告主接觸多類觀眾的機會。研究判斷，更多格式可拓展使用場景，但內容投資、頻率與廣告體驗須取得平衡，避免增加收入的同時影響會員滿意度。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括Ads Suite、廣告支持方案、直播、影片Podcast和雲端電視遊戲，並以AI改善個人化及廣告能力。官方規劃2027年新增15個廣告方案市場，尚不能當作本月已開放。每月應追蹤會員取得與留存、廣告採用、直播效果及新市場進度，並比较內容現金支出和獲利，評估多元娛樂能否提高長期使用價值，而不只是短期擴大內容數量。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 official earnings interview transcript",
+            "publisher": "Netflix",
+            "url": "https://s22.q4cdn.com/959853165/files/doc_financials/2026/q2/Netflix-Inc-_Earnings-Call_2026-07-16T00_00_00_English-1.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "Upfront 2026：ads expansion and product direction",
+            "publisher": "Netflix",
+            "url": "https://about.netflix.com/news/netflix-upfront-2026-get-closer",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-05-13"
+          }
+        ]
+      },
+      "PG": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "日用品市場面臨消費者更重視價格與效果、通路競爭及原料成本變化，品牌需要用實際使用價值維持需求。P&G2026會計年度全年說明，有機成長有限，策略更強調消費者與生產力。未來不能只靠提價推算收入，應觀察銷量、市占和產品組合，區分匯率及重整費用對表現的影響，才能判斷品牌競爭力是否改善。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以產品優越性、價格價值和整合執行支持平衡成長，並用生產力計畫為投資提供資金。最新管理層說明把2026年定位為基礎建設，後續加強創新與效率。研究判斷，成熟品牌若能縮短研發到通路的週期，可提高回應需求的速度，但成本節省不應削弱品質、服務和品牌信任。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品展望可沿著洗衣、家居、個人清潔、口腔、嬰兒及女性照護等核心類別，改善配方、便利性與不同價格帶選擇。這是依官方策略提出的研發和組合方向，並非公司已公告特定新產品日期。每月應追蹤新品採用、銷量、市占、通路庫存和生產力效益，核對創新是否形成回購與合理毛利，也觀察重整及投資對現金流的影響，評估效率改善能否轉成可持續的品牌成長。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "FY2026 full-year results and FY2027 strategic priorities",
+            "publisher": "Procter & Gamble",
+            "url": "https://www.pginvestor.com/news/news-details/2026/PG-Announces-Fourth-Quarter-and-Fiscal-Year-2026-Results/default.aspx",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-29"
+          },
+          {
+            "id": "s2",
+            "title": "FY2026 Q4 earnings slides SEC filing",
+            "publisher": "Procter & Gamble／美國SEC",
+            "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000097/q4fy2026earningsslides.htm",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-29"
+          }
+        ]
+      },
+      "MS": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "財富配置、企業融資與市場交易需求，使投資銀行的成長更依賴整合服務和長期客戶資產。Morgan Stanley2026年第二季資料顯示，機構證券與財富管理共同支持收入。未來展望須區分市場活絡、資產價格和淨流入因素，不能把交易高峰視為永久常態，利率與信用環境也會影響放款和客戶投資行為。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是維持Integrated Firm模式，以全球投行、財富和投資管理互相支持，並保持財務實力與資本效率。2026年股東信強調跨景氣表現和多年成長計畫。研究判斷，企業交易和個人財富的關係能帶來服務延伸，但顧問、數位通路及資產管理必須持續改善體驗，才能讓客戶資產長期留在平台。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿著財富顧問、數位投資、企業員工金融服務與資產管理方案整合，並提供企業融資和風險管理。這是基於既有整合策略的展望，新功能和產品時程仍需公告確認。每月應追蹤財富淨新增資產、顧問與數位採用、投行案源和管理費，並核對費用、資本使用與市場風險，評估業務組合能否提高持續收益，減少對單一交易行情的依賴。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 official earnings release SEC filing",
+            "publisher": "Morgan Stanley／美國SEC",
+            "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000207/a2q26msearningsrelease.htm",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-15"
+          },
+          {
+            "id": "s2",
+            "title": "2026 shareholder letter：Integrated Firm strategy",
+            "publisher": "Morgan Stanley",
+            "url": "https://www.morganstanley.com/content/dam/msdotcom/en/about-us-2026ams/2026_Shareholder_Letter.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "HD": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "住宅修繕市場受房貸利率、房屋交易與家庭預算影響，專業承包商和小型維修則有不同需求節奏。Home Depot2026年第二季表示，客戶仍投入較小型專案，未來成長需要更好的商品、配送和服務。產業不能只由新屋市場判斷，既有住宅維護、專業工程與零售採購都應分別觀察，同店交易與併購規模也需區分。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是提升線上線下體驗，並透過Pro能力、SRS和HD Supply服務不同專業客群。官方投資人說明強調供應鏈、到貨速度和門店員工，讓小型承包商快速取得材料，也提高大型專案履約。研究判斷，專業市場服務更深，但需維持庫存準確、信用與配送能力，整合效率應用客戶使用與資本回報驗證。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來產品服務可沿著專業建材、工具、維修用品、數位訂購及專案配送發展，與一般家庭選品保持互補。不同平台服務的工種和產品深度不同，不能把所有專業客戶視為相同。每月應追蹤Pro採用、配送時效、線上轉換、同店交易與整合成本，並核對建材價格和庫存，評估完整服務能否增加客戶採購份額，同時維持家庭客群重視的便利和價格價值。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "Official investor conference：Pro and distribution strategy",
+            "publisher": "The Home Depot",
+            "url": "https://ir.homedepot.com/~/media/Files/H/HomeDepot-IR/reports-and-presentations/the-home-depot-inc-hd-us-investor-conference.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 official results and project demand",
+            "publisher": "The Home Depot",
+            "url": "https://ir.homedepot.com/~/media/Files/H/HomeDepot-IR/press-release/q2-2026-earnings-release.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "PANW": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "企業採用AI與代理人增加身份、資料、端點和雲端攻擊面，資安需求更重視跨工具協同與即時回應。Palo Alto Networks2026會計年度第四季指出，AI提高資安優先度，平台服務持續擴張。未來競爭不只是功能數量，而是能否降低風險和操作負擔；客戶預算、合約轉換及整合成本仍會影響採用。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以平台化整合網路、雲端、Cortex及身份安全，將CyberArk能力納入核心。2026年官方公告確認收購完成，並說明仍可獨立使用，同時逐步整合。研究判斷，完整覆蓋有助於降低工具分散，但收購後的產品相容、銷售和客戶體驗必須落實，不能只將併入收入當作有機成長。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括AI與代理人安全、Cortex自動化、身份和機器權限，以及觀測和資料能力。第四季公告指出取得Console以擴展企業代理人流程，後續整合與商用採用仍需逐項確認。每月應追蹤平台客戶轉換、經常性收入、身份安全整合、AI服務採用和實際安全成效，並核對併購成本、續約和現金流，評估平台化是否提高客戶防禦能力與長期服務價值。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "FY2026 Q4 official results and Console acquisition",
+            "publisher": "Palo Alto Networks／美國SEC",
+            "url": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000019/ex991q426earningsrelease.htm",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "CyberArk acquisition completion and identity strategy",
+            "publisher": "Palo Alto Networks",
+            "url": "https://www.paloaltonetworks.com/company/press/2026/palo-alto-networks-completes-acquisition-of-cyberark-to-secure-the-ai-era",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-02-11"
+          },
+          {
+            "id": "s3",
+            "title": "FY2026 Q2 platformization presentation",
+            "publisher": "Palo Alto Networks",
+            "url": "https://investors.paloaltonetworks.com/static-files/60a04bfd-9a45-451b-8a71-31cee50df28e",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "GS": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "企業策略交易與AI基礎建設投資，擴大資本市場、融資和風險管理需求。Goldman Sachs2026年第二季指出，投行、交易及資產財富管理共同受益於客戶活動。未來展望須區分有利市場環境、交易完成和長期管理费，不能將單季纪錄直接視為常態；利率、地緣政治和估值變化仍可能影響案源與資金流動。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以One Goldman Sachs連結Global Banking & Markets及Asset & Wealth Management，利用企業關係延伸到融資和資產配置。管理層強調長期開拓核心業務，並透過技術提高服務與生產力。研究判斷，完整客戶服務有助於提高合作深度，但市場風險、資本承诺和信用品質仍需維持紀律，成長應看風險調整後的回報。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿着企業並购與資本發行、AI基礎設施融資、機構風險管理及私人財富方案發展，也持續擴大資產管理能力。這是依公開策略推估的產品服務方向，新方案時程與客戶採用仍需確認。每月應追蹤投行案源轉收入、管理資產淨流入、融資風險和費用效率，比较經常性收入與市場交易贡献，評估核心業務是否支持更穩定的現金產出，並核對資本使用與客戶集中程度。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 official earnings and One Goldman Sachs",
+            "publisher": "Goldman Sachs",
+            "url": "https://www.goldmansachs.com/pressroom/press-releases/2026/2026-07-14-q2-results",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-14"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 SEC results：asset and wealth management",
+            "publisher": "Goldman Sachs／美國SEC",
+            "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000294/a2q26gsearningsresults.htm",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-14"
+          },
+          {
+            "id": "s3",
+            "title": "2026 Q2 earnings call transcript",
+            "publisher": "Roic AI",
+            "url": "https://www.roic.ai/quote/GS-PC/transcripts/2026-year/2-quarter",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-14"
+          }
+        ]
+      },
+      "DELL": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "企業IT正由設備採購，走向AI運算、資料、網絡和服務整合，雲端與本地部署同時增加需求。Dell2027會計年度第二季指出，AI伺服器、傳統伺服器和儲存共同成長。未來競爭不只是GPU供貨，也包括整機櫃、冷卻和企業軟件相容；積壓訂單須配合客戶場地與驗收，不能全部視為近期已實現收入。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是以廣泛企業通路、工程和供應能力，連結AI基礎設施、儲存及客戶裝置。最新結果強調組合優勢與運營模式，较早產品說明也列出企業AI factory和空气冷卻选項。研究判斷，完整方案能降低客戶部署難度，但大型訂單也帶來營運資金、物料和交付壓力，應比较營收增長與現金回收。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括AI優化伺服器、機櫃級方案、企業AI factory，以及傳統伺服器、儲存和PC，满足不同規模與工作負載。不同平台的交付、認證和軟件支持仍須個別核對，不預設下一代系統已全面上市。每月應追蹤AI訂單轉換、企業客戶比例、儲存搭配、交付與良率，並檢查應收款、庫存和毛利，評估整合方案是否形成長期服務關系，而非只擴大硬體收入。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "FY2027 Q2 official results and infrastructure strategy",
+            "publisher": "Dell Technologies",
+            "url": "https://www.dell.com/en-us/dt/corporate/newsroom/announcements/detailpage.press-releases~usa~2026~09~dell-technologies-delivers-second-quarter-fiscal-2027-financial-results.htm",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "FY2026 Q2 official transcript：enterprise AI factory",
+            "publisher": "Dell Technologies",
+            "url": "https://investors.delltechnologies.com/static-files/e73d4aa5-b24e-439e-91c5-5b301ca80584",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "2026 company strategy and technology portfolio",
+            "publisher": "Dell Technologies",
+            "url": "https://www.dell.com/content/dam/documents-and-videos/dv1/en/solutions/business-solutions/briefs-summaries/key-facts-about-dell-technologies.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "PM": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "菸草市場正受到監管、消費偏好與替代產品影響，商業競爭由傳統香菸，擴展到加熱菸、口含尼古丁和電子霧化。Philip Morris2026年第二季說明，無煙產品收入占比增加，國際IQOS與VEEV支持成長。未來展望須觀察各地許可、稅制和成年消費者轉換，不能把公司對替代產品的定位直接當作所有地區的健康或監管結論。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是把資源轉向無煙產品、多品類商業化與相關製造能力，並維持成熟業務提供資金。官方2026年資料提出2030年無煙產品占收入逾三分之二的目標，屬公司願景而非已達成結果。研究判斷，產品轉換能改變收入結構，但設備、通路和监管成本也會增加，應以實際採用和市場準入檢驗。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括IQOS、VEEV與ZYN及其新變體，第二季已披露ZYN ULTRA初期出貨。各產品在不同國家的販售條件與使用規範不同，不能推定全球同步上市，也不假定所有新變體都已取得相同許可。每月應追蹤成年用戶轉換、產品供應、地區核準、價格與無煙收入占比，評估多品類策略是否形成持續成長，同時核對行銷限制、稅務和供應成本對營運的影響。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 results and multicategory product update",
+            "publisher": "Philip Morris International",
+            "url": "https://www.pmi.com/investor-relations/press-releases-and-events/2026-q2-results",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "This is PMI Q2 2026：2030 vision and product strategy",
+            "publisher": "Philip Morris International",
+            "url": "https://www.pmi.com/content/dam/pmicom/global/docs/progress/this-is-pmi-booklet-q2-2026.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "NVS": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "精準醫療正結合放射配體、基因與新型免疫療法，製藥市場需要把臨床證據與製造供應同步擴展。Novartis2026年第二季說明，優先品牌支持成長，並推進多項試驗與申請；7月底Pluvicto新適應症核準也擴大可服務病患。未來需求仍受診斷、治療中心、給付和競爭影響，不能只以核準後的適用人數推算收入。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是聚焦心血管腎代謝、免疫、神經和腫瘤四大領域，並投資放射配體、基因細胞與RNA技術。官方中期報告強調新產品上市執行、營運效率及資本紀律。研究判斷，創新平台可以增加長期選項，但不同療法需要專門製造與通路，必須由病患可及性和供應品質驗證投資成效。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括Kisqali、Kesimpta、Scemblix、Pluvicto及其他優先品牌，並推進Rhapsido、Itvisma和早期管線。FDA資料確認Pluvicto於2026年7月31日擴展至特定PSMA陽性轉移性荷爾蒙敏感前列腺癌，應依核準條件使用，尚在申請的產品則另列。每月應追蹤治療中心採用、產能、給付、試驗與申請進度，評估多平台布局能否提高實際治療覆蓋和持續成長。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 interim report：therapeutic and technology strategy",
+            "publisher": "Novartis",
+            "url": "https://www.novartis.com/sites/novartis_com/files/q2-2026-interim-financial-report-en.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 investor presentation and pipeline",
+            "publisher": "Novartis",
+            "url": "https://prod1.novartis.com/sites/novartis_com/files/q2-2026-investor-presentation.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "2026年7月Pluvicto新適應症核准",
+            "publisher": "美國FDA",
+            "url": "https://www.fda.gov/drugs/resources-information-approved-drugs/fda-approves-lutetium-lu-177-vipivotide-tetraxetan-androgen-receptor-pathway-inhibitor-therapy",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "RY": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "加拿大和美國的銀行需求正結合企業融資、財富顧問與跨境服務，住宅和信用循環则影響放款品質。RBC2026年第三季資料持續強調客戶、資料和AI，並提高業務效率。未來成長應區分市場價格、管理資產淨流入和實際往來，不能只看當季EPS；家庭負債、利率與經濟差異仍會改變各區域表現。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是利用加拿大核心地位，結合北美財富與資本市場，並深化HSBC Canada整合。官方投資人資料將國際客戶服務、美國效率和AI價值列為重點。研究判斷，整合通路能擴展服務，但應核對協同收入、成本和客戶留存，AI效益也須由流程與實際成果驗證，不能將管理層目標直接當作已實現收益。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          },
+          "product_roadmap": {
+            "text": "未來服務可沿着全方位財富顧問、企業資金管理、RBC Clear與資料辅助服務發展，連結投資、存款和融資需求。這些是依據公開方向的展望，各新功能與區域開通仍需確認。每月應追踪財富淨流入、企業平台採用、AI效率和整合成果，並檢查住宅及商業贷款信用損失、存款成本與資本回報，評估服務深化能否支持長期客戶關系，同時維持穩健資產負債表。",
+            "source_ids": [
+              "s1",
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q3 investor presentation and AI priorities",
+            "publisher": "Royal Bank of Canada",
+            "url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/irdeck2026q3.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 investor deck：wealth and cross-border services",
+            "publisher": "Royal Bank of Canada",
+            "url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/irdeck2026q2.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s3",
+            "title": "2026 Q3 official earnings release",
+            "publisher": "Royal Bank of Canada",
+            "url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/2026q3release.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          }
+        ]
+      },
+      "RTX": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "航空機隊運行和國防需求共同帶動引擎維修、航電與防禦系統，但產業瓶頸更集中於製造、零件和交付。RTX2026年第二季指出，商用售後與國防業務成長，並擴大產能回應積壓訂單。未來不能把多年訂單直接當作近期收入，預算撥付、供應鏈和品質要求仍會影響執行，商用與國防的客戶節奏也不同。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是提高生產力與履約能力，結合Collins、Pratt & Whitney和Raytheon的技術，並調整資產組合。第二季官方資料強調產能擴充、維修產出和新技術，亦公告部分業務出售協議。研究判斷，技術廣度提供方案整合機會，但引擎耐久和維修效率需要持續改善，合約價值與現金回收也須分開觀察。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括GTF Advantage、军用引擎、航電與任務自主軟件，以及防空、雷達和精準弹藥。第二季簡報指出GTF Advantage取得航空器認證並交付首批生產引擎，預期年內投入服務；任務自主軟件則仍依項目選擇與驗證推進。每月應追蹤引擎服役、MRO周轉、國防產能和合約交付，並核對研發、品質與營運資金，評估產品升級是否提高可靠度並帶來可持續回報。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 official results and execution strategy",
+            "publisher": "RTX",
+            "url": "https://www.rtx.com/news/news-center/2026/07/23/rtx-reports-q2-2026-results",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-23"
+          },
+          {
+            "id": "s2",
+            "title": "2026 Q2 conference presentation and product milestones",
+            "publisher": "MarketScreener轉載RTX簡報",
+            "url": "https://au.marketscreener.com/news/rtx-q2-2026-rtx-earnings-conference-call-presentation-ce7f51dedb8dfe26",
+            "primary": false,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-07-23"
+          }
+        ]
+      },
+      "BABA": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "中國電商競爭正與即時零售、AI助手和云端基礎設施交會，企業也更重視模型與算力的整合。Alibaba2026年6月季度說明，AI商業化與云端需求成長，即時零售單位經濟改善。未來不能只以總交易或AI收入增速判斷價值，用戶留存、履約成本、企業付費和資本投入都需同步觀察，消费與云端業務也有不同周期。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是重新整合電商及AI業務，將云端與T-Head組合，並把模型、Qwen消费與QwenWork納入應用體系。季度官方資料明確說明新的部門結構，因此前後期間比較須留意口徑變化。研究判斷，技術和商業渠道結合可提高創新速度，但算力投資、即時配送補贴與組織協作仍會影響利潤和現金流。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括Qwen多模態與代码模型、QwenWork企業代理人、云端算力，以及連結日常生活的電商和即時零售服務。公告描述全方位AI布局，個別模型的能力宣稱不直接當作所有企業實際成果。每月應追踪企業AI採用、云端使用、即時零售履約與單位成本，並核對新部門的收入組合和資本支出，評估業務整合能否形成持續付费與更好的消费體驗，而非只擴大投資和流量。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "June quarter 2026 official results and segment realignment",
+            "publisher": "Alibaba Group",
+            "url": "https://data.alibabagroup.com/ecms-files/1532295521/fa5d65fc-9b3e-4e82-a8fc-4ce1c3e2c407/Alibaba%20Group%20Announces%20June%20Quarter%202026%20Results.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "June quarter 2026 SEC release and QwenWork strategy",
+            "publisher": "Alibaba Group／美國SEC",
+            "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465926099220/tm2623667d1_ex99-1.htm",
+            "primary": true,
+            "accessed_at": "2026-10-03",
+            "published_at": "2026-08-20"
+          }
+        ]
+      },
+      "SAP": {
+        "status": "published",
+        "updated_at": "2026-10-03",
+        "sections": {
+          "industry_trends": {
+            "text": "企業軟體正從記錄交易，走向連結資料、流程與代理人執行，AI是否可靠取決於業務语意、權限與治理。SAP2026年中期報告提出Autonomous Enterprise，以可控自動化改善企業運營。未來競爭不只是模型功能，也包括資料遷移、系統相容和導入成本，客戶從舊系統到云端的轉換仍需時間，不能將签約等同於全面完成部署。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "company_direction": {
+            "text": "公司方向是將Joule、Autonomous Suite與Business AI Platform整合，保留人對重大決策的監督，並透過行業場景與合作加快採用。官方資料強調業務資料與Ontology作為AI基礎。研究判斷，既有企業流程能提高AI價值，但定制系統和資料品質也會增加執行難度，效率宣稱應由個別客戶實際成果檢驗。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          },
+          "product_roadmap": {
+            "text": "產品路線包括Joule Work、財務、採购、供應链、人力和客戶體驗代理人，以及Business Data Cloud、HANA Cloud與整合開發工具。中期報告預計年底前部署更多代理人，属於計劃，不能推定所有功能已上市。每月應追踪云端遷移、代理人功能可用性、行業客戶採用和續約，並檢查導入成本與經常性收入，評估AI是否使企業工作更簡單，同時維持資料控制與重要決策責任。",
+            "source_ids": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        "sources": [
+          {
+            "id": "s1",
+            "title": "2026 Q2 results presentation：Autonomous Enterprise",
+            "publisher": "SAP",
+            "url": "https://www.sap.com/docs/download/investors/2026/sap-2026-q2-presentation.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
+          },
+          {
+            "id": "s2",
+            "title": "2026 half-year report：Joule and AI product strategy",
+            "publisher": "SAP",
+            "url": "https://ir-api.eqs.com/storage/ir/e4472e/documents/0ce2a1c4-b0cd-44de-9d92-1a299010bf67/DE0007164600-Q2-2026-EQ-E-00.pdf",
+            "primary": true,
+            "accessed_at": "2026-10-03"
           }
         ]
       }

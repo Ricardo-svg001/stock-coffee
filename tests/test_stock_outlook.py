@@ -229,3 +229,16 @@ def test_us_stock_page_actually_renders_scoped_outlook(symbol, expected, archive
     assert "__STOCK_OUTLOOK__" not in response.body
     assert "今年與去年季度 EPS" in response.body
     assert response.headers["Cache-Control"] == "private, no-store"
+
+
+def test_published_month_automatically_requires_all_hundred_articles():
+    data = month_data()
+    data["publication_status"] = "published"
+    assert len(outlook.validate_month(data, TODAY)) == 100
+    for market in ("tw", "us"):
+        for company in data["selection"][market]["companies"]:
+            data["reports"][market][company["symbol"]] = report()
+    assert not outlook.validate_month(data, TODAY)
+    missing = data["selection"]["us"]["companies"][-1]["symbol"]
+    del data["reports"]["us"][missing]
+    assert any(missing + " 缺少文章" in error for error in outlook.validate_month(data, TODAY))
