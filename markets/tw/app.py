@@ -6005,7 +6005,10 @@ def get_stock_detail(code):
     industry = next((r for r in (get_industry_analysis().get("industries") or [])
                      if r["name"] == meta["industry"]), None)
     chart = [[d.strftime("%Y-%m-%d"), round(float(v), 2)] for d, v in s.tail(130).items()]
-    return {"code": requested_code, **meta, "as_of": s.index[-1].strftime("%Y-%m-%d"),
+    from stock_outlook import get_outlook, render_outlook
+    outlook = get_outlook("tw", requested_code, stocks=stocks)
+    return {"outlook_html": render_outlook(outlook, "tw"),
+            "code": requested_code, **meta, "as_of": s.index[-1].strftime("%Y-%m-%d"),
             "close": round(float(s.iloc[-1]), 2), "returns": returns, "rs": rs,
             "mas": mas, "trend": trend, "volatility": vol, "chart": chart,
             "price_basis": "adjusted_close",
@@ -11017,6 +11020,7 @@ async function loadStockDetail(){
     st.textContent=staleNote(d.as_of).replace(' · ','');if(st.textContent)st.classList.add('ui-state','ui-stale');const f=d.fundamentals||{},ind=d.industry_stats||{};
     const metric=p=>`<div class="stock-metric"><small>${p}${t('stock.retDay','日報酬')}</small><b>${stockPct(d.returns[p])}</b><small>RS ${d.rs[p]??'—'}</small></div>`;
     box.innerHTML=`<div class="card"><div class="stock-hero"><div><h2>${d.code} ${stockName(d)}</h2><small>${t('stock.rank','市值排名')} ${d.rank} · ${industryName(d.industry)} · ${t('stock.asof','資料截至')} ${d.as_of}</small></div><div class="stock-price">${d.close}<small style="display:block">${t('stock.close','收盤價')}</small></div></div></div>
+      ${d.outlook_html||''}
       <div class="card"><h2>${t('stock.strength','價格強弱')}</h2><div class="stock-metrics">${['20','60','120','250'].map(metric).join('')}</div></div>
       <div class="card stock-chart"><h2>${t('stock.chart','近半年收盤走勢')}</h2>${stockChart(d.chart)}</div>
       <div class="card stock-trend-card"><h2>${t('stock.trendVol','目前趨勢與波動')}</h2><div class="stock-facts"><div><span>${t('stock.align','均線排列')}</span><b>${alignName(d.trend)}</b></div><div><span>${t('stock.vol','近半年年化波動率')}</span><b>${d.volatility==null?'—':d.volatility+'%'}</b></div>${Object.entries(d.mas||{}).map(([p,v])=>`<div><span>${p}MA</span><b>${v}</b></div>`).join('')}</div></div>

@@ -1,0 +1,621 @@
+{
+  "schema_version": 1,
+  "month": "2026-10",
+  "publication_status": "pending",
+  "selection": {
+    "tw": {
+      "as_of": "2026-08-27",
+      "companies": [
+        {
+          "symbol": "2330",
+          "name": "台積電",
+          "company_rank": 1,
+          "market_rank": 1
+        },
+        {
+          "symbol": "2454",
+          "name": "聯發科",
+          "company_rank": 2,
+          "market_rank": 2
+        },
+        {
+          "symbol": "2308",
+          "name": "台達電",
+          "company_rank": 3,
+          "market_rank": 3
+        },
+        {
+          "symbol": "2317",
+          "name": "鴻海",
+          "company_rank": 4,
+          "market_rank": 4
+        },
+        {
+          "symbol": "3711",
+          "name": "日月光投控",
+          "company_rank": 5,
+          "market_rank": 5
+        },
+        {
+          "symbol": "2881",
+          "name": "富邦金",
+          "company_rank": 6,
+          "market_rank": 6
+        },
+        {
+          "symbol": "2383",
+          "name": "台光電",
+          "company_rank": 7,
+          "market_rank": 7
+        },
+        {
+          "symbol": "3037",
+          "name": "欣興",
+          "company_rank": 8,
+          "market_rank": 8
+        },
+        {
+          "symbol": "2408",
+          "name": "南亞科",
+          "company_rank": 9,
+          "market_rank": 9
+        },
+        {
+          "symbol": "1303",
+          "name": "南亞",
+          "company_rank": 10,
+          "market_rank": 10
+        },
+        {
+          "symbol": "2882",
+          "name": "國泰金",
+          "company_rank": 11,
+          "market_rank": 11
+        },
+        {
+          "symbol": "2303",
+          "name": "聯電",
+          "company_rank": 12,
+          "market_rank": 12
+        },
+        {
+          "symbol": "2382",
+          "name": "廣達",
+          "company_rank": 13,
+          "market_rank": 13
+        },
+        {
+          "symbol": "2059",
+          "name": "川湖",
+          "company_rank": 14,
+          "market_rank": 14
+        },
+        {
+          "symbol": "3017",
+          "name": "奇鋐",
+          "company_rank": 15,
+          "market_rank": 15
+        },
+        {
+          "symbol": "6669",
+          "name": "緯穎",
+          "company_rank": 16,
+          "market_rank": 16
+        },
+        {
+          "symbol": "2891",
+          "name": "中信金",
+          "company_rank": 17,
+          "market_rank": 17
+        },
+        {
+          "symbol": "2345",
+          "name": "智邦",
+          "company_rank": 18,
+          "market_rank": 18
+        },
+        {
+          "symbol": "2327",
+          "name": "國巨*",
+          "company_rank": 19,
+          "market_rank": 19
+        },
+        {
+          "symbol": "7769",
+          "name": "鴻勁",
+          "company_rank": 20,
+          "market_rank": 20
+        },
+        {
+          "symbol": "2412",
+          "name": "中華電",
+          "company_rank": 21,
+          "market_rank": 21
+        },
+        {
+          "symbol": "2887",
+          "name": "台新新光金",
+          "company_rank": 22,
+          "market_rank": 22
+        },
+        {
+          "symbol": "3008",
+          "name": "大立光",
+          "company_rank": 23,
+          "market_rank": 23
+        },
+        {
+          "symbol": "2360",
+          "name": "致茂",
+          "company_rank": 24,
+          "market_rank": 24
+        },
+        {
+          "symbol": "2885",
+          "name": "元大金",
+          "company_rank": 25,
+          "market_rank": 25
+        },
+        {
+          "symbol": "2344",
+          "name": "華邦電",
+          "company_rank": 26,
+          "market_rank": 26
+        },
+        {
+          "symbol": "8046",
+          "name": "南電",
+          "company_rank": 27,
+          "market_rank": 27
+        },
+        {
+          "symbol": "3653",
+          "name": "健策",
+          "company_rank": 28,
+          "market_rank": 28
+        },
+        {
+          "symbol": "3443",
+          "name": "創意",
+          "company_rank": 29,
+          "market_rank": 29
+        },
+        {
+          "symbol": "2357",
+          "name": "華碩",
+          "company_rank": 30,
+          "market_rank": 30
+        },
+        {
+          "symbol": "2301",
+          "name": "光寶科",
+          "company_rank": 31,
+          "market_rank": 31
+        },
+        {
+          "symbol": "6505",
+          "name": "台塑化",
+          "company_rank": 32,
+          "market_rank": 32
+        },
+        {
+          "symbol": "2886",
+          "name": "兆豐金",
+          "company_rank": 33,
+          "market_rank": 33
+        },
+        {
+          "symbol": "6446",
+          "name": "藥華藥",
+          "company_rank": 34,
+          "market_rank": 34
+        },
+        {
+          "symbol": "2884",
+          "name": "玉山金",
+          "company_rank": 35,
+          "market_rank": 35
+        },
+        {
+          "symbol": "2395",
+          "name": "研華",
+          "company_rank": 36,
+          "market_rank": 36
+        },
+        {
+          "symbol": "2890",
+          "name": "永豐金",
+          "company_rank": 37,
+          "market_rank": 37
+        },
+        {
+          "symbol": "3231",
+          "name": "緯創",
+          "company_rank": 38,
+          "market_rank": 38
+        },
+        {
+          "symbol": "2880",
+          "name": "華南金",
+          "company_rank": 39,
+          "market_rank": 39
+        },
+        {
+          "symbol": "2883",
+          "name": "凱基金",
+          "company_rank": 40,
+          "market_rank": 40
+        },
+        {
+          "symbol": "2368",
+          "name": "金像電",
+          "company_rank": 41,
+          "market_rank": 41
+        },
+        {
+          "symbol": "4958",
+          "name": "臻鼎-KY",
+          "company_rank": 42,
+          "market_rank": 42
+        },
+        {
+          "symbol": "2603",
+          "name": "長榮",
+          "company_rank": 43,
+          "market_rank": 43
+        },
+        {
+          "symbol": "3189",
+          "name": "景碩",
+          "company_rank": 44,
+          "market_rank": 44
+        },
+        {
+          "symbol": "2892",
+          "name": "第一金",
+          "company_rank": 45,
+          "market_rank": 45
+        },
+        {
+          "symbol": "1216",
+          "name": "統一",
+          "company_rank": 46,
+          "market_rank": 46
+        },
+        {
+          "symbol": "3045",
+          "name": "台灣大",
+          "company_rank": 47,
+          "market_rank": 47
+        },
+        {
+          "symbol": "3665",
+          "name": "貿聯-KY",
+          "company_rank": 48,
+          "market_rank": 48
+        },
+        {
+          "symbol": "1301",
+          "name": "台塑",
+          "company_rank": 49,
+          "market_rank": 49
+        },
+        {
+          "symbol": "5880",
+          "name": "合庫金",
+          "company_rank": 50,
+          "market_rank": 50
+        }
+      ]
+    },
+    "us": {
+      "as_of": "2026-08-24",
+      "companies": [
+        {
+          "symbol": "NVDA",
+          "name": "輝達",
+          "company_rank": 1,
+          "market_rank": 1
+        },
+        {
+          "symbol": "AAPL",
+          "name": "蘋果",
+          "company_rank": 2,
+          "market_rank": 2
+        },
+        {
+          "symbol": "GOOGL",
+          "name": "Alphabet A",
+          "company_rank": 3,
+          "market_rank": 3
+        },
+        {
+          "symbol": "MSFT",
+          "name": "微軟",
+          "company_rank": 4,
+          "market_rank": 5
+        },
+        {
+          "symbol": "AMZN",
+          "name": "亞馬遜",
+          "company_rank": 5,
+          "market_rank": 6
+        },
+        {
+          "symbol": "TSM",
+          "name": "台積電ADR",
+          "company_rank": 6,
+          "market_rank": 7
+        },
+        {
+          "symbol": "SPCX",
+          "name": "SpaceX",
+          "company_rank": 7,
+          "market_rank": 8
+        },
+        {
+          "symbol": "AVGO",
+          "name": "博通",
+          "company_rank": 8,
+          "market_rank": 9
+        },
+        {
+          "symbol": "META",
+          "name": "Meta",
+          "company_rank": 9,
+          "market_rank": 10
+        },
+        {
+          "symbol": "TSLA",
+          "name": "特斯拉",
+          "company_rank": 10,
+          "market_rank": 11
+        },
+        {
+          "symbol": "SKHY",
+          "name": "SK海力士",
+          "company_rank": 11,
+          "market_rank": 12
+        },
+        {
+          "symbol": "LLY",
+          "name": "禮來",
+          "company_rank": 12,
+          "market_rank": 13
+        },
+        {
+          "symbol": "MU",
+          "name": "美光",
+          "company_rank": 13,
+          "market_rank": 14
+        },
+        {
+          "symbol": "JPM",
+          "name": "摩根大通",
+          "company_rank": 14,
+          "market_rank": 15
+        },
+        {
+          "symbol": "WMT",
+          "name": "沃爾瑪",
+          "company_rank": 15,
+          "market_rank": 16
+        },
+        {
+          "symbol": "AMD",
+          "name": "超微",
+          "company_rank": 16,
+          "market_rank": 17
+        },
+        {
+          "symbol": "V",
+          "name": "Visa",
+          "company_rank": 17,
+          "market_rank": 18
+        },
+        {
+          "symbol": "XOM",
+          "name": "艾克森美孚",
+          "company_rank": 18,
+          "market_rank": 19
+        },
+        {
+          "symbol": "ASML",
+          "name": "艾司摩爾",
+          "company_rank": 19,
+          "market_rank": 20
+        },
+        {
+          "symbol": "JNJ",
+          "name": "嬌生",
+          "company_rank": 20,
+          "market_rank": 21
+        },
+        {
+          "symbol": "MA",
+          "name": "萬事達卡",
+          "company_rank": 21,
+          "market_rank": 22
+        },
+        {
+          "symbol": "INTC",
+          "name": "英特爾",
+          "company_rank": 22,
+          "market_rank": 23
+        },
+        {
+          "symbol": "ABBV",
+          "name": "艾伯維",
+          "company_rank": 23,
+          "market_rank": 24
+        },
+        {
+          "symbol": "PLTR",
+          "name": "Palantir",
+          "company_rank": 24,
+          "market_rank": 25
+        },
+        {
+          "symbol": "CSCO",
+          "name": "思科",
+          "company_rank": 25,
+          "market_rank": 26
+        },
+        {
+          "symbol": "BAC",
+          "name": "美國銀行",
+          "company_rank": 26,
+          "market_rank": 27
+        },
+        {
+          "symbol": "ORCL",
+          "name": "甲骨文",
+          "company_rank": 27,
+          "market_rank": 28
+        },
+        {
+          "symbol": "COST",
+          "name": "好市多",
+          "company_rank": 28,
+          "market_rank": 29
+        },
+        {
+          "symbol": "CVX",
+          "name": "雪佛龍",
+          "company_rank": 29,
+          "market_rank": 30
+        },
+        {
+          "symbol": "KO",
+          "name": "可口可樂",
+          "company_rank": 30,
+          "market_rank": 31
+        },
+        {
+          "symbol": "LRCX",
+          "name": "科林研發",
+          "company_rank": 31,
+          "market_rank": 32
+        },
+        {
+          "symbol": "CAT",
+          "name": "開拓重工",
+          "company_rank": 32,
+          "market_rank": 33
+        },
+        {
+          "symbol": "MRK",
+          "name": "默沙東",
+          "company_rank": 33,
+          "market_rank": 34
+        },
+        {
+          "symbol": "AMAT",
+          "name": "應用材料",
+          "company_rank": 34,
+          "market_rank": 35
+        },
+        {
+          "symbol": "HSBC",
+          "name": "匯豐銀行",
+          "company_rank": 35,
+          "market_rank": 36
+        },
+        {
+          "symbol": "UNH",
+          "name": "聯合健康",
+          "company_rank": 36,
+          "market_rank": 37
+        },
+        {
+          "symbol": "GE",
+          "name": "奇異",
+          "company_rank": 37,
+          "market_rank": 38
+        },
+        {
+          "symbol": "NFLX",
+          "name": "網飛",
+          "company_rank": 38,
+          "market_rank": 39
+        },
+        {
+          "symbol": "PG",
+          "name": "寶僑",
+          "company_rank": 39,
+          "market_rank": 40
+        },
+        {
+          "symbol": "MS",
+          "name": "摩根士丹利",
+          "company_rank": 40,
+          "market_rank": 41
+        },
+        {
+          "symbol": "HD",
+          "name": "家得寶",
+          "company_rank": 41,
+          "market_rank": 42
+        },
+        {
+          "symbol": "PANW",
+          "name": "派拓網絡",
+          "company_rank": 42,
+          "market_rank": 43
+        },
+        {
+          "symbol": "GS",
+          "name": "高盛",
+          "company_rank": 43,
+          "market_rank": 44
+        },
+        {
+          "symbol": "DELL",
+          "name": "戴爾",
+          "company_rank": 44,
+          "market_rank": 45
+        },
+        {
+          "symbol": "PM",
+          "name": "菲利普莫里斯",
+          "company_rank": 45,
+          "market_rank": 46
+        },
+        {
+          "symbol": "NVS",
+          "name": "諾華",
+          "company_rank": 46,
+          "market_rank": 47
+        },
+        {
+          "symbol": "RY",
+          "name": "加拿大皇家銀行",
+          "company_rank": 47,
+          "market_rank": 48
+        },
+        {
+          "symbol": "RTX",
+          "name": "雷神技術",
+          "company_rank": 48,
+          "market_rank": 49
+        },
+        {
+          "symbol": "BABA",
+          "name": "阿里巴巴",
+          "company_rank": 49,
+          "market_rank": 50
+        },
+        {
+          "symbol": "SAP",
+          "name": "SAP",
+          "company_rank": 50,
+          "market_rank": 51
+        }
+      ]
+    }
+  },
+  "reports": {
+    "tw": {},
+    "us": {}
+  }
+}
