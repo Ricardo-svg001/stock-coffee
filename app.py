@@ -308,8 +308,8 @@ def stock_monopoly_game():
     )
     html = html.replace("<title>股市大富翁</title>", "<title>股市大富翁｜Stock Coffee</title>\n" + head, 1)
     html = html.replace(
-        '<header class="top">',
-        '<a href="/" class="mu" style="font-size:12.5px;text-decoration:none">← 回 Stock Coffee</a>\n<header class="top">',
+        "<!--home-->",
+        '<a href="/" class="nav-btn">← 回 Stock Coffee</a>',
         1,
     )
     resp = Response(html, mimetype="text/html; charset=utf-8")
