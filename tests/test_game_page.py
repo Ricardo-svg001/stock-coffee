@@ -50,3 +50,9 @@ def test_landing_links_to_game():
     # 入口放在登陸舞台的帳號區內，不可用 fixed 定位蓋住市場頁。
     css = html[html.index(".landing-account .landing-game {"):html.index(".landing-account-status {")]
     assert "position: fixed" not in css
+
+
+def test_game_popups_wait_twenty_seconds():
+    html = _get("/game").get_data(as_text=True)
+    assert "const POPUP_SEC=20;" in html
+    assert "知道了（${n}）" in html
