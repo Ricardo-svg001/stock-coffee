@@ -406,13 +406,16 @@ function guestLobbyHTML(){
    return `<div class="seat"><span>${pc(COL[i])}${EMO[i]} 玩家${i+1}　<span class="mu">${lab}</span></span>`+(!o&&i>0&&!hasSeat&&NET.hostPeer?`<button class="p" onclick="sit(${i})">入座</button>`:'')+'</div>'}).join('')+
   `</div><div class="mu" style="margin-top:6px">${hasSeat?'已入座，等待房主開始遊戲':'選一個空位入座，或留著觀戰'}</div></div>`;
 }
+const POPUP_SEC=20; // 提示視窗最多停留秒數，玩家可按「知道了」提早關閉
+function countdown(btn,close,isDone){let n=POPUP_SEC;const lab=()=>{if(btn)btn.textContent=`知道了（${n}）`};lab();
+ const step=()=>{if(isDone())return;n--;if(n<=0)return close();lab();setTimeout(step,1000)};setTimeout(step,1000)}
 function overlay(head,title,body,cb,auto){
  if(typeof document==='undefined'||!document.body){if(cb)cb();return}
  const o=document.createElement('div');o.id='ov';
  o.innerHTML=`<div class="cd" role="dialog"><div class="cdh">${head}</div><h2>${title}</h2><div class="d">${body}</div><div><button class="p" id="okc">知道了</button></div></div>`;
  document.body.appendChild(o);
  let done=false;const close=()=>{if(done)return;done=true;o.remove();if(cb)cb()};
- o.querySelector('#okc').onclick=close;if(auto)setTimeout(close,NET.mode==='off'?3200:4200);
+ o.querySelector('#okc').onclick=close;if(auto)countdown(o.querySelector('#okc'),close,()=>done);
 }
 function askBox(head,title,body,cb){
  if(typeof document==='undefined'||!document.body){cb(false);return}
@@ -840,7 +843,7 @@ function showCard(c,cb,auto){
  o.innerHTML=`<div class="cd" role="dialog"><div class="cdh">${P[T].emoji} ${P[T].name}・${c.h}</div><h2>${c.t}</h2><div class="d">${c.d}</div><div><button class="p" id="okc">知道了</button></div></div>`;
  document.body.appendChild(o);
  let done=false;const close=()=>{if(done)return;done=true;o.remove();cb()};
- $('#okc').onclick=close;if(auto)setTimeout(close,NET.mode==='off'?3200:4200);
+ $('#okc').onclick=close;if(auto)countdown(o.querySelector('#okc'),close,()=>done);
 }
 function showAsk(owner,title,desc,cb){
  const seat=P.indexOf(owner);
