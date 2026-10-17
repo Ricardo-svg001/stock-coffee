@@ -163,6 +163,28 @@
     outline-offset: 2px;
   }
   .landing-account button:disabled { cursor: not-allowed; opacity: .7; }
+  /* 股市大富翁遊戲入口：與登入鈕同一組膠囊樣式，跟著登陸舞台淡入。 */
+  .landing-account .landing-game {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid rgba(255, 236, 210, .5);
+    border-radius: 999px;
+    padding: 8px 16px;
+    background: rgba(138, 79, 45, .9);
+    color: #fff;
+    font: 700 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    letter-spacing: .03em;
+    text-decoration: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .landing-account .landing-game:hover,
+  .landing-account .landing-game:focus-visible {
+    background: rgba(47, 74, 58, .94);
+    outline: 2px solid rgba(255, 236, 210, .8);
+    outline-offset: 2px;
+  }
   .landing-account-status {
     min-height: 1.2em;
     max-width: 100%;
@@ -307,6 +329,7 @@
       </nav>
     </div>
     <section class="landing-account" aria-label="Stock Coffee 會員帳號">
+      <a class="landing-game" href="/game" aria-label="股市大富翁：股市投資桌遊"><span aria-hidden="true">🎲</span>股市大富翁</a>
       <button id="scLandingAccountButton" type="button">使用 Google 登入</button>
       <div id="scLandingAccountStatus" class="landing-account-status" role="status" aria-live="polite"></div>
     </section>
