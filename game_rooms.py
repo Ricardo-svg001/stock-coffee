@@ -42,13 +42,16 @@ def _now() -> float:
 
 
 class _Room:
-    __slots__ = ("seq", "log", "peers", "empty_since")
+    __slots__ = ("seq", "log", "peers", "empty_since", "owner", "meta", "created")
 
-    def __init__(self):
+    def __init__(self, now: float = 0.0):
         self.seq = 0
         self.log: list[dict] = []
         self.peers: dict[str, dict] = {}   # token -> {peer, seen, win, count}
         self.empty_since: float | None = None
+        self.owner: str | None = None      # 建立房間者（房主）的 token，只有房主能更新房間資訊
+        self.meta: dict | None = None      # 公開房間列表顯示的資訊；None 表示不公開
+        self.created = now
 
     def labels(self) -> list[str]:
         return [p["peer"] for p in self.peers.values()]
@@ -95,12 +98,15 @@ def join(name: str):
         if room is None:
             if len(_rooms) >= MAX_ROOMS:
                 return _error("too_many_rooms", 503)
-            room = _rooms[name] = _Room()
+            room = _rooms[name] = _Room(now)
         if len(room.peers) >= MAX_PEERS:
             return _error("room_full", 429)
         token = secrets.token_urlsafe(18)
         peer = secrets.token_hex(6)
         room.peers[token] = {"peer": peer, "seen": now, "win": int(now), "count": 0}
+        if room.owner is None or room.owner not in room.peers:
+            room.owner = token
+            room.meta = None
         room.empty_since = None
         return _no_store(jsonify({"token": token, "peer": peer, "cursor": room.seq, "peers": room.labels()}))
 
@@ -166,3 +172,61 @@ def leave(name: str):
             if not room.peers:
                 room.empty_since = _now()
     return _no_store(jsonify({"ok": True}))
+
+
+# ---------- 公開房間列表 ----------
+# 房主可把房間登記為公開，讓大廳的「找一張空位，一起開局」列出來；
+# 伺服器只保存這幾個顯示欄位，房主離線（輪詢逾時）後就不再列出。
+
+BOARDS = {"tw", "us", "jp"}
+MAX_LISTED = 30
+HOST_NAME_RE = re.compile(r"[<>&\"'`\x00-\x1f]")
+
+
+def _clean_name(v) -> str:
+    return HOST_NAME_RE.sub("", str(v or "")).strip()[:12]
+
+
+@bp.post("/api/game/rooms/<name>/meta")
+def set_meta(name: str):
+    body = request.get_json(silent=True) or {}
+    now = _now()
+    with _lock:
+        room, me = _auth(name, body.get("token"))
+        if room is None:
+            return _error("not_joined", 401)
+        if room.owner != body.get("token"):
+            return _error("not_owner", 403)
+        me["seen"] = now
+        if not body.get("public"):
+            room.meta = None
+            return _no_store(jsonify({"ok": True}))
+        board = body.get("board")
+        rounds = body.get("rounds")
+        humans = body.get("humans")
+        if board not in BOARDS or rounds not in (12, 24) or not isinstance(humans, int) or not 1 <= humans <= 4:
+            return _error("invalid_meta", 400)
+        room.meta = {
+            "host": _clean_name(body.get("host")) or "房主",
+            "board": board,
+            "rounds": rounds,
+            "humans": humans,
+            "started": bool(body.get("started")),
+        }
+        return _no_store(jsonify({"ok": True}))
+
+
+@bp.get("/api/game/rooms")
+def list_rooms():
+    now = _now()
+    with _lock:
+        _gc(now)
+        rows = []
+        for name, room in _rooms.items():
+            if room.meta is None or room.owner not in room.peers or not name.startswith("sm-"):
+                continue
+            rows.append({"code": name[3:], **room.meta, "viewers": len(room.peers), "_t": room.created})
+        rows.sort(key=lambda r: (r["started"], -r["_t"]))
+        for r in rows:
+            del r["_t"]
+        return _no_store(jsonify({"rooms": rows[:MAX_LISTED]}))

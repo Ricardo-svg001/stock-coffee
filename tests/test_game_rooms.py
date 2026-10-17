@@ -112,3 +112,42 @@ def test_room_capacity():
     for _ in range(game_rooms.MAX_PEERS):
         _join(c)
     assert c.post("/api/game/rooms/abcde/join").status_code == 429
+
+
+def _meta(c, token, room="sm-abcde", **kw):
+    body = {"token": token, "public": True, "host": "境", "board": "tw", "rounds": 12, "humans": 1}
+    body.update(kw)
+    return c.post(f"/api/game/rooms/{room}/meta", json=body)
+
+
+def test_public_room_listed_only_after_owner_publishes():
+    c = _c()
+    host = _join(c, "sm-abcde")
+    assert c.get("/api/game/rooms").get_json()["rooms"] == []
+    assert _meta(c, host["token"]).status_code == 200
+    rooms = c.get("/api/game/rooms").get_json()["rooms"]
+    assert rooms == [{"code": "abcde", "host": "境", "board": "tw", "rounds": 12, "humans": 1, "started": False, "viewers": 1}]
+    assert _meta(c, host["token"], public=False).status_code == 200
+    assert c.get("/api/game/rooms").get_json()["rooms"] == []
+
+
+def test_only_room_owner_can_publish_and_names_are_sanitised():
+    c = _c()
+    host, guest = _join(c, "sm-abcde"), _join(c, "sm-abcde")
+    assert _meta(c, guest["token"]).status_code == 403
+    assert _meta(c, host["token"], board="xx").status_code == 400
+    assert _meta(c, host["token"], humans=9).status_code == 400
+    _meta(c, host["token"], host='<b>"超長的房主名稱一二三四五六七"</b>')
+    name = c.get("/api/game/rooms").get_json()["rooms"][0]["host"]
+    assert "<" not in name and '"' not in name and len(name) <= 12
+
+
+def test_room_drops_from_list_when_host_times_out(_fresh_rooms):
+    c = _c()
+    host = _join(c, "sm-abcde")
+    guest = _join(c, "sm-abcde")
+    _meta(c, host["token"])
+    _fresh_rooms["t"] += game_rooms.PEER_TIMEOUT - 1
+    _poll(c, guest["token"], room="sm-abcde")
+    _fresh_rooms["t"] += 2   # 房主停止輪詢超過逾時
+    assert c.get("/api/game/rooms").get_json()["rooms"] == []
