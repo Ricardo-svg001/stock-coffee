@@ -140,6 +140,45 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 #ov .d{margin:8px 16px 14px;text-align:left;font-size:13px}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
 @media (prefers-reduced-motion:reduce){.chip.me,.dwrap.toss,#ov .cd,.cell.syn,.link::after,.cell.pick{animation:none}.cell.full .bg{animation:none;filter:drop-shadow(0 0 3px var(--oc))}.cube{transition-duration:.15s}}
+/* 電腦版：棋盤依視窗高度放大置左，操作、玩家與紀錄放右側欄，整局不必上下捲動 */
+@media (min-width:1024px){
+ .wrap{max-width:1440px;padding-block:8px 20px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+ .top{gap:14px}
+ h1{font-size:26px;margin:0}
+ .rules{margin:0 0 4px}
+ .wrap:has(#game[hidden]){max-width:808px}
+ #setup{margin:12px 0;padding:16px 20px}
+ #netbar{margin:4px 0 8px}
+ #game:not([hidden]){--bs:clamp(560px,min(calc(100vh - 96px),calc(100vw - 500px)),940px);--bs:clamp(560px,min(calc(100dvh - 96px),calc(100vw - 500px)),940px);display:grid;grid-template-columns:var(--bs) minmax(380px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:22px;align-items:start}
+ #board{grid-column:1;grid-row:1/4;width:var(--bs);margin:4px 0 12px;position:sticky;top:10px;gap:4px;padding:8px;border-radius:20px;container-type:inline-size}
+ #game>.card{grid-column:2;margin:4px 0 10px;padding:14px 16px}
+ #log{max-height:calc(100vh - 470px);min-height:120px;font-size:12.5px}
+ .cell{font-size:12px;border-radius:9px}
+ .cell .hd{font-size:12px;line-height:19px}
+ .cell .lv{top:20px;font-size:10px}
+ .p7b{top:20px;font-size:12px}
+ .cell .ft{padding:0 5px 5px}
+ .cell .ft small{font-size:11.5px}
+ .ow{grid-template-columns:repeat(4,7px);gap:1px}.ow b{height:7px}
+ .cell .go{font-size:21px}.cell .gp{font-size:13px}.cell .arr{font-size:12px}
+ .evq{width:34px;height:34px;font-size:24px;line-height:35px}.evl{font-size:13px;margin-top:6px}
+ .chip{width:26px;height:26px;font-size:15px}.chip.me{width:32px;height:32px;font-size:19px}
+ .hud{padding:12px;gap:8px}
+ .pill{font-size:14px;padding:3px 12px}
+ .cube{--ds:54px;--dh:27px}
+ .dwrap{gap:22px}
+ .sum{font-size:28px;padding:6px 10px 2px}
+ .ixg{gap:7px}
+ .ixc{font-size:13px;padding:5px 9px 5px 10px}.ixc .n em{font-size:11px}
+ .ixc .v{font-size:18px}.ixc .v span{font-size:13px}
+ table{font-size:13.5px}th{font-size:12.5px}
+ .hand{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+ #ov .cd{max-width:400px}
+ #ov h2{font-size:25px}#ov .d{font-size:14px}
+}
+@container (min-width:700px){
+ .ow{grid-template-columns:repeat(4,9px);gap:2px}.ow.one{grid-template-columns:10px}.ow b{height:9px}
+}
 </style></head><body><div class="wrap">
 <header class="top"><h1>股市大富翁</h1><span class="ed" id="ed">台股篇</span></header>
 <details class="rules"><summary>遊戲規則</summary><ul>
