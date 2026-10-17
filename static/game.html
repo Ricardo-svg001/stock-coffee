@@ -233,7 +233,39 @@ function doOffer(c,i,n){const j=fullBy(c),a=offerPrice(c,n);P[i].cash-=a;P[j].ca
 const strip=t=>t.replace(/<[^>]+>/g,' ');
 
 /* ---------- 線上對戰 ---------- */
-const INVITE='https://claude.ai/artifact/SozcvBGfhveuYxGsc8JSzm';
+// 自架網站（stock-coffee.com/game）會在頁面注入 window.SC_GAME_API，改用 HTTP 輪詢的房間中繼
+const SITE=typeof window!=='undefined'&&!!window.SC_GAME_API;
+const ONCLAUDE=()=>typeof window!=='undefined'&&!!(window.claude&&window.claude.use);
+const INVITE=SITE?location.origin+location.pathname:'https://claude.ai/artifact/SozcvBGfhveuYxGsc8JSzm';
+function httpRooms(base){
+ const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status));
+ return {join:async name=>{
+  if(!/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name))throw {code:'invalid_argument'};
+  const url=base+'/rooms/'+encodeURIComponent(name),j=await post(url+'/join',{});
+  const token=j.token,me=j.peer,H={},PH=[],CH=[];let cursor=j.cursor,peers=(j.peers||[]).slice(),alive=true,conn=true,lastOk=Date.now(),q=[],qt=null,timer=null;
+  const view=()=>peers.map(p=>({peer:p,by:null,isMe:p===me,sameTab:p===me,kind:'viewer',guest:false,presence:{},updatedAt:0}));
+  const setConn=c=>{if(c!==conn){conn=c;CH.forEach(h=>h(c))}};
+  const flush=()=>{qt=null;if(!alive||!q.length)return;const msgs=q.splice(0,40);
+   post(url+'/emit',{token,msgs}).then(()=>{lastOk=Date.now();setConn(true)},()=>{});if(q.length)qt=setTimeout(flush,0)};
+  const poll=()=>{if(!alive)return;
+   fetch(url+'/poll?since='+cursor,{headers:{'X-Game-Token':token},cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{
+    lastOk=Date.now();setConn(true);cursor=d.cursor;
+    const np=d.peers||[],joined=np.filter(p=>!peers.includes(p)),left=peers.filter(p=>!np.includes(p));peers=np;
+    if(joined.length||left.length)PH.forEach(h=>h({peers:view(),joined:joined.map(p=>({peer:p})),left:left.map(p=>({peer:p})),updated:[]}));
+    (d.msgs||[]).forEach(m=>(H[m.topic]||[]).forEach(h=>{try{h({topic:m.topic,data:m.data,peer:m.peer,by:null,isMe:m.peer===me,sameTab:m.peer===me,kind:'viewer',guest:false})}catch(e){}}));
+   }).catch(e=>{if(e===401){alive=false;setConn(false)}else if(Date.now()-lastOk>5000)setConn(false)})
+   .finally(()=>{if(alive)timer=setTimeout(poll,document.hidden?2000:500)})};
+  poll();
+  addEventListener('pagehide',()=>{if(alive&&navigator.sendBeacon)navigator.sendBeacon(url+'/leave',new Blob([JSON.stringify({token})],{type:'application/json'}))});
+  return {name,
+   emit(t,d){if(alive){q.push({topic:t,data:d});if(!qt)qt=setTimeout(flush,30)}return Promise.resolve()},
+   on(t,h){(H[t]=H[t]||[]).push(h);return()=>{H[t]=H[t].filter(x=>x!==h)}},
+   onPeers(h){PH.push(h);setTimeout(()=>h({peers:view(),joined:view(),left:[],updated:[]}),0);return()=>{}},
+   peers:view,presence:()=>Promise.resolve(),connected:()=>alive&&conn,
+   onConnection(h){CH.push(h);setTimeout(()=>h(alive&&conn),0);return()=>{}},
+   leave(){alive=false;clearTimeout(timer);return post(url+'/leave',{token}).catch(()=>{})}};
+ }};
+}
 const NET={mode:'off',room:null,lobbyNs:null,code:'',peer:null,hostPeer:null,hostGone:false,seq:0,lastV:0,localHand:false,clockKey:'',ask:null,err:''};
 const mine=i=>NET.mode==='off'||(NET.mode==='host'?i===0:seatOwner[i]===NET.peer);
 const ctrl=i=>i>=0&&P[i]&&!P[i].ai&&mine(i);
@@ -389,9 +421,9 @@ function renderNet(){
 function sit(i){if(NET.mode==='guest'&&NET.room)NET.room.emit('sit',{seat:i}).catch(()=>{})}
 function netSetupHTML(){
  if(NET.mode==='off'){
-  if(!(typeof window!=='undefined'&&window.claude&&window.claude.use))return '';
+  if(!ONCLAUDE()&&!SITE)return '';
   if(!NET.lobbyNs)return '<div class="nbox"><b>線上對戰</b><div class="mu" style="font-size:12.5px">要和朋友各自連線遊玩，請用 claude.ai 帳號開啟本頁；朋友需由你從「分享」加入，並給予可互動以上的權限。透過公開連結開啟的人無法連線。</div></div>';
-  return `<div class="nbox"><b>線上對戰</b><div class="mu" style="font-size:12.5px;margin-bottom:6px">建立房間後把邀請連結傳給朋友。朋友需由你從「分享」加入，並給予可互動以上的權限。</div>`+(NET.err?`<div class="dn" style="font-size:12.5px">${esc(NET.err)}</div>`:'')+
+  return `<div class="nbox"><b>線上對戰</b><div class="mu" style="font-size:12.5px;margin-bottom:6px">${SITE?'建立房間後把邀請連結傳給朋友，朋友打開連結就能入座。開房的人要保持頁面開著，遊戲才會繼續。':'建立房間後把邀請連結傳給朋友。朋友需由你從「分享」加入，並給予可互動以上的權限。'}</div>`+(NET.err?`<div class="dn" style="font-size:12.5px">${esc(NET.err)}</div>`:'')+
    `<div class="row"><button class="p" onclick="hostRoom()">建立線上房間</button><input id="jcode" placeholder="輸入房號" aria-label="房號" style="width:110px" onkeydown="if(event.key==='Enter')joinRoom(this.value)"><button onclick="joinRoom(document.getElementById('jcode').value)">加入</button></div></div>`;
  }
  if(NET.mode==='host')return `<div class="nbox"><div class="nrow"><span class="ndot${NET.room.connected()?' on':''}"></span><b>線上房間 ${esc(NET.code)}</b><span class="mu">等待朋友入座</span><span id="netmsg" class="mu" role="status"></span></div><div class="row"><input id="invl" readonly value="${esc(INVITE+'#'+NET.code)}" aria-label="邀請連結"><button onclick="copyInvite()">複製邀請連結</button></div><div class="mu" style="font-size:12.5px;margin-top:6px">沒人入座的位子由電腦遞補；遊戲中途也能接手電腦座位。</div></div>`;
@@ -1108,9 +1140,10 @@ const kfmt=v=>v>=1000?(v/1000).toFixed(1).replace(/\.0$/,'')+'k':v;
 const pc=c=>`<i class="pc" style="background:${c}"></i>`;
 const gpos=i=>i<=6?[6-i,0]:i<=12?[0,i-6]:i<=18?[i-12,6]:[6,24-i]; // 起點在左下角，順時針前進
 if(typeof document!=='undefined'&&document.body){
- if(!(typeof window!=='undefined'&&window.claude&&window.claude.use)){const r=document.getElementById&&document.getElementById('ruleNet');if(r)r.remove()}
+ {const r=document.getElementById&&document.getElementById('ruleNet');if(r){if(SITE)r.textContent='線上對戰：在開局畫面建立房間，把邀請連結傳給朋友，朋友打開連結即可入座。沒人入座的位子由電腦遞補，離線玩家也由電腦接手；開房的人要保持頁面開著。';else if(!ONCLAUDE())r.remove()}}
  setup();
- if(typeof window!=='undefined'&&window.claude&&window.claude.use)window.claude.use('room').then(r=>{NET.lobbyNs=r||null;
-  const h=(location.hash||'').slice(1).toLowerCase();if(r&&/^[a-z0-9]{3,12}$/.test(h)&&NET.mode==='off')joinRoom(h);else if(!inGame)setup()},()=>{});
+ const onNs=r=>{NET.lobbyNs=r||null;
+  const h=(location.hash||'').slice(1).toLowerCase();if(r&&/^[a-z0-9]{3,12}$/.test(h)&&NET.mode==='off')joinRoom(h);else if(!inGame)setup()};
+ if(ONCLAUDE())window.claude.use('room').then(onNs,()=>{});else if(SITE)onNs(httpRooms(window.SC_GAME_API));
 }
 </script></body></html>

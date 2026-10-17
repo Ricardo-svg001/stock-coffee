@@ -19,6 +19,7 @@ from prefix import (
     ApiMarketFallback, HostRedirect, PrefixMiddleware, pwa_market, pwa_root_target,
 )
 import visitor_stats
+import game_rooms
 from version_history import VersionHistory
 
 ROOT = Path(__file__).resolve().parent
@@ -260,6 +261,7 @@ us_app = PrefixMiddleware(
 gateway = Flask(__name__, static_folder=None)
 gateway.wsgi_app = ProxyFix(gateway.wsgi_app, x_for=1, x_proto=1, x_host=1)
 visitor_stats.attach(gateway)
+gateway.register_blueprint(game_rooms.bp)
 
 
 def _landing_asset(stem, still=False):
@@ -301,6 +303,8 @@ def stock_monopoly_game():
         f'<link rel="canonical" href="{canonical}">\n'
         '<meta property="og:title" content="股市大富翁｜Stock Coffee">\n'
         f'<meta property="og:url" content="{canonical}">\n'
+        # 啟用本站的線上對戰（HTTP 輪詢房間中繼，見 game_rooms.py）
+        '<script>window.SC_GAME_API="/api/game";</script>\n'
     )
     html = html.replace("<title>股市大富翁</title>", "<title>股市大富翁｜Stock Coffee</title>\n" + head, 1)
     html = html.replace(
@@ -771,7 +775,7 @@ _legacy_redirects(gateway)
 app = HostRedirect(ApiMarketFallback(DispatcherMiddleware(gateway, {
     "/tw": tw_app,
     "/us": us_app,
-}), skip_prefixes=("/api/catalog", "/api/broad-inflation", "/api/version-updates")), PUBLIC_ORIGIN)
+}), skip_prefixes=("/api/catalog", "/api/broad-inflation", "/api/version-updates", "/api/game/")), PUBLIC_ORIGIN)
 
 
 if __name__ == "__main__":
