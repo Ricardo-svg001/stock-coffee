@@ -290,6 +290,29 @@ def landing():
     return resp
 
 
+@gateway.get("/game")
+@gateway.get("/game/")
+def stock_monopoly_game():
+    """股市大富翁：單一 HTML 遊戲頁（同機輪流或與電腦對戰）。"""
+    html = (ROOT / "static" / "game.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/game"
+    head = (
+        '<meta name="description" content="大富翁玩法的股市投資遊戲：台股、美股、日股三國棋盤，收購公司、競標股份、打出手牌，和電腦或朋友同機對戰。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="股市大富翁｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>股市大富翁</title>", "<title>股市大富翁｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace(
+        '<header class="top">',
+        '<a href="/" class="mu" style="font-size:12.5px;text-decoration:none">← 回 Stock Coffee</a>\n<header class="top">',
+        1,
+    )
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 _LANDING_IMAGE_EXTS = {".gif", ".jpg", ".jpeg", ".png", ".webp"}
 _LANDING_IMAGE_CACHE = "public, max-age=31536000, immutable"
 

@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>股市大富翁</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Huninn&display=swap">
+<style>
+/* 版面：桌上的厚邊棋盤，格子像實體卡片；中央是該國地標造景與 3D 骰子 */
+:root{--sf:#ffffff;--tx:#1f2433;--mu:#6b7385;--bd:#dcdfe7;--up:#d8332f;--dn:#1f9d55;--c0:#7a4fd1;--c1:#0f8f8f;--c2:#2f6fdb;--c3:#e08a1e;--win:#eaf1fb;--lit:#ffd84d;--st:#4a5568;--tile:#fffdf6;--tileD:#d9ccb0;--evt:#ffd04d;--evtT:#5a3d00;--dieF:#fffdf6;--pip:#1f2433;--pipR:#d7263d;--star:transparent;--bg:#ffe3bd;--pgA:#fff2da;--pgB:#ffd9a6;--ac:#e2442f;--acD:#a92c1c;--ac2:#ffffff;--rim:#1d7f6a;--rimD:#11574a;--skyA:#8fd0ff;--skyB:#ffe9c9;--sun:#ffb347;--far:#78b896;--hill:#4d9b6f;--ground:#3e7d5a;--temple:#c83c2c;--roof:#2c7a68;--lmk:#3f8c86;--lmkW:#d6f5ef;--water:#4f8fd6;--ped:#c9b79c;--lib:#5fb3a1;--snow:#ffffff;--torii:#d63a2f;--tt:#e8442f;--sakura:#ffb7c9;--bark:#6d4c41;--fd:"Huninn","PingFang TC","Noto Sans TC",system-ui,sans-serif;--fb:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;--fn:"Baloo 2","Huninn",system-ui,sans-serif}
+[data-c="tw"]{--bg:#ffe3bd;--pgA:#fff2da;--pgB:#ffd9a6;--ac:#e2442f;--acD:#a92c1c;--ac2:#ffffff;--rim:#1d7f6a;--rimD:#11574a;--skyA:#8fd0ff;--skyB:#ffe9c9;--sun:#ffb347;--far:#78b896;--hill:#4d9b6f;--ground:#3e7d5a;--temple:#c83c2c;--roof:#2c7a68;--lmk:#3f8c86;--lmkW:#d6f5ef;--water:#4f8fd6;--ped:#c9b79c;--lib:#5fb3a1;--snow:#ffffff;--torii:#d63a2f;--tt:#e8442f;--sakura:#ffb7c9;--bark:#6d4c41}
+[data-c="us"]{--bg:#c9defc;--pgA:#e6f0ff;--pgB:#bcd5ff;--ac:#d62f45;--acD:#9b1f31;--ac2:#ffffff;--rim:#24438f;--rimD:#162a5e;--skyA:#8cc8ff;--skyB:#e6f4ff;--sun:#ffd25e;--far:#a8bcdc;--ground:#5d7aa3;--lmk:#5f6f8e;--lmkW:#e6edff;--water:#3f86d9;--ped:#cdbb9e;--lib:#59b09e;--up:#1f9d55;--dn:#d8332f}
+[data-c="jp"]{--bg:#ffdbe3;--pgA:#fff1f4;--pgB:#ffd0db;--ac:#2a4378;--acD:#182a52;--ac2:#ffffff;--rim:#c3343c;--rimD:#861d24;--skyA:#bfe0ff;--skyB:#fff2f5;--sun:#e8383d;--far:#6f89bb;--snow:#ffffff;--torii:#d63a2f;--tt:#e8442f;--lmkW:#ffffff;--sakura:#ffb7c9;--bark:#6d4c41;--ground:#7aa36a}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]),:root:not([data-theme="light"]) [data-c="tw"],:root:not([data-theme="light"])[data-c="tw"]{--sf:#1b2130;--tx:#eef1f7;--mu:#98a1b4;--bd:#303849;--up:#ff6b66;--dn:#4cd08a;--c0:#a688f0;--c1:#3cc4c4;--c2:#6d9bf5;--c3:#f0a84a;--win:#3a4560;--lit:#ffe066;--st:#aab4c7;--tile:#283041;--tileD:#121722;--evt:#d9a92f;--evtT:#2a1d00;--dieF:#f4f1ea;--star:#ffffff;--bg:#0e1420;--pgA:#182235;--pgB:#0b111c;--ac:#e5503a;--acD:#9e3020;--ac2:#ffffff;--rim:#1c6b5a;--rimD:#0c3b31;--skyA:#0a1330;--skyB:#3a2a52;--sun:#f2e7b8;--far:#2b4a50;--hill:#213f38;--ground:#1b342d;--temple:#8e2b22;--roof:#1d5247;--lmk:#2c6a66;--lmkW:#ffe08a;color-scheme:dark}
+:root:not([data-theme="light"])[data-c="us"],:root:not([data-theme="light"]) [data-c="us"]{--bg:#0b1120;--pgA:#131c33;--pgB:#0a0f1c;--ac:#e2465b;--acD:#9b2234;--ac2:#ffffff;--rim:#2b4ba3;--rimD:#142657;--skyA:#08122c;--skyB:#27345c;--sun:#f2e7b8;--far:#2a3a5c;--ground:#22304b;--lmk:#39476a;--lmkW:#ffe08a;--water:#1c3a66;--ped:#8a7d68;--lib:#3f8c7d;--up:#4cd08a;--dn:#ff6b66}
+:root:not([data-theme="light"])[data-c="jp"],:root:not([data-theme="light"]) [data-c="jp"]{--bg:#120d18;--pgA:#1f1628;--pgB:#100c16;--ac:#8aa6ff;--acD:#4f68b8;--ac2:#0f1630;--rim:#a52b33;--rimD:#5c161b;--skyA:#0e1130;--skyB:#3b2342;--sun:#f2e7b8;--far:#33416a;--snow:#dfe6f3;--torii:#b83228;--tt:#d24430;--lmkW:#ffe9a8;--sakura:#d98aa0;--bark:#4e3a33;--ground:#29402a}
+}
+:root[data-theme="dark"],:root[data-theme="dark"] [data-c="tw"],:root[data-theme="dark"][data-c="tw"]{--sf:#1b2130;--tx:#eef1f7;--mu:#98a1b4;--bd:#303849;--up:#ff6b66;--dn:#4cd08a;--c0:#a688f0;--c1:#3cc4c4;--c2:#6d9bf5;--c3:#f0a84a;--win:#3a4560;--lit:#ffe066;--st:#aab4c7;--tile:#283041;--tileD:#121722;--evt:#d9a92f;--evtT:#2a1d00;--dieF:#f4f1ea;--star:#ffffff;--bg:#0e1420;--pgA:#182235;--pgB:#0b111c;--ac:#e5503a;--acD:#9e3020;--ac2:#ffffff;--rim:#1c6b5a;--rimD:#0c3b31;--skyA:#0a1330;--skyB:#3a2a52;--sun:#f2e7b8;--far:#2b4a50;--hill:#213f38;--ground:#1b342d;--temple:#8e2b22;--roof:#1d5247;--lmk:#2c6a66;--lmkW:#ffe08a;color-scheme:dark}
+:root[data-theme="dark"][data-c="us"],:root[data-theme="dark"] [data-c="us"]{--bg:#0b1120;--pgA:#131c33;--pgB:#0a0f1c;--ac:#e2465b;--acD:#9b2234;--ac2:#ffffff;--rim:#2b4ba3;--rimD:#142657;--skyA:#08122c;--skyB:#27345c;--sun:#f2e7b8;--far:#2a3a5c;--ground:#22304b;--lmk:#39476a;--lmkW:#ffe08a;--water:#1c3a66;--ped:#8a7d68;--lib:#3f8c7d;--up:#4cd08a;--dn:#ff6b66}
+:root[data-theme="dark"][data-c="jp"],:root[data-theme="dark"] [data-c="jp"]{--bg:#120d18;--pgA:#1f1628;--pgB:#100c16;--ac:#8aa6ff;--acD:#4f68b8;--ac2:#0f1630;--rim:#a52b33;--rimD:#5c161b;--skyA:#0e1130;--skyB:#3b2342;--sun:#f2e7b8;--far:#33416a;--snow:#dfe6f3;--torii:#b83228;--tt:#d24430;--lmkW:#ffe9a8;--sakura:#d98aa0;--bark:#4e3a33;--ground:#29402a}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+body{margin:0;min-height:100%;color:var(--tx);font:14px/1.5 var(--fb);background-color:var(--bg);background-image:linear-gradient(180deg,var(--pgA),var(--pgB));background-attachment:fixed}
+.wrap{max-width:540px;margin:0 auto;padding-block:10px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font:400 27px/1.2 var(--fd);margin:4px 0;letter-spacing:.03em;text-wrap:balance}
+.ed{font:400 13px/1 var(--fd);background:var(--ac);color:var(--ac2);padding:6px 11px;border-radius:999px;box-shadow:0 2px 0 var(--acD)}
+.rules{font-size:12.5px;color:var(--mu);margin:2px 0 6px}
+.rules summary{cursor:pointer;color:var(--tx);font-weight:700;padding:4px 0}
+.rules ul{margin:4px 0 8px;padding-left:18px;max-width:62ch}
+.mu{color:var(--mu)}
+#board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:3px;aspect-ratio:1;max-width:100%;padding:6px;box-sizing:border-box;background:var(--rim);border-radius:16px;box-shadow:0 6px 0 var(--rimD),0 16px 28px rgba(0,0,0,.22);margin:8px 0 16px;position:relative}
+.cell{background:var(--tile);border-radius:7px;box-shadow:0 2px 0 var(--tileD);position:relative;font-size:10px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;min-width:0;min-height:0}
+.cell.co{justify-content:flex-start}
+.cell .hd{width:100%;font:700 9.5px/14px var(--fb);color:#fff;background:var(--k);text-shadow:0 1px 0 rgba(0,0,0,.3);white-space:nowrap;overflow:hidden;flex:0 0 auto}
+.cell .lv{position:absolute;top:15px;right:2px;font-style:normal;font-size:8px;line-height:1;color:var(--lit);text-shadow:0 0 1px #000,0 1px 0 rgba(0,0,0,.6);z-index:2;letter-spacing:-1px}
+.cell .bg{flex:1 1 auto;min-height:0;width:100%;display:block;overflow:hidden}
+.cell .ft{display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;padding:0 3px 3px;box-sizing:border-box;flex:0 0 auto}
+.cell .ft small{font:700 9px/1 var(--fn);color:var(--mu);white-space:nowrap}
+.ow{display:grid;grid-template-columns:repeat(4,5px);gap:1px;flex:0 0 auto}.ow.one{grid-template-columns:7px}
+.ow b{height:6px;box-sizing:border-box;border:1px solid var(--bd);border-radius:1.5px;background:var(--sf)}
+@media (min-width:480px){.ow{grid-template-columns:repeat(4,7px)}.ow b{height:7px}}
+.cell.k{background:var(--ac);color:var(--ac2);box-shadow:0 2px 0 var(--acD)}
+.cell .go{font:400 15px/1.1 var(--fd)}
+.cell .gp{font:800 10px/1 var(--fn);opacity:.9}
+.cell .arr{font-size:9px;line-height:1;opacity:.85}
+.cell.e{background:var(--evt);color:var(--evtT)}
+.evq{width:24px;height:24px;border-radius:50%;background:var(--ac);color:var(--ac2);font:800 17px/25px var(--fn);box-shadow:0 2px 0 var(--acD)}
+.evl{font:400 10px/1 var(--fd);margin-top:4px}
+.tks{position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);display:flex;flex-wrap:wrap;justify-content:center;z-index:4;pointer-events:none;padding:0 3px}
+.netbar{padding:8px 12px}
+.nrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ndot{width:9px;height:9px;border-radius:50%;background:var(--mu);flex:0 0 auto}.ndot.on{background:var(--dn)}
+.nbox{border:2px dashed var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+#invl{flex:1 1 180px;min-width:0;font-size:12px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:8px 0 2px;font-weight:400}
+.hc{border-radius:10px;padding:6px 8px 7px;background:var(--tile);box-shadow:0 2px 0 var(--tileD);border-top:5px solid var(--hk);display:flex;flex-direction:column;gap:2px;min-width:0}
+.hc span{font-size:10px;color:var(--hk);font-weight:700}.hc b{font:400 15px/1.2 var(--fd)}.hc small{font-size:11.5px;color:var(--mu);line-height:1.35}
+.hc[data-t="移動"]{--hk:var(--c2)}.hc[data-t="攻擊"]{--hk:var(--up)}.hc[data-t="防禦"]{--hk:var(--c1)}.hc[data-t="經濟"]{--hk:var(--c3)}
+.hcnt{font-size:11px;color:var(--mu);font-weight:600;white-space:nowrap}
+.cell.p7{box-shadow:0 2px 0 var(--tileD),inset 0 0 0 2px var(--ac)}
+.p7b{position:absolute;top:15px;left:2px;z-index:5;background:var(--ac);color:var(--ac2);font:800 10px/1 var(--fn);border-radius:6px;padding:3px 5px 1px;box-shadow:0 1px 0 var(--acD)}
+.cell.k .p7b,.cell.e .p7b{top:2px}
+.pill.p7p{background:var(--ac);color:var(--ac2)}
+.cell.k .tks,.cell.e .tks{top:auto;bottom:1px;transform:none}
+.chip{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1;border:2px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.35);margin:-3px -2px;box-sizing:border-box}
+.chip.me{width:24px;height:24px;font-size:14px;z-index:1;animation:bob .7s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-3px)}}
+.cell.full{box-shadow:0 2px 0 var(--tileD),inset 0 0 0 2px var(--oc)}
+.cell.full .bg{animation:bglow 1.8s ease-in-out infinite}
+@keyframes bglow{0%,100%{filter:drop-shadow(0 0 2px var(--oc)) drop-shadow(0 0 5px var(--oc))}50%{filter:drop-shadow(0 0 1px var(--oc))}}
+.cell.syn{animation:gl 1.4s ease-in-out infinite}
+@keyframes gl{50%{box-shadow:0 0 8px 2px var(--lc)}}
+.cell.cur{box-shadow:0 0 0 2px var(--lit),0 0 12px 2px var(--lit);z-index:3}
+@keyframes pk{50%{box-shadow:0 0 0 3px var(--c2)}}
+.cell.pick{cursor:pointer;outline:2px dashed var(--c2);outline-offset:-2px;animation:pk 1.2s ease-in-out infinite}
+.cell.pick:hover,.cell.pick:focus-visible{background:color-mix(in srgb,var(--c2) 14%,var(--tile))}
+.link{pointer-events:none;z-index:2;position:relative}
+.link::after{content:"";position:absolute;background:var(--lc);box-shadow:0 0 8px var(--lc);border-radius:2px;animation:fl 1.4s ease-in-out infinite}
+.link.h::after{left:25%;right:25%;top:calc(50% - 2px);height:4px}
+.link.v::after{top:25%;bottom:25%;left:calc(50% - 2px);width:4px}
+@keyframes fl{50%{opacity:.3}}
+#mid{grid-area:2/2/7/7;position:relative;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);background:var(--skyB)}
+#mid .scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:7px;box-sizing:border-box;gap:4px;font-variant-numeric:tabular-nums}
+.hrow{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
+.pill{background:var(--sf);background:color-mix(in srgb,var(--sf) 88%,transparent);border-radius:999px;padding:2px 9px;font:700 12px/1.6 var(--fb);box-shadow:0 2px 0 rgba(0,0,0,.18);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pill b{font-family:var(--fn)}
+.pill.evp{background:var(--evt);color:var(--evtT)}
+.dwrap{align-self:center;display:flex;align-items:center;gap:14px;position:relative;perspective:500px;padding:4px 6px 9px}
+.dwrap.toss{animation:toss 1.15s cubic-bezier(.3,.6,.4,1)}
+@keyframes toss{0%{transform:translateY(0)}25%{transform:translateY(-30px)}55%{transform:translateY(0)}70%{transform:translateY(-8px)}85%,100%{transform:translateY(0)}}
+.dshadow{position:absolute;left:4px;right:4px;bottom:0;height:9px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.4),transparent)}
+.cube{--ds:36px;--dh:18px;width:var(--ds);height:var(--ds);position:relative;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.17,.8,.26,1)}
+.face{position:absolute;inset:0;border-radius:22%;background-color:var(--dieF);background-image:radial-gradient(circle at 30% 25%,rgba(255,255,255,.9),transparent 55%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1),inset -2px -3px 5px rgba(0,0,0,.16);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:16%;box-sizing:border-box;backface-visibility:hidden}
+.face i{border-radius:50%;margin:12%}.face i.on{background:var(--pip);box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.face.red i.on{background:var(--pipR)}.f1 i.on{transform:scale(1.55)}
+.f1{transform:translateZ(var(--dh))}.f6{transform:rotateY(180deg) translateZ(var(--dh))}.f3{transform:rotateY(90deg) translateZ(var(--dh))}
+.f4{transform:rotateY(-90deg) translateZ(var(--dh))}.f5{transform:rotateX(90deg) translateZ(var(--dh))}.f2{transform:rotateX(-90deg) translateZ(var(--dh))}
+.sum{position:absolute;left:100%;top:50%;transform:translateY(-62%);font:800 21px/1 var(--fn);background:var(--ac);color:var(--ac2);border-radius:10px;padding:4px 7px 1px;box-shadow:0 2px 0 var(--acD)}
+.ixg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.ixc{background:var(--sf);background:color-mix(in srgb,var(--sf) 90%,transparent);border-radius:8px;padding:3px 6px 3px 7px;border-left:4px solid var(--k);font-size:11px;line-height:1.3;min-width:0;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.ixc .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ixc .n em{font-style:normal;font-size:9px;margin-left:3px}
+.ixc .v{display:flex;justify-content:space-between;align-items:baseline;font:800 13px/1.15 var(--fn)}
+.ixc .v span{font-size:11px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.card{background:var(--sf);border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 var(--bd)}
+.row{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+button{font:inherit;font-weight:600;border:1.5px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:7px 12px;cursor:pointer;min-height:38px;box-shadow:0 2px 0 var(--bd);transition:transform .08s}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+button.p{background:var(--ac);color:var(--ac2);border-color:var(--acD);box-shadow:0 3px 0 var(--acD)}
+button.big{width:100%;min-height:52px;font:400 20px/1 var(--fd);letter-spacing:.08em}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--lit);outline-offset:2px}
+input{font:inherit;border:1.5px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);padding:6px 8px;min-height:38px;box-sizing:border-box}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+td,th{padding:5px 3px;text-align:right;border-bottom:1px solid var(--bd)}
+th{font-weight:600;color:var(--mu);font-size:11.5px}
+td:first-child,th:first-child{text-align:left}
+tr.me td{font-weight:700}
+tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
+#log{font-size:12px;color:var(--mu);max-height:120px;overflow:auto}
+#log div{padding:1px 0}
+.seat{display:flex;align-items:center;gap:8px;margin:7px 0}
+.seat span{flex:1;min-width:0}
+.pc{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px var(--bd)}
+.ctry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}
+.cbtn{padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;border-width:2px;min-height:0;border-radius:12px}
+.cbtn .scene{display:block;width:100%;aspect-ratio:4/3;height:auto}
+.cbtn span{padding:6px 4px 7px;font:400 16px/1.2 var(--fd)}
+.cbtn small{display:block;font:500 11px/1.35 var(--fb);color:var(--mu);margin-top:2px}
+.len{flex:1 1 140px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left}.len b{font:400 16px/1.2 var(--fd)}.len small{font-size:11.5px;color:var(--mu);font-weight:500}
+.len.on{border-color:var(--ac);box-shadow:0 3px 0 var(--acD),0 0 0 2px var(--ac)}
+.cbtn.on{border-color:var(--ac);box-shadow:0 3px 0 var(--acD),0 0 0 2px var(--ac)}
+#ov{position:fixed;inset:0;background:rgba(10,14,24,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#ov .cd{background:var(--sf);color:var(--tx);border-radius:18px;padding:0 0 16px;max-width:320px;width:100%;text-align:center;box-shadow:0 6px 0 var(--acD),0 20px 40px rgba(0,0,0,.35);overflow:hidden;animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
+#ov .cdh{background:var(--ac);color:var(--ac2);padding:8px 12px;font-size:12.5px;font-weight:600}
+#ov h2{margin:12px 14px 4px;font:400 22px/1.25 var(--fd);text-wrap:balance}
+#ov .d{margin:8px 16px 14px;text-align:left;font-size:13px}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+@media (prefers-reduced-motion:reduce){.chip.me,.dwrap.toss,#ov .cd,.cell.syn,.link::after,.cell.pick{animation:none}.cell.full .bg{animation:none;filter:drop-shadow(0 0 3px var(--oc))}.cube{transition-duration:.15s}}
+</style></head><body><div class="wrap">
+<header class="top"><h1>股市大富翁</h1><span class="ed" id="ed">台股篇</span></header>
+<details class="rules"><summary>遊戲規則</summary><ul>
+<li>手牌：開局每人 1 張；經過起點抽 1 張（總資產最後一名抽 2 張）；踩到事件格時觸發事件並抽 1 張；上限 3 張，滿了自動換成 80。每回合擲骰前可使用或賣出 1 張。防禦卡（毒藥丸、停損單、法務團隊）會自動觸發。</li>
+<li id="ruleNet">線上對戰：在開局畫面建立房間並分享邀請連結；朋友需由你從「分享」加入並給予可互動以上權限。沒人入座的位子由電腦遞補，離線玩家也由電腦接手。</li>
+<li>兩顆骰子最常擲出 7（機率 1/6），擲骰前棋盤會標出輪到的玩家前方第 7 格。</li>
+<li>擲骰前進，一年（12 回合）或兩年（24 回合）後總資產（現金＋持股市值＋交通建設）最高者獲勝。</li>
+<li>每家公司分 4 份、每份 25%，單次最多買入 75%。踩到無人持股的新公司若沒買足 75%，剩餘部分進入拍賣。</li>
+<li>持有 100% 為全資經營，建築會發光，其他人須經你同意才能收購。</li>
+<li>同一人同時是相鄰同色兩格的大股東（持股超過 50%）即觸發連線，市值與收益 +20%。</li>
+<li>交通建設收購價 300，過路費依持有座數 100／200／300。踩到他人的交通建設付完過路費後可選擇以 450 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
+<li>經過起點領 200、持股市值 6% 的營收分紅，以及現金 3% 的存款利息；選擇「現金為王」可再領現金 5%。正好踩到起點再加 50。現金不足時以 8 折斷頭賣股。</li>
+</ul></details>
+<div id="setup" class="card"></div>
+<div id="netbar" class="card netbar" hidden></div>
+<div id="game" hidden>
+ <div id="board"></div>
+ <div class="card"><div id="ctl"></div></div>
+ <div class="card"><table id="pl"></table></div>
+ <div class="card" id="log"></div>
+</div>
+<p class="mu" style="font-size:11px">本遊戲純屬虛構，公司名稱、建築與事件皆為創作，與任何現實企業無關。</p>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+// 三國棋盤：公司依起始價由便宜到昂貴排列（一般消費 → 傳產 → 金融 → 科技）
+const CTRY={
+ tw:{n:'台灣',ed:'台股篇',lm:'台北101',fund:'國安基金進場',ind:['半導體','金融','傳產','一般消費'],st:['機場','火車站','高鐵站'],red:[1,4],
+  co:['泉家','旺品','藥花藥','統壹超','中剛','台素','陽鳴海運','長容海運','玉珊金','中心金','富幫金','國太金','日越光','聯店','連發科','台基電']},
+ us:{n:'美國',ed:'美股篇',lm:'自由女神',fund:'聯準會降息',ind:['科技','金融','工業能源','一般消費'],st:['國際機場','地鐵站','洲際鐵路'],red:[],
+  co:['麥噹勞','好事多','可口渴樂','迪仕尼','開拓眾工','波茵','艾克森','特絲拉','美果銀行','高勝','摩根大同','波克廈','穀歌','維軟','蘋菓','暉達']},
+ jp:{n:'日本',ed:'日股篇',lm:'東京鐵塔',fund:'日銀寬鬆',ind:['電子','金融','汽車工業','一般消費'],st:['國際機場','JR車站','新幹線'],red:[1],
+  co:['資笙堂','樂添','優衣褲','任天棠','曉松','川騎重工','苯田','風田汽車','野存證券','瑞水金融','三景住友','三陵日聯','日粒','軟音','芯力','東京偉力']}
+};
+const CARDS={
+ fix:{n:'精準佈局',t:'移動',w:3,d:'下次擲骰時，第一顆骰子的點數由你決定'},
+ rail:{n:'搭乘專車',t:'移動',w:2,d:'代替擲骰，直接前往前方最近的交通建設，免付過路費'},
+ short:{n:'放空報告',t:'攻擊',w:3,d:'指定一家公司停工到下回合結束，所屬產業股價永久 −10%'},
+ poach:{n:'挖角',t:'攻擊',w:3,d:'以市價強制收購對手某公司的股份，最多 50%（全資經營除外）'},
+ tax:{n:'查稅',t:'攻擊',w:2,d:'指定一名玩家繳納現金 15%（至少 100）'},
+ strike:{n:'工會罷工',t:'攻擊',w:2,d:'指定一個產業，所有公司停工到下回合結束'},
+ seize:{n:'強制徵收',t:'攻擊',w:1,d:'以 300 強制買下對手一座交通建設'},
+ pill:{n:'毒藥丸',t:'防禦',w:2,d:'自動觸發：擋下一次針對你的收購、挖角或徵收'},
+ stop:{n:'停損單',t:'防禦',w:2,d:'自動觸發：被迫斷頭時以市價全額賣出，不打 8 折'},
+ legal:{n:'法務團隊',t:'防禦',w:2,d:'自動觸發：抵銷一張針對你的攻擊卡'},
+ buyback:{n:'庫藏股',t:'經濟',w:2,d:'你持股 50% 以上的一家公司，基礎價值永久 +20%'},
+ capup:{n:'現金增資',t:'經濟',w:2,d:'免費升級一家你持股 50% 以上的公司'},
+ fund:{n:'救市資金',t:'經濟',w:1,d:'四大產業股價永久 +6%'},
+ bid:{n:'政府標案',t:'經濟',w:2,d:'立即獲得 200'}
+};
+// 存款利息：經過起點領現金 3%；「現金為王」領現金 5%（取代原本固定 20）
+let IR=.03,IDLE=.05;const idleAmt=i=>Math.round(Math.max(0,P[i].cash)*IDLE);
+const HAND_MAX=3,CARD_SELL=80,CARDV=70;
+const cName=id=>id==='fund'?CTRY[CT].fund:CARDS[id].n;
+const PRICES=[240,260,280,300,340,360,380,400,440,470,500,530,560,600,640,700];
+let ROUNDS=12,CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
+const CORN={0:'起點'},STI={6:0,12:1,18:2},STP=300,STB=450;
+const COL=['#e4572e','#2e86de','#27ae60','#8e44ad'],EMO=['🦊','🐼','🐸','🐯'];
+const STY={shark:{n:'鯊魚型',d:'積極併購、狙擊領先者',a:.6,r:.5},sector:{n:'產業型',d:'集中單一產業、追求連線',a:.3,r:1},steady:{n:'穩健型',d:'保留現金、重視收益',a:.15,r:1.6}};
+const STK=Object.keys(STY);
+let inGame=false,seatOwner=[null,null,null,null],freeRide=false,lot=null,auc=null,rolling=false,traveled=false,pendNext=null,SIM=false,cardInfo=null,pend=null,B=[],P=[],px,rd,ev,snapPx,R,T,ph,menu,logs=[],timer,left,last,dice=[0,0];
+let seatAI=[false,true,true,true],seatSty=['shark','shark','sector','steady'];
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const say=t=>{if(SIM)return;logs.unshift(t);if(logs.length>40)logs.pop()};
+const eff=k=>Math.round(px[k]*(ev?ev.m[k]:1)*rd[k]);
+const comps=()=>B.filter(c=>c.t==='o');
+const adj=c=>{const i=B.indexOf(c);return [B[i-1],B[i+1]].filter(n=>n&&n.t==='o'&&n.ind===c.ind)};
+const MAJ=3; // 持股超過 50%（即 75% 以上）為大股東
+const synBy=c=>c.t!=='o'?-1:c.u.findIndex((u,j)=>u>=MAJ&&adj(c).some(n=>n.u[j]>=MAJ));
+const syn=c=>synBy(c)>=0;
+const stM=c=>c.halt>=R?0:c.hot>=R?2:1;
+const cap=c=>Math.round(c.price*(1+.5*c.lv)*eff(c.ind)/100*(syn(c)?1.2:1));
+const unit=c=>Math.round(cap(c)/4);
+const toll=c=>Math.round(c.price*.15*(1+c.lv)*eff(c.ind)/100*(syn(c)?1.2:1)*stM(c));
+const upCost=c=>Math.round(c.price*.5),held=c=>c.u.reduce((a,b)=>a+b,0);
+const hv=i=>comps().reduce((a,c)=>a+cap(c)*c.u[i]/4,0);
+const stOf=i=>B.filter(c=>c.t==='s'&&c.own===i).length;
+const stToll=j=>100*stOf(j);
+const total=i=>P[i].cash+hv(i)+stOf(i)*STP;
+const fullBy=c=>c.u?c.u.findIndex(u=>u===4):-1;
+function acqPlan(c,i){ // 單次最多買入 75%：先買空股權，不足再以 1.2 倍向其他股東強制收購（全資經營者除外）
+ const fb=fullBy(c);if(fb>=0&&fb!==i)return null;
+ let n=Math.min(3,4-c.u[i]);if(n<=0)return null;
+ const u=unit(c),f=Math.min(n,4-held(c)),left=c.u.slice(),takes=[];n-=f;
+ while(n>0){let j=-1,m=0;left.forEach((x,k)=>{if(k!==i&&x>m){m=x;j=k}});if(j<0)break;left[j]--;takes.push(j);n--}
+ return {free:f,takes,n:f+takes.length,cost:f*u+takes.length*Math.round(u*1.2)};
+}
+const offerPrice=(c,n)=>Math.round(unit(c)*1.3*n);
+function doOffer(c,i,n){const j=fullBy(c),a=offerPrice(c,n);P[i].cash-=a;P[j].cash+=a;c.u[j]-=n;c.u[i]+=n;
+ return `${P[j].name} 同意以 ${a} 出售 ${c.name} ${n*25}% 給 ${P[i].name}`}
+const strip=t=>t.replace(/<[^>]+>/g,' ');
+
+/* ---------- 線上對戰 ---------- */
+const INVITE='https://claude.ai/artifact/SozcvBGfhveuYxGsc8JSzm';
+const NET={mode:'off',room:null,lobbyNs:null,code:'',peer:null,hostPeer:null,hostGone:false,seq:0,lastV:0,localHand:false,clockKey:'',ask:null,err:''};
+const mine=i=>NET.mode==='off'||(NET.mode==='host'?i===0:seatOwner[i]===NET.peer);
+const ctrl=i=>i>=0&&P[i]&&!P[i].ai&&mine(i);
+const actorSeat=()=>ph==='auction'&&auc?auc.active[auc.idx]:T;
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const richText=h=>esc(String(h==null?'':h).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'')).replace(/\n/g,'<br>');
+const ACT={
+ roll:()=>roll(),
+ invest:()=>{const c=B[P[T].pos];if(c.t==='o'&&held(c)<4&&P[T].cash>=unit(c))A.invest()},
+ acq:()=>{const c=B[P[T].pos];if(c.t!=='o')return;const ap=acqPlan(c,T);if(ap&&(ap.n>=2||ap.takes.length)&&P[T].cash>=ap.cost)A.acq()},
+ up:()=>{const c=B[P[T].pos];if(c.t==='o'&&c.u[T]>=2&&c.lv<3&&P[T].cash>=upCost(c))A.up()},
+ offer:n=>{const c=B[P[T].pos];if(c.t!=='o')return;const fb=fullBy(c);n=+n;if(fb>=0&&fb!==T&&[1,2,3].includes(n)&&P[T].cash>=offerPrice(c,n))A.offer(n)},
+ sell:i=>{const c=B[+i];if(c&&c.t==='o'&&c.u[T]>0)A.sell(+i)},
+ idle:()=>A.idle(),
+ choose:k=>choose(+k),
+ travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>0&&d<24))travelTo(d)},
+ bid:v=>bidPlace(v),
+ pass:()=>bidPass(),
+ card:(id,k)=>playCard(id,k),
+ ask:ok=>resolveAsk(!!ok)
+};
+const ACT_PH={roll:'roll',invest:'act',acq:'act',up:'act',offer:'act',sell:'act',idle:'act',choose:'choice',travel:'travel',bid:'auction',pass:'auction',card:'roll'};
+function act(n,...a){
+ if(NET.mode==='guest'){if(NET.room)NET.room.emit('act',{n,a}).catch(()=>{});return}
+ const f=ACT[n];if(f)f(...a);
+}
+function playCard(id,k){
+ const p=P[T];if(ph!=='roll'||p.played||!CARDS[id]||!p.hand.includes(id)||CARDS[id].t==='防禦')return;
+ const o=k==='s'?sellOpt(T,id):cardOpts(T,id)[+k];if(!o||o.dis)return;
+ stopTimer();pend=null;pendNext=afterCard;cardInfo=o.fn();afterChoice();
+}
+function onAct(m){
+ if(NET.mode!=='host'||!inGame||!m.data||typeof m.data!=='object')return;
+ const n=m.data.n,a=Array.isArray(m.data.a)?m.data.a.slice(0,3):[];if(!ACT[n])return;
+ const need=n==='ask'?(NET.ask?NET.ask.seat:-1):(n==='bid'||n==='pass')?(ph==='auction'&&auc?auc.active[auc.idx]:-1):T;
+ if(need<0||seatOwner[need]!==m.peer||P[need].ai)return;
+ if(ACT_PH[n]&&ph!==ACT_PH[n])return;
+ if(n==='choose'&&(!pend||pend.hand))return;
+ ACT[n](...a);
+}
+function resolveAsk(ok){const q=NET.ask;if(!q)return;NET.ask=null;clearTimeout(q.timer);q.cb(ok)}
+function randCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++)s+=a[rnd(a.length)];return s}
+function snapshot(){
+ if(!inGame)return {lb:1,CT,RO:ROUNDS,se:seatOwner,ai:seatAI,sy:seatSty};
+ return {g:1,v:++NET.seq,CT,RO:ROUNDS,R,T,ph,rl:rolling?1:0,di:dice,dR:dRot,tr:traveled?1:0,px,rd:rd.map(x=>+x.toFixed(4)),la:last,
+  ev:ev?{m:ev.m,n:ev.name,w:[...ev.wait]}:null,
+  b:B.map(c=>c.t==='o'?[c.u.join(''),c.lv,c.hot,c.halt,c.price]:c.t==='s'?c.own:0),
+  p:P.map(p=>[p.cash,p.pos,p.hand.join(','),p.fix||0,p.played?1:0,p.ai?1:0,p.sty||'']),se:seatOwner,
+  pe:pend&&!pend.hand?{t:pend.t,o:pend.o.map(o=>[o.l,o.dis?1:0,o.back?1:0])}:null,
+  au:auc?{c:B.indexOf(auc.c),n:auc.n,r:auc.ref,h:auc.high,w:auc.who,a:auc.active,i:auc.idx}:null,
+  lg:logs.slice(0,5)};
+}
+const bytes=o=>{const t=JSON.stringify(o);return typeof TextEncoder!=='undefined'?new TextEncoder().encode(t).length:t.length*3};
+function sendSnap(){
+ if(NET.mode!=='host'||!NET.room)return;
+ const d=snapshot();if(d.lg&&bytes(d)>3900)d.lg=d.lg.slice(0,2);if(d.lg&&bytes(d)>3900)d.lg=[];if(bytes(d)>3900)d.pe=null;
+ NET.room.emit('st',d).catch(()=>{});
+}
+let syncT=null;
+function queueSync(now){if(NET.mode!=='host'||!NET.room||syncT)return;syncT=setTimeout(()=>{syncT=null;sendSnap()},now?0:70)}
+async function hostRoom(){
+ if(!NET.lobbyNs||NET.mode!=='off')return;
+ const code=randCode();
+ try{NET.room=await NET.lobbyNs.join('sm-'+code)}catch(e){NET.err='無法建立房間，請稍後再試';return setup()}
+ NET.mode='host';NET.code=code;seatOwner=[null,null,null,null];
+ for(let i=1;i<4;i++)seatAI[i]=true;
+ const r=NET.room;
+ r.onPeers(ch=>{const me=ch.peers.find(p=>p.sameTab);if(me){NET.peer=me.peer;seatOwner[0]=me.peer}
+  ch.left.forEach(p=>dropPeer(p.peer));if(ch.joined.length)queueSync(true);renderNet()});
+ r.on('hi',()=>queueSync(true));
+ r.on('sit',m=>{const i=m.data&&+m.data.seat;sitPeer(m.peer,i)});
+ r.on('act',onAct);
+ r.onConnection(()=>renderNet());
+ setup();
+}
+async function joinRoom(code){
+ code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);
+ if(!NET.lobbyNs||NET.mode!=='off'||code.length<3)return;
+ try{NET.room=await NET.lobbyNs.join('sm-'+code)}catch(e){NET.err='無法加入房間，請確認房號';return setup()}
+ NET.mode='guest';NET.code=code;NET.hostPeer=null;NET.hostGone=false;inGame=false;
+ const r=NET.room,fromHost=m=>{if(m.isMe&&m.sameTab)return false;if(!NET.hostPeer||NET.hostGone){NET.hostPeer=m.peer;NET.hostGone=false}return m.peer===NET.hostPeer};
+ r.onPeers(ch=>{const me=ch.peers.find(p=>p.sameTab);if(me)NET.peer=me.peer;
+  if(NET.hostPeer&&ch.left.some(p=>p.peer===NET.hostPeer))NET.hostGone=true;renderNet()});
+ r.on('st',m=>{if(fromHost(m))try{applySnap(m.data)}catch(e){}});
+ r.on('card',m=>{if(fromHost(m)&&m.data)overlay(richText(m.data.h)+(m.data.w>=0&&P[m.data.w]?'・'+esc(P[m.data.w].name):''),esc(m.data.t),richText(m.data.d),null,true)});
+ r.on('ask',m=>{if(!fromHost(m)||!m.data)return;const i=+m.data.seat;if(!mine(i))return;
+  askBox(`請 ${esc(P[i]?P[i].name:'')} 決定`,esc(m.data.t),richText(m.data.d),ok=>act('ask',ok))});
+ r.onConnection(()=>renderNet());
+ r.emit('hi',{}).catch(()=>{});setTimeout(()=>{if(r.connected())r.emit('hi',{}).catch(()=>{})},1500);
+ setup();
+}
+function sitPeer(peer,i){
+ if(NET.mode!=='host'||!(i>=1&&i<=3)||seatOwner.includes(peer))return;
+ const o=seatOwner[i];if(o&&NET.room.peers().some(p=>p.peer===o))return;
+ seatOwner[i]=peer;
+ if(inGame){P[i].ai=false;say(`${P[i].name} 由線上玩家接手`);render()}else{seatAI[i]=false;setup()}
+ queueSync(true);
+}
+function dropPeer(peer){
+ for(let i=1;i<4;i++){if(seatOwner[i]!==peer)continue;seatOwner[i]=null;
+  if(!inGame){seatAI[i]=true;continue}
+  P[i].ai=true;P[i].sty=P[i].sty||'steady';say(`${P[i].name} 離線，由電腦接手`);
+  if(NET.ask&&NET.ask.seat===i)resolveAsk(false);
+  if(actorSeat()===i&&ph!=='over'){stopTimer();
+   if(ph==='roll')setTimeout(aiPre,400);else if(ph==='act')setTimeout(aiAct,400);else if(ph==='travel')setTimeout(aiTravel,400);
+   else if(ph==='choice'){if(pend&&!pend.hand){aiChoose();afterChoice()}else{pend=null;ph='roll';setTimeout(aiPre,400)}}
+   else if(ph==='auction')setTimeout(()=>aiBid(i),400)}
+ }
+ if(inGame)render();else setup();queueSync(true);
+}
+function applySnap(d){
+ if(!d||typeof d!=='object')return;
+ if(d.lb){if(!CTRY[d.CT])return;CT=d.CT;ROUNDS=d.RO===24?24:12;seatOwner=(d.se||[]).slice(0,4);seatAI=(d.ai||[]).slice(0,4).map(Boolean);seatSty=(d.sy||[]).slice(0,4).map(x=>STY[x]?x:'steady');
+  inGame=false;B=[];P=[];NET.lastV=0;$('#game').hidden=true;setup();return}
+ if(!d.g||!CTRY[d.CT]||!(d.v>NET.lastV)&&inGame)return;NET.lastV=d.v;
+ if(!inGame||CT!==d.CT||!B.length){CT=d.CT;buildBoard();buildPlayers();applyTheme();$('#setup').hidden=true;$('#game').hidden=false;inGame=true}
+ const N=x=>Number.isFinite(+x)?+x:0,PH=['roll','act','choice','travel','auction','busy','over'];
+ ROUNDS=d.RO===24?24:12;R=N(d.R);const prevKey=T+'|'+ph;T=N(d.T)&3;ph=PH.includes(d.ph)?d.ph:'busy';traveled=!!d.tr;
+ px=(d.px||[]).slice(0,4).map(N);rd=(d.rd||[]).slice(0,4).map(N);last=(d.la||[]).slice(0,4).map(N);dice=(d.di||[0,0]).slice(0,2).map(N);
+ ev=d.ev?{m:(d.ev.m||[]).slice(0,4).map(N),name:esc(d.ev.n),wait:new Set((d.ev.w||[]).map(N))}:null;
+ (d.b||[]).slice(0,24).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(3,N(x[1]));c.hot=N(x[2]);c.halt=N(x[3]);c.price=N(x[4])}else if(c.t==='s')c.own=Math.max(-1,Math.min(3,N(x)))});
+ (d.p||[]).slice(0,4).forEach((x,i)=>{const p=P[i];if(!Array.isArray(x))return;p.cash=N(x[0]);p.pos=N(x[1])%24;p.hand=x[2]?String(x[2]).split(',').filter(k=>CARDS[k]).slice(0,HAND_MAX):[];p.fix=N(x[3]);p.played=!!x[4];p.ai=!!x[5];p.sty=STY[x[6]]?x[6]:null});
+ seatOwner=(d.se||[]).slice(0,4);
+ if(prevKey!==T+'|'+ph){menu='main';if(!(ph==='roll'&&NET.localHand&&prevKey===T+'|choice'))NET.localHand=false}
+ if(NET.localHand&&ph==='roll'&&ctrl(T)){ph='choice'}else{NET.localHand=false;pend=d.pe?{t:esc(d.pe.t),o:(d.pe.o||[]).map(o=>({l:esc(o[0]),dis:!!o[1],back:!!o[2]}))}:null}
+ auc=d.au&&B[d.au.c]?{c:B[d.au.c],n:N(d.au.n),ref:N(d.au.r),high:N(d.au.h),who:N(d.au.w),active:(d.au.a||[]).map(N),idx:N(d.au.i)}:null;
+ logs=(d.lg||[]).map(esc);
+ const nr=Array.isArray(d.dR)?d.dR.slice(0,2).map(r=>(r||[]).slice(0,3).map(N)):dRot,changed=JSON.stringify(nr)!==JSON.stringify(dRot);
+ rolling=!!d.rl;
+ if(changed&&rolling){render();raf(()=>raf(()=>{dRot=nr;document.querySelectorAll('#dice .cube').forEach((el,i)=>{el.style.transform=cubeT(dRot[i])})}))}else{dRot=nr;render()}
+ if(ph==='over')$('#ctl').innerHTML=overHTML();
+ const key=T+'|'+ph+'|'+(auc?auc.idx+'/'+auc.active.length+'/'+auc.high:'');
+ if(key!==NET.clockKey){NET.clockKey=key;clearInterval(timer);if(ctrl(actorSeat())&&['roll','act','choice','travel','auction'].includes(ph)){left=20;tick();timer=setInterval(()=>{left=Math.max(0,left-1);tick()},1000)}}
+}
+function copyInvite(){
+ const t=INVITE+'#'+NET.code,e=$('#invl');
+ const fb=()=>{if(e){e.focus();e.select()}flash('請手動複製連結')};
+ try{navigator.clipboard.writeText(t).then(()=>flash('已複製邀請連結'),fb)}catch(x){fb()}
+}
+function flash(t){const e=$('#netmsg');if(e){e.textContent=t;setTimeout(()=>{if(e.textContent===t)e.textContent=''},2500)}}
+function renderNet(){
+ const e=$('#netbar');if(!e)return;
+ if(NET.mode==='off'||!inGame){e.hidden=true;return}e.hidden=false;
+ const con=NET.room&&NET.room.connected();
+ let h=`<div class="nrow"><span class="ndot${con?' on':''}"></span><b>線上房間 ${esc(NET.code)}</b>`+(NET.mode==='host'?'<span class="mu">你是房主</span>':'');
+ if(NET.mode==='guest'&&NET.hostGone)h+='<span class="dn">房主離線，等待重新連線…</span>';
+ h+='<span id="netmsg" class="mu" role="status"></span></div>';
+ if(NET.mode==='host')h+=`<div class="row"><input id="invl" readonly value="${esc(INVITE+'#'+NET.code)}" aria-label="邀請連結"><button onclick="copyInvite()">複製邀請連結</button></div>`;
+ if(NET.mode==='guest'&&!seatOwner.includes(NET.peer)){const fr=[1,2,3].filter(i=>P[i]&&P[i].ai);
+  h+=fr.length?'<div class="row"><span class="mu" style="align-self:center">你目前在觀戰，可接手電腦座位：</span>'+fr.map(i=>`<button onclick="sit(${i})">${pc(P[i].color)}接手 ${P[i].name}</button>`).join('')+'</div>':'<div class="mu">你目前在觀戰，座位已滿。</div>'}
+ e.innerHTML=h;
+}
+function sit(i){if(NET.mode==='guest'&&NET.room)NET.room.emit('sit',{seat:i}).catch(()=>{})}
+function netSetupHTML(){
+ if(NET.mode==='off'){
+  if(!(typeof window!=='undefined'&&window.claude&&window.claude.use))return '';
+  if(!NET.lobbyNs)return '<div class="nbox"><b>線上對戰</b><div class="mu" style="font-size:12.5px">要和朋友各自連線遊玩，請用 claude.ai 帳號開啟本頁；朋友需由你從「分享」加入，並給予可互動以上的權限。透過公開連結開啟的人無法連線。</div></div>';
+  return `<div class="nbox"><b>線上對戰</b><div class="mu" style="font-size:12.5px;margin-bottom:6px">建立房間後把邀請連結傳給朋友。朋友需由你從「分享」加入，並給予可互動以上的權限。</div>`+(NET.err?`<div class="dn" style="font-size:12.5px">${esc(NET.err)}</div>`:'')+
+   `<div class="row"><button class="p" onclick="hostRoom()">建立線上房間</button><input id="jcode" placeholder="輸入房號" aria-label="房號" style="width:110px" onkeydown="if(event.key==='Enter')joinRoom(this.value)"><button onclick="joinRoom(document.getElementById('jcode').value)">加入</button></div></div>`;
+ }
+ if(NET.mode==='host')return `<div class="nbox"><div class="nrow"><span class="ndot${NET.room.connected()?' on':''}"></span><b>線上房間 ${esc(NET.code)}</b><span class="mu">等待朋友入座</span><span id="netmsg" class="mu" role="status"></span></div><div class="row"><input id="invl" readonly value="${esc(INVITE+'#'+NET.code)}" aria-label="邀請連結"><button onclick="copyInvite()">複製邀請連結</button></div><div class="mu" style="font-size:12.5px;margin-top:6px">沒人入座的位子由電腦遞補；遊戲中途也能接手電腦座位。</div></div>`;
+ return '';
+}
+function guestLobbyHTML(){
+ const hasSeat=seatOwner.includes(NET.peer);
+ return `<div class="nbox"><div class="nrow"><span class="ndot${NET.room&&NET.room.connected()?' on':''}"></span><b>已加入房間 ${esc(NET.code)}</b></div>`+
+  (NET.hostPeer?`<div class="mu">棋盤：${CTRY[CT].n}（${CTRY[CT].ed}）・${ROUNDS===24?'兩年 24 回合':'一年 12 回合'}</div>`:'<div class="mu">正在連線房主…</div>')+
+  `<div style="margin-top:8px">`+[0,1,2,3].map(i=>{const o=seatOwner[i],me=o&&o===NET.peer;
+   const lab=i===0?'房主':me?'你':o?'線上玩家':'空位（電腦遞補）';
+   return `<div class="seat"><span>${pc(COL[i])}${EMO[i]} 玩家${i+1}　<span class="mu">${lab}</span></span>`+(!o&&i>0&&!hasSeat&&NET.hostPeer?`<button class="p" onclick="sit(${i})">入座</button>`:'')+'</div>'}).join('')+
+  `</div><div class="mu" style="margin-top:6px">${hasSeat?'已入座，等待房主開始遊戲':'選一個空位入座，或留著觀戰'}</div></div>`;
+}
+function overlay(head,title,body,cb,auto){
+ if(typeof document==='undefined'||!document.body){if(cb)cb();return}
+ const o=document.createElement('div');o.id='ov';
+ o.innerHTML=`<div class="cd" role="dialog"><div class="cdh">${head}</div><h2>${title}</h2><div class="d">${body}</div><div><button class="p" id="okc">知道了</button></div></div>`;
+ document.body.appendChild(o);
+ let done=false;const close=()=>{if(done)return;done=true;o.remove();if(cb)cb()};
+ o.querySelector('#okc').onclick=close;if(auto)setTimeout(close,NET.mode==='off'?3200:4200);
+}
+function askBox(head,title,body,cb){
+ if(typeof document==='undefined'||!document.body){cb(false);return}
+ const o=document.createElement('div');o.id='ov';
+ o.innerHTML=`<div class="cd" role="dialog"><div class="cdh">${head}</div><h2>${title}</h2><div class="d">${body}</div><div class="row" style="justify-content:center"><button class="p" id="aky">同意出售</button><button id="akn">拒絕</button></div></div>`;
+ document.body.appendChild(o);
+ let done=false;const f=ok=>{if(done)return;done=true;o.remove();cb(ok)};o.querySelector('#aky').onclick=()=>f(true);o.querySelector('#akn').onclick=()=>f(false);setTimeout(()=>f(false),20000);
+}
+
+/* ---------- 設定 ---------- */
+function applyTheme(){
+ if(typeof document==='undefined'||!document.documentElement)return;
+ document.documentElement.setAttribute('data-c',CT);const e=$('#ed');if(e)e.textContent=CTRY[CT].ed;
+}
+function pickC(k){if(NET.mode==='guest')return;CT=k;setup()}
+function setup(){
+ applyTheme();
+ $('#game').hidden=true;$('#setup').hidden=false;renderNet();
+ if(NET.mode==='guest'){$('#setup').innerHTML=guestLobbyHTML();return}
+ const host=NET.mode==='host';
+ $('#setup').innerHTML=netSetupHTML()+'<b>選擇棋盤</b><div class="ctry">'+Object.keys(CTRY).map(k=>`<button class="cbtn${k===CT?' on':''}" data-c="${k}" aria-pressed="${k===CT}" onclick="pickC('${k}')">${scene(k,'p'+k)}<span>${CTRY[k].n}<small>${CTRY[k].ed}・${CTRY[k].lm}</small></span></button>`).join('')+'</div>'+
+ '<b>遊戲長度</b><div class="row" style="margin:6px 0 12px">'+[[12,'一年','12 回合・約 15 分鐘'],[24,'兩年','24 回合・約 30 分鐘']].map(([n,a,d])=>`<button class="len${ROUNDS===n?' on':''}" aria-pressed="${ROUNDS===n}" onclick="ROUNDS=${n};setup()"><b>${a}</b><small>${d}</small></button>`).join('')+'</div>'+
+ '<b>座位設定</b><div class="mu">'+(host?'朋友用邀請連結入座；空位由電腦遞補，可選電腦性格':'朋友可接手任一座位，同一台裝置輪流操作；電腦可選性格')+'</div>'+
+ [0,1,2,3].map(i=>`<div class="seat"><span>${pc(COL[i])}${EMO[i]} 玩家${i+1}${host?`　<span class="mu">${i===0?'房主（你）':seatOwner[i]?'線上玩家':''}</span>`:''}</span>`+(host?'':`<button onclick="seatAI[${i}]=!seatAI[${i}];setup()">${seatAI[i]?'電腦':'真人'}</button>`)+
+  (seatAI[i]?`<button title="${STY[seatSty[i]].d}" onclick="seatSty[${i}]=STK[(STK.indexOf(seatSty[${i}])+1)%3];setup()">${STY[seatSty[i]].n}</button>`:'')+'</div>').join('')+
+ '<div class="mu" style="font-size:12px;margin:4px 0 10px">'+STK.map(k=>`<b>${STY[k].n}</b>：${STY[k].d}`).join('<br>')+'</div>'+
+ '<button class="p big" onclick="start()">開始遊戲</button>';
+ if(host)queueSync(true);
+}
+function buildBoard(){
+ const C=CTRY[CT];IND=C.ind.map(n=>[n]);
+ B=[];let k=0;
+ for(let i=0;i<24;i++){
+  if(CORN[i]!==undefined)B.push({t:'c',name:CORN[i]});
+  else if(STI[i]!==undefined)B.push({t:'s',si:STI[i],name:C.st[STI[i]],own:-1});
+  else if(i%6==3)B.push({t:'e',name:'事件'});
+  else{B.push({t:'o',name:C.co[k],ind:3-Math.floor(k/4),v:k%4,price:PRICES[k],u:[0,0,0,0],lv:0,hot:0,halt:0});k++}
+ }
+}
+function buildPlayers(){P=[0,1,2,3].map(i=>({name:'玩家'+(i+1),ai:seatAI[i],sty:seatAI[i]?seatSty[i]:null,cash:1200,pos:0,cut:false,hand:[drawId()],fix:0,played:false,color:COL[i],emoji:EMO[i]}))}
+function start(){
+ if(NET.mode==='guest')return;
+ if(NET.mode==='host')seatAI=[0,1,2,3].map(i=>i!==0&&!seatOwner[i]);
+ applyTheme();buildBoard();buildPlayers();inGame=true;
+ px=[100,100,100,100];rd=[1,1,1,1];ev=null;snapPx=[100,100,100,100];last=[0,0,0,0];R=1;T=0;dice=[0,0];logs=['遊戲開始！'];menu='main';pend=null;cardInfo=null;
+ $('#setup').hidden=true;$('#game').hidden=false;startTurn();
+}
+function startTurn(){ph='roll';menu='main';traveled=false;lot=null;auc=null;freeRide=false;P[T].played=false;render();
+ if(P[T].ai)setTimeout(aiPre,700);else startTimer();}
+function startTimer(){if(NET.mode==='guest')return;clearInterval(timer);left=20;timer=setInterval(()=>{left--;
+ if(left<=0){clearInterval(timer);if(ph==='roll')roll();else if(ph==='choice'){if(pend&&pend.hand){pend=null;pendNext=null;ph='roll';roll()}else{aiChoose();afterChoice()}}else if(ph==='travel')travelTo(null);else if(ph==='auction')bidPass();else if(ph==='act')A.idle();}else tick()},1000);tick();}
+function tick(){const e=$('#tm');if(e)e.textContent=Number.isFinite(left)?'⏱ '+left:''}
+function stopTimer(){clearInterval(timer)}
+
+/* ---------- 移動 ---------- */
+const FACE={1:[0,0],2:[90,0],3:[0,-90],4:[0,90],5:[-90,0],6:[0,180]};
+let dRot=[[-90,0,0],[0,-90,0]];
+const raf=f=>typeof requestAnimationFrame!=='undefined'?requestAnimationFrame(f):setTimeout(f,0);
+const cubeT=r=>`rotateX(${r[0]}deg) rotateY(${r[1]}deg) rotateZ(${r[2]}deg)`;
+function setRot(i,n,sp){const f=FACE[n],r=dRot[i],nx=(a,b,t)=>b+360*(Math.ceil((a-b)/360)+t);dRot[i]=[nx(r[0],f[0],sp),nx(r[1],f[1],sp),nx(r[2],0,sp?1:0)]}
+function pips(n){const on={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n];return [0,1,2,3,4,5,6,7,8].map(i=>`<i${on.includes(i)?' class="on"':''}></i>`).join('')}
+function cubeHTML(i){const red=CTRY[CT].red;return `<div class="cube" style="transform:${cubeT(dRot[i])}">`+[1,2,3,4,5,6].map(n=>`<div class="face f${n}${red.includes(n)?' red':''}">${pips(n)}</div>`).join('')+'</div>'}
+function diceHTML(){return '<div class="dshadow"></div>'+cubeHTML(0)+cubeHTML(1)+(!rolling&&dice[0]?`<b class="sum">${dice[0]+dice[1]}</b>`:'')}
+function roll(){
+ if(ph!=='roll')return;stopTimer();ph='busy';
+ const fin=[P[T].fix||1+rnd(6),1+rnd(6)],n=fin[0]+fin[1];P[T].fix=0;
+ const calm=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ rolling=true;render();
+ raf(()=>raf(()=>{setRot(0,fin[0],calm?0:2+rnd(2));setRot(1,fin[1],calm?0:2+rnd(2));
+  if(typeof document!=='undefined'&&document.querySelectorAll)document.querySelectorAll('#dice .cube').forEach((el,i)=>{el.style.transform=cubeT(dRot[i])});queueSync(true)}));
+ setTimeout(()=>{rolling=false;dice=fin;render();say(`${P[T].name} 擲出 ${fin[0]} + ${fin[1]} = ${n}`);setTimeout(()=>step(n),calm?150:380)},calm?250:1200);
+}
+function step(n){
+ if(n===0)return setTimeout(afterMove,250);
+ const p=P[T];p.pos=(p.pos+1)%24;if(p.pos===0)passStart(T);render();
+ setTimeout(()=>step(n-1),170);
+}
+function afterMove(){
+ land();render();
+ const c=B[P[T].pos];
+ lot=c.t==='o'&&held(c)===0?c:null;
+ if(c.t==='e'){const r=drawEvent(),full=P[T].hand.length>=HAND_MAX;draw(T,1);say(`事件：${r[0]}`);
+  cardInfo={h:'事件卡',t:r[0],d:r[1]+`<br><span class="mu">${full?`手牌已滿，額外獲得 ${CARD_SELL}`:'並抽了一張手牌'}</span>`};return showAndAct()}
+ if(c.t==='s'){
+  const go=()=>{if(c.own===T&&!traveled)travelPrompt();else showAndAct()};
+  freeRide=false;
+  if(c.own<0){pend={t:`${c.name}：無人經營，是否以 $${STP} 收購？`,o:[
+    {l:`收購 ${c.name} $${STP}`,dis:P[T].cash<STP,fn:()=>{P[T].cash-=STP;c.own=T;return {h:c.name,t:'收購交通建設',d:`${P[T].name} 以 ${STP} 收購 ${c.name}，目前持有 ${stOf(T)} 座，過路費 ${stToll(T)}`}}},
+    {l:'不收購',fn:()=>null}]};pendNext=go;resolvePend();return}
+  if(c.own!==T){
+   const j=c.own,k=cardInfo;cardInfo=null;
+   const ask=()=>{pend={t:`${c.name}：是否以 $${STB} 向 ${P[j].emoji}${P[j].name} 收購？`,o:[
+     {l:`收購 ${c.name} $${STB}`,dis:P[T].cash<STB,fn:()=>{P[T].cash-=STB;P[j].cash+=STB;c.own=T;return {h:c.name,t:'收購交通建設',d:`${P[T].name} 以 ${STB} 向 ${P[j].name} 收購 ${c.name}，目前持有 ${stOf(T)} 座，過路費 ${stToll(T)}`}}},
+     {l:'不收購',fn:()=>null}]};
+    pendNext=traveled?showAndAct:travelPrompt;resolvePend()};
+   if(k)showCard(k,ask,P[T].ai);else ask();return}
+  go();return;
+ }
+ resolvePend();
+}
+function resolvePend(){
+ if(!pend)return showAndAct();
+ if(P[T].ai){aiChoose();afterChoice()}else{ph='choice';render();startTimer()}
+}
+function travelPrompt(){
+ if(P[T].ai)return aiTravel();
+ ph='travel';render();startTimer();
+}
+function travelTo(d){
+ if(ph!=='travel'&&!P[T].ai)return;stopTimer();
+ const p=P[T],from=B[p.pos].name;
+ if(d===null||d===undefined){say(`${p.name} 不搭乘${from}`);ph='busy';return showAndAct()}
+ if(d===0||d===p.pos)return;
+ traveled=true;p.pos=d;ph='busy';
+ say(`${p.name} 搭乘${from}前往「${B[d].name}」`);
+ showCard({h:from,t:'搭乘交通工具',d:`${p.name} 從${from}移動到「${B[d].name}」`},afterMove,p.ai);
+}
+function showAndAct(){
+ const go=()=>{ph='act';menu='main';render();if(P[T].ai)setTimeout(aiAct,700);else startTimer()};
+ if(cardInfo){const c=cardInfo;cardInfo=null;showCard(c,go,P[T].ai)}else go();
+}
+function passStart(i){
+ payday(i);draw(i,isLast(i)?2:1);
+ if(ev){ev.wait.delete(i);if(!ev.wait.size){say(`「${ev.name}」結束，股價恢復`);ev=null}}
+}
+function payday(i){
+ const p=P[i];let g=Math.round(hv(i)*.06);
+ const it=Math.round(Math.max(0,p.cash)*IR);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、營收分紅${g}、存款利息${it}`);
+}
+function liquidate(i,need){
+ const p=P[i];let lost=0,rate=.8;
+ if(p.cash<need&&p.hand.includes('stop')&&comps().some(c=>c.u[i])){p.hand.splice(p.hand.indexOf('stop'),1);rate=1;say(`${p.name} 的停損單觸發：以市價全額賣股`)}
+ while(p.cash<need){let b=null,m=0;comps().forEach(c=>{if(c.u[i]&&unit(c)>m){m=unit(c);b=c}});
+  if(!b)break;b.u[i]--;const g=Math.round(m*rate);p.cash+=g;lost+=m-g}
+ if(lost)say(`${p.name} 現金不足，斷頭賣股（以 8 折賣出，損失 ${lost}）`);
+}
+function pay(from,to,amt){
+ liquidate(from,amt);const a=Math.max(0,Math.min(P[from].cash,amt));P[from].cash-=a;if(to>=0)P[to].cash+=a;return a;
+}
+function chg(arr){arr.forEach((d,k)=>{if(d)px[k]=Math.max(20,Math.round(px[k]*(1+d/100)))})}
+
+/* ---------- 事件卡 ---------- */
+const SUPPLY=[
+ ['AI 伺服器熱潮',[1.3,1.1,.9,1]],['央行升息',[.9,1.2,.9,.9]],['全球運價飆漲',[.95,1,1.3,.9]],
+ ['疫情再起（宅經濟）',[.95,.9,.8,1.2]],['消費旺季',[1,1.05,1,1.25]],['景氣衰退',[.8,.85,.85,.95]],
+ ['資金寬鬆',[1.15,1.15,1.15,1.15]],['原物料大漲',[.95,1,1.2,.85]],['美元走強',[1.15,.95,1.1,.9]]];
+function rdCard(d,t){const k=rnd(4);rd[k]=Math.min(2.2,Math.max(.45,rd[k]*(1+d)));
+ return [`${IND[k][0]}${t}`,`${IND[k][0]}股價長期${d>0?'上升':'下降'} ${Math.round(Math.abs(d)*100)}%，效果持續存在`]}
+function pickCo(){const o=comps().filter(c=>held(c)>0);return pick(o.length?o:comps())}
+function angel(i){let best=null,bv=-1e9;comps().forEach(c=>{if(held(c)>=4)return;
+ const v=cap(c)+(c.u[i]?200:0)+adj(c).reduce((a,n)=>a+n.u[i]*80,0);if(v>bv){bv=v;best=c}});return best}
+const DECK=[
+ [3,()=>{const a=pay(T,-1,Math.max(50,Math.round(P[T].cash*.1)));return ['營所稅申報',`${P[T].name} 繳納 ${a}（現金 10%，至少 50）`]}],
+ [2,()=>{const q=comps().reduce((a,c)=>a+c.u[T],0),a=pay(T,-1,q*20);return ['持股稅',`每持有 25% 股權繳 20，共繳 ${a}`]}],
+ [1,()=>{const a=pay(T,-1,120);return ['補稅罰款',`漏報所得，被罰 ${a}`]}],
+ [2,()=>{P[T].cash+=80;return ['退稅入帳',`${P[T].name} 獲得退稅 80`]}],
+ [6,()=>{const s=pick(SUPPLY),m=s[1].map(x=>Math.round(x*(1+(Math.random()-.5)*.1)*100)/100);ev={m,name:s[0],wait:new Set([0,1,2,3])};
+   return [s[0],IND.map((x,k)=>`${x[0]}　股價 ×${m[k]}`).join('<br>')+'<br><span class="mu">產業事件：持續到所有玩家各跑完一圈</span>']}],
+ [2,()=>rdCard(.15,'研發成功')],[1,()=>rdCard(.25,'重大技術突破')],
+ [2,()=>rdCard(-.13,'研發失敗')],[1,()=>rdCard(-.2,'專利訴訟敗訴')],
+ [1,()=>{chg([8,8,8,8]);return ['多頭行情','四大產業股價 +8%']}],
+ [1,()=>{chg([-8,-8,-8,-8]);return ['系統性風險','四大產業股價 −8%']}],
+ [2,()=>{const c=pickCo();c.hot=R+1;c.halt=0;return ['爆量訂單',`${c.name} 授權費 ×2，持續到下回合結束`]}],
+ [2,()=>{const c=pickCo();c.halt=R+1;return ['工廠停工',`${c.name} 授權費歸零，持續到下回合結束`]}],
+ [2,()=>{const c=angel(T);if(!c){P[T].cash+=100;return ['天使投資','場上沒有空股權，改領現金 100']}c.u[T]++;return ['天使投資',`${P[T].name} 免費獲得 ${c.name} 25% 股權`]}],
+ [1,()=>{const o=comps().filter(x=>x.lv>0);if(!o.length){P[T].cash+=50;return ['設備汰換補助','場上沒有升級過的公司，領補助 50']}const x=pick(o);x.lv--;return ['設備老化',`${x.name} 等級 −1（現為 Lv${x.lv}）`]}]
+];
+function drawEvent(){let w=DECK.reduce((a,d)=>a+d[0],0),r=Math.random()*w;for(const d of DECK){r-=d[0];if(r<0)return d[1]()}return DECK[0][1]()}
+
+/* ---------- 落點 ---------- */
+function land(){
+ const p=P[T],c=B[p.pos];
+ if(c.t==='o'){
+  const f=toll(c),due=P.map((q,j)=>j!==T&&c.u[j]?Math.round(f*c.u[j]/4):0),tot=due.reduce((a,b)=>a+b,0);
+  if(tot){const paid=pay(T,-1,tot);due.forEach((d,j)=>{if(d)P[j].cash+=Math.round(d*paid/tot)});say(`${p.name} 付授權費 ${paid}（${c.name}）給股東`)}
+ }
+ else if(c.t==='s'){
+  if(c.own>=0&&c.own!==T&&freeRide){say(`${p.name} 搭乘專車，免付過路費`)}
+  else if(c.own>=0&&c.own!==T){const f=stToll(c.own),paid=pay(T,c.own,f);say(`${p.name} 付 ${P[c.own].name} ${c.name}過路費 ${paid}`);
+   if(!SIM)cardInfo={h:c.name,t:'支付過路費',d:`${P[c.own].name} 持有 ${stOf(c.own)} 座交通建設，${p.name} 支付過路費 ${paid}`+`<br>接著可選擇是否以 ${STB} 收購`+(traveled?'':'，再選擇是否搭乘交通工具')}}
+ }
+ else if(p.pos===0){p.cash+=50;cardInfo={h:'起點',t:'正好踩到起點',d:`${p.name} 額外獎勵 50`}}
+}
+function choose(k){
+ if(ph!=='choice'||!pend)return;const o=pend.o[k];if(!o||o.dis)return;
+ if(NET.mode==='guest'){
+  if(!pend.hand)return act('choose',k);
+  if(o.back){pend=o.back;return render()}
+  if(o.close||o.card){NET.localHand=false;pend=null;ph='roll';if(o.card)act('card',o.card[0],o.card[1]);return render()}
+  if(o.sub){pend={t:o.st||o.l,o:[...o.sub(),{l:'返回',back:pend}],hand:true};return render()}
+  return;
+ }
+ if(o.back){pend=o.back;render();return}
+ if(o.close){pend=null;pendNext=null;ph='roll';render();return}
+ if(o.sub){pend={t:o.st||o.l,o:[...o.sub(),{l:'返回',back:pend}],hand:pend.hand};render();return}
+ stopTimer();cardInfo=o.fn();pend=null;afterChoice();
+}
+function afterChoice(){
+ if(cardInfo)say(`${cardInfo.h}：${strip(cardInfo.d)}`);ph='busy';render();
+ const nx=pendNext;pendNext=null;
+ if(!nx)return showAndAct();
+ if(cardInfo){const c=cardInfo;cardInfo=null;showCard(c,nx,P[T].ai)}else nx();
+}
+
+/* ---------- 回合 ---------- */
+function fin(){ph='busy';render();setTimeout(endTurn,600)}
+function endTurn(){T++;if(T>3){T=0;roundEnd()}if(ph!=='over')startTurn()}
+function roundEnd(){
+ chg(IND.map(()=>rnd(11)-5));
+ const e=IND.map((_,k)=>eff(k));last=e.map((v,k)=>v-snapPx[k]);snapPx=e;say(`第 ${R} 回合結算：股價更新`);
+ R++;if(R>ROUNDS)finish();
+}
+function finish(){ph='over';stopTimer();render();$('#ctl').innerHTML=overHTML();queueSync(true)}
+function overHTML(){
+ const rk=P.map((p,i)=>[i,total(i)]).sort((a,b)=>b[1]-a[1]);
+ return `<b>遊戲結束</b><div>${P[rk[0][0]].emoji} ${P[rk[0][0]].name} 獲勝！</div>`+
+  rk.map((r,j)=>`<div>${j+1}. ${pc(P[r[0]].color)}${P[r[0]].emoji} ${P[r[0]].name}${P[r[0]].sty?'（'+STY[P[r[0]].sty].n+'）':''}　${Math.round(r[1])}</div>`).join('')+
+  (NET.mode==='guest'?'<div class="mu" style="margin-top:6px">等待房主開新局</div>':'<div class="row"><button class="p" onclick="inGame=false;setup()">再玩一局</button></div>');
+}
+
+/* ---------- 行動 ---------- */
+const D={
+ invest:(c,i)=>{const u=unit(c);P[i].cash-=u;c.u[i]++;return `${P[i].name} 買入 ${c.name} 25%（${u}）`},
+ acq:(c,i)=>{const a=acqPlan(c,i),u=unit(c),blk={};let cost=a.cost,note='';P[i].cash-=a.cost;c.u[i]+=a.free;
+  a.takes.forEach(j=>{if(blk[j]===undefined)blk[j]=guard(j,['pill']);
+   if(blk[j]){P[i].cash+=Math.round(u*1.2);cost-=Math.round(u*1.2);return}c.u[j]--;c.u[i]++;P[j].cash+=Math.round(u*1.2)});
+  Object.keys(blk).forEach(j=>{if(blk[j])note+=`（${P[j].name} 的毒藥丸擋下強制收購）`});
+  return `${P[i].name} 收購 ${c.name}（${cost}），持股達 ${c.u[i]*25}%`+(c.u[i]===4?'，成為全資經營':'')+note},
+ up:(c,i)=>{P[i].cash-=upCost(c);c.lv++;return `${P[i].name} 開發新市場：${c.name} Lv${c.lv}`},
+ sell:(c,i)=>{const u=unit(c);c.u[i]--;P[i].cash+=u;return `${P[i].name} 賣出 ${c.name} 25%（${u}）`},
+ idle:(c,i)=>{const a=idleAmt(i);P[i].cash+=a;return `${P[i].name} 現金為王，利息 +${a}`}
+};
+function run(k,c){say(D[k](c,T));afterAct()}
+function afterAct(){
+ const c=lot;lot=null;
+ if(c){const n=Math.max(0,3-held(c));if(n>0)return startAuction(c,n)} // 新公司：未買足 75% 的部分拍賣
+ fin();
+}
+/* ---------- 拍賣 ---------- */
+const minBid=()=>auc.who>=0?auc.high+10:10;
+function startAuction(c,n){
+ stopTimer();
+ auc={c,n,ref:unit(c)*n,high:0,who:-1,active:[0,1,2,3].map(k=>(T+k)%4),idx:0};
+ say(`${P[T].name} 未購買 ${c.name} 的 75%，剩餘 ${n*25}% 進入拍賣（參考現價 ${auc.ref}）`);
+ ph='busy';render();
+ showCard({h:'拍賣',t:`${c.name} ${n*25}% 進入拍賣`,d:`參考現價 <b>$${auc.ref}</b>（市值 ${unit(c)} × ${n}）<br>所有玩家輪流出價，價高者得，可隨時放棄投標`},auctionNext,P.every(p=>p.ai));
+}
+function auctionNext(){
+ const a=auc;
+ // 付不起最低出價者自動退出
+ a.active=a.active.filter(j=>{if(j===a.who)return true;if(P[j].cash<minBid()){say(`${P[j].name} 現金不足，退出拍賣`);return false}return true});
+ if(!a.active.length||(a.active.length===1&&a.active[0]===a.who))return endAuction();
+ if(a.idx>=a.active.length)a.idx=0;
+ if(a.active[a.idx]===a.who)a.idx=(a.idx+1)%a.active.length;
+ ph='auction';render();
+ const b=a.active[a.idx];
+ if(P[b].ai)setTimeout(()=>aiBid(b),650);else startTimer();
+}
+function bidPlace(v){
+ const a=auc,b=a.active[a.idx];v=Math.round(+v);
+ if(ph!=='auction'||!isFinite(v)||v<minBid()||v>P[b].cash)return;
+ stopTimer();a.high=v;a.who=b;say(`${P[b].name} 出價 ${v}`);a.idx=(a.idx+1)%a.active.length;auctionNext();
+}
+function bidPass(){
+ const a=auc;if(ph!=='auction')return;stopTimer();
+ const b=a.active[a.idx];say(`${P[b].name} 放棄投標`);a.active.splice(a.idx,1);auctionNext();
+}
+function aiBid(b){
+ const a=auc,c=a.c,n=a.n;
+ const base=a.who>=0?simU(()=>{P[a.who].cash-=a.high;c.u[a.who]+=n},b):U(b);
+ const inc=[10,10,20,50][rnd(4)],v=Math.min(P[b].cash,minBid()+(a.who>=0?inc-10:Math.round(a.ref*.4/10)*10));
+ const win=x=>simU(()=>{P[b].cash-=x;c.u[b]+=n},b);
+ if(v>=minBid()&&win(v)>base+2)return bidPlace(v);
+ if(win(minBid())>base+2&&minBid()<=P[b].cash)return bidPlace(minBid());
+ bidPass();
+}
+function endAuction(){
+ const a=auc,c=a.c;auc=null;ph='busy';
+ let card;
+ if(a.who>=0){P[a.who].cash-=a.high;c.u[a.who]+=a.n;
+  say(`拍賣成交：${P[a.who].name} 以 ${a.high} 取得 ${c.name} ${a.n*25}%`);
+  card={h:'拍賣',t:'拍賣成交',d:`${P[a.who].name} 以 <b>$${a.high}</b> 得標 ${c.name} ${a.n*25}%（參考現價 ${a.ref}）`};
+ }else{say(`${c.name} 拍賣流標`);card={h:'拍賣',t:'拍賣流標',d:`沒有人出價，${c.name} ${a.n*25}% 維持未發行`}}
+ render();showCard(card,fin,P.every(p=>p.ai));
+}
+const A={invest:()=>run('invest',B[P[T].pos]),acq:()=>run('acq',B[P[T].pos]),offer:n=>makeOffer(B[P[T].pos],T,n),up:()=>run('up',B[P[T].pos]),
+ sell:i=>run('sell',B[i]),idle:()=>run('idle')};
+function M(m){menu=m;render()}
+function ownerAccepts(c,i,n){const j=fullBy(c);return simU(()=>doOffer(c,i,n),j)>U(j)+5}
+function makeOffer(c,i,n){
+ const j=fullBy(c),a=offerPrice(c,n);stopTimer();ph='busy';render();
+ say(`${P[i].name} 向 ${P[j].name} 提出要約：以 ${a} 收購 ${c.name} ${n*25}%`);
+ const done=ok=>{
+  if(ok)say(doOffer(c,i,n));else say(`${P[j].name} 拒絕了收購要約`);
+  showCard({h:'收購要約',t:ok?'要約成立':'要約遭拒',d:ok?`${P[j].name} 同意以 ${a} 出售 ${c.name} ${n*25}% 給 ${P[i].name}，全資經營解除`:`${P[j].name} 拒絕出售 ${c.name}，維持全資經營`},fin,P[i].ai&&P[j].ai);
+ };
+ if(P[j].ai)done(ownerAccepts(c,i,n));
+ else showAsk(P[j],`${P[i].emoji} ${P[i].name} 提出收購要約`,`想以 <b>${a}</b>（市價 1.3 倍）收購你全資經營的 <b>${c.name}</b> ${n*25}%。<br>同意後你將失去全資經營與建築發光加成。`,done);
+}
+
+/* ---------- 手牌 ---------- */
+function drawId(){let w=Object.values(CARDS).reduce((a,c)=>a+c.w,0),r=Math.random()*w;for(const k in CARDS){r-=CARDS[k].w;if(r<0)return k}return 'bid'}
+function isLast(i){const t=total(i);return P.every((q,j)=>j===i||total(j)>=t)}
+function draw(i,n){const p=P[i];let got=0,cash=0;
+ for(let k=0;k<n;k++){if(p.hand.length<HAND_MAX){p.hand.push(drawId());got++}else{p.cash+=CARD_SELL;cash+=CARD_SELL}}
+ if(got)say(`${p.name} 抽了 ${got} 張手牌`+(n>1?'（落後補牌）':''));if(cash)say(`${p.name} 手牌已滿，自動換成現金 ${cash}`);}
+function guard(j,kinds){if(SIM||j<0)return null;const h=P[j].hand;for(const k of kinds){const x=h.indexOf(k);if(x>=0){h.splice(x,1);return CARDS[k].n}}return null}
+const majorOther=(c,i)=>{let j=-1,m=0;c.u.forEach((u,k)=>{if(k!==i&&u>m){m=u;j=k}});return j};
+function cardOpts(i,id){
+ const p=P[i],nm=cName(id),use=(l,f,dis)=>({l,dis,fn:()=>{p.hand.splice(p.hand.indexOf(id),1);return {h:'手牌',t:nm,d:f()}}});
+ const blocked=(j,by)=>`${P[i].name} 對 ${P[j].name} 使用「${nm}」，但被${by}擋下`;
+ switch(id){
+  case 'fix':return [1,2,3,4,5,6].map(a=>use(`第一顆骰子定為 ${a}`,()=>{p.fix=a;return `${p.name} 精準佈局：下次擲骰第一顆骰子固定為 ${a}`}));
+  case 'rail':return [use('前往最近的交通建設',()=>{let d=1;while(B[(p.pos+d)%24].t!=='s')d++;const np=(p.pos+d)%24;if(!SIM&&p.pos+d>=24)passStart(i);p.pos=np;p.railed=true;freeRide=true;return `${p.name} 搭乘專車前往${B[np].name}，免付過路費`})];
+  case 'short':return comps().filter(c=>held(c)-c.u[i]>0).map(c=>use(`${c.name}（${IND[c.ind][0]}）`,()=>{const j=majorOther(c,i),g=guard(j,['legal']);if(g)return blocked(j,g);
+    c.halt=R+1;const a=[0,0,0,0];a[c.ind]=-10;chg(a);return `${p.name} 發布放空報告：${c.name} 停工到下回合結束，${IND[c.ind][0]}股價 −10%`}));
+  case 'poach':{const L=[];comps().forEach(c=>{c.u.forEach((u,j)=>{if(j===i||!u||fullBy(c)===j)return;
+    for(let n=1;n<=Math.min(2,u,4-c.u[i]);n++){const pr=unit(c)*n;
+     L.push(use(`${c.name} ${n*25}%（向${P[j].emoji}）$${pr}`,()=>{const g=guard(j,['pill','legal']);if(g)return blocked(j,g);p.cash-=pr;P[j].cash+=pr;c.u[j]-=n;c.u[i]+=n;return `${p.name} 以市價 ${pr} 挖角 ${P[j].name} 持有的 ${c.name} ${n*25}%`},p.cash<pr))}})});return L}
+  case 'tax':return P.map((q,j)=>j).filter(j=>j!==i).map(j=>use(`${P[j].emoji} ${P[j].name}（現金 ${P[j].cash}）`,()=>{const g=guard(j,['legal']);if(g)return blocked(j,g);
+    const a=pay(j,-1,Math.max(100,Math.round(P[j].cash*.15)));return `${P[j].name} 被查稅，繳納 ${a}`}));
+  case 'strike':return [0,1,2,3].map(k=>use(`${IND[k][0]}`,()=>{comps().forEach(c=>{if(c.ind===k)c.halt=R+1});return `${IND[k][0]}全面罷工：所有公司停工到下回合結束`}));
+  case 'seize':return B.filter(c=>c.t==='s'&&c.own>=0&&c.own!==i).map(c=>use(`${c.name}（${P[c.own].emoji}）$${STP}`,()=>{const j=c.own,g=guard(j,['pill','legal']);if(g)return blocked(j,g);
+    p.cash-=STP;P[j].cash+=STP;c.own=i;return `${p.name} 以 ${STP} 強制徵收 ${P[j].name} 的${c.name}`},p.cash<STP));
+  case 'buyback':return comps().filter(c=>c.u[i]>=2).map(c=>use(`${c.name}`,()=>{c.price=Math.round(c.price*1.2);return `${p.name} 實施庫藏股：${c.name} 基礎價值 +20%`}));
+  case 'capup':return comps().filter(c=>c.u[i]>=2&&c.lv<3).map(c=>use(`${c.name} Lv${c.lv}→${c.lv+1}`,()=>{c.lv++;return `${p.name} 現金增資：${c.name} 升級至 Lv${c.lv}`}));
+  case 'fund':return [use('使用',()=>{chg([6,6,6,6]);return `${nm}：四大產業股價 +6%`})];
+  case 'bid':return [use('使用',()=>{p.cash+=200;return `${p.name} 得標政府標案，獲得 200`})];
+  default:return [];
+ }
+}
+function sellOpt(i,id){const p=P[i];return {l:`賣出換 $${CARD_SELL}`,fn:()=>{p.hand.splice(p.hand.indexOf(id),1);p.cash+=CARD_SELL;return {h:'手牌',t:'賣出手牌',d:`${p.name} 賣出一張手牌，換得 ${CARD_SELL}`}}}}
+function handHTML(i){return '<div class="hand">'+P[i].hand.map(id=>`<div class="hc" data-t="${CARDS[id].t}"><span>${CARDS[id].t}</span><b>${cName(id)}</b><small>${CARDS[id].d}</small></div>`).join('')+'</div>'}
+function openHand(){
+ const i=T,p=P[i];if(ph!=='roll'||p.played||!p.hand.length||!ctrl(i))return;
+ pend={hand:true,t:`你的手牌（每回合可使用或賣出 1 張）${handHTML(i)}`,o:[...new Set(p.hand)].map(id=>{
+  const o=CARDS[id].t==='防禦'?[]:cardOpts(i,id).map((x,k)=>Object.assign(x,{card:[id,k]}));
+  return {l:cName(id),st:`${cName(id)}：${CARDS[id].d}`,sub:()=>[...(CARDS[id].t==='防禦'?[{l:'自動觸發，無需使用',dis:true}]:o.length?o:[{l:'目前沒有可用目標',dis:true}]),Object.assign(sellOpt(i,id),{card:[id,'s']})]}}).concat([{l:'收起手牌',close:true}])};
+ if(NET.mode==='guest'){NET.localHand=true;ph='choice';return render()}
+ pendNext=afterCard;ph='choice';render();
+}
+function afterCard(){const p=P[T];p.played=true;
+ if(p.railed){p.railed=false;return afterMove()}
+ ph='roll';render();if(p.ai)setTimeout(roll,500);else startTimer();
+}
+function danger(i,pos){const c=B[pos%24];if(c.t==='o'){const o=(held(c)-c.u[i])/4;return o?toll(c)*o:(held(c)===0&&P[i].cash>unit(c)*3?-40:0)}
+ if(c.t==='s'&&c.own>=0&&c.own!==i)return stToll(c.own);return 0}
+function aiPre(){
+ const i=T,p=P[i];if(ph!=='roll')return;
+ if(p.played||!p.hand.length)return roll();
+ const base=U(i);let best=null,bv=base+15;
+ [...new Set(p.hand)].forEach(id=>{const t=CARDS[id].t;if(t==='防禦')return;
+  if(id==='fix'){let nat=0,ba=0,bd=1e9;for(let a=1;a<=6;a++){let e=0;for(let b=1;b<=6;b++)e+=danger(i,p.pos+a+b)/6;nat+=e/6;if(e<bd){bd=e;ba=a}}
+   const v=base-25+(nat-bd)*1.3;if(v>bv){bv=v;best=cardOpts(i,id)[ba-1]}return}
+  if(id==='rail'){let d=1;while(B[(p.pos+d)%24].t!=='s')d++;const c=B[(p.pos+d)%24];
+   const g=c.own===i?90:c.own<0&&p.cash>=STP+150?85:c.own>=0?stToll(c.own)*.4+40:0;const v=base-CARDV+g;if(v>bv){bv=v;best=cardOpts(i,id)[0]}return}
+  cardOpts(i,id).forEach(o=>{if(o.dis)return;const v=simU(o.fn,i)+Math.random()*4;if(v>bv){bv=v;best=o}});
+ });
+ if(!best)return roll();
+ p.played=true;cardInfo=best.fn();say(`${cardInfo.h}：${strip(cardInfo.d)}`);const c=cardInfo;cardInfo=null;render();
+ showCard(c,()=>{if(p.railed){p.railed=false;afterMove()}else roll()},true);
+}
+
+/* ---------- AI ---------- */
+function save(){return {ev,price:B.map(c=>c.price),hand:P.map(p=>p.hand.slice()),fix:P.map(p=>p.fix),own:B.map(c=>c.own),u:B.map(c=>c.u?c.u.slice():0),lv:B.map(c=>c.lv),hot:B.map(c=>c.hot),halt:B.map(c=>c.halt),cash:P.map(p=>p.cash),cut:P.map(p=>p.cut),px:px.slice(),rd:rd.slice()}}
+function load(s){ev=s.ev;P.forEach((p,i)=>{p.hand=s.hand[i];p.fix=s.fix[i]});B.forEach((c,i)=>{if(c.t==='o')c.price=s.price[i];if(c.t==='s')c.own=s.own[i];if(c.u){c.u=s.u[i];c.lv=s.lv[i];c.hot=s.hot[i];c.halt=s.halt[i]}});P.forEach((p,i)=>{p.cash=s.cash[i];p.cut=s.cut[i]});px=s.px;rd=s.rd}
+function lapsLeft(){return Math.max(0,ROUNDS-R+(4-T)/4)*7/24}
+function inc(i){let s=Math.max(0,P[i].cash)*IR;comps().forEach(c=>{const t=toll(c),me=c.u[i]/4,ot=(held(c)-c.u[i])/4;s+=cap(c)*.06*me+t*me*3/7-t*ot/7});
+ B.forEach(c=>{if(c.t!=='s'||c.own<0)return;if(c.own===i)s+=stToll(i)*3/7+25;else s-=stToll(c.own)/7});return s}
+function threat(i){let m=0;for(let d=2;d<=12;d++){const c=B[(P[i].pos+d)%24];if(c.t==='o')m=Math.max(m,toll(c)*(held(c)-c.u[i])/4);if(c.t==='s'&&c.own>=0&&c.own!==i)m=Math.max(m,stToll(c.own))}return m+80}
+function U(i){
+ const st=STY[P[i].sty]||STY.steady,L=lapsLeft(),val=j=>total(j)+L*inc(j);
+ const opp=Math.max(...P.map((q,j)=>j===i?-1e9:val(j)));
+ let u=val(i)-st.a*opp-st.r*.3*Math.max(0,threat(i)-P[i].cash)+CARDV*P[i].hand.length;
+ if(P[i].sty==='sector'){const v=[0,0,0,0];comps().forEach(c=>v[c.ind]+=cap(c)*c.u[i]/4);u+=.15*Math.max(...v)}
+ return u;
+}
+function simU(fn,i){const s=save(),was=SIM,pp=P[i].pos;SIM=true;let u;try{fn();u=U(i)}finally{SIM=was;load(s);P[i].pos=pp}return u}
+function bestAt(i,d){const p0=P[i].pos;P[i].pos=d;let v=-1e18;
+ try{acts(i).forEach(a=>{if(a[0]!=='offer')v=Math.max(v,simU(()=>D[a[0]](a[1],i),i))})}finally{P[i].pos=p0}return v}
+function aiTravel(){
+ const i=T,cur=P[i].pos;let best=null,bv=bestAt(i,cur)+12;
+ for(let d=1;d<24;d++){if(d===cur)continue;
+  const s=save(),was=SIM;SIM=true;let v;
+  try{const c=B[d];P[i].pos=d;
+   if(c.t==='o'){const f=toll(c),o=(held(c)-c.u[i])/4;if(o)pay(i,-1,Math.round(f*o))}
+   else if(c.t==='s'&&c.own>=0&&c.own!==i)pay(i,c.own,stToll(c.own));
+   v=bestAt(i,d)+(c.t==='e'?-25:0)+(c.t==='s'&&c.own<0&&P[i].cash>=STP?40:0)+Math.random()*3;
+  }finally{SIM=was;load(s);P[i].pos=cur}
+  if(v>bv){bv=v;best=d}}
+ travelTo(best);
+}
+function aiChoose(){
+ const i=T,flat=[];
+ pend.o.forEach(o=>{if(o.dis||o.back)return;if(o.sub)o.sub().forEach(s=>flat.push(s));else flat.push(o)});
+ let best=flat[0],bv=-1e18;flat.forEach(o=>{const v=simU(o.fn,i)+Math.random()*3;if(v>bv){bv=v;best=o}});
+ cardInfo=best?best.fn():null;pend=null;
+}
+function acts(i){
+ const p=P[i],c=B[p.pos],L=[];
+ if(c.t==='o'){
+  if(held(c)<4&&p.cash>=unit(c))L.push(['invest',c]);
+  if(c.u[i]>=2&&c.lv<3&&p.cash>=upCost(c))L.push(['up',c]);
+  const ap=acqPlan(c,i);if(ap&&(ap.n>=2||ap.takes.length)&&p.cash>=ap.cost)L.push(['acq',c]);
+  const fb=fullBy(c);if(fb>=0&&fb!==i)[1,2,3].forEach(n=>{if(p.cash>=offerPrice(c,n))L.push(['offer',c,n])});
+ }
+ comps().forEach(x=>{if(x.u[i])L.push(['sell',x])});
+ L.push(['idle',null]);return L;
+}
+function aiAct(){
+ const i=T;let best=null,bv=-1e18;
+ acts(i).forEach(a=>{let v;
+  if(a[0]==='offer'){const c=a[1],j=fullBy(c),pr=P[j].ai?(ownerAccepts(c,i,a[2])?1:0):.4;v=pr*simU(()=>doOffer(c,i,a[2]),i)+(1-pr)*(U(i)-15)}
+  else v=simU(()=>D[a[0]](a[1],i),i);
+  v+=Math.random()*3;if(v>bv){bv=v;best=a}});
+ if(best[0]==='offer')return makeOffer(best[1],i,best[2]);
+ run(best[0],best[1]);
+}
+
+/* ---------- 畫面 ---------- */
+function showCard(c,cb,auto){
+ if(NET.mode==='host'&&NET.room){NET.room.emit('card',{h:c.h,t:c.t,d:c.d,w:T}).catch(()=>{});auto=true}
+ if(typeof document==='undefined'||!document.body){cb();return}
+ const o=document.createElement('div');o.id='ov';
+ o.innerHTML=`<div class="cd" role="dialog"><div class="cdh">${P[T].emoji} ${P[T].name}・${c.h}</div><h2>${c.t}</h2><div class="d">${c.d}</div><div><button class="p" id="okc">知道了</button></div></div>`;
+ document.body.appendChild(o);
+ let done=false;const close=()=>{if(done)return;done=true;o.remove();cb()};
+ $('#okc').onclick=close;if(auto)setTimeout(close,NET.mode==='off'?3200:4200);
+}
+function showAsk(owner,title,desc,cb){
+ const seat=P.indexOf(owner);
+ if(NET.mode==='host'&&seat>0&&!mine(seat)){NET.ask={seat,cb,timer:setTimeout(()=>resolveAsk(false),21000)};NET.room.emit('ask',{seat,t:title,d:desc}).catch(()=>{});return}
+ if(typeof document==='undefined'||!document.body){cb(false);return}
+ const o=document.createElement('div');o.id='ov';
+ o.innerHTML=`<div class="cd" role="dialog"><div class="cdh">請 ${owner.emoji} ${owner.name} 決定</div><h2>${title}</h2><div class="d">${desc}</div><div class="row" style="justify-content:center"><button class="p" id="aky">同意出售</button><button id="akn">拒絕</button></div></div>`;
+ document.body.appendChild(o);
+ const f=ok=>{o.remove();cb(ok)};$('#aky').onclick=()=>f(true);$('#akn').onclick=()=>f(false);
+}
+function ctl(){
+ const p=P[T],c=B[p.pos],o=c.t==='o';
+ const b=(t,f,dis,cls)=>`<button ${cls?'class="p"':''} ${dis?'disabled':''} onclick="${f}">${t}</button>`;
+ const wait=i=>`<span class="mu">${pc(P[i].color)}${P[i].name}${P[i].ai?'（電腦）思考中…':NET.mode!=='off'?'（線上玩家）操作中…':''}</span>`;
+ if(['roll','act','choice','travel'].includes(ph)&&!ctrl(T))return wait(T);
+ if(ph==='roll')return `<button class="p big" onclick="act('roll')">擲骰子</button><div class="row">`+b(`🂠 查看手牌（${p.hand.length}/${HAND_MAX}）`,'openHand()',p.played||!p.hand.length)+(p.fix?`<span class="mu">精準佈局：第一顆骰子固定為 ${p.fix}</span>`:'')+(NET.mode==='off'?`<span class="mu" style="font-size:12px;align-self:center">其他人請先別看螢幕</span>`:'')+`</div>`;
+ if(ph==='choice')return `<div><b>${pend.t}</b>　<span id="tm" class="mu"></span></div><div class="row">`+pend.o.map((x,k)=>b(x.l,`choose(${k})`,x.dis,!x.back&&!x.close)).join('')+'</div>';
+ if(ph==='auction'){
+  const a=auc,bdr=a.active[a.idx],q=P[bdr],mb=minBid();
+  let h=`<div><b>拍賣：${a.c.name} ${a.n*25}%</b>　參考現價 $${a.ref}</div><div class="mu">`+(a.who>=0?`目前最高：${pc(P[a.who].color)}${P[a.who].name} $${a.high}`:'尚無人出價')+'　競標中：'+a.active.map(j=>pc(P[j].color)).join('')+'</div>';
+  if(!ctrl(bdr))return h+`<div class="mu" style="margin-top:6px">${pc(q.color)}${q.name} 考慮中…</div>`;
+  const qs=[...new Set([mb,mb+40,mb+90,Math.max(mb,a.ref)])].sort((x,y)=>x-y);
+  return h+`<div style="margin-top:6px">${pc(q.color)}${q.emoji} <b>${q.name}</b> 請出價（現金 ${q.cash}）　<span id="tm" class="mu"></span></div><div class="row">`+
+   qs.map(v=>b(`$${v}${v===a.ref?' 現價':''}`,`act('bid',${v})`,v>q.cash,1)).join('')+
+   `<input id="bidv" type="number" inputmode="numeric" min="${mb}" step="10" value="${mb}" aria-label="自訂出價金額" style="width:84px;font:inherit;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--sf);color:var(--tx)">`+
+   b('出價',"act('bid',document.getElementById('bidv').value)")+b('放棄投標',"act('pass')")+'</div>';
+ }
+ if(ph==='travel')return `<div><b>搭乘${c.name}：點選棋盤上任一格前往</b>（起點除外）　<span id="tm" class="mu"></span></div><div class="row">`+b('不搭乘',"act('travel',null)")+'</div>';
+ if(ph!=='act')return '<span class="mu">處理中…</span>';
+ if(menu==='sell'){
+  const hs=B.map((x,i)=>[x,i]).filter(a=>a[0].t==='o'&&a[0].u[T]>0);
+  return '<div>賣出 25% 股份（依市值）</div><div class="row">'+(hs.length?hs.map(a=>b(`${a[0].name} 持${a[0].u[T]*25}% $${unit(a[0])}`,`act('sell',${a[1]})`)).join(''):'<span class="mu">目前沒有持股</span>')+b('返回',"M('main')")+'</div>';
+ }
+ if(menu==='offer'){const j=fullBy(c);
+  return `<div>${c.name} 由 ${P[j].emoji} ${P[j].name} 全資經營，須對方同意。要約價為市價 1.3 倍：</div><div class="row">`+[1,2,3].map(n=>b(`買 ${n*25}% $${offerPrice(c,n)}`,`act('offer',${n})`,p.cash<offerPrice(c,n),1)).join('')+b('返回',"M('main')")+'</div>';
+ }
+ const fbm=o?fullBy(c):-1;
+ let h=`<div>${pc(p.color)}${p.emoji} ${p.name}　落在「${c.name}」${fbm>=0?`<span class="mu">（${P[fbm].emoji}全資經營）</span>`:''}　<span id="tm" class="mu"></span></div><div class="row">`;
+ if(o){
+  const u=unit(c);
+  h+=b(`投資 25% $${u}`,"act('invest')",held(c)>=4||p.cash<u,1);
+  if(c.u[T]>=2)h+=b(c.lv>=3?'已達 Lv3':`開發新市場 $${upCost(c)}`,"act('up')",c.lv>=3||p.cash<upCost(c));
+  const ap=acqPlan(c,T),fb=fullBy(c);
+  if(ap&&(ap.n>=2||ap.takes.length))h+=b(`收購 ${ap.n*25}% $${ap.cost}`,"act('acq')",p.cash<ap.cost,1);
+  if(fb>=0&&fb!==T)h+=b(`向${P[fb].emoji}提出收購要約`,"M('offer')",p.cash<offerPrice(c,1),1);
+ }
+ h+=b('賣股',"M('sell')")+b(`現金為王 +${idleAmt(T)}`,"act('idle')")+'</div>';
+ return h;
+}
+function chipsAt(i){
+ const ps=P.map((p,j)=>[p,j]).filter(x=>x[0].pos===i);if(!ps.length)return '';
+ return '<div class="tks">'+ps.map(([p,j])=>`<span class="chip${j===T&&ph!=='over'?' me':''}" style="background:${p.color}" title="${p.name}">${p.emoji}</span>`).join('')+'</div>';
+}
+function render(){
+ if(SIM||typeof document==='undefined')return;
+ const bd=$('#board');bd.innerHTML='';
+ B.forEach((c,i)=>{
+  const g=gpos(i),d=document.createElement('div'),sb=synBy(c);
+  const fb=c.t==='s'?c.own:fullBy(c),pk=ph==='travel'&&ctrl(T)&&i!==0&&i!==P[T].pos;
+  const p7=(ph==='roll'||rolling)&&P[T]&&(P[T].pos+7)%24===i;
+  d.className='cell'+(c.t==='c'?' k':'')+(c.t==='e'?' e':'')+(c.t==='o'||c.t==='s'?' co':'')+(P[T]&&P[T].pos===i&&ph!=='over'?' cur':'')+(sb>=0?' syn':'')+(fb>=0?' full':'')+(pk?' pick':'')+(p7?' p7':'');
+  if(pk){d.onclick=()=>act('travel',i);d.setAttribute('role','button');d.setAttribute('aria-label','前往 '+c.name);d.tabIndex=0;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')act('travel',i)}}
+  if(sb>=0)d.style.setProperty('--lc',P[sb].color);
+  if(fb>=0)d.style.setProperty('--oc',P[fb].color);
+  d.style.gridArea=`${g[0]+1}/${g[1]+1}`;
+  const tk=chipsAt(i);
+  if(c.t==='o'){
+   const sl=[];c.u.forEach((n,j)=>{for(let q=0;q<n;q++)sl.push(P[j].color)});while(sl.length<4)sl.push('');
+   const own='<div class="ow">'+sl.map(x=>`<b style="${x?'background:'+x+';border-color:'+x:''}"></b>`).join('')+'</div>';
+   const st=c.halt>=R?'⛔':c.hot>=R?'🔥':'';
+   d.innerHTML=`<div class="hd" style="--k:var(--c${c.ind})">${st}${c.name}</div>`+(c.lv?`<i class="lv" title="Lv${c.lv}">${'★'.repeat(c.lv)}</i>`:'')+bld(c)+`<div class="ft"><small>$${kfmt(cap(c))}</small>${own}</div>`+tk;
+  }else if(c.t==='s'){
+   d.innerHTML=`<div class="hd" style="--k:var(--st)">${c.name}</div>`+stArt(c)+`<div class="ft"><small>${c.own>=0?'過路 $'+stToll(c.own):'$'+STP}</small><div class="ow one"><b style="${c.own>=0?'background:'+P[c.own].color+';border-color:'+P[c.own].color:''}"></b></div></div>`+tk;
+  }else if(c.t==='e')d.innerHTML='<div class="evq" aria-hidden="true">?</div><span class="evl">事件卡</span>'+tk;
+  else d.innerHTML='<span class="arr" aria-hidden="true">▲</span><div class="go">起點</div><small class="gp">+200</small>'+tk;
+  if(p7)d.insertAdjacentHTML('beforeend','<span class="p7b" title="擲出 7 的機率最高（1/6）">7</span>');
+  bd.appendChild(d);
+ });
+ for(let i=1;i<23;i++){const a=B[i],b2=B[i+1];if(a.t!=='o'||b2.t!=='o'||a.ind!==b2.ind)continue;
+  const j=a.u.findIndex((u,x)=>u>=MAJ&&b2.u[x]>=MAJ);if(j<0)continue;
+  const p1=gpos(i),p2=gpos(i+1),l=document.createElement('div');
+  l.className='link '+(p1[0]===p2[0]?'h':'v');l.style.setProperty('--lc',P[j].color);
+  l.style.gridArea=`${Math.min(p1[0],p2[0])+1}/${Math.min(p1[1],p2[1])+1}/${Math.max(p1[0],p2[0])+2}/${Math.max(p1[1],p2[1])+2}`;bd.appendChild(l)}
+ const m=document.createElement('div');m.id='mid';
+ m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:''}第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合</span>${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
+  `<div class="dwrap${rolling?' toss':''}" id="dice">${diceHTML()}</div><div class="ixg">`+
+  [3,2,1,0].map(k=>{const tg=(ev?(ev.m[k]>1?'<em class="up">供需▲</em>':ev.m[k]<1?'<em class="dn">供需▼</em>':''):'')+(rd[k]>1?'<em class="up">研發▲</em>':rd[k]<1?'<em class="dn">研發▼</em>':'');
+   return `<div class="ixc" style="--k:var(--c${k})"><div class="n">${IND[k][0]}${tg}</div><div class="v">${eff(k)}<span class="${last[k]>0?'up':last[k]<0?'dn':'mu'}">${last[k]?(last[k]>0?'▲':'▼')+Math.abs(last[k]):'—'}</span></div></div>`}).join('')+'</div></div>';
+ bd.appendChild(m);
+ if(ph!=='over')$('#ctl').innerHTML=ctl();
+ $('#pl').innerHTML='<tr><th>玩家</th><th>現金</th><th>持股市值</th><th>總資產</th></tr>'+
+  P.map((p,i)=>`<tr class="${i===T&&ph!=='over'?'me':''}"><td>${pc(p.color)}${p.emoji} ${p.name}${NET.mode!=='off'&&mine(i)?' <b>（你）</b>':''}${p.ai?'（'+(STY[p.sty]||STY.steady).n+'）':NET.mode!=='off'&&!mine(i)?' 🌐':''}${stOf(i)?' 🚉'+stOf(i):''}${p.hand.length?` <span class="hcnt" title="手牌張數">🂠${p.hand.length}</span>`:''}</td><td>${p.cash}</td><td>${Math.round(hv(i))}</td><td>${Math.round(total(i))}</td></tr>`).join('');
+ $('#log').innerHTML=logs.slice(0,8).map(t=>`<div>${t}</div>`).join('');
+ if((ph==='act'||ph==='choice'||ph==='travel')&&ctrl(T)||ph==='auction'&&auc&&ctrl(auc.active[auc.idx]))tick();
+ renderNet();if(NET.mode==='host')queueSync();
+}
+/* ---------- 美術：建築 ---------- */
+const INK='#2a2f3d',WH='#ffffff';
+function wins(x,y,w,h,c,r,f){let s='';const cw=w/c,rh=h/r;for(let a=0;a<c;a++)for(let b=0;b<r;b++)s+=`<rect x="${(x+a*cw+cw*.28).toFixed(1)}" y="${(y+b*rh+rh*.28).toFixed(1)}" width="${(cw*.44).toFixed(1)}" height="${(rh*.44).toFixed(1)}" fill="${f}"/>`;return s}
+function kit(F,W){
+ const o=x=>x===undefined?'':` opacity="${x}"`,K={};
+ K.R=(x,y,w,h,f=F,op)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${o(op)}/>`;
+ K.Pg=(p,f=F,op)=>`<polygon points="${p}" fill="${f}"${o(op)}/>`;
+ K.Pa=(d,f=F,op)=>`<path d="${d}" fill="${f}"${o(op)}/>`;
+ K.Ci=(x,y,r,f=F,op)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${o(op)}/>`;
+ K.Ln=(a,b,c,d,st=INK,w=1)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${st}" stroke-width="${w}" stroke-linecap="round"/>`;
+ K.box=(x,y,w,h,f=F,cc=0,rr=0)=>K.R(x,y,w,h,f)+K.R(x+w,y+1.2,2.2,h-1.2,f)+K.R(x+w,y+1.2,2.2,h-1.2,'#000',.28)+K.R(x,y,w,1.1,WH,.28)+(cc&&rr?wins(x+.5,y+1.5,w-1,h-2.5,cc,rr,W):'');
+ return K;
+}
+const svgWrap=s=>`<svg class="bg" viewBox="0 -6 40 48" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${s}<rect x="0" y="40" width="40" height="1.5" fill="var(--mu)" opacity=".45"/></svg>`;
+function stArt(c){
+ const F='var(--st)',W=c.own>=0?'var(--lit)':'var(--win)',G=40,{R,Pg,Pa,Ci,Ln,box}=kit(F,W);let s='';
+ if(c.si===0){
+  s+=R(2,G-9,27,9,F,.8)+wins(2,G-9,27,9,5,1,W)+R(31,G-26,4,26)+R(28.5,G-31,9,5)+wins(28.5,G-31,9,5,3,1,W)+R(32,G-34,2,3);
+  s+=Pa(`M3 ${G-20} L17 ${G-21} L22 ${G-27} L24.5 ${G-27} L22 ${G-21} L27 ${G-21.3} L29 ${G-23.5} L30.5 ${G-23.5} L29.5 ${G-19.5} L22 ${G-18.5} L24.5 ${G-13} L22 ${G-13} L17 ${G-18.5} L3 ${G-19} Z`,F,.9);
+ }else if(c.si===1){
+  if(CT==='us'){s+=R(9,G-9,22,1.4,INK)+R(9,G-9,1.2,9,INK)+R(29.8,G-9,1.2,9,INK);for(let i=0;i<4;i++)s+=R(12,G-7.5+i*2,16,1.2,F,.55+i*.12);
+   s+=R(4,G-19,1.4,19,INK)+Ci(4.7,G-20.5,2.5,'#43b05c')+R(34.6,G-19,1.4,19,INK)+Ci(35.3,G-20.5,2.5,'#43b05c')+R(12,G-16,16,5)+Ci(20,G-13.5,1.6,WH)}
+  else if(CT==='jp'){s+=box(3,G-13,33,13,F)+R(5,G-10,29,7,W)+Pa(`M0 ${G-13} L20 ${G-19} L40 ${G-13} Z`)+Ci(20,G-15.6,2.6,WH)+Ln(20,G-15.6,20,G-17.4,INK,.6)+Ln(20,G-15.6,21.3,G-15.6,INK,.6)+R(3,G-3,33,1.4,'#3aa655')}
+  else{s+=R(4,G-15,32,15)+wins(4,G-15,32,9,6,1,W)+R(15,G-25,10,10)+Pg(`13,${G-25} 20,${G-31} 27,${G-25}`);
+   s+=Ci(20,G-20.5,3.2,W)+Ln(20,G-20.5,20,G-22.6,F,.8)+Ln(20,G-20.5,21.6,G-20.5,F,.8)+Pa(`M16 ${G} V${G-4.5} A4 4 0 0 1 24 ${G-4.5} V${G} Z`,'var(--tile)',.9)}
+ }else{
+  if(CT==='us'){s+=box(3,G-14,25,11)+box(27,G-18,8,15)+R(29,G-16,4,3,W)+R(3,G-8,32,1.4,WH)+[7,13,22,31].map(x=>Ci(x,G-2,2,INK)).join('')+R(0,G-.6,40,.6,INK)}
+  else if(CT==='jp'){s+=R(0,G-18,40,1.6)+R(3,G-18,1.2,7)+R(35,G-18,1.2,7)+Pa(`M1 ${G-1} L24 ${G-1} Q37 ${G-1.5} 39.5 ${G-4} Q30 ${G-11} 18 ${G-11} L1 ${G-11} Z`,'#f4f6fa')+R(1,G-5,29,1.6,'#2a5bd7');for(let x=3;x<20;x+=4)s+=R(x,G-9,2.6,2,'#2a3550',.8)}
+  else{s+=Pa(`M2 ${G-11} Q20 ${G-30} 38 ${G-11} Z`,F,.85)+R(5,G-11,30,7,F,.7)+wins(5,G-11,30,7,6,1,W);
+   s+=Pa(`M1 ${G-1} L27 ${G-1} Q37 ${G-1.5} 39 ${G-3.5} L28 ${G-4.5} L1 ${G-4.5} Z`)+R(4,G-3.6,20,1.2,W)}
+ }
+ return svgWrap(s);
+}
+function bld(c){
+ const k=c.ind,v=c.v,lv=c.lv,H=lv*5,G=40,F=`var(--c${k})`,W=fullBy(c)>=0?'var(--lit)':'var(--win)';
+ const {R,Pg,Pa,Ci,Ln,box}=kit(F,W),rows=h=>Math.max(1,Math.round(h/5)),n1=x=>x.toFixed(1);
+ const awn=(x,y,w,n)=>{let t='';const sw=w/n;for(let i=0;i<n;i++)t+=Pg(`${n1(x+i*sw)},${y} ${n1(x+(i+1)*sw)},${y} ${n1(x+(i+1)*sw+.6)},${y+4} ${n1(x+i*sw+.6)},${y+4}`,i%2?WH:F);return t};
+ const roofJ=(x,y,w,f=INK)=>Pa(`M${x-3} ${y+.5} Q${x+w/2} ${y-1} ${x+w+3} ${y+.5} L${x+w+1} ${y-2.5} Q${x+w/2} ${y-4} ${x-1} ${y-2.5} Z`,f);
+ const tank=(x,w,h)=>R(x,G-h,w,h)+R(x+w*.68,G-h,w*.32,h,'#000',.2)+`<ellipse cx="${x+w/2}" cy="${G-h}" rx="${w/2}" ry="1.5" fill="${WH}" opacity=".55"/>`;
+ const smoke=(x,y)=>Ci(x,y,2,'var(--mu)',.45)+Ci(x+2.5,y-3.5,1.5,'var(--mu)',.3);
+ const flame=(x,y)=>Pa(`M${x} ${y} q-2.4 -3 0 -6.5 q2.4 3.5 0 6.5Z`,'#ff8a3d');
+ const car=(x,f)=>Pa(`M${x} ${G-1.5} L${x} ${G-4} L${x+3} ${G-4.6} L${x+5} ${G-7} L${x+10} ${G-7} L${x+12.5} ${G-4.6} L${x+15} ${G-4} L${x+15} ${G-1.5} Z`,f)+R(x+5.6,G-6.3,3,1.9,'#9fc6ec')+R(x+9.1,G-6.3,2.5,1.9,'#9fc6ec')+Ci(x+3.6,G-1.6,1.6,INK)+Ci(x+11.4,G-1.6,1.6,INK);
+ const crane=(x,h)=>R(x,G-h,1.6,h,INK,.85)+R(x-14,G-h,17.5,1.6,INK,.85)+Ln(x-11,G-h+1.6,x-11,G-h+6,INK,.6)+R(x-12.6,G-h+6,3.2,2);
+ const boxes=(rws,x0,cols,yb)=>{let t='';const cc=['var(--c0)','var(--c1)','var(--c2)','var(--c3)'];for(let r=0;r<rws;r++)for(let q=0;q<cols;q++){const x=x0+q*7.2,y=yb-4.6-r*4.6;t+=R(x,y,6.8,4.2,cc[(q+r*2+v)%4])+R(x,y,6.8,.8,WH,.35)}return t};
+ const temple=(x,y,w)=>{let t=R(x,G-3,w,3)+R(x+1.5,y,w-3,1.8);const sp=(w-6)/4;for(let i=0;i<5;i++)t+=R(n1(x+2+i*sp),y+1.8,2.2,G-3-y-1.8,F,.85);return t};
+ const spire=(x,y,len)=>Ln(x,y,x,y-len,INK,1)+Ci(x,y-len,1.1,'#ff4d3d');
+ const excav=x=>R(x-1,G-2.6,14,2.6,INK)+R(x,G-6.4,12,4)+R(x+1,G-10.5,6.5,4.2)+R(x+2,G-9.6,3.4,2.6,W)+Pa(`M${x+7} ${G-9} L${x+14} ${G-16} L${x+15.6} ${G-14.6} L${x+9} ${G-7.4} Z`)+Pa(`M${x+14} ${G-16} L${x+19.5} ${G-10.2} L${x+18} ${G-9} L${x+13.2} ${G-14.2} Z`)+Pg(`${x+17.5},${G-10.5} ${x+22},${G-8} ${x+19},${G-4.6}`,INK);
+ const fab=(x,w)=>box(x,G-9,w,9)+R(x+1,G-6,w-2,1.6,W);
+ let s='';
+ if(CT==='tw'){
+  if(k===3){
+   if(v===0){if(H)s+=box(7,G-13-H,26,H,F,4,lv);s+=box(4,G-13,32,13)+R(6,G-8.5,18,7.5,W)+R(26.5,G-8.5,6,8.5,INK,.55)+awn(3,G-13,34,7)}
+   else if(v===1){const t=G-12-H;if(H)s+=box(7,t,26,H,F,4,lv);s+=box(5,G-12,30,12,F,5,2)+R(16,G-5,8,5,INK,.55)+Ci(20,t-4.5,5,WH)+Ci(20,t-4.5,3.3)+R(19.2,t-.6,1.6,1,INK)}
+   else if(v===2){const hh=11+H;s+=box(6,G-hh,28,hh,F,4,rows(hh))+Pa(`M10 ${G-hh} A10 9 0 0 1 30 ${G-hh} Z`)+R(18.7,G-hh-7.5,2.6,6,WH)+R(16.9,G-hh-5.7,6.2,2.6,WH)}
+   else{const hh=20+H;s+=box(12,G-hh,16,hh,F,3,rows(hh))+box(2,G-9,35,9)+R(4,G-5.5,30,4.5,W)+awn(1,G-9,37,8)}
+  }else if(k===2){
+   if(v===0){const t=G-17-H;s+=box(1,G-8,10,8,F,2,1)+Pg(`12,${G} 25,${G} 22,${t} 15,${t}`)+R(14,t-4,9,4)+R(16,G-7,5,4,'#ffb347')+R(29,t-6,3.6,G-t+6,INK,.75)+smoke(31,t-9)+Ln(22,t+2,29,t+4,INK,1)}
+   else if(v===1){const a=H*.6;s+=tank(2,9,10+a)+tank(12,9,14+a)+tank(22,8,9+a)+R(33,G-24-H,2,24+H,INK,.75)+flame(34,G-24-H)}
+   else if(v===2)s+=boxes(1+lv,2,3,G)+crane(35,20+H);
+   else s+=Pa(`M1 ${G-5} L39 ${G-5} L36 ${G} L4 ${G} Z`,INK,.85)+boxes(1+lv,5,3,G-5)+box(29,G-13,6,8,WH)+R(30,G-11.5,4,1.4,INK,.5);
+  }else if(k===1){
+   if(v===0){if(H)s+=box(11,G-17-H,18,H,F,3,lv);s+=temple(3,G-16,34)+Pg(`3,${G-16} 20,${G-22} 37,${G-16}`)+Ci(20,G-18.6,1.4,W)}
+   else if(v===1){const hh=20+H;s+=box(10,G-hh,20,hh,F,3,rows(hh))+box(13,G-hh-4,14,4)+box(16,G-hh-7,8,3)+Ln(20,G-hh-7,20,G-hh-11,INK,1)}
+   else if(v===2){const a=17+H,b=21+H;s+=box(4,G-a,12,a,F,2,rows(a))+box(22,G-b,12,b,F,2,rows(b))+R(16,G-13,6,2,INK,.6)}
+   else{const hh=22+H;s+=box(12,G-hh,16,hh,F,3,rows(hh))+Pg(`12,${G-hh} 20,${G-hh-5} 28,${G-hh}`)+spire(20,G-hh-5,4)}
+  }else{
+   if(v===0){const hh=8+H;s+=fab(2,34)+box(5,G-9-hh,11,hh,F,2,rows(hh))}
+   else if(v===1){const hh=10+H;s+=fab(2,34)+box(22,G-9-hh,12,hh,F,2,rows(hh))+R(25,G-12-hh,6,3)}
+   else if(v===2){const hh=12+H;s+=fab(2,34)+box(14,G-9-hh,12,hh,F,2,rows(hh))+spire(20,G-9-hh,5)}
+   else{const a=12+H,b=16+H;s+=fab(1,36)+box(4,G-9-a,10,a,F,2,rows(a))+box(22,G-9-b,13,b,F,2,rows(b))+R(1,G-5,36,1.4,W)+spire(28.5,G-9-b,4)}
+  }
+ }else if(CT==='us'){
+  if(k===3){
+   if(v===0){const y=G-24-H;if(H)s+=box(4,G-11-H,22,H,F,4,lv);s+=box(3,G-11,24,11)+R(5,G-8,18,6,W)+R(3,G-11,24,2,WH,.85)+R(31.5,y+2,1.6,22+H,INK)+Pa(`M27.6 ${y} A5.3 4.2 0 0 1 38 ${y} Z`,'#e9a23b')+R(27.8,y,10,1.6,'#6b3a1e')+R(27.8,y+1.6,10,.9,'#5bbf4a')+R(28.3,y+2.5,9,1.9,'#e9a23b')}
+   else if(v===1){const hh=12+H*.6;let t=box(2,G-hh,34,hh);for(let x=4;x<35;x+=3)t+=R(x,G-hh+1.5,.6,hh-1.5,'#000',.12);s+=t+R(15,G-6,9,6,INK,.6)+R(4,G-hh+2,12,3,WH)+R(5,G-hh+2.8,10,1.4)}
+   else if(v===2){const hh=12+H*.6;s+=box(3,G-hh,24,hh,F,4,rows(hh))+Pa(`M30 ${G} L30 ${G-12-H} Q30 ${G-15-H} 32.2 ${G-17-H} L32.2 ${G-21-H} L34.6 ${G-21-H} L34.6 ${G-17-H} Q36.8 ${G-15-H} 36.8 ${G-12-H} L36.8 ${G} Z`)+R(30,G-9-H*.5,6.8,3,WH,.85)+R(32,G-22-H,2.8,1.2,INK)}
+   else{const r=11+H*.3,cy=G-r-4;let t=`<circle cx="21" cy="${cy}" r="${r}" fill="none" stroke="${F}" stroke-width="1.4"/>`;
+    for(let a=0;a<8;a++){const x=n1(21+r*Math.cos(a*Math.PI/4)),y=n1(cy+r*Math.sin(a*Math.PI/4));t+=Ln(21,cy,x,y,F,.6)+Ci(x,y,1.7,['var(--c0)','var(--c1)','var(--c2)','#ff5a4e'][a%4])}
+    s+=t+Ln(21,cy,15,G,INK,1.2)+Ln(21,cy,27,G,INK,1.2)+Ci(21,cy,1.8,INK)+box(1,G-7,8,7)+Pg(`1,${G-7} 5,${G-11} 9,${G-7}`,WH)}
+  }else if(k===2){
+   if(v===0){const hh=10+H;s+=box(1,G-hh,10,hh,F,2,rows(hh))+excav(14)}
+   else if(v===1){const t=G-22-H;s+=Pa(`M2 ${G} L2 ${G-8} Q20 ${t} 38 ${G-8} L38 ${G} Z`)+R(10,G-9,20,9,INK,.55)+R(10,G-9,20,1,WH,.4)+Pa('M6 2 L22 1.4 L27 -3.6 L29.6 -3.6 L27.2 1.2 L33 1 L35 -1.4 L36.4 -1.4 L35.4 2.8 L27.2 3.4 L29.6 8 L27 8 L22 3.6 L6 3.2 Z',INK,.8)}
+   else if(v===2)s+=tank(1,8,9)+tank(10,8,11)+R(21,G-20-H,3,20+H,INK,.75)+R(26,G-15-H,3,15+H,INK,.75)+R(19,G-10,14,1.2,INK,.6)+flame(22.5,G-20-H)+R(32,G-8,6,8)+Pg(`32,${G-8} 35,${G-11} 38,${G-8}`);
+   else{const hh=12+H*.5;s+=box(2,G-hh,35,hh)+R(2,G-hh+3,35,2,W);for(let x=4;x<34;x+=6)s+=Pg(`${x},${G-hh} ${x+5},${G-hh} ${x+6},${G-hh-2.5} ${x+1},${G-hh-2.5}`,'#2c3e66');s+=car(12,'#eef1f6')}
+  }else if(k===1){
+   if(v===0){if(H)s+=box(11,G-15-H,18,H,F,3,lv);s+=temple(3,G-14,34)+Pa(`M12 ${G-14} A8 6.5 0 0 1 28 ${G-14} Z`)+R(19,G-23,2,3)+Ci(20,G-23.4,1.2,W)}
+   else if(v===1){const hh=22+H;s+=box(11,G-hh,18,hh,F,3,rows(hh))+R(11,G-hh,18,hh,'#0b1d3a',.18)+Pg(`11,${G-hh} 29,${G-hh-5} 29,${G-hh}`)}
+   else if(v===2){const hh=17+H;s+=box(8,G-hh,24,hh,F,4,rows(hh))+box(11,G-hh-5,18,5)+box(14,G-hh-9,12,4)+box(17,G-hh-12,6,3)+spire(20,G-hh-12,3)}
+   else{const hh=22+H,y=G-hh;s+=box(12,y,16,hh,F,3,rows(hh))+Pa(`M12 ${y} Q20 ${y-9} 28 ${y} Z`)+Pa(`M14.5 ${y} Q20 ${y-6} 25.5 ${y} Z`,W,.9)+Pa(`M17 ${y} Q20 ${y-3.4} 23 ${y} Z`)+spire(20,y-7.5,3)}
+  }else{
+   if(v===0){const hh=10+H;s+=box(2,G-9,22,9,F,5,1)+box(21,G-hh,13,hh,F,3,rows(hh))+Ci(6,G-12,3.2,'#4caf50')+R(5.6,G-9.5,.9,3,'#6d4c41')+Ci(12,G-11.5,2.6,'#43a047')}
+   else if(v===1){const hh=22+H;s+=box(10,G-hh,20,hh,F,4,rows(hh))+R(10,G-hh,20,2,W)}
+   else if(v===2){const y=G-11-H*.5;s+=`<ellipse cx="20" cy="${G-5}" rx="18" ry="5" fill="${F}"/>`+R(2,y,36,G-5-y)+R(2,y+2.5,36,1.6,W)+`<ellipse cx="20" cy="${y}" rx="18" ry="5" fill="${F}"/>`+`<ellipse cx="20" cy="${y}" rx="12" ry="3" fill="#7cc46b"/>`+Ci(16,y-.5,1.4,'#3f8f3a')+Ci(23,y,1.2,'#3f8f3a')}
+   else{const hh=20+H;s+=Pg(`13,${G} 27,${G} 29,${G-hh} 20,${G-hh-9} 11,${G-hh+3}`)+Pg(`20,${G-hh-9} 29,${G-hh} 27,${G} 20,${G}`,'#000',.22)+Ln(14,G-6,26,G-12,W,.8)+Ln(13.5,G-13,27.5,G-19,W,.8)+Ln(13,G-20,28,G-26,W,.8)}
+  }
+ }else{
+  if(k===3){
+   if(v===0){const hh=12+H;s+=box(6,G-hh,28,hh,F,4,rows(hh))+roofJ(5,G-hh,30)+R(15,G-6,10,4.5,'#22305a')+R(19.6,G-6,.8,4.5,WH,.7)+R(15,G-1.5,10,1.5,INK,.5)}
+   else if(v===1){const hh=20+H;let t=box(8,G-hh,22,hh);for(let y=G-hh+3;y<G-3;y+=4)t+=R(10,y,18,1.6,W);s+=t+R(3,G-hh+2,3.2,15,WH)+R(3.8,G-hh+3.5,1.6,12,'#e2504a')+box(12,G-hh-3,14,3,WH)}
+   else if(v===2){const hh=13+H;s+=box(4,G-hh,32,hh)+R(6,G-9,28,8,W)+R(9,G-hh+1.5,22,3,WH)+R(10,G-hh+2.2,20,1.6)}
+   else{const hh=16+H,y=G-hh;s+=box(6,y,28,hh,WH)+R(6,y+4,28,3)+wins(7,y+8,26,hh-9,5,rows(hh-9),F)+Pg(`20,${y-8} 21.6,${y-4.6} 25.3,${y-4.6} 22.3,${y-2.4} 23.4,${y+1} 20,${y-1} 16.6,${y+1} 17.7,${y-2.4} 14.7,${y-4.6} 18.4,${y-4.6}`,'#ffc83d')}
+  }else if(k===2){
+   if(v===0){const hh=9+H;s+=box(1,G-hh,11,hh,F,2,rows(hh))+excav(15)}
+   else if(v===1)s+=Pa(`M1 ${G-6} L37 ${G-6} L34 ${G} L5 ${G} Z`,INK,.85)+box(24,G-13,8,7,WH)+R(25,G-11.5,6,1.3,INK,.5)+R(6,G-9,14,3)+crane(37.5,22+H);
+   else if(v===2){const hh=12+H*.6;let t=box(2,G-hh,32,hh,F,5,rows(hh));for(let x=2;x<34;x+=8)t+=Pg(`${x},${G-hh} ${x+8},${G-hh} ${x+8},${G-hh-5}`,F,.85);s+=t+car(13,'#eef1f6')}
+   else{const hh=14+H*.6;s+=box(1,G-hh,36,hh,F,7,rows(hh))+car(3,'#e8453c')+car(21,'#eef1f6')}
+  }else if(k===1){
+   if(v===0){if(H)s+=box(12,G-13-H,16,H,F,3,lv);let t=box(5,G-13,30,13,WH)+R(5,G-5,30,5,INK,.85);for(let x=7;x<35;x+=3)t+=Ln(x,G-4.6,x+2,G-.6,WH,.4);s+=t+roofJ(5,G-13,30,INK)+R(17,G-10,6,5)}
+   else if(v===1){const hh=21+H;s+=box(10,G-hh,20,hh,F,3,rows(hh))+box(13,G-hh-4,14,4,WH)+Ci(20,G-hh-2,1.4,'#e5342f')}
+   else if(v===2){const hh=20+H;s+=box(4,G-hh,11,hh,F,2,rows(hh))+box(24,G-hh,11,hh,F,2,rows(hh))+R(4,G-hh-3,33,3)+Ci(19.5,G-hh+2.4,3.6)+Ci(19.5,G-hh+2.4,2.1,'var(--tile)')}
+   else{const hh=24+H;s+=box(12,G-hh,16,hh,F,3,rows(hh))+R(14,G-hh-3,12,3)+spire(20,G-hh-3,5)}
+  }else{
+   if(v===0){const hh=12+H,cx=31,cy=G-17;let g='';for(let a=0;a<8;a++){const an=a*Math.PI/4;g+=`${n1(cx+6.2*Math.cos(an-.2))},${n1(cy+6.2*Math.sin(an-.2))} ${n1(cx+6.2*Math.cos(an+.2))},${n1(cy+6.2*Math.sin(an+.2))} ${n1(cx+4.4*Math.cos(an+Math.PI/8))},${n1(cy+4.4*Math.sin(an+Math.PI/8))} `}
+    s+=box(2,G-hh,24,hh,F,4,rows(hh))+R(30,cy,2,G-cy,INK,.6)+Pg(g,INK,.85)+Ci(cx,cy,4.4,INK,.85)+Ci(cx,cy,1.8,'var(--tile)')}
+   else if(v===1)s+=box(4,G-17-H,16,17+H,F,3,rows(17+H))+Pg(`27,${G} 35,${G} 31.6,${G-26-H} 30.4,${G-26-H}`,INK,.75)+Ln(28,G-6,34,G-12,'var(--tile)',.6)+Ln(34,G-6,28,G-12,'var(--tile)',.6)+Pa(`M33 ${G-20-H} a4 4 0 0 1 4 4 Z`,WH)+Ci(31,G-27-H,1.1,'#ff4d3d');
+   else if(v===2){const hh=22+H;s+=box(10,G-hh,20,hh)+R(12,G-hh+2,16,10,'#16213e')+R(13,G-hh+3,4.5,8,'var(--c1)',.9)+R(17.8,G-hh+3,4.5,8,'var(--c2)',.9)+R(22.6,G-hh+3,4.5,8,'var(--c3)',.9)+wins(11,G-hh+13,18,hh-14,3,rows(hh-14),W)}
+   else{const hh=12+H;s+=fab(2,34)+box(15,G-9-hh,12,hh,F,2,rows(hh))+roofJ(15,G-9-hh,12,INK)}
+  }
+ }
+ return svgWrap(s);
+}
+/* ---------- 美術：中央地標造景 ---------- */
+function scene(ct,id){
+ const o=x=>x?` opacity="${x}"`:'';
+ const R=(x,y,w,h,f,op)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${o(op)}/>`,Ci=(x,y,r,f,op)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${o(op)}/>`,
+  Pa=(d,f,op)=>`<path d="${d}" fill="${f}"${o(op)}/>`,Pg=(p,f,op)=>`<polygon points="${p}" fill="${f}"${o(op)}/>`,
+  Ln=(a,b,c,d,st,w,op)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${st}" stroke-width="${w}"${o(op)}/>`;
+ let s=`<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--skyA)"/><stop offset="1" style="stop-color:var(--skyB)"/></linearGradient></defs>`+R(0,0,200,200,`url(#sk${id})`);
+ s+=[[18,22],[44,40],[92,14],[118,34],[176,18],[188,48],[62,10],[140,8],[30,70],[104,58]].map(([x,y])=>Ci(x,y,1.1,'var(--star)')).join('');
+ if(ct==='tw'){
+  s+=Ci(56,64,17,'var(--sun)')+Pa('M0 150 L24 118 L46 134 L76 104 L104 136 L128 114 L160 142 L200 122 L200 200 L0 200Z','var(--far)')+Pa('M0 166 Q50 146 100 160 T200 156 L200 200 L0 200Z','var(--hill)');
+  s+=R(22,150,52,22,'var(--temple)')+R(26,154,4,18,'var(--roof)',.35)+R(66,154,4,18,'var(--roof)',.35)+R(42,156,12,16,'var(--roof)');
+  s+=Pa('M12 151 Q48 143 84 151 L88 144 Q81 147 75 145 L21 145 Q15 147 8 144 Z','var(--roof)')+R(34,141,28,4,'var(--temple)')+Pa('M24 141 Q48 136 72 141 L76 134 Q70 138 66 137 L30 137 Q26 138 20 134 Z','var(--roof)');
+  s+=Ln(30,151,30,155,'var(--roof)',.8)+Ln(66,151,66,155,'var(--roof)',.8)+Ci(30,158,3.2,'#ff5a3c')+Ci(66,158,3.2,'#ff5a3c');
+  const X=150;s+=R(X-17,160,34,12,'var(--lmk)');
+  for(let i=0;i<8;i++){const yb=160-9*i,yt=yb-9;s+=Pg(`${X-7},${yb} ${X+7},${yb} ${X+10.5},${yt} ${X-10.5},${yt}`,'var(--lmk)')+Ln(X-9,yt+3,X+9,yt+3,'var(--lmkW)',1.2,.85)+Ln(X-8,yt+6,X+8,yt+6,'var(--lmkW)',1,.55)}
+  s+=R(X-5,78,10,10,'var(--lmk)')+R(X-3,70,6,8,'var(--lmk)')+Ln(X,70,X,42,'var(--lmk)',1.6)+Ci(X,42,1.6,'#ff4d3d')+Ci(X,165,3,'var(--lmkW)',.8);
+  s+=R(0,172,200,28,'var(--ground)');
+ }else if(ct==='us'){
+  s+=Ci(166,48,12,'var(--sun)');
+  [[84,128,12],[98,112,14],[114,124,12],[126,104,12],[168,118,14],[184,98,16]].forEach(([x,y,w])=>s+=R(x,y,w,172-y,'var(--far)'));
+  const X=150;s+=R(X-12,100,24,72,'var(--lmk)')+R(X-8,86,16,14,'var(--lmk)')+R(X-5,74,10,12,'var(--lmk)')+R(X-2,64,4,10,'var(--lmk)')+Ln(X,64,X,36,'var(--lmk)',1.6)+Ci(X,36,1.6,'#ff4d3d');
+  for(let y=106;y<170;y+=6)s+=Ln(X-9,y,X+9,y,'var(--lmkW)',1,.6);
+  s+=R(0,164,126,36,'var(--water)')+R(126,172,74,28,'var(--ground)');
+  for(let x=6;x<120;x+=22)s+=Ln(x,178,x+10,178,'var(--skyB)',1,.5);
+  s+=R(24,158,48,8,'var(--ground)')+Pg('36,158 60,158 57,132 39,132','var(--ped)')+R(37,128,22,5,'var(--ped)');
+  s+=Pa('M41 128 L55 128 L53 101 Q52 93 48 91 Q44 93 43 101 Z','var(--lib)')+Ci(48,87,3.6,'var(--lib)');
+  for(let a=-2;a<=2;a++)s+=Ln(48,85,48+a*2.4,79+Math.abs(a)*1.2,'var(--lib)',1.2);
+  s+=Pa('M50 97 L55.5 72 L58.5 73 L53.2 98 Z','var(--lib)')+R(55,66,4.8,6.5,'var(--lib)')+Pa('M57.4 66 q-3 -4 0 -8.5 q3 4.5 0 8.5Z','#ffb636')+R(40,99,4,8,'var(--lib)');
+ }else{
+  s+=Ci(62,62,22,'var(--sun)')+Pa('M-10 172 L66 98 Q75 92 84 98 L170 172 Z','var(--far)')+Pa('M55 109 L66 98 Q75 92 84 98 L95 109 L88 106 L82 111 L76 105 L69 111 L62 106 Z','var(--snow)');
+  s+=Pa('M92 148 Q110 144 128 148 L129 143.5 Q110 140 91 143.5 Z','var(--torii)')+R(97,147,3.2,25,'var(--torii)')+R(120,147,3.2,25,'var(--torii)')+R(95,153,30,2.6,'var(--torii)')+R(108.4,148,3,5,'var(--torii)');
+  const X=160,hw=y=>4+18*(y-96)/76;
+  s+=Pg(`${X-22},172 ${X+22},172 ${X+4},96 ${X-4},96`,'var(--tt)');
+  [[136,142],[110,114]].forEach(([a,b])=>s+=Pg(`${X-hw(a)},${a} ${X+hw(a)},${a} ${X+hw(b)},${b} ${X-hw(b)},${b}`,'var(--lmkW)'));
+  for(let y=146;y<166;y+=8)s+=Ln(X-hw(y)+2,y,X+hw(y+8)-2,y+8,'var(--lmkW)',.7,.55)+Ln(X+hw(y)-2,y,X-hw(y+8)+2,y+8,'var(--lmkW)',.7,.55);
+  s+=R(X-12,118,24,6,'var(--tt)')+R(X-10,119.5,20,2,'var(--lmkW)',.85)+Pg(`${X-4},96 ${X+4},96 ${X+2},72 ${X-2},72`,'var(--tt)')+R(X-6,80,12,4,'var(--tt)')+R(X-5,81,10,1.4,'var(--lmkW)',.85);
+  s+=Ln(X,72,X,40,'var(--tt)',1.6)+Ln(X,52,X,58,'var(--lmkW)',1.8)+Ci(X,40,1.6,'#ff4d3d');
+  s+=Pa('M24 172 L27 150 L22 140 L26 139 L29 147 L33 136 L36 137 L31 152 L30 172 Z','var(--bark)');
+  [[18,138,9],[30,130,10],[42,138,9],[26,146,8],[38,146,7]].forEach(([x,y,r])=>s+=Ci(x,y,r,'var(--sakura)',.92));
+  s+=R(0,172,200,28,'var(--ground)');
+ }
+ return `<svg class="scene" viewBox="0 0 200 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`;
+}
+const kfmt=v=>v>=1000?(v/1000).toFixed(1).replace(/\.0$/,'')+'k':v;
+const pc=c=>`<i class="pc" style="background:${c}"></i>`;
+const gpos=i=>i<=6?[6-i,0]:i<=12?[0,i-6]:i<=18?[i-12,6]:[6,24-i]; // 起點在左下角，順時針前進
+if(typeof document!=='undefined'&&document.body){
+ if(!(typeof window!=='undefined'&&window.claude&&window.claude.use)){const r=document.getElementById&&document.getElementById('ruleNet');if(r)r.remove()}
+ setup();
+ if(typeof window!=='undefined'&&window.claude&&window.claude.use)window.claude.use('room').then(r=>{NET.lobbyNs=r||null;
+  const h=(location.hash||'').slice(1).toLowerCase();if(r&&/^[a-z0-9]{3,12}$/.test(h)&&NET.mode==='off')joinRoom(h);else if(!inGame)setup()},()=>{});
+}
+</script></body></html>
