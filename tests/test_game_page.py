@@ -85,3 +85,27 @@ def test_strategy_cards_have_hover_tilt_and_shine():
     assert "addEventListener('pointermove'" in html
     # 減少動態效果時關閉傾斜與掃光
     assert "prefers-reduced-motion: reduce" in html
+
+
+def test_company_tiles_open_detail_panel():
+    html = _get("/game").get_data(as_text=True)
+    assert "function showDetail(i)" in html and "d.onclick=()=>showDetail(i)" in html
+    for label in ("股東結構", "開發市場", "股價走勢", "產業狀況"):
+        assert label in html
+    assert "function recordHist()" in html          # 每回合記錄股價供走勢圖使用
+
+
+def test_acquisition_from_players_is_negotiated_tender():
+    html = _get("/game").get_data(as_text=True)
+    # 不再以 1.2 倍向其他股東強制收購；改為現金＋持股的要約，可還價
+    assert "Math.round(u*1.2)" not in html and "offerPrice" not in html
+    assert "function startDeal(d)" in html and "const DEAL_SEC=30,DEAL_ROUNDS=3;" in html
+    assert "加上${e.mode==='build'?'我的'" in html     # 可用自己的持股支付
+    assert "還價" in html and "r.on('deal'" in html     # 線上對手也能收到要約並還價
+
+
+def test_strategy_cards_have_painted_art():
+    html = _get("/game").get_data(as_text=True)
+    assert "function cardArt(id)" in html and 'class="art"' in html
+    for cid in ("fix", "rail", "short", "poach", "tax", "strike", "seize", "pill", "stop", "legal", "buyback", "capup", "fund", "bid"):
+        assert f"case '{cid}':" in html
