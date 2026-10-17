@@ -57,3 +57,13 @@ def test_game_popups_wait_twenty_seconds():
     html = _get("/game").get_data(as_text=True)
     assert "const POPUP_SEC=20;" in html
     assert "知道了（${n}）" in html
+
+
+def test_game_has_desktop_layout():
+    html = _get("/game").get_data(as_text=True)
+    # 電腦版：棋盤依視窗高度放大置左、操作面板放右側，不可退回只有 540px 的手機欄寬。
+    css = html[html.index("@media (min-width:1024px){"):html.index("</style>")]
+    assert ".wrap{max-width:1440px" in css
+    assert "#game:not([hidden]){--bs:" in css and "100vh" in css
+    assert "grid-template-columns:var(--bs) minmax(380px,1fr)" in css
+    assert "position:sticky" in css
