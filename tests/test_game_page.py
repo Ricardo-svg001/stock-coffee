@@ -31,10 +31,11 @@ def test_game_page_served_at_game():
         assert 'id="board"' in html
 
 
-def test_game_page_hides_claude_only_online_mode():
+def test_game_page_enables_site_online_mode():
     html = _get("/game").get_data(as_text=True)
-    # 線上對戰依賴 claude.ai 的即時房間；在自架網站上沒有 window.claude 時要整段隱藏。
-    assert "if(!(typeof window!=='undefined'&&window.claude&&window.claude.use))return '';" in html
+    # 本站用 HTTP 輪詢房間中繼（game_rooms.py）；頁面要注入 API 位置才會顯示「建立線上房間」。
+    assert '<script>window.SC_GAME_API="/api/game";</script>' in html
+    assert "function httpRooms(base)" in html
     assert 'id="ruleNet"' in html
 
 
