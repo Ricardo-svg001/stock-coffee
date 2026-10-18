@@ -109,3 +109,11 @@ def test_strategy_cards_have_painted_art():
     assert "function cardArt(id)" in html and 'class="art"' in html
     for cid in ("fix", "rail", "short", "poach", "tax", "strike", "seize", "pill", "stop", "legal", "buyback", "capup", "fund", "bid"):
         assert f"case '{cid}':" in html
+
+
+def test_ai_tender_uses_published_acceptance_rules():
+    html = _get("/game").get_data(as_text=True)
+    # 一般 1.5 倍 70%；能讓對方達 75% 或連線時 1.3 倍 60%；每 0.1 倍 +10%
+    assert "const RULE={base:1.5,p0:.7,sBase:1.3,sP0:.6,step:1,cap:.98};" in html
+    assert "function stratFor(s,d)" in html and "function sellerEval(s,d)" in html
+    assert "電腦收購標準" in html     # 擬約時顯示標準與同意機率
