@@ -329,7 +329,8 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .gcard.back{cursor:default;min-height:0;aspect-ratio:5/7;background:radial-gradient(circle at 50% 45%,rgba(194,244,119,.2),transparent 60%),repeating-linear-gradient(45deg,rgba(194,244,119,.07) 0 2px,transparent 2px 10px),linear-gradient(150deg,#1d2c32,#101a20);border-color:rgba(194,244,119,.35);display:grid;place-items:center}
 .gcard.back b{width:42%;aspect-ratio:1;display:grid;place-items:center;background:var(--ac);color:var(--ac2);font:800 18px/1 var(--fd);clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%)}
 .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0 6px;font-weight:400}
-.hand-peek{display:flex;align-items:center;gap:14px;margin-top:12px}
+.hand-peek{display:flex;align-items:center;gap:8px 10px;margin-top:12px;flex-wrap:wrap}
+.hand-peek button{white-space:nowrap}
 .hand-peek .backs{display:flex;padding-left:10px}
 .hand-peek .gcard.back{width:38px;margin-left:-12px;border-radius:6px}
 .hand-peek .gcard.back b{font-size:9px}
@@ -374,6 +375,13 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .pay-row b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pay-row em{margin-left:auto;font:600 14px var(--fn);font-style:normal;color:#ffb2a8;white-space:nowrap}
 .pay-row em.mu{color:#8e9fa8;font:500 12px var(--fb)}
+.hold-list .hold-row{display:block;padding:0;background:none;border:0;border-radius:0}
+.hold-main{display:flex;align-items:center;gap:10px;width:100%;min-height:0;padding:8px 10px;text-align:left;font-weight:400;background:rgba(13,21,28,.55);border:1px solid var(--bd2);border-radius:10px}
+.hold-row.has-mg .hold-main{border-color:rgba(255,138,122,.35)}
+.mort-bar{display:flex;gap:6px;margin:4px 0 2px}.mort-bar button{flex:1;min-height:34px;padding:4px 8px;font-size:12.5px;font-weight:500}
+.ow b.mg{background:repeating-linear-gradient(45deg,var(--pc) 0 2px,transparent 2px 4px)!important;opacity:.8}
+.tender-cta{margin:12px 0 0;display:flex;flex-direction:column;gap:6px}.tender-cta button{width:100%}.tender-cta small{color:#93a3ab;font-size:12px;text-align:center}
+.seg .dot{width:8px;height:8px;border-radius:50%}
 .income.one{grid-template-columns:1fr}
 .pl-title{display:flex;align-items:center;gap:12px}.pl-title .av{width:44px;height:44px;font-size:24px}.pl-title small{color:#93a3ab;font-size:12.5px}
 .hold-list{display:flex;flex-direction:column;gap:6px}
@@ -572,8 +580,9 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <li>擲骰前進，一年（12 回合）或兩年（24 回合）後總資產（現金＋持股市值＋交通建設）最高者獲勝。</li>
 <li>每家公司分 4 份、每份 25%。踩到公司時可直接買入未發行的股份（單次最多 75%）；踩到無人持股的新公司若沒買足 75%，剩餘部分進入拍賣。</li>
 <li>授權費：踩到有其他人持股的公司，要支付這些持股市值的 1 倍（每 25% = 公司市值 × 0.25），依各股東的持股比例分給股東。熱門時加倍、停工時免付；點公司格可看到每位玩家踩到要付多少。</li>
-<li>要約收購：想買其他玩家的股份，踩到該公司時發出要約，用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 3 輪）。成交即結束回合，被拒絕仍可改做其他行動；每回合限發一次要約、單次最多收購 75%。</li>
+<li>要約收購：輪到你時（擲骰前或行動時），點股東名冊的玩家或按「發出要約」，就能收購對方任一家公司的股份，不必踩到該公司。用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 3 輪）。每回合限發一次要約、單次最多收購 75%，要約結束後回合繼續。</li>
 <li>電腦的收購標準：對價（現金＋持股市值）達被收購股份市值 1.5 倍時有 70% 機率同意；若對價中的持股能讓電腦持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60%。倍數每再高 0.1，同意機率 +10%（最高 98%）。電腦當買方時也照這套標準出價。</li>
+<li>抵押：輪到你時可在自己的玩家資訊卡抵押持股，每 25% 立即取得市值 80% 的現金；抵押中的股份沒有股利與授權費，總資產只算殘值 20%，不能賣出或拿來要約，但仍算你的持股（大股東、全資、連線照算）。贖回需還抵押金額 +10%。</li>
 <li>持有 100% 為全資經營，建築會發光。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
 <li>同一人同時是相鄰同色兩格的大股東（持股超過 50%）即觸發連線，市值與收益 +20%。</li>
 <li>交通建設收購價 300，過路費依持有座數 100／200／300。踩到他人的交通建設付完過路費後可選擇以 450 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
@@ -642,7 +651,14 @@ const unit=c=>Math.round(cap(c)/4);
 const TOLL_X=1; // 授權費：踩到時支付其他玩家持股市值的 1 倍（每 25% = 公司市值 × 0.25），依持股比例分給股東
 const toll=c=>Math.round(cap(c)*TOLL_X*stM(c));
 const upCost=c=>Math.round(c.price*.5),held=c=>c.u.reduce((a,b)=>a+b,0);
-const hv=i=>comps().reduce((a,c)=>a+cap(c)*c.u[i]/4,0);
+// 抵押：每 25% 可借到市值 80% 現金；抵押中的股份沒有股利與授權費，資產只算殘值 20%，贖回需還本金 +10%
+const MORT_LOAN=.8,MORT_RESID=.2,MORT_FEE=1.1;
+const mgOf=(c,j)=>c.mg?c.mg[j]:0,freeU=(c,j)=>c.u[j]-mgOf(c,j);
+const hv=i=>comps().reduce((a,c)=>a+cap(c)*(freeU(c,i)+mgOf(c,i)*MORT_RESID)/4,0);
+const mortCash=c=>Math.round(unit(c)*MORT_LOAN);
+const redeemCost=(c,j)=>mgOf(c,j)?Math.round(c.ml[j]/c.mg[j]*MORT_FEE):0;
+function mortgage(c,j){c.mg[j]++;const a=mortCash(c);c.ml[j]+=a;P[j].cash+=a;return `${P[j].name} 抵押 ${c.name} 25%，取得 ${a}`}
+function redeem(c,j){const per=Math.round(c.ml[j]/c.mg[j]),cost=redeemCost(c,j);P[j].cash-=cost;c.ml[j]-=per;c.mg[j]--;if(!c.mg[j])c.ml[j]=0;return `${P[j].name} 贖回 ${c.name} 25%，支付 ${cost}`}
 const stOf=i=>B.filter(c=>c.t==='s'&&c.own===i).length;
 const stToll=j=>100*stOf(j);
 const total=i=>P[i].cash+hv(i)+stOf(i)*STP;
@@ -698,7 +714,8 @@ const ACT={
  invest:()=>{const c=B[P[T].pos];if(c.t==='o'&&held(c)<4&&P[T].cash>=unit(c))A.invest()},
  acq:()=>{const c=B[P[T].pos];if(c.t!=='o')return;const ap=acqPlan(c,T);if(ap&&ap.n>=2&&P[T].cash>=ap.cost)A.acq()},
  up:()=>{const c=B[P[T].pos];if(c.t==='o'&&c.u[T]>=2&&c.lv<3&&P[T].cash>=upCost(c))A.up()},
- sell:i=>{const c=B[+i];if(c&&c.t==='o'&&c.u[T]>0)A.sell(+i)},
+ sell:i=>{const c=B[+i];if(c&&c.t==='o'&&freeU(c,T)>0)A.sell(+i)},
+ mort:(i,k)=>{const c=B[+i];if(!['roll','act'].includes(ph)||!c||c.t!=='o')return;if(+k>0&&freeU(c,T)>0){say(mortgage(c,T));render()}else if(+k<0&&mgOf(c,T)>0&&P[T].cash>=redeemCost(c,T)){say(redeem(c,T));render()}},
  idle:()=>A.idle(),
  choose:k=>choose(+k),
  travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>0&&d<24))travelTo(d)},
@@ -706,12 +723,12 @@ const ACT={
  pass:()=>bidPass(),
  card:(id,k)=>playCard(id,k),
  ask:ok=>resolveAsk(!!ok),
- tender:o=>{if(ph!=='act'||tendered||!o||typeof o!=='object')return;const c=B[P[T].pos];if(c.t!=='o')return;
-  const d=cleanDeal({ci:P[T].pos,b:T,s:o.s,n:o.n,cash:o.cash,sh:o.sh,r:1});if(d)startDeal(d)},
- tbuild:()=>{if(ph==='act'&&!tExt&&!P[T].ai){tExt=true;startTimer(60);queueSync(true)}},
+ tender:o=>{if(!['roll','act'].includes(ph)||tendered||!o||typeof o!=='object')return;
+  const d=cleanDeal({ci:o.ci,b:T,s:o.s,n:o.n,cash:o.cash,sh:o.sh,r:1});if(d)startDeal(d)},
+ tbuild:()=>{if(['roll','act'].includes(ph)&&!tExt&&!P[T].ai){tExt=true;startTimer(60);queueSync(true)}},
  dresp:r=>{if(NET.ask&&NET.ask.deal)resolveAsk(r&&typeof r==='object'?r:null)}
 };
-const ACT_PH={roll:'roll',invest:'act',acq:'act',up:'act',tender:'act',tbuild:'act',dresp:'deal',sell:'act',idle:'act',choose:'choice',travel:'travel',bid:'auction',pass:'auction',card:'roll'};
+const ACT_PH={roll:'roll',invest:'act',acq:'act',up:'act',dresp:'deal',sell:'act',idle:'act',choose:'choice',travel:'travel',bid:'auction',pass:'auction',card:'roll'};
 function act(n,...a){
  if(NET.mode==='guest'){if(NET.room)NET.room.emit('act',{n,a}).catch(()=>{});return}
  const f=ACT[n];if(f)f(...a);
@@ -736,7 +753,7 @@ function snapshot(){
  if(!inGame)return {lb:1,CT,RO:ROUNDS,md:MODE,se:seatOwner,ai:seatAI,sy:seatSty,nm:seatName.map(cleanName)};
  return {g:1,v:++NET.seq,CT,RO:ROUNDS,md:MODE,R,T,ph,rl:rolling?1:0,di:dice,dR:dRot,tr:traveled?1:0,px,rd:rd.map(x=>+x.toFixed(4)),la:last,
   ev:ev?{m:ev.m,n:ev.name,w:[...ev.wait]}:null,
-  b:B.map(c=>c.t==='o'?[c.u.join(''),c.lv,c.hot,c.halt,c.price,c.mv||0]:c.t==='s'?c.own:0),
+  b:B.map(c=>c.t==='o'?[c.u.join(''),c.lv,c.hot,c.halt,c.price,c.mv||0,c.mg.join(''),c.ml.join(',')]:c.t==='s'?c.own:0),
   p:P.map(p=>[p.cash,p.pos,p.hand.join(','),p.fix||0,p.played?1:0,p.ai?1:0,p.sty||'',cleanName(p.name)]),se:seatOwner,
   pe:pend&&!pend.hand?{t:pend.t,o:pend.o.map(o=>[o.l,o.dis?1:0,o.back?1:0])}:null,
   au:auc?{c:B.indexOf(auc.c),n:auc.n,r:auc.ref,h:auc.high,w:auc.who,a:auc.active,i:auc.idx}:null,
@@ -811,7 +828,7 @@ function applySnap(d){
  ROUNDS=d.RO===24?24:12;MODE=d.md==='adv'?'adv':'normal';R=N(d.R);const prevKey=T+'|'+ph;T=N(d.T)&3;ph=PH.includes(d.ph)?d.ph:'busy';traveled=!!d.tr;
  px=(d.px||[]).slice(0,4).map(N);rd=(d.rd||[]).slice(0,4).map(N);last=(d.la||[]).slice(0,4).map(N);dice=(d.di||[0,0]).slice(0,2).map(N);
  ev=d.ev?{m:(d.ev.m||[]).slice(0,4).map(N),name:esc(d.ev.n),wait:new Set((d.ev.w||[]).map(N))}:null;
- (d.b||[]).slice(0,24).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(3,N(x[1]));c.hot=N(x[2]); c.halt=N(x[3]);c.price=N(x[4]);c.mv=Math.max(-10,Math.min(10,N(x[5])))}else if(c.t==='s')c.own=Math.max(-1,Math.min(3,N(x)))});
+ (d.b||[]).slice(0,24).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(3,N(x[1]));c.hot=N(x[2]); c.halt=N(x[3]);c.price=N(x[4]);c.mv=Math.max(-10,Math.min(10,N(x[5])));c.mg=String(x[6]||'0000').padStart(4,'0').slice(0,4).split('').map((v,j)=>Math.max(0,Math.min(c.u[j],N(v))));c.ml=String(x[7]||'0,0,0,0').split(',').slice(0,4).map(N);while(c.ml.length<4)c.ml.push(0)}else if(c.t==='s')c.own=Math.max(-1,Math.min(3,N(x)))});
  (d.p||[]).slice(0,4).forEach((x,i)=>{const p=P[i];if(!Array.isArray(x))return;p.cash=N(x[0]);p.pos=N(x[1])%24;p.hand=x[2]?String(x[2]).split(',').filter(k=>CARDS[k]).slice(0,HAND_MAX):[];p.fix=N(x[3]);p.played=!!x[4];p.ai=!!x[5];p.sty=STY[x[6]]?x[6]:null;p.name=cleanName(x[7])||p.name});
  seatOwner=(d.se||[]).slice(0,4);
  if(R!==NET.lastR){NET.lastR=R;recordHist()}
@@ -1205,7 +1222,7 @@ function buildBoard(){
   if(CORN[i]!==undefined)B.push({t:'c',name:CORN[i]});
   else if(STI[i]!==undefined)B.push({t:'s',si:STI[i],name:C.st[STI[i]],own:-1});
   else if(i%6==3)B.push({t:'e',name:'事件'});
-  else{B.push({t:'o',name:C.co[k],ind:3-Math.floor(k/4),v:k%4,price:PRICES[k],u:[0,0,0,0],lv:0,hot:0,halt:0});k++}
+  else{B.push({t:'o',name:C.co[k],ind:3-Math.floor(k/4),v:k%4,price:PRICES[k],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],lv:0,hot:0,halt:0});k++}
  }
 }
 function buildPlayers(){P=[0,1,2,3].map(i=>({name:nameOf(i),ai:seatAI[i],sty:seatAI[i]?seatSty[i]:null,cash:1200,pos:0,cut:false,hand:Array.from({length:HAND_START},drawId),fix:0,played:false,color:COL[i],emoji:EMO[i]}))}
@@ -1296,13 +1313,13 @@ function passStart(i){
 }
 const DIV_RATE=.33; // 股利：每走完一圈領持股市值的 33%，約三圈回本
 function payday(i){
- const p=P[i];let g=Math.round(hv(i)*DIV_RATE);
+ const p=P[i];let g=Math.round(comps().reduce((a,c)=>a+cap(c)*freeU(c,i)/4,0)*DIV_RATE);
  const it=Math.round(Math.max(0,p.cash)*IR);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、股利${g}、存款利息${it}`);
 }
 function liquidate(i,need){
  const p=P[i];let lost=0,rate=.8;
- if(p.cash<need&&p.hand.includes('stop')&&comps().some(c=>c.u[i])){p.hand.splice(p.hand.indexOf('stop'),1);rate=1;say(`${p.name} 的停損單觸發：以市價全額賣股`)}
- while(p.cash<need){let b=null,m=0;comps().forEach(c=>{if(c.u[i]&&unit(c)>m){m=unit(c);b=c}});
+ if(p.cash<need&&p.hand.includes('stop')&&comps().some(c=>freeU(c,i))){p.hand.splice(p.hand.indexOf('stop'),1);rate=1;say(`${p.name} 的停損單觸發：以市價全額賣股`)}
+ while(p.cash<need){let b=null,m=0;comps().forEach(c=>{if(freeU(c,i)&&unit(c)>m){m=unit(c);b=c}});
   if(!b)break;b.u[i]--;const g=Math.round(m*rate);p.cash+=g;lost+=m-g}
  if(lost)say(`${p.name} 現金不足，斷頭賣股（以 8 折賣出，損失 ${lost}）`);
 }
@@ -1343,7 +1360,7 @@ function drawEvent(){let w=DECK.reduce((a,d)=>a+d[0],0),r=Math.random()*w;for(co
 function land(){
  const p=P[T],c=B[p.pos];
  if(c.t==='o'){
-  const f=toll(c),due=P.map((q,j)=>j!==T&&c.u[j]?Math.round(f*c.u[j]/4):0),tot=due.reduce((a,b)=>a+b,0);
+  const f=toll(c),due=P.map((q,j)=>j!==T&&freeU(c,j)?Math.round(f*freeU(c,j)/4):0),tot=due.reduce((a,b)=>a+b,0);
   if(tot){const paid=pay(T,-1,tot);due.forEach((d,j)=>{if(d)P[j].cash+=Math.round(d*paid/tot)});say(`${p.name} 付授權費 ${paid}（${c.name}）給股東`)}
  }
  else if(c.t==='s'){
@@ -1474,8 +1491,8 @@ function cardOpts(i,id){
   case 'rail':return [use('前往最近的交通建設',()=>{let d=1;while(B[(p.pos+d)%24].t!=='s')d++;const np=(p.pos+d)%24;if(!SIM&&p.pos+d>=24)passStart(i);p.pos=np;p.railed=true;freeRide=true;return `${p.name} 搭乘專車前往${B[np].name}，免付過路費`})];
   case 'short':return comps().filter(c=>held(c)-c.u[i]>0).map(c=>use(`${c.name}（${IND[c.ind][0]}）`,()=>{const j=majorOther(c,i),g=guard(j,['legal']);if(g)return blocked(j,g);
     c.halt=R+1;const a=[0,0,0,0];a[c.ind]=-10;chg(a);return `${p.name} 發布放空報告：${c.name} 停工到下回合結束，${IND[c.ind][0]}股價 −10%`}));
-  case 'poach':{const L=[];comps().forEach(c=>{c.u.forEach((u,j)=>{if(j===i||!u||fullBy(c)===j)return;
-    for(let n=1;n<=Math.min(2,u,4-c.u[i]);n++){const pr=unit(c)*n;
+  case 'poach':{const L=[];comps().forEach(c=>{c.u.forEach((u,j)=>{if(j===i||!freeU(c,j)||fullBy(c)===j)return;
+    for(let n=1;n<=Math.min(2,freeU(c,j),4-c.u[i]);n++){const pr=unit(c)*n;
      L.push(use(`${c.name} ${n*25}%（向${P[j].emoji}）$${pr}`,()=>{const g=guard(j,['pill','legal']);if(g)return blocked(j,g);p.cash-=pr;P[j].cash+=pr;c.u[j]-=n;c.u[i]+=n;return `${p.name} 以市價 ${pr} 挖角 ${P[j].name} 持有的 ${c.name} ${n*25}%`},p.cash<pr))}})});return L}
   case 'tax':return P.map((q,j)=>j).filter(j=>j!==i).map(j=>use(`${P[j].emoji} ${P[j].name}（現金 ${P[j].cash}）`,()=>{const g=guard(j,['legal']);if(g)return blocked(j,g);
     const a=pay(j,-1,Math.max(100,Math.round(P[j].cash*.15)));return `${P[j].name} 被查稅，繳納 ${a}`}));
@@ -1521,10 +1538,10 @@ function aiPre(){
 }
 
 /* ---------- AI ---------- */
-function save(){return {ev,price:B.map(c=>c.price),hand:P.map(p=>p.hand.slice()),fix:P.map(p=>p.fix),own:B.map(c=>c.own),u:B.map(c=>c.u?c.u.slice():0),lv:B.map(c=>c.lv),hot:B.map(c=>c.hot),halt:B.map(c=>c.halt),cash:P.map(p=>p.cash),cut:P.map(p=>p.cut),px:px.slice(),rd:rd.slice()}}
-function load(s){ev=s.ev;P.forEach((p,i)=>{p.hand=s.hand[i];p.fix=s.fix[i]});B.forEach((c,i)=>{if(c.t==='o')c.price=s.price[i];if(c.t==='s')c.own=s.own[i];if(c.u){c.u=s.u[i];c.lv=s.lv[i];c.hot=s.hot[i];c.halt=s.halt[i]}});P.forEach((p,i)=>{p.cash=s.cash[i];p.cut=s.cut[i]});px=s.px;rd=s.rd}
+function save(){return {ev,price:B.map(c=>c.price),hand:P.map(p=>p.hand.slice()),fix:P.map(p=>p.fix),own:B.map(c=>c.own),u:B.map(c=>c.u?c.u.slice():0),mg:B.map(c=>c.mg?c.mg.slice():0),ml:B.map(c=>c.ml?c.ml.slice():0),lv:B.map(c=>c.lv),hot:B.map(c=>c.hot),halt:B.map(c=>c.halt),cash:P.map(p=>p.cash),cut:P.map(p=>p.cut),px:px.slice(),rd:rd.slice()}}
+function load(s){ev=s.ev;P.forEach((p,i)=>{p.hand=s.hand[i];p.fix=s.fix[i]});B.forEach((c,i)=>{if(c.t==='o')c.price=s.price[i];if(c.t==='s')c.own=s.own[i];if(c.u){c.u=s.u[i];c.mg=s.mg[i];c.ml=s.ml[i];c.lv=s.lv[i];c.hot=s.hot[i];c.halt=s.halt[i]}});P.forEach((p,i)=>{p.cash=s.cash[i];p.cut=s.cut[i]});px=s.px;rd=s.rd}
 function lapsLeft(){return Math.max(0,ROUNDS-R+(4-T)/4)*7/24}
-function inc(i){let s=Math.max(0,P[i].cash)*IR;comps().forEach(c=>{const t=toll(c),me=c.u[i]/4,ot=(held(c)-c.u[i])/4;s+=cap(c)*DIV_RATE*me+t*me*3/7-t*ot/7});
+function inc(i){let s=Math.max(0,P[i].cash)*IR;comps().forEach(c=>{const t=toll(c),me=freeU(c,i)/4,ot=P.reduce((a,q,j)=>a+(j===i?0:freeU(c,j)),0)/4;s+=cap(c)*DIV_RATE*me+t*me*3/7-t*ot/7});
  B.forEach(c=>{if(c.t!=='s'||c.own<0)return;if(c.own===i)s+=stToll(i)*3/7+25;else s-=stToll(c.own)/7});return s}
 function threat(i){let m=0;for(let d=2;d<=12;d++){const c=B[(P[i].pos+d)%24];if(c.t==='o')m=Math.max(m,toll(c)*(held(c)-c.u[i])/4);if(c.t==='s'&&c.own>=0&&c.own!==i)m=Math.max(m,stToll(c.own))}return m+80}
 function U(i){
@@ -1562,15 +1579,14 @@ function acts(i){
   if(c.u[i]>=2&&c.lv<3&&p.cash>=upCost(c))L.push(['up',c]);
   const ap=acqPlan(c,i);if(ap&&ap.n>=2&&p.cash>=ap.cost)L.push(['acq',c]);
  }
- comps().forEach(x=>{if(x.u[i])L.push(['sell',x])});
+ comps().forEach(x=>{if(freeU(x,i))L.push(['sell',x])});
  L.push(['idle',null]);return L;
 }
 function aiAct(){
  const i=T;let best=null,bv=-1e18;
  acts(i).forEach(a=>{const v=simU(()=>D[a[0]](a[1],i),i)+Math.random()*3;if(v>bv){bv=v;best=a}});
- const c=B[P[i].pos];
- if(!tendered&&c.t==='o'){let bd=null,bdv=bv+8; // 要約：估計對方接受機率，比較成交後的局面
-  aiTender(i,c).forEach(d=>{const p=guessP(d.s,d),v=p*(simU(()=>doDeal(d),i)+stratBonus(i,d))+(1-p)*bv;if(v>bdv){bdv=v;bd=d}});
+ if(!tendered&&Math.random()<.4){let bd=null,bdv=90,u0=U(i); // 要約：可對任一公司的持股人出價；估計對方接受機率，看成交能帶來多少好處
+  comps().forEach(c=>{if(c.u[i]<4&&P.some((q,j)=>j!==i&&freeU(c,j)>0))aiTender(i,c).forEach(d=>{const v=guessP(d.s,d)*(simU(()=>doDeal(d),i)+stratBonus(i,d)-u0);if(v>bdv){bdv=v;bd=d}})});
   if(bd)return startDeal(bd)}
  run(best[0],best[1]);
 }
@@ -1606,11 +1622,11 @@ function detailHTML(i){
   `<div class="income"><div class="inc-card fee"><small>踩到要付的授權費</small><b>$${Math.round(toll(c)/4)}<span>／每 25%</span></b><p>${c.halt>=R?'停工中，暫時免付':c.hot>=R?'熱門加倍中':'踩到時，其他玩家每持有 25% 就付這麼多'}</p></div>`+
   `<div class="inc-card div"><small>走完一圈的股利</small><b>$${Math.round(unit(c)*DIV_RATE)}<span>／每 25%</span></b><p>持股人每次經過起點可領（市值 ${DIV_RATE*100}%）</p></div></div>`+
   `<div class="kv"><div><small>市值（100%）</small><b>$${now}</b></div><div><small>每 25% 股價</small><b>$${unit(c)}</b></div><div><small>全額授權費</small><b>$${toll(c)}</b></div></div>`+
-  (rows.length?`<div class="dp-sec"><div class="dp-lab"><span>誰踩到要付多少</span><span>依其他股東持股計算</span></div><div class="pay-grid">`+P.map((p,j)=>{const o=held(c)-c.u[j],f=Math.round(toll(c)*o/4);
-   return `<div class="pay-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b><em class="${f?'':'mu'}">${f?'$'+f:o===0&&c.u[j]?'自己的公司':'免付'}</em></div>`}).join('')+'</div></div>':'')+
+  (rows.length?`<div class="dp-sec"><div class="dp-lab"><span>誰踩到要付多少</span><span>依其他股東持股計算</span></div><div class="pay-grid">`+P.map((p,j)=>{const o=P.reduce((a,q,k)=>a+(k===j?0:freeU(c,k)),0),f=Math.round(toll(c)*o/4);
+   return `<div class="pay-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b><em class="${f?'':'mu'}">${f?'$'+f:held(c)-c.u[j]===0&&c.u[j]?'自己的公司':'免付'}</em></div>`}).join('')+'</div></div>':'')+
   `<div class="dp-sec"><div class="dp-lab"><span>股價走勢</span><span>上回合 ${pctTxt(lastD)}・開局以來 ${pctTxt(tot)}</span></div>${spark(h)}</div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>股東結構</span><span>${fb>=0?'全資經營':sb>=0?'產業連線中':free?`未發行 ${free*25}%`:''}</span></div>${own}`+
-  (rows.length?rows.map(([p,j])=>`<div class="sh-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b>${c.u[j]===4?'<span class="tag">全資</span>':c.u[j]>=MAJ?'<span class="tag">大股東</span>':''}${sb===j?'<span class="tag">連線</span>':''}<em>${c.u[j]*25}%</em><span class="mu">$${Math.round(now*c.u[j]/4)}</span></div>`).join(''):'<div class="mu" style="font-size:13px;padding:6px 0">尚無人持股</div>')+
+  (rows.length?rows.map(([p,j])=>`<div class="sh-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b>${c.u[j]===4?'<span class="tag">全資</span>':c.u[j]>=MAJ?'<span class="tag">大股東</span>':''}${sb===j?'<span class="tag">連線</span>':''}${mgOf(c,j)?`<span class="tag live">抵押 ${mgOf(c,j)*25}%</span>`:''}<em>${c.u[j]*25}%</em><span class="mu">$${Math.round(now*c.u[j]/4)}</span></div>`).join(''):'<div class="mu" style="font-size:13px;padding:6px 0">尚無人持股</div>')+
   (free&&rows.length?`<div class="sh-row free"><span class="av sm">—</span><b>未發行</b><em>${free*25}%</em><span class="mu">$${unit(c)*free}</span></div>`:'')+'</div>'+
   `<div class="dp-sec"><div class="dp-lab"><span>開發市場</span><span>Lv ${c.lv} / 3</span></div><div class="lv-track">${[1,2,3].map(n=>`<i class="${n<=c.lv?'on':''}"></i>`).join('')}</div>`+
   `<p class="dp-note">每級市值 +50%，授權費與股利都跟著市值提高。${c.lv<3?`下一級開發費 $${upCost(c)}，持股 50% 以上的股東踩到時可開發。`:'已達最高等級。'}</p></div>`+
@@ -1620,16 +1636,21 @@ function detailHTML(i){
   (MODE==='adv'&&c.mv?`<span class="tag${c.mv<0?' live':''}">本回合個股 ${c.mv>0?'▲':'▼'}${Math.abs(c.mv)}%</span>`:'')+`<span class="tag">基礎價 $${c.price}</span>`+adj(c).map(n=>`<span class="tag">相鄰 ${n.name}</span>`).join('')+'</div></div></div>';
 }
 function panelHTML(k){return typeof k==='string'?playerHTML(+k.slice(1)):detailHTML(k)}
-function lapIncome(i){const p=P[i],rows=comps().filter(c=>c.u[i]>0).map(c=>({c,u:c.u[i],v:Math.round(cap(c)*c.u[i]/4),div:Math.round(cap(c)*.25*c.u[i]*DIV_RATE)}));
+function lapIncome(i){const p=P[i],rows=comps().filter(c=>c.u[i]>0).map(c=>({c,u:c.u[i],m:mgOf(c,i),v:Math.round(cap(c)*c.u[i]/4),div:Math.round(cap(c)*.25*freeU(c,i)*DIV_RATE)}));
  const div=rows.reduce((a,r)=>a+r.div,0),it=Math.round(Math.max(0,p.cash)*IR);return {rows,div,it,total:200+div+it}}
 function playerHTML(i){
  const p=P[i];if(!p)return '';const L=lapIncome(i),st=B.filter(c=>c.t==='s'&&c.own===i);
  return `<div class="dp-head" style="--k:${p.color}"><span>${ico('users')}玩家資訊</span><button type="button" class="dp-x" onclick="closeDetail()" aria-label="關閉">✕</button></div>`+
   `<div class="dp-body"><div class="pl-title"><span class="av" style="background:${p.color}">${p.emoji}</span><div><h2>${esc(p.name)}</h2><small>${p.ai?'電腦・'+(STY[p.sty]||STY.steady).n:'真人玩家'}・手牌 ${p.hand.length} 張</small></div></div>`+
+  (i!==T&&ctrl(T)&&inGame&&ph!=='over'?(()=>{const ok=canTender()&&buyable(T,i).length,why=tendered?'本回合已發過要約':!buyable(T,i).length?`${esc(p.name)} 沒有你能收購的持股`:!['roll','act'].includes(ph)?'請在擲骰前或行動時發出要約':'';
+   return `<div class="tender-cta"><button type="button" class="p" onclick="tenderOpen(${i})"${ok?'':' disabled'}>${ico('handshake')} 向 ${esc(p.name)} 發出要約</button>${ok?'<small>每回合限發 1 次・用現金加持股收購對方任一家公司的股份</small>':`<small>${why}</small>`}</div>`})():'')+
   `<div class="income one"><div class="inc-card div"><small>每走完一圈可領</small><b>$${L.total}</b><p>薪資 $200 ＋ 股利 $${L.div} ＋ 存款利息 $${L.it}（現金 ${IR*100}%）</p></div></div>`+
-  `<div class="kv"><div><small>現金</small><b>$${p.cash}</b></div><div><small>持股市值</small><b>$${Math.round(hv(i))}</b></div><div><small>總資產</small><b>$${Math.round(total(i))}</b></div></div>`+
+  `<div class="kv"><div><small>現金</small><b>$${p.cash}</b></div><div><small>持股價值${comps().some(c=>mgOf(c,i))?'（含抵押殘值）':''}</small><b>$${Math.round(hv(i))}</b></div><div><small>總資產</small><b>$${Math.round(total(i))}</b></div></div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>持股與收益</span><span>股利 = 市值 × 0.25 × 股數 × ${DIV_RATE}</span></div>`+
-  (L.rows.length?'<div class="hold-list">'+L.rows.map(r=>`<button type="button" class="hold-row" onclick="showDetail(${B.indexOf(r.c)})"><span class="dot" style="background:var(--c${r.c.ind})"></span><span class="nm">${r.c.name}<small>持 ${r.u*25}%・市值 $${r.v}</small></span><span class="fig"><small>每圈股利</small><b>$${r.div}</b></span><span class="fig"><small>別人踩到收</small><b>$${Math.round(toll(r.c)*r.u/4)}</b></span></button>`).join('')+'</div>':'<div class="mu" style="font-size:13px;padding:6px 0">目前沒有持股</div>')+'</div>'+
+  (L.rows.length?'<div class="hold-list">'+L.rows.map(r=>{const ci=B.indexOf(r.c),me=i===T&&ctrl(T)&&['roll','act'].includes(ph),fu=r.u-r.m,rc=redeemCost(r.c,i);
+   return `<div class="hold-row${r.m?' has-mg':''}"><button type="button" class="hold-main" onclick="showDetail(${ci})"><span class="dot" style="background:var(--c${r.c.ind})"></span><span class="nm">${r.c.name}<small>持 ${r.u*25}%${r.m?`（抵押 ${r.m*25}%）`:''}・市值 $${r.v}</small></span><span class="fig"><small>每圈股利</small><b>$${r.div}</b></span><span class="fig"><small>別人踩到收</small><b>$${Math.round(toll(r.c)*fu/4)}</b></span></button>`+
+    (me?`<div class="mort-bar"><button type="button" onclick="act('mort',${ci},1)"${fu?'':' disabled'}>抵押 25%　+$${mortCash(r.c)}</button><button type="button" onclick="act('mort',${ci},-1)"${r.m&&P[i].cash>=rc?'':' disabled'}>贖回 25%　−$${rc||Math.round(mortCash(r.c)*MORT_FEE)}</button></div>`:'')+'</div>'}).join('')+'</div>'+
+   (i===T&&ctrl(T)?`<p class="dp-note">抵押：每 25% 立即取得市值 ${MORT_LOAN*100}% 現金；抵押中的股份沒有股利與授權費，總資產只算殘值 ${MORT_RESID*100}%，也不能賣出或拿來要約。贖回需還抵押金額 +10%。</p>`:''):'<div class="mu" style="font-size:13px;padding:6px 0">目前沒有持股</div>')+'</div>'+
   (st.length?`<div class="dp-sec"><div class="dp-lab"><span>交通建設</span><span>過路費 $${stToll(i)}</span></div><div class="chips">${st.map(c=>`<span class="tag">🚉 ${c.name}</span>`).join('')}</div></div>`:'')+'</div>';
 }
 function showPlayer(i){
@@ -1649,7 +1670,7 @@ if(typeof document!=='undefined'&&document.addEventListener)document.addEventLis
 // deal：{ci 標的格, b 買方, s 賣方, n 股數(每股 25%), cash 現金, sh [[格, 股數]] 買方拿來支付的持股, r 第幾輪, prev 上一版條件}
 const DEAL_SEC=30,DEAL_ROUNDS=3;
 let deal=null,tendered=false,tExt=false,ED=null,TL=20;
-const dealMax=(c,b,s)=>Math.max(0,Math.min(3,c.u[s],4-c.u[b]));
+const dealMax=(c,b,s)=>Math.max(0,Math.min(3,freeU(c,s),4-c.u[b]));
 const shVal=sh=>sh.reduce((a,[i,k])=>a+unit(B[i])*k,0);
 const dealPay=d=>d.cash+shVal(d.sh);
 const dealGet=d=>unit(B[d.ci])*d.n;
@@ -1660,7 +1681,7 @@ function dealOK(d){
  if(!Number.isInteger(d.cash)||d.cash<0||d.cash>P[d.b].cash)return false;
  if(!Array.isArray(d.sh)||d.sh.length>8)return false;const seen=new Set();
  for(const x of d.sh){if(!Array.isArray(x))return false;const [i,k]=x,o=B[i];
-  if(!o||o.t!=='o'||i===d.ci||seen.has(i)||!Number.isInteger(k)||k<1||k>o.u[d.b])return false;seen.add(i)}
+  if(!o||o.t!=='o'||i===d.ci||seen.has(i)||!Number.isInteger(k)||k<1||k>freeU(o,d.b))return false;seen.add(i)}
  return dealPay(d)>0;
 }
 function cleanDeal(o,base){
@@ -1675,8 +1696,11 @@ function doDeal(d){
  return `${b.name} 以 ${payText(d)} 向 ${s.name} 收購 ${c.name} ${d.n*25}%`+(c.u[d.b]===4?'，成為全資經營':'');
 }
 const packDeal=d=>({ci:d.ci,b:d.b,s:d.s,n:d.n,cash:d.cash,sh:d.sh,r:d.r});
+const buyable=(b,s)=>comps().filter(c=>freeU(c,s)>0&&c.u[b]<4);
+const sellers=b=>P.map((q,j)=>j).filter(j=>j!==b&&buyable(b,j).length);
+const canTender=()=>inGame&&['roll','act'].includes(ph)&&ctrl(T)&&!tendered&&sellers(T).length>0;
 function startDeal(d){
- stopTimer();tendered=true;deal=d;ph='deal';menu='main';
+ d.from=ph==='roll'?'roll':'act';stopTimer();tendered=true;deal=d;ph='deal';menu='main';
  say(`${P[d.b].name} 向 ${P[d.s].name} 提出要約：以 ${payText(d)} 收購 ${B[d.ci].name} ${d.n*25}%`);render();askParty(d.s);
 }
 function askParty(seat){
@@ -1697,12 +1721,13 @@ function onDealResp(seat,r){
 function endDeal(ok,by){
  const d=deal;deal=null;ED=null;const c=B[d.ci];
  if(ok){say(doDeal(d));render();
-  showCard({h:'要約收購',t:'要約成交',d:`${esc(P[d.s].name)} 同意出售 <b>${c.name} ${d.n*25}%</b><br>${esc(P[d.b].name)} 支付 <b>${payText(d)}</b>（對價合計 $${dealPay(d)}，標的市值 $${dealGet(d)}）`},fin,P[d.b].ai&&P[d.s].ai);
+  showCard({h:'要約收購',t:'要約成交',d:`${esc(P[d.s].name)} 同意出售 <b>${c.name} ${d.n*25}%</b><br>${esc(P[d.b].name)} 支付 <b>${payText(d)}</b>（對價合計 $${dealPay(d)}，標的市值 $${dealGet(d)}）`},()=>backTo(d.from),P[d.b].ai&&P[d.s].ai);
  }else{render();
-  showCard({h:'要約收購',t:'要約破局',d:`${esc(P[by].name)} 拒絕了 ${c.name} 的要約。<br>${esc(P[d.b].name)} 本回合仍可選擇其他行動。`},backToAct,P[d.b].ai&&P[d.s].ai);
+  showCard({h:'要約收購',t:'要約破局',d:`${esc(P[by].name)} 拒絕了 ${c.name} 的要約。<br>${esc(P[d.b].name)} 本回合仍可繼續行動。`},()=>backTo(d.from),P[d.b].ai&&P[d.s].ai);
  }
 }
-function backToAct(){ph='act';menu='main';render();if(P[T].ai)setTimeout(aiAct,600);else startTimer()}
+function backTo(from){ // 要約結束後回到發起時的階段（擲骰前或行動中），不會結束回合
+ ph=from==='roll'?'roll':'act';menu='main';render();if(P[T].ai)setTimeout(from==='roll'?aiPre:aiAct,600);else startTimer()}
 
 // --- AI 收購標準（公開規則，玩家也看得到） ---
 // 對價倍數 = （現金＋支付持股市值）÷ 被收購股份市值
@@ -1734,7 +1759,7 @@ function priceTo(d,s,target){ // 依目標倍數補現金；現金不足時加�
  for(let t=0;t<4;t++){
   const tgt=stratFor(s,x)?Math.max(RULE.sBase,target-(RULE.base-RULE.sBase)):target,cash=Math.max(0,up10(tgt*get-shVal(x.sh)));
   if(cash<=P[b].cash){x.cash=cash;return dealOK(x)?x:null}
-  const pool=comps().filter(o=>B.indexOf(o)!==d.ci).map(o=>B.indexOf(o)).filter(i=>{const cur=x.sh.find(y=>y[0]===i);return B[i].u[b]>(cur?cur[1]:0)});
+  const pool=comps().filter(o=>B.indexOf(o)!==d.ci).map(o=>B.indexOf(o)).filter(i=>{const cur=x.sh.find(y=>y[0]===i);return freeU(B[i],b)>(cur?cur[1]:0)});
   if(!pool.length)return null;
   const score=i=>{const y={...x,sh:x.sh.filter(z=>z[0]!==i).concat([[i,((x.sh.find(z=>z[0]===i)||[0,0])[1])+1]])};return (stratFor(s,y)?1e6:0)+unit(B[i])};
   pool.sort((a,c)=>score(c)-score(a));const i=pool[0],cur=x.sh.find(y=>y[0]===i);if(cur)cur[1]++;else x.sh.push([i,1]);
@@ -1756,36 +1781,39 @@ function aiDeal(seat,d){
 }
 function aiTender(i,c){ // 電腦當買方：照收購標準開價，鯊魚型貼著門檻出價，穩健型多給一點確保成交
  const ci=B.indexOf(c),st=P[i].sty,extra=st==='shark'?.02:st==='sector'?.08:.15,L=[];
- P.forEach((q,s)=>{if(s===i||!c.u[s])return;
+ P.forEach((q,s)=>{if(s===i||!freeU(c,s))return;
   for(let n=1;n<=dealMax(c,i,s);n++){const d=priceTo({ci,b:i,s,n,cash:0,sh:[],r:1},s,RULE.base+extra);if(d)L.push(d)}});
  return L;
 }
 const guessP=(s,d)=>P[s].ai?sellerEval(s,d).p:(r=>r>=RULE.base?.6:r>=RULE.sBase?.35:.15)(dealGet(d)?dealPay(d)/dealGet(d):0);
 
 // --- 要約介面：買方擬約、對方接受／拒絕／還價 ---
-function edInit(seat){const p=P[T],c=B[p.pos],hs=P.map((q,j)=>j).filter(j=>j!==T&&c.u[j]>0).sort((a,b)=>c.u[b]-c.u[a]);
- const s=hs.includes(seat)?seat:hs[0];ED={mode:'build',ci:p.pos,b:T,s,n:1,cash:Math.min(p.cash,unit(c)),sh:[]}}
+function edInit(seat){const p=P[T],ss=sellers(T),s=ss.includes(seat)?seat:ss[0];if(s===undefined){ED=null;return}
+ const here=B[p.pos],c=here.t==='o'&&freeU(here,s)>0&&here.u[T]<4?here:buyable(T,s).sort((a,b)=>freeU(b,s)-freeU(a,s))[0];
+ ED={mode:'build',ci:B.indexOf(c),b:T,s,n:1,cash:Math.min(p.cash,unit(c)),sh:[]}}
 function edFromDeal(d,seat){ED={mode:'counter',seat,ci:d.ci,b:d.b,s:d.s,n:d.n,cash:d.cash,sh:d.sh.map(x=>x.slice())}}
 function edSet(k,v){if(!ED)return;const c=B[ED.ci],bc=P[ED.b].cash;
- if(k==='s'){ED.s=+v;ED.n=Math.min(ED.n,Math.max(1,dealMax(c,ED.b,ED.s)))}
+ if(k==='s'){ED.s=+v;const L=buyable(ED.b,ED.s);if(!L.includes(B[ED.ci]))ED.ci=B.indexOf(L.sort((a,b)=>freeU(b,ED.s)-freeU(a,ED.s))[0]);ED.sh=ED.sh.filter(x=>x[0]!==ED.ci);ED.n=Math.min(ED.n,Math.max(1,dealMax(B[ED.ci],ED.b,ED.s)))}
+ else if(k==='ci'){ED.ci=+v;ED.sh=ED.sh.filter(x=>x[0]!==ED.ci);ED.n=Math.min(ED.n,Math.max(1,dealMax(B[ED.ci],ED.b,ED.s)))}
  else if(k==='n')ED.n=Math.max(1,Math.min(dealMax(c,ED.b,ED.s),+v));
  else if(k==='cash')ED.cash=Math.max(0,Math.min(bc,Math.round(+v||0)));
  else if(k==='dc')ED.cash=Math.max(0,Math.min(bc,ED.cash+(+v)));
  else if(k==='mk')ED.cash=Math.max(0,Math.min(bc,up10(unit(c)*ED.n*(+v))-shVal(ED.sh)));
- else if(k==='sh'){const [i,dk]=v,cur=ED.sh.find(x=>x[0]===i),n2=Math.max(0,Math.min(B[i].u[ED.b],(cur?cur[1]:0)+dk));ED.sh=ED.sh.filter(x=>x[0]!==i);if(n2)ED.sh.push([i,n2]);ED.sh.sort((a,b)=>a[0]-b[0])}
+ else if(k==='sh'){const [i,dk]=v,cur=ED.sh.find(x=>x[0]===i),n2=Math.max(0,Math.min(freeU(B[i],ED.b),(cur?cur[1]:0)+dk));ED.sh=ED.sh.filter(x=>x[0]!==i);if(n2)ED.sh.push([i,n2]);ED.sh.sort((a,b)=>a[0]-b[0])}
  const e=$('#tdr');if(e)e.innerHTML=edHTML();
 }
 function edHTML(){
  const e=ED;if(!e)return '';const c=B[e.ci],b=P[e.b],max=dealMax(c,e.b,e.s),d={...e,r:1},get=dealGet(d),pay=dealPay(d),pr=get?(pay/get-1)*100:0;
- const holders=P.map((q,j)=>j).filter(j=>j!==e.b&&c.u[j]>0);
- const mine=comps().filter(o=>B.indexOf(o)!==e.ci&&o.u[e.b]>0);
+ const holders=sellers(e.b);
+ const mine=comps().filter(o=>B.indexOf(o)!==e.ci&&freeU(o,e.b)>0);
  let h='';
- if(e.mode==='build')h+=`<div class="tf"><span class="tl">向誰要約</span><div class="seg">${holders.map(j=>`<button type="button" class="${j===e.s?'on':''}" onclick="edSet('s',${j})"><span class="av sm" style="background:${P[j].color}">${P[j].emoji}</span>${esc(P[j].name)}<small>${c.u[j]*25}%</small></button>`).join('')}</div></div>`;
+ if(e.mode==='build')h+=`<div class="tf"><span class="tl">向誰要約</span><div class="seg">${holders.map(j=>`<button type="button" class="${j===e.s?'on':''}" onclick="edSet('s',${j})"><span class="av sm" style="background:${P[j].color}">${P[j].emoji}</span>${esc(P[j].name)}<small>${buyable(e.b,j).length} 家</small></button>`).join('')}</div></div>`+
+  `<div class="tf"><span class="tl">收購哪家公司<small>${esc(P[e.s].name)} 可出售的持股</small></span><div class="seg">${buyable(e.b,e.s).map(o=>{const i=B.indexOf(o);return `<button type="button" class="${i===e.ci?'on':''}" onclick="edSet('ci',${i})"><span class="dot" style="background:var(--c${o.ind})"></span>${o.name}<small>${freeU(o,e.s)*25}%</small></button>`}).join('')}</div></div>`;
  h+=`<div class="tf"><span class="tl">收購股數</span><div class="seg">${[1,2,3].map(n=>`<button type="button" class="${n===e.n?'on':''}" onclick="edSet('n',${n})"${n>max?' disabled':''}>${n*25}%<small>$${unit(c)*n}</small></button>`).join('')}</div></div>`;
  h+=`<div class="tf"><span class="tl">支付現金<small>${esc(b.name)} 現金 $${b.cash}</small></span><div class="cashrow"><button type="button" onclick="edSet('dc',-50)" aria-label="減 50">−50</button><input type="number" inputmode="numeric" min="0" max="${b.cash}" step="10" value="${e.cash}" aria-label="支付現金" onchange="edSet('cash',this.value)"><button type="button" onclick="edSet('dc',50)" aria-label="加 50">＋50</button></div>`+
   `<div class="quick">${[[1,'市價'],[RULE.sBase,`${RULE.sBase} 倍`],[RULE.base,`${RULE.base} 倍・電腦標準`],[1.8,'1.8 倍']].map(([m,l])=>{const on=Math.abs(pr/100+1-m)<.02;return `<button type="button" class="${m===RULE.base?'std':''}${on?' on':''}" onclick="edSet('mk',${m})">${l}</button>`}).join('')}</div></div>`;
  h+=`<div class="tf"><span class="tl">加上${e.mode==='build'?'我的':esc(b.name)+' 的'}持股<small>以市值計價</small></span>`+(mine.length?'<div class="shlist">'+mine.map(o=>{const i=B.indexOf(o),cur=(e.sh.find(x=>x[0]===i)||[0,0])[1];
-   return `<div class="shi${cur?' on':''}"><span class="dot" style="background:var(--c${o.ind})"></span><span class="nm">${o.name}<small>持 ${o.u[e.b]*25}%・每 25% $${unit(o)}</small></span><span class="stp"><button type="button" onclick="edSet('sh',[${i},-1])" ${cur?'':'disabled'} aria-label="減少 ${o.name}">−</button><b>${cur*25}%</b><button type="button" onclick="edSet('sh',[${i},1])" ${cur<o.u[e.b]?'':'disabled'} aria-label="增加 ${o.name}">＋</button></span></div>`}).join('')+'</div>':'<div class="mu" style="font-size:12.5px">沒有其他公司的持股可以搭配</div>')+'</div>';
+   return `<div class="shi${cur?' on':''}"><span class="dot" style="background:var(--c${o.ind})"></span><span class="nm">${o.name}<small>可用 ${freeU(o,e.b)*25}%・每 25% $${unit(o)}</small></span><span class="stp"><button type="button" onclick="edSet('sh',[${i},-1])" ${cur?'':'disabled'} aria-label="減少 ${o.name}">−</button><b>${cur*25}%</b><button type="button" onclick="edSet('sh',[${i},1])" ${cur<freeU(o,e.b)?'':'disabled'} aria-label="增加 ${o.name}">＋</button></span></div>`}).join('')+'</div>':'<div class="mu" style="font-size:12.5px">沒有其他公司的持股可以搭配</div>')+'</div>';
  const w=Math.max(0,Math.min(100,50+pr));
  h+=`<div class="tsum"><div><small>對價合計</small><b>$${pay}</b></div><div><small>標的市值（${c.name} ${e.n*25}%）</small><b>$${get}</b></div><div><small>${pr>=0?'溢價':'折價'}</small><b class="${pr>=0?'up':'dn'}">${pr>=0?'+':''}${pr.toFixed(0)}%</b></div></div><div class="pmeter" title="溢價程度"><i style="left:calc(${w}% - 1.5px)"></i></div>`;
  if(P[e.s]&&P[e.s].ai&&e.ci!==undefined){const ev2=sellerEval(e.s,{...e,r:1}),pct=Math.round(ev2.p*100);
@@ -1793,11 +1821,11 @@ function edHTML(){
    `<span>目前 ${ev2.ratio.toFixed(2)} 倍${ev2.strat?'・符合策略條件':''} → 同意機率 <em>${pct}%</em></span></div>`}
  return h;
 }
-function tenderSend(){if(!ED||ED.mode!=='build')return;act('tender',{s:ED.s,n:ED.n,cash:ED.cash,sh:ED.sh})}
-function tenderOpen(){if(ph!=='act'||!ctrl(T)||tendered)return;edInit();menu='tender';render();act('tbuild')}
+function tenderSend(){if(!ED||ED.mode!=='build')return;act('tender',{ci:ED.ci,s:ED.s,n:ED.n,cash:ED.cash,sh:ED.sh})}
+function tenderOpen(seat){if(!canTender())return;closeDetail();edInit(seat);if(!ED)return;menu='tender';render();act('tbuild')}
 function tenderHTML(){
- if(!ED||ED.ci!==P[T].pos)edInit();const c=B[ED.ci];
- return `<div class="ctl-head"><b>${ico('handshake')} 對 ${c.name} 發出要約</b><span id="tm" class="mu"></span></div><p class="mu" style="font-size:12.5px;margin:4px 0 0">可用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 ${DEAL_ROUNDS} 輪）。被拒絕時本回合仍可改做其他行動。</p>`+
+ if(!ED||ED.b!==T||!B[ED.ci]||freeU(B[ED.ci],ED.s)<1)edInit();if(!ED)return '<span class="mu">目前沒有可以收購的對象</span>';
+ return `<div class="ctl-head"><b>${ico('handshake')} 發出要約</b><span id="tm" class="mu"></span></div><p class="mu" style="font-size:12.5px;margin:4px 0 0">可用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 ${DEAL_ROUNDS} 輪）。被拒絕時本回合仍可改做其他行動。</p>`+
   `<div id="tdr">${edHTML()}</div><div class="row"><button class="p" type="button" onclick="tenderSend()">${ico('handshake')} 送出要約</button><button type="button" onclick="ED=null;M('main')">返回</button></div>`;
 }
 function dealSummary(d){const c=B[d.ci];
@@ -1840,9 +1868,10 @@ function ctl(){
  const b=(t,f,dis,cls)=>`<button ${cls?'class="p"':''} ${dis?'disabled':''} onclick="${f}">${t}</button>`;
  const wait=i=>`<span class="mu">${pc(P[i].color)}${P[i].name}${P[i].ai?'（電腦）思考中…':NET.mode!=='off'?'（線上玩家）操作中…':''}</span>`;
  if(['roll','act','choice','travel'].includes(ph)&&!ctrl(T))return wait(T);
+ if(menu==='tender'&&['roll','act'].includes(ph))return tenderHTML();
  if(ph==='roll'){const hot=NET.mode==='off'&&P.filter(q=>!q.ai).length>1,note=(p.fix?`精準佈局：第一顆骰子固定為 ${p.fix}。`:'')+(hot?'同機輪流：看手牌前請其他人先別看螢幕。':'');
   return `<div class="ctl-head"><b>${pc(p.color)}${p.emoji} ${esc(p.name)} 的回合</b><span id="tm" class="mu"></span></div><button class="p big" style="margin-top:10px" onclick="act('roll')">擲骰子</button>`+
-   `<div class="hand-peek">${p.hand.length?`<span class="backs">${p.hand.map(backHTML).join('')}</span>`:''}`+b(`${ico('cards')} 查看手牌（${p.hand.length}/${HAND_MAX}）`,'openHand()',p.played||!p.hand.length)+'</div>'+
+   `<div class="hand-peek">${p.hand.length?`<span class="backs">${p.hand.map(backHTML).join('')}</span>`:''}`+b(`${ico('cards')} 查看手牌（${p.hand.length}/${HAND_MAX}）`,'openHand()',p.played||!p.hand.length)+(sellers(T).length?b(`${ico('handshake')} 發出要約${tendered?'（本回合已用）':''}`,'tenderOpen()',tendered):'')+b(`${ico('coins')} 抵押／贖回`,`showPlayer(${T})`)+'</div>'+
    (note?`<div class="mu" style="font-size:12.5px;margin-top:8px">${note}</div>`:'')}
  if(ph==='choice'){
   if(pend.cards)return `<div class="ctl-head"><b>你的手牌</b><span id="tm" class="mu"></span></div><div class="mu" style="font-size:12.5px">擲骰前可使用或賣出 1 張；點一張卡牌選擇用法。防禦卡會在被攻擊時自動觸發。</div>`+
@@ -1865,7 +1894,7 @@ function ctl(){
   return `<div class="ctl-head"><b>${ico('handshake')} 要約協商中</b><span class="mu">第 ${deal.r} / ${DEAL_ROUNDS} 輪</span></div>${dealSummary(deal)}<div class="mu" style="font-size:13px;margin-top:8px">等待 ${pc(P[w].color)}${esc(P[w].name)} ${deal.r>1?'回應還價':'回應要約'}…</div>`}
  if(ph!=='act')return '<span class="mu">處理中…</span>';
  if(menu==='sell'){
-  const hs=B.map((x,i)=>[x,i]).filter(a=>a[0].t==='o'&&a[0].u[T]>0);
+  const hs=B.map((x,i)=>[x,i]).filter(a=>a[0].t==='o'&&freeU(a[0],T)>0);
   return '<div>賣出 25% 股份（依市值）</div><div class="row">'+(hs.length?hs.map(a=>b(`${a[0].name} 持${a[0].u[T]*25}% $${unit(a[0])}`,`act('sell',${a[1]})`)).join(''):'<span class="mu">目前沒有持股</span>')+b('返回',"M('main')")+'</div>';
  }
  if(menu==='tender')return tenderHTML();
@@ -1878,8 +1907,9 @@ function ctl(){
   if(c.u[T]>=2)h+=b(c.lv>=3?'已達 Lv3':`開發新市場 $${upCost(c)}`,"act('up')",c.lv>=3||p.cash<upCost(c));
   const ap=acqPlan(c,T);
   if(ap&&ap.n>=2)h+=b(`買入空股權 ${ap.n*25}% $${ap.cost}`,"act('acq')",p.cash<ap.cost,1);
-  if(c.u[T]<4&&P.some((q,j)=>j!==T&&c.u[j]>0))h+=b(`${ico('handshake')} 發出要約${tendered?'（本回合已用）':''}`,'tenderOpen()',tendered,1);
  }
+ if(sellers(T).length)h+=b(`${ico('handshake')} 發出要約${tendered?'（本回合已用）':''}`,'tenderOpen()',tendered);
+ h+=b(`${ico('coins')} 抵押／贖回`,`showPlayer(${T})`);
  h+=b('賣股',"M('sell')")+b(`現金為王 +${idleAmt(T)}`,"act('idle')")+'</div>';
  return h;
 }
@@ -1902,8 +1932,8 @@ function render(){
   d.style.gridArea=`${g[0]+1}/${g[1]+1}`;
   const tk=chipsAt(i);
   if(c.t==='o'){
-   const sl=[];c.u.forEach((n,j)=>{for(let q=0;q<n;q++)sl.push(P[j].color)});while(sl.length<4)sl.push('');
-   const own='<div class="ow">'+sl.map(x=>`<b style="${x?'background:'+x+';border-color:'+x:''}"></b>`).join('')+'</div>';
+   const sl=[];c.u.forEach((n,j)=>{for(let q=0;q<n;q++)sl.push([P[j].color,q>=n-mgOf(c,j)])});while(sl.length<4)sl.push(['',0]);
+   const own='<div class="ow">'+sl.map(([x,m])=>`<b class="${m?'mg':''}" style="${x?'--pc:'+x+';background:'+x+';border-color:'+x:''}"></b>`).join('')+'</div>';
    const st=c.halt>=R?'⛔':c.hot>=R?'🔥':'';
    d.innerHTML=`<div class="hd" style="--k:var(--c${c.ind})">${st}${c.name}</div>`+(c.lv?`<i class="lv" title="Lv${c.lv}">${'★'.repeat(c.lv)}</i>`:'')+bld(c)+`<div class="ft"><small>$${kfmt(cap(c))}</small>${own}</div>`+tk;
   }else if(c.t==='s'){
