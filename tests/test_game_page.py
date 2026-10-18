@@ -233,4 +233,5 @@ def test_bankruptcy_elimination_and_smarter_ai():
     assert "let ROUNDS=0," in html and "不限回合・破產淘汰（經典大富翁）" in html
     assert "function bankrupt(i,to)" in html and "if(a<amt)bankrupt(from,to)" in html
     assert "function checkOver()" in html and "while(P[T].out)" in html
+    assert "const pxM=c=>(c.price+4*c.hc)*eff(c.ind)/100/(c.p0+4*c.hc)" in html and "*pxM(c)*stM(c)" in html  # 授權費隨股價
     assert "function setPot(j,L)" in html and "function risk(i)" in html and "function aiRedeem(i)" in html

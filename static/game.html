@@ -747,7 +747,8 @@ const cap=c=>Math.round((c.price+4*c.hc)*eff(c.ind)/100); // 市值 = 地價 + 4
 const unit=c=>Math.round(cap(c)/4);
 // 授權費（全額）= 大富翁地契租金：依已發行股權（每 25% 一棟）或地標；集滿色組 ×1.5；再乘上產業指數與熱門／停工；依其他股東持股比例收取
 const SET_MUL=1.5; // 同色組每家公司都蓋到 3 棟（同一人持股 75% 以上）＝集滿色組，授權費 ×1.5
-const toll=c=>Math.round(c.rent[c.lv]*(syn(c)?SET_MUL:1)*eff(c.ind)/100*stM(c)); // 地契租金依廠房數／地標
+const pxM=c=>(c.price+4*c.hc)*eff(c.ind)/100/(c.p0+4*c.hc); // 股價倍率：目前市值 ÷ 開局市值（產業指數、個股漲跌都算）
+const toll=c=>Math.round(c.rent[c.lv]*(syn(c)?SET_MUL:1)*pxM(c)*stM(c)); // 地契租金依廠房數／地標，隨股價同比例放大縮小
 const held=c=>c.u.reduce((a,b)=>a+b,0);
 // 抵押：每 25% 可借到市值 80% 現金；抵押中的股份沒有股利與授權費，資產只算殘值 20%，贖回需還本金 +10%
 const MORT_LOAN=.8,MORT_RESID=.2,MORT_FEE=1.1;
@@ -1329,7 +1330,7 @@ function buildBoard(){
   else if(t==='J')B.push({t:'J',name:'監獄'});
   else if(t==='f')B.push({t:'f',name:'免費停車'});
   else if(t==='g')B.push({t:'g',name:'入獄'});
-  else{B.push({t:'o',name:C.co[k],ind:SIDE_IND[Math.floor(i/10)],v:k%4,price:DEEDS[k][0],hc:DEEDS[k][1],rent:DEEDS[k][2],g:DEEDS[k][3],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],hot:0,halt:0});Object.defineProperty(B[B.length-1],'lv',{get(){return fullBy(this)>=0?LV_MAX:held(this)},set(){},enumerable:true});k++}
+  else{B.push({t:'o',name:C.co[k],ind:SIDE_IND[Math.floor(i/10)],v:k%4,price:DEEDS[k][0],p0:DEEDS[k][0],hc:DEEDS[k][1],rent:DEEDS[k][2],g:DEEDS[k][3],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],hot:0,halt:0});Object.defineProperty(B[B.length-1],'lv',{get(){return fullBy(this)>=0?LV_MAX:held(this)},set(){},enumerable:true});k++}
  }
 }
 function buildPlayers(){P=[0,1,2,3].map(i=>({name:nameOf(i),ai:seatAI[i],sty:seatAI[i]?seatSty[i]:null,cash:1500,pos:0,cut:false,hand:Array.from({length:HAND_START},drawId),fix:0,played:false,color:COL[i],emoji:EMO[i],out:0}));outN=0;brokeQ=[]}
@@ -1830,8 +1831,8 @@ function detailHTML(i){
   (rows.length?rows.map(([p,j])=>`<div class="sh-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b>${c.u[j]===4?'<span class="tag">全資</span>':c.u[j]>=MAJ?'<span class="tag">大股東</span>':''}${sb===j?'<span class="tag">色組集滿</span>':''}${mgOf(c,j)?`<span class="tag live">抵押 ${mgOf(c,j)*25}%</span>`:''}<em>${c.u[j]*25}%</em><span class="mu">$${Math.round(now*c.u[j]/4)}</span></div>`).join(''):'<div class="mu" style="font-size:13px;padding:6px 0">尚無人持股</div>')+
   (free&&rows.length?`<div class="sh-row free"><span class="av sm">—</span><b>未發行</b><em>${free*25}%</em><span class="mu">$${unit(c)*free}</span></div>`:'')+'</div>'+
   `<div class="dp-sec"><div class="dp-lab"><span>廠房與地標（地契）</span><span>${LV_NAME[c.lv]}</span></div><div class="lv-track five">${[1,2,3,4,5].map(n=>`<i class="${n<=c.lv?'on':''}"></i>`).join('')}</div>`+
-  `<table class="deed"><tr>${LV_NAME.map((n,l)=>`<th class="${l===c.lv?'on':''}">${l===0?'0%':n}</th>`).join('')}</tr><tr>${c.rent.map((r,l)=>`<td class="${l===c.lv?'on':''}">${l===0?'—':'$'+Math.round(r*(syn(c)?SET_MUL:1))}</td>`).join('')}</tr></table>`+
-  `<p class="dp-note">每發行 25% 股權就蓋一棟廠房（共 4 棟）；同一人持有 100% 立即成為<b>地標</b>，租金跳到最高級，而且不能被要約或挖角。集滿色組時租金 ×1.5，並隨產業指數與熱門／停工調整。</p></div>`+
+  `<table class="deed"><tr>${LV_NAME.map((n,l)=>`<th class="${l===c.lv?'on':''}">${l===0?'0%':n}</th>`).join('')}</tr><tr>${c.rent.map((r,l)=>`<td class="${l===c.lv?'on':''}">${l===0?'—':'$'+Math.round(r*(syn(c)?SET_MUL:1)*pxM(c))}</td>`).join('')}</tr></table>`+
+  `<p class="dp-note">每發行 25% 股權就蓋一棟廠房（共 4 棟）；同一人持有 100% 立即成為<b>地標</b>，租金跳到最高級，而且不能被要約或挖角。集滿色組時租金 ×1.5；授權費跟著股價走——市值比開局漲多少，租金就放大多少（目前股價倍率 ×${pxM(c).toFixed(2)}），並隨熱門／停工調整。</p></div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>產業狀況</span><span>${IND[k][0]}指數 ${eff(k)}</span></div><div class="chips">`+
   (evm>1?'<span class="tag">供需▲ '+esc(ev.name)+'</span>':evm<1?'<span class="tag live">供需▼ '+esc(ev.name)+'</span>':'')+
   (rd[k]>1?'<span class="tag">研發成功 ▲</span>':rd[k]<1?'<span class="tag live">研發失敗 ▼</span>':'')+
