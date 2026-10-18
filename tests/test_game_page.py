@@ -134,3 +134,10 @@ def test_normal_and_advanced_modes():
     assert "rnd(11)-5" not in html
     assert "if(MODE==='adv'){const mv=comps().map(c=>{const d=rnd(21)-10;" in html
     assert "md:MODE" in html   # 線上房間同步模式
+
+
+def test_hand_size_and_license_fee():
+    html = _get("/game").get_data(as_text=True)
+    assert "const HAND_MAX=5,HAND_START=3," in html
+    assert "hand:Array.from({length:HAND_START},drawId)" in html
+    assert "const TOLL_RATE=.35,TOLL_LV=1.3;" in html      # 授權費調漲（原本 15%、每級 +100%）
