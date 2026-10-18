@@ -400,6 +400,9 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .dsum .side{display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:10px;background:rgba(13,21,28,.6);border:1px solid var(--bd2);min-width:0}
 .dsum .side small{color:#93a3ab;font-size:11.5px}.dsum .side b{font-size:14px;line-height:1.45;overflow-wrap:anywhere}.dsum .side em{font-style:normal;color:#b9c6cc;font:500 12.5px var(--fn)}
 .dsum .swap{color:var(--ac);font-size:20px}
+.ai-std{margin-top:10px;padding:9px 11px;border-radius:10px;font-size:12.5px;line-height:1.7;color:#b6c3ca;background:rgba(255,138,122,.07);border:1px solid rgba(255,138,122,.25)}
+.ai-std.ok{background:rgba(194,244,119,.07);border-color:rgba(194,244,119,.3)}
+.ai-std b{color:#e6ece8}.ai-std span{display:block;margin-top:2px}.ai-std em{font-style:normal;font:700 15px var(--fn);color:var(--ac)}
 #ov .cd.deal{max-width:460px;max-height:calc(100vh - 32px);overflow:auto}
 #ov .cd.deal .gc-art{height:72px}
 #ov .cd.deal .d{color:var(--tx)}
@@ -523,6 +526,7 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <li>擲骰前進，一年（12 回合）或兩年（24 回合）後總資產（現金＋持股市值＋交通建設）最高者獲勝。</li>
 <li>每家公司分 4 份、每份 25%。踩到公司時可直接買入未發行的股份（單次最多 75%）；踩到無人持股的新公司若沒買足 75%，剩餘部分進入拍賣。</li>
 <li>要約收購：想買其他玩家的股份，踩到該公司時發出要約，用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 3 輪）。成交即結束回合，被拒絕仍可改做其他行動；每回合限發一次要約、單次最多收購 75%。</li>
+<li>電腦的收購標準：對價（現金＋持股市值）達被收購股份市值 1.5 倍時有 70% 機率同意；若對價中的持股能讓電腦持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60%。倍數每再高 0.1，同意機率 +10%（最高 98%）。電腦當買方時也照這套標準出價。</li>
 <li>持有 100% 為全資經營，建築會發光。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
 <li>同一人同時是相鄰同色兩格的大股東（持股超過 50%）即觸發連線，市值與收益 +20%。</li>
 <li>交通建設收購價 300，過路費依持有座數 100／200／300。踩到他人的交通建設付完過路費後可選擇以 450 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
@@ -1513,7 +1517,7 @@ function aiAct(){
  acts(i).forEach(a=>{const v=simU(()=>D[a[0]](a[1],i),i)+Math.random()*3;if(v>bv){bv=v;best=a}});
  const c=B[P[i].pos];
  if(!tendered&&c.t==='o'){let bd=null,bdv=bv+8; // 要約：估計對方接受機率，比較成交後的局面
-  aiTender(i,c).forEach(d=>{const p=P[d.s].ai?(gainOf(d.s,d)>=sellerMargin(d.s,d)?.95:.3):.45,v=p*simU(()=>doDeal(d),i)+(1-p)*bv;if(v>bdv){bdv=v;bd=d}});
+  aiTender(i,c).forEach(d=>{const p=guessP(d.s,d),v=p*(simU(()=>doDeal(d),i)+stratBonus(i,d))+(1-p)*bv;if(v>bdv){bdv=v;bd=d}});
   if(bd)return startDeal(bd)}
  run(best[0],best[1]);
 }
@@ -1626,45 +1630,63 @@ function endDeal(ok,by){
 }
 function backToAct(){ph='act';menu='main';render();if(P[T].ai)setTimeout(aiAct,600);else startTimer()}
 
-// --- AI：用模擬局面的效用值評估要約 ---
+// --- AI 收購標準（公開規則，玩家也看得到） ---
+// 對價倍數 = （現金＋支付持股市值）÷ 被收購股份市值
+// 一般：倍數達 1.5 倍，電腦有 70% 機率同意；每再高 0.1 倍，機率 +10%（最高 98%）
+// 策略：對價中的持股能讓對方持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60% 起跳
+const RULE={base:1.5,p0:.7,sBase:1.3,sP0:.6,step:1,cap:.98};
 function gainOf(seat,d){return simU(()=>doDeal(d),seat)-U(seat)}
-function sellerMargin(s,d){const c=B[d.ci],st=P[s].sty;let m=10;
- if(st==='shark')m+=20;else if(st==='sector')m+=12;if(c.u[s]===4)m+=30;if(c.u[s]>=MAJ&&c.u[s]-d.n<MAJ)m+=15;return m}
 const up10=v=>Math.ceil(v/10)*10;
-function cashFor(seat,d,need,lo,hi){ // 找出讓 seat 收益達標的最低現金
- if(hi<lo||gainOf(seat,{...d,cash:hi})<need)return -1;
- for(let t=0;t<9;t++){const m=Math.round((lo+hi)/2);if(gainOf(seat,{...d,cash:m})>=need)hi=m;else lo=m}
- return Math.min(P[d.b].cash,up10(hi));
+function linked(o,j){return synBy(o)===j||adj(o).some(n=>synBy(n)===j)}
+function stratFor(s,d){ // 對價中的持股是否幫對方達到 75% 以上或連線
+ return d.sh.some(([i,k])=>{const o=B[i],before=o.u[s];if(before<MAJ&&before+k>=MAJ)return true;
+  const was=linked(o,s);o.u[s]+=k;o.u[d.b]-=k;const now=linked(o,s);o.u[s]-=k;o.u[d.b]+=k;return !was&&now});
+}
+function sellerEval(s,d){
+ const get=dealGet(d),ratio=get?dealPay(d)/get:0,strat=stratFor(s,d),base=strat?RULE.sBase:RULE.base,p0=strat?RULE.sP0:RULE.p0;
+ return {ratio,strat,base,p:ratio+1e-9<base?0:Math.min(RULE.cap,p0+(ratio-base)*RULE.step)};
+}
+function stratBonus(i,d){ // 買方眼中的策略價值：取得大股東、全資或連線
+ const c=B[d.ci],before=c.u[i],after=before+d.n;let v=0;
+ if(before<MAJ&&after>=MAJ)v+=40;if(after===4)v+=60;
+ const was=linked(c,i);c.u[i]+=d.n;c.u[d.s]-=d.n;const now=linked(c,i);c.u[i]-=d.n;c.u[d.s]+=d.n;if(!was&&now)v+=50;
+ const st=P[i].sty,top=(()=>{const w=[0,0,0,0];comps().forEach(o=>w[o.ind]+=o.u[i]);return w.indexOf(Math.max(...w))})();
+ const mult=st==='shark'?1.3:st==='sector'?(c.ind===top?1.4:.9):.7,ctrl=st==='shark'?.4:st==='sector'?(c.ind===top?.35:.15):.15;
+ return v*mult+d.n*unit(c)*ctrl; // 控制權溢價：電腦願意為擴張多付一點
+}
+const buyerOK=(b,d)=>simU(()=>doDeal(d),b)+stratBonus(b,d)>=U(b)-5;
+function priceTo(d,s,target){ // 依目標倍數補現金；現金不足時加入買方持股（優先選能幫對方達 75%／連線的）
+ const b=d.b,get=dealGet(d),x={...d,sh:d.sh.map(y=>y.slice())};
+ for(let t=0;t<4;t++){
+  const tgt=stratFor(s,x)?Math.max(RULE.sBase,target-(RULE.base-RULE.sBase)):target,cash=Math.max(0,up10(tgt*get-shVal(x.sh)));
+  if(cash<=P[b].cash){x.cash=cash;return dealOK(x)?x:null}
+  const pool=comps().filter(o=>B.indexOf(o)!==d.ci).map(o=>B.indexOf(o)).filter(i=>{const cur=x.sh.find(y=>y[0]===i);return B[i].u[b]>(cur?cur[1]:0)});
+  if(!pool.length)return null;
+  const score=i=>{const y={...x,sh:x.sh.filter(z=>z[0]!==i).concat([[i,((x.sh.find(z=>z[0]===i)||[0,0])[1])+1]])};return (stratFor(s,y)?1e6:0)+unit(B[i])};
+  pool.sort((a,c)=>score(c)-score(a));const i=pool[0],cur=x.sh.find(y=>y[0]===i);if(cur)cur[1]++;else x.sh.push([i,1]);
+ }
+ return null;
 }
 function aiDeal(seat,d){
  if(!dealOK(d))return {a:'no'};
  const canCt=d.r<DEAL_ROUNDS;
  if(seat===d.s){
-  const m=sellerMargin(seat,d);if(gainOf(seat,d)>=m)return {a:'ok'};if(!canCt)return {a:'no'};
-  const bc=P[d.b].cash;
-  for(let n=d.n;n>=1;n--){
-   let x={...d,n,sh:d.sh.map(y=>y.slice())};const c1=cashFor(seat,x,m+4,x.cash,bc);if(c1>=0)return {a:'ct',n,cash:c1,sh:x.sh};
-   const pool=comps().filter(o=>B.indexOf(o)!==d.ci&&o.u[d.b]>0).map(o=>B.indexOf(o));
-   for(let t=0;t<3&&pool.length;t++){let best=-1,bg=-1e18;
-    pool.forEach(i=>{const cur=x.sh.find(y=>y[0]===i),k=cur?cur[1]:0;if(k>=B[i].u[d.b])return;
-     const sh=x.sh.filter(y=>y[0]!==i).concat([[i,k+1]]),g=gainOf(seat,{...x,sh,cash:bc});if(g>bg){bg=g;best=i}});
-    if(best<0)break;const cur=x.sh.find(y=>y[0]===best);if(cur)cur[1]++;else x.sh.push([best,1]);
-    const c2=cashFor(seat,x,m+4,0,bc);if(c2>=0)return {a:'ct',n,cash:c2,sh:x.sh}}
-  }
+  const e=sellerEval(seat,d);if(e.p>0&&Math.random()<e.p)return {a:'ok'};if(!canCt)return {a:'no'};
+  const target=e.p>0?e.ratio+.15:e.base+.1; // 未達門檻：開價到門檻再高一點；達標但沒擲中：再加碼 0.15 倍
+  for(let n=d.n;n>=1;n--){const x=priceTo({...d,n},seat,target);if(x)return {a:'ct',n:x.n,cash:x.cash,sh:x.sh}}
   return {a:'no'};
  }
- if(gainOf(seat,d)>=-3)return {a:'ok'};
- if(canCt&&d.prev){const mid={...d,cash:Math.min(P[d.b].cash,up10((d.prev.cash+d.cash)/2))};if(mid.cash!==d.cash&&gainOf(seat,mid)>=-3)return {a:'ct',n:mid.n,cash:mid.cash,sh:mid.sh}}
+ if(buyerOK(seat,d))return {a:'ok'};
+ if(canCt&&d.prev){const mid={...d,cash:Math.min(P[d.b].cash,up10((d.prev.cash+d.cash)/2))};if(mid.cash!==d.cash&&buyerOK(seat,mid))return {a:'ct',n:mid.n,cash:mid.cash,sh:mid.sh}}
  return {a:'no'};
 }
-function aiTender(i,c){ // 電腦當買方：替每位持股者、每種股數擬一份要約
- const ci=B.indexOf(c),st=P[i].sty,prem=st==='shark'?1.18:st==='sector'?1.12:1.06,L=[];
+function aiTender(i,c){ // 電腦當買方：照收購標準開價，鯊魚型貼著門檻出價，穩健型多給一點確保成交
+ const ci=B.indexOf(c),st=P[i].sty,extra=st==='shark'?.02:st==='sector'?.08:.15,L=[];
  P.forEach((q,s)=>{if(s===i||!c.u[s])return;
-  for(let n=1;n<=dealMax(c,i,s);n++){const want=up10(unit(c)*n*prem);let d={ci,b:i,s,n,cash:Math.min(want,P[i].cash),sh:[],r:1};
-   if(d.cash<want){const o=comps().filter(x=>x!==c&&x.u[i]>0&&!(x.u[i]>=MAJ&&syn(x))).sort((a,b)=>unit(a)-unit(b))[0];if(o)d.sh=[[B.indexOf(o),1]]}
-   if(dealOK(d))L.push(d)}});
+  for(let n=1;n<=dealMax(c,i,s);n++){const d=priceTo({ci,b:i,s,n,cash:0,sh:[],r:1},s,RULE.base+extra);if(d)L.push(d)}});
  return L;
 }
+const guessP=(s,d)=>P[s].ai?sellerEval(s,d).p:(r=>r>=RULE.base?.6:r>=RULE.sBase?.35:.15)(dealGet(d)?dealPay(d)/dealGet(d):0);
 
 // --- 要約介面：買方擬約、對方接受／拒絕／還價 ---
 function edInit(seat){const p=P[T],c=B[p.pos],hs=P.map((q,j)=>j).filter(j=>j!==T&&c.u[j]>0).sort((a,b)=>c.u[b]-c.u[a]);
@@ -1692,6 +1714,9 @@ function edHTML(){
    return `<div class="shi${cur?' on':''}"><span class="dot" style="background:var(--c${o.ind})"></span><span class="nm">${o.name}<small>持 ${o.u[e.b]*25}%・每 25% $${unit(o)}</small></span><span class="stp"><button type="button" onclick="edSet('sh',[${i},-1])" ${cur?'':'disabled'} aria-label="減少 ${o.name}">−</button><b>${cur*25}%</b><button type="button" onclick="edSet('sh',[${i},1])" ${cur<o.u[e.b]?'':'disabled'} aria-label="增加 ${o.name}">＋</button></span></div>`}).join('')+'</div>':'<div class="mu" style="font-size:12.5px">沒有其他公司的持股可以搭配</div>')+'</div>';
  const w=Math.max(0,Math.min(100,50+pr));
  h+=`<div class="tsum"><div><small>對價合計</small><b>$${pay}</b></div><div><small>標的市值（${c.name} ${e.n*25}%）</small><b>$${get}</b></div><div><small>${pr>=0?'溢價':'折價'}</small><b class="${pr>=0?'up':'dn'}">${pr>=0?'+':''}${pr.toFixed(0)}%</b></div></div><div class="pmeter" title="溢價程度"><i style="left:calc(${w}% - 1.5px)"></i></div>`;
+ if(P[e.s]&&P[e.s].ai&&e.ci!==undefined){const ev2=sellerEval(e.s,{...e,r:1}),pct=Math.round(ev2.p*100);
+  h+=`<div class="ai-std${ev2.p?' ok':''}"><b>電腦收購標準</b>：對價達市值 <b>${RULE.base} 倍</b>同意機率 ${RULE.p0*100}%；若你給的持股能讓對方持有 75% 以上或連線，門檻降為 <b>${RULE.sBase} 倍</b>（${RULE.sP0*100}%）。每多 0.1 倍機率 +10%。`+
+   `<span>目前 ${ev2.ratio.toFixed(2)} 倍${ev2.strat?'・符合策略條件':''} → 同意機率 <em>${pct}%</em></span></div>`}
  return h;
 }
 function tenderSend(){if(!ED||ED.mode!=='build')return;act('tender',{s:ED.s,n:ED.n,cash:ED.cash,sh:ED.sh})}
