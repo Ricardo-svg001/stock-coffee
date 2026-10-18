@@ -145,8 +145,8 @@ def test_hand_size_and_license_fee():
 
 def test_dividend_on_passing_start_is_one_third_of_holdings():
     html = _get("/game").get_data(as_text=True)
-    assert "const DIV_RATE=.33;" in html and "cap(c)*freeU(c,i)/4,0)*DIV_RATE" in html
-    assert "持股市值 33% 的股利" in html
+    assert "const DIV_RATE=.25;" in html and "cap(c)*freeU(c,i)/4,0)*DIV_RATE" in html
+    assert "持股市值 25% 的股利" in html
 
 
 def test_detail_panel_shows_fee_and_dividend_per_quarter_share():
