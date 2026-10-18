@@ -230,7 +230,8 @@ def test_quick_build_landmark_follows_ownership():
 def test_bankruptcy_elimination_and_smarter_ai():
     """經典大富翁：預設不限回合、破產淘汰；電腦考慮色組、破產風險、監獄時機與贖回。"""
     html = _get("/game").get_data(as_text=True)
-    assert "let ROUNDS=0," in html and "不限回合・破產淘汰（經典大富翁）" in html
+    assert "let ROUNDS=0," in html and "破產制・不限回合，玩到只剩一人（經典大富翁）" in html
+    assert "const MAINT_R=30,MAINT_STEP=15;" in html and "maintRate()*comps().reduce((a,c)=>a+c.u[i],0)" in html  # 後期維護費
     assert "function bankrupt(i,to)" in html and "if(a<amt)bankrupt(from,to)" in html
     assert "function checkOver()" in html and "while(P[T].out)" in html
     assert "const pxM=c=>(c.price+4*c.hc)*eff(c.ind)/100/(c.p0+4*c.hc)" in html and "*pxM(c)*stM(c)" in html  # 授權費隨股價

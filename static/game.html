@@ -660,7 +660,7 @@ tr.out td{opacity:.45}.bk{display:inline-block;font-size:11px;font-weight:700;co
 <li>電腦的收購標準：對價（現金＋持股市值）達被收購股份市值 1.5 倍時有 70% 機率同意；若對價中的持股能讓電腦持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60%。倍數每再高 0.1，同意機率 +10%（最高 98%）。電腦當買方時也照這套標準出價。</li>
 <li>抵押：輪到你時可在自己的玩家資訊卡抵押持股，每 25% 立即取得市值 80% 的現金；抵押中的股份沒有股利與授權費，總資產只算殘值 20%，不能賣出或拿來要約，但仍算你的持股（大股東、全資、連線照算）。贖回需還抵押金額 +10%。</li>
 <li>持有 100% 為地標（全資經營），建築會發光，其他人不能要約或挖角。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
-<li>破產淘汰（預設不限回合）：付不出錢時會自動先抵押股權、再把交通建設／公用事業半價賣回、最後賣掉抵押股；仍付不出就破產出局，股權全部退回未發行。玩到只剩一人，或選一年／兩年制以總資產排名。</li>
+<li>破產制（遊戲年限預設）：不限回合，第 30 回合起每經過起點、每持有 25% 股權要繳維護費（第 30 回合 15 元，之後每回合 +15）。付不出錢時會自動先抵押股權、再把交通建設／公用事業半價賣回、最後賣掉抵押股；仍付不出就破產出局，股權全部退回未發行。玩到只剩一人，或選一年／兩年制以總資產排名。</li>
 <li>8 個色組與大富翁相同（咖啡、淺藍、粉紅、橘、紅、黃、綠、深藍）。同一人在某色組的每家公司都持有 75% 以上，就算集滿色組（每家都蓋到 3 棟）：該色組所有公司的授權費 ×2（地標也適用）。</li>
 <li>快速版蓋房：買股權就是蓋廠房——每發行 25% 蓋一棟（第一次踩到最多買 75%＝3 棟），之後同一人買到 100% 立即成為<b>地標</b>，不能被要約或挖角。租金依大富翁地契（1～4 棟房子、旅館＝地標）；每 25% 股價 =（地價＋4 棟廠房費）÷ 4。</li>
 <li>交通建設收購價 200，過路費依持有座數 25／50／100／200（大富翁鐵路）。踩到他人的交通建設付完過路費後可選擇以 300 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
@@ -728,12 +728,12 @@ const LAYOUT='cohoxsoeooJouoosohoofoeoosoouogoohoseoxo',NB=LAYOUT.length,JAIL_PO
 const CORN={0:'起點'},STI={5:0,15:1,25:2,35:3},UTI={12:0,28:1},UTN=['電力公司','自來水公司'],TAXN={4:['所得稅',200],38:['奢侈稅',100]},STP=200,STB=300,UTP=150,JAIL_FEE=100;
 const SIDE_IND=[3,2,1,0]; // 第一邊一般消費、第二邊傳產、第三邊金融、第四邊科技
 const COL=['#e4572e','#2e86de','#27ae60','#8e44ad'],EMO=['🦊','🐼','🐸','🐯'];
-const STY={shark:{n:'鯊魚型',d:'積極併購、狙擊領先者',a:.6,r:.5},sector:{n:'產業型',d:'集中單一產業、追求連線',a:.3,r:1},steady:{n:'穩健型',d:'保留現金、重視收益',a:.15,r:1.6}};
+const STY={mono:{n:'大富翁 AI',d:'積極買股、搶色組、算好追價上限',a:.35,r:1}}; // 取消 AI 類型：電腦一律用大富翁 AI 的思路
 const STK=Object.keys(STY);
 let inGame=false,seatOwner=[null,null,null,null],freeRide=false,lot=null,auc=null,rolling=false,traveled=false,pendNext=null,SIM=false,cardInfo=null,pend=null,B=[],P=[],px,rd,ev,snapPx,R,T,ph,menu,logs=[],timer,left,last,dice=[0,0];
-let seatAI=[false,true,true,true],seatSty=['shark','shark','sector','steady'];
+let seatAI=[false,true,true,true],seatSty=['mono','mono','mono','mono'];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
-const roN=v=>v===0?0:v===24?24:12,roTxt=()=>ROUNDS?(ROUNDS===24?'兩年 24 回合':'一年 12 回合'):'不限回合・破產淘汰';
+const roN=v=>v===0?0:v===24?24:12,roTxt=()=>ROUNDS?(ROUNDS===24?'兩年 24 回合':'一年 12 回合'):'破產制（不限回合）';
 const say=t=>{if(SIM)return;logs.unshift(t);if(logs.length>40)logs.pop()};
 const eff=k=>Math.round(px[k]*(ev?ev.m[k]:1)*rd[k]);
 const comps=()=>B.filter(c=>c.t==='o');
@@ -910,7 +910,7 @@ function sitPeer(peer,i,name){
 function dropPeer(peer){
  for(let i=1;i<4;i++){if(seatOwner[i]!==peer)continue;seatOwner[i]=null;
   if(!inGame){seatAI[i]=true;seatName[i]='';continue}
-  P[i].ai=true;P[i].sty=P[i].sty||'steady';say(`${P[i].name} 離線，由電腦接手`);
+  P[i].ai=true;P[i].sty='mono';say(`${P[i].name} 離線，由電腦接手`);
   if(NET.ask&&NET.ask.seat===i)resolveAsk(false);
   if(actorSeat()===i&&ph!=='over'){stopTimer();
    if(ph==='roll')setTimeout(aiPre,400);else if(ph==='act')setTimeout(aiAct,400);else if(ph==='travel')setTimeout(aiTravel,400);
@@ -921,7 +921,7 @@ function dropPeer(peer){
 }
 function applySnap(d){
  if(!d||typeof d!=='object')return;
- if(d.lb){if(!CTRY[d.CT])return;CT=d.CT;ROUNDS=roN(d.RO);MODE=d.md==='adv'?'adv':'normal';seatOwner=(d.se||[]).slice(0,4);seatAI=(d.ai||[]).slice(0,4).map(Boolean);seatSty=(d.sy||[]).slice(0,4).map(x=>STY[x]?x:'steady');seatName=[0,1,2,3].map(i=>cleanName((d.nm||[])[i]));
+ if(d.lb){if(!CTRY[d.CT])return;CT=d.CT;ROUNDS=roN(d.RO);MODE=d.md==='adv'?'adv':'normal';seatOwner=(d.se||[]).slice(0,4);seatAI=(d.ai||[]).slice(0,4).map(Boolean);seatSty=[0,1,2,3].map(()=>'mono');seatName=[0,1,2,3].map(i=>cleanName((d.nm||[])[i]));
   inGame=false;B=[];P=[];NET.lastV=0;$('#game').hidden=true;setup();return}
  if(!d.g||!CTRY[d.CT]||!(d.v>NET.lastV)&&inGame)return;NET.lastV=d.v;
  if(!inGame||CT!==d.CT||!B.length){CT=d.CT;buildBoard();buildPlayers();applyTheme();$('#setup').hidden=true;$('#game').hidden=false;inGame=true;NET.lastR=-1}
@@ -930,7 +930,7 @@ function applySnap(d){
  px=(d.px||[]).slice(0,4).map(N);rd=(d.rd||[]).slice(0,4).map(N);last=(d.la||[]).slice(0,4).map(N);dice=(d.di||[0,0]).slice(0,2).map(N);
  ev=d.ev?{m:(d.ev.m||[]).slice(0,4).map(N),name:esc(d.ev.n),wait:new Set((d.ev.w||[]).map(N))}:null;
  (d.b||[]).slice(0,NB).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(LV_MAX,N(x[1]));c.hot=N(x[2]); c.halt=N(x[3]);c.price=N(x[4]);c.mv=Math.max(-10,Math.min(10,N(x[5])));c.mg=String(x[6]||'0000').padStart(4,'0').slice(0,4).split('').map((v,j)=>Math.max(0,Math.min(c.u[j],N(v))));c.ml=String(x[7]||'0,0,0,0').split(',').slice(0,4).map(N);while(c.ml.length<4)c.ml.push(0)}else if(c.t==='s'||c.t==='u')c.own=Math.max(-1,Math.min(3,N(x)))});
- (d.p||[]).slice(0,4).forEach((x,i)=>{const p=P[i];if(!Array.isArray(x))return;p.cash=N(x[0]);p.pos=N(x[1])%NB;p.hand=x[2]?String(x[2]).split(',').filter(k=>CARDS[k]).slice(0,HAND_MAX):[];p.fix=N(x[3]);p.played=!!x[4];p.ai=!!x[5];p.sty=STY[x[6]]?x[6]:null;p.name=cleanName(x[7])||p.name;p.jail=Math.max(0,Math.min(3,N(x[8])));p.dblUsed=!!x[9];p.out=N(x[10])});
+ (d.p||[]).slice(0,4).forEach((x,i)=>{const p=P[i];if(!Array.isArray(x))return;p.cash=N(x[0]);p.pos=N(x[1])%NB;p.hand=x[2]?String(x[2]).split(',').filter(k=>CARDS[k]).slice(0,HAND_MAX):[];p.fix=N(x[3]);p.played=!!x[4];p.ai=!!x[5];p.sty=p.ai?'mono':null;p.name=cleanName(x[7])||p.name;p.jail=Math.max(0,Math.min(3,N(x[8])));p.dblUsed=!!x[9];p.out=N(x[10])});
  seatOwner=(d.se||[]).slice(0,4);
  if(R!==NET.lastR){NET.lastR=R;recordHist()}
  TL=N(d.tl)||20;tendered=!!d.td;
@@ -1171,14 +1171,14 @@ if(typeof document!=='undefined'&&document.addEventListener){
 }
 function toggleRules(force){const r=$('#rules'),b=$('#rulesBtn');if(!r)return;r.open=force===undefined?!r.open:force;if(b)b.setAttribute('aria-expanded',r.open);if(r.open)r.scrollIntoView({behavior:'smooth',block:'nearest'})}
 
-/* ---------- 大廳：玩家名稱、遊戲年限、AI 類型 ---------- */
+/* ---------- 大廳：玩家名稱、遊戲年限、對手 ---------- */
 const cleanName=v=>String(v==null?'':v).replace(/[<>&"'`\u0000-\u001f]/g,'').trim().slice(0,12);
 let LTAB='solo',myName='',seatName=['','','',''],pubRoom=true,ROOMS=null,metaT=null;
 try{myName=cleanName(localStorage.getItem('smName'));pubRoom=localStorage.getItem('smPub')!=='0'}catch(e){}
 function setName(v){myName=cleanName(v);if(NET.mode!=='guest')seatName[0]=myName;try{localStorage.setItem('smName',myName)}catch(e){}if(NET.mode==='host'){queueMeta();queueSync()}}
 function setPub(v){pubRoom=!!v;try{localStorage.setItem('smPub',pubRoom?'1':'0')}catch(e){}queueMeta()}
 function setTab(t){if(NET.mode!=='off')return;LTAB=t;NET.err='';setup()}
-function setSeat(i,v){if(v==='human'&&LTAB==='solo'&&NET.mode==='off')seatAI[i]=false;else if(STY[v]){seatAI[i]=true;seatSty[i]=v}setup()}
+function setSeat(i,v){if(v==='human'&&LTAB==='solo'&&NET.mode==='off')seatAI[i]=false;else if(STY[v]){seatAI[i]=true;seatSty[i]='mono'}setup()}
 const onlineTab=()=>NET.mode==='host'||LTAB==='online';
 function nameOf(i){
  if(i===0)return myName||'玩家1';
@@ -1190,7 +1190,7 @@ function seatRow(i){
  let who,ctl;
  if(host&&seatOwner[i]){who=`<b>${esc(seatName[i]||'線上玩家')}</b><small>線上玩家・已入座</small>`;ctl='<span class="tag">已入座</span>'}
  else if(!ai){who=`<input value="${esc(seatName[i])}" maxlength="12" placeholder="玩家${i+1} 的名稱" aria-label="玩家${i+1} 的名稱" oninput="seatName[${i}]=cleanName(this.value)">`}
- else who=`<b>電腦 ${i+1}</b><small>${host?'空位・朋友入座前由電腦遞補':STY[seatSty[i]].d}</small>`;
+ else who=`<b>電腦 ${i+1}</b><small>${host?'空位・朋友入座前由電腦遞補':'大富翁 AI：積極買股、搶色組、算好追價上限'}</small>`;
  if(!ctl)ctl=`<select aria-label="玩家${i+1} 的類型" onchange="setSeat(${i},this.value)">`+STK.map(k=>`<option value="${k}"${ai&&seatSty[i]===k?' selected':''}>電腦・${STY[k].n}</option>`).join('')+
   (onlineTab()?'':`<option value="human"${ai?'':' selected'}>真人・同機輪流</option>`)+'</select>';
  return `<div class="seat-row"><span class="av" style="background:${COL[i]}">${EMO[i]}</span><div class="who">${who}</div>${ctl}</div>`;
@@ -1204,19 +1204,19 @@ function lobbyHTML(){
  let h=`<div class="lobby-heading"><h1>召集你的股東會</h1><div class="meta"><span>${ico('users')}1–4 人</span><span>${ico('clock')}${ROUNDS?`一局約 ${ROUNDS===24?30:15} 分鐘`:'玩到只剩一人'}</span><span>${ico('cards')}${CID.length} 種策略卡</span></div></div>`;
  h+=`<div class="lobby-grid"><section class="world-stage" aria-label="${C.n}棋盤">${scene(CT,'hero')}<div class="world-shade"></div>`+
   `<div class="world-copy"><div class="world-top"><p class="eyebrow">The Stock Monopoly</p><span class="edition">${C.ed}・${C.lm}</span></div>`+
-  `<h2>股市大富翁<br><span>${C.ed}・企業爭霸</span></h2><p>擲骰前進、收購公司、競標股權，<br>再用手牌左右戰局——年度結算時，總資產最高的人坐上董事長。</p></div>`+
+  `<h2>股市大富翁<br><span>${C.ed}・企業爭霸</span></h2><p>擲骰前進、收購公司、競標股權，<br>再用手牌左右戰局——讓對手全部破產，或年度結算時總資產最高，就能坐上董事長。</p></div>`+
   `<div class="deck-wrap"><div class="preview-deck">${['poach','fund','pill'].map(id=>cardHTML(id,{click:`previewCard('${id}')`})).join('')}</div><div class="deck-cap">${ico('hand')}點擊卡牌，預覽效果</div></div></section>`;
  h+=`<aside class="setup-panel"><div class="setup-title">${ico('briefcase')}<div><h2>召集股東會</h2><p>設定一場新的股市大富翁</p></div></div>`+
   `<div class="mode-tabs" role="tablist" aria-label="遊戲模式">${tab('solo','單機對戰')}${tab('online','線上房間')}</div><p class="mode-desc">${desc}</p>`;
  if(host)h+=`<div class="room-code-box"><div class="st"><span class="ndot${NET.room&&NET.room.connected()?' on':''}"></span>線上房間・等待朋友入座</div><div class="code">${esc(NET.code)}</div><small class="mu">朋友可在房間列表點「加入」，或輸入這組房號</small>`+
   `<div class="invite"><input id="invl" readonly value="${esc(INVITE+'#'+NET.code)}" aria-label="邀請連結"><button type="button" onclick="copyInvite()">${ico('link')} 複製</button></div><div id="netmsg" class="mu" role="status" style="font-size:12.5px;min-height:1.6em;margin-top:6px"></div></div>`;
  h+=`<div class="field-label"><span>你的名稱</span></div><div class="name-row"><span class="av" style="background:${COL[0]}">${EMO[0]}</span><input id="nm" value="${esc(myName)}" maxlength="12" placeholder="輸入你的名稱" aria-label="你的名稱" autocomplete="nickname" oninput="setName(this.value)"></div>`;
- h+=`<div class="field-label"><span>遊戲年限</span><em>${ROUNDS?ROUNDS/12+' 年':'不限'}</em></div><select aria-label="遊戲年限" onchange="ROUNDS=roN(+this.value);setup()"><option value="0"${ROUNDS===0?' selected':''}>不限回合・破產淘汰（經典大富翁）</option><option value="12"${ROUNDS===12?' selected':''}>一年・12 回合（約 15 分鐘）</option><option value="24"${ROUNDS===24?' selected':''}>兩年・24 回合（約 30 分鐘）</option></select>`+
-  `<p class="field-help">第一次玩建議一年；熟悉手牌與拍賣後再挑戰兩年，產業事件與研發效果會更有變化。</p>`;
+ h+=`<div class="field-label"><span>遊戲年限</span><em>${ROUNDS?ROUNDS/12+' 年':'破產制'}</em></div><select aria-label="遊戲年限" onchange="ROUNDS=roN(+this.value);setup()"><option value="0"${ROUNDS===0?' selected':''}>破產制・不限回合，玩到只剩一人（經典大富翁）</option><option value="12"${ROUNDS===12?' selected':''}>一年・12 回合（約 15 分鐘）</option><option value="24"${ROUNDS===24?' selected':''}>兩年・24 回合（約 30 分鐘）</option></select>`+
+  `<p class="field-help">${ROUNDS?'一年／兩年制：時間到以總資產排名。':'破產制：不限回合，第 30 回合起每圈要繳持股維護費，玩到只剩一人。'}想快速玩一局可選一年制。</p>`;
  h+=`<div class="field-label"><span>遊戲模式</span><em>${MODE==='adv'?'進階':'普通'}</em></div><div class="mode-pick" role="radiogroup" aria-label="遊戲模式">`+
   [['normal','普通模式','股價只受事件卡與策略卡影響，局勢好預測'],['adv','進階模式','另加每回合結束時，每家公司 −10%～+10% 的個股漲跌']].map(([k,t,dsc])=>`<button type="button" role="radio" aria-checked="${MODE===k}" class="${MODE===k?'on':''}" onclick="MODE='${k}';setup()"><b>${t}</b><small>${dsc}</small></button>`).join('')+'</div>';
  h+=`<div class="field-label"><span>棋盤</span><em>${C.n}</em></div><div class="board-pick">`+Object.keys(CTRY).map(k=>`<button type="button" class="cbtn${k===CT?' on':''}" data-c="${k}" aria-pressed="${k===CT}" onclick="pickC('${k}')">${scene(k,'p'+k)}<span>${CTRY[k].n}<small>${CTRY[k].ed}</small></span></button>`).join('')+'</div>';
- h+=`<div class="field-label"><span>對手與 AI 類型</span><em>${[1,2,3].filter(i=>onlineTab()?!(host&&seatOwner[i]):seatAI[i]).length} 位電腦</em></div><div class="seat-list">${[1,2,3].map(seatRow).join('')}</div>`;
+ h+=`<div class="field-label"><span>對手</span><em>${[1,2,3].filter(i=>onlineTab()?!(host&&seatOwner[i]):seatAI[i]).length} 位電腦</em></div><div class="seat-list">${[1,2,3].map(seatRow).join('')}</div>`;
  if(on&&canNet&&SITE)h+=`<label class="check"><input type="checkbox"${pubRoom?' checked':''} onchange="setPub(this.checked)"><span>公開在房間列表<small>其他玩家能在「找一張空位」看到並加入你的房間</small></span></label>`;
  if(NET.err)h+=`<p class="err" role="alert">${esc(NET.err)}</p>`;
  h+='<div class="setup-footer">';
@@ -1466,9 +1466,14 @@ function passStart(i){
  if(ev){ev.wait.delete(i);if(!ev.wait.size){say(`「${ev.name}」結束，股價恢復`);ev=null}}
 }
 const DIV_RATE=.15; // 股利：每走完一圈領持股市值的 15%，約七圈回本
+// 破產制的後期維護費：第 30 回合起，每經過起點、每持有 25% 股權要繳維護費，金額每回合 +15，確保後期分得出勝負
+const MAINT_R=30,MAINT_STEP=15;
+const maintRate=()=>!ROUNDS&&R>=MAINT_R?MAINT_STEP*(R-MAINT_R+1):0;
+const maintFee=i=>maintRate()*comps().reduce((a,c)=>a+c.u[i],0);
 function payday(i){
  const p=P[i];let g=Math.round(comps().reduce((a,c)=>a+cap(c)*freeU(c,i)/4,0)*DIV_RATE);
- const it=intAmt(i);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、股利${g}、存款利息${it}`);
+ const it=intAmt(i),mf=maintFee(i);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、股利${g}、存款利息${it}`+(mf?`，繳維護費 ${mf}`:''));
+ if(mf){const a=pay(i,-1,mf);if(!SIM&&a<mf)say(`${p.name} 付不出維護費`)}
 }
 function liqCap(i){return comps().reduce((a,c)=>a+freeU(c,i)*mortCash(c)+mgOf(c,i)*Math.max(0,unit(c)-mortCash(c)),0)+stOf(i)*STP/2+utOf(i)*UTP/2}
 function liquidate(i,need){
@@ -1584,7 +1589,7 @@ function finish(){ph='over';stopTimer();render();$('#ctl').innerHTML=overHTML();
 function overHTML(){
  const ko=i=>P[i].out||1e9,rk=P.map((p,i)=>[i,total(i)]).sort((a,b)=>(ko(b[0])-ko(a[0]))||(b[1]-a[1])),w=P[rk[0][0]];
  return `<div class="ctl-head"><b>${ico('trophy')} ${ROUNDS&&!P.some(q=>q.out)?'年度結算・遊戲結束':'遊戲結束'}</b></div><div class="winner"><span class="av" style="background:${w.color}">${w.emoji}</span><div><small>新任董事長</small><strong>${esc(w.name)}</strong></div><em>$${Math.round(rk[0][1])}</em></div>`+
-  '<ol class="rank">'+rk.map(r=>`<li>${pc(P[r[0]].color)}${P[r[0]].emoji} ${esc(P[r[0]].name)}${P[r[0]].sty?'<span class="mu">（'+STY[P[r[0]].sty].n+'）</span>':''}<b>${P[r[0]].out?'<span class="bk">破產</span>':'$'+Math.round(r[1])}</b></li>`).join('')+'</ol>'+
+  '<ol class="rank">'+rk.map(r=>`<li>${pc(P[r[0]].color)}${P[r[0]].emoji} ${esc(P[r[0]].name)}${P[r[0]].ai?'<span class="mu">（電腦）</span>':''}<b>${P[r[0]].out?'<span class="bk">破產</span>':'$'+Math.round(r[1])}</b></li>`).join('')+'</ol>'+
   (NET.mode==='guest'?'<div class="mu" style="margin-top:6px">等待房主開新局</div>':`<button class="p big" style="margin-top:12px" onclick="inGame=false;setup()">${ico('refresh')}再玩一局</button>`);
 }
 
@@ -1631,19 +1636,25 @@ function bidPass(){
  const a=auc;if(ph!=='auction')return;stopTimer();
  const b=a.active[a.idx];say(`${P[b].name} 放棄投標`);a.active.splice(a.idx,1);auctionNext();
 }
+// 大富翁 AI 的追價上限：比較「我以 x 得標」與「被對手拿走」兩種結果的效用，二分搜尋出最高還划算的價格
+// 效用已包含股利、授權費、集滿色組／阻擋對手、破產風險，所以能集滿色組時會追得很高，現金吃緊時會收手
+function reservePrice(b,c,n){
+ const a=auc,rival=a.who>=0&&a.who!==b?a.who:a.active.find(j=>j!==b);
+ const alt=rival===undefined?U(b):simU(()=>{const x=a.who>=0&&a.who!==b?a.high:minBid();P[rival].cash-=x;c.u[rival]+=n},b);
+ const win=x=>simU(()=>{P[b].cash-=x;c.u[b]+=n},b)>=alt+1;
+ let lo=0,hi=Math.max(0,P[b].cash);if(!win(10))return 0;lo=10;
+ while(hi-lo>10){const m=Math.floor((lo+hi)/20)*10;if(m<=lo)break;if(win(m))lo=m;else hi=m}
+ return lo;
+}
 function aiBid(b){
- const a=auc,c=a.c,n=a.n,st=P[b].sty,mine=comps().filter(o=>o.ind===c.ind).reduce((x,o)=>x+o.u[b],0);
- // 出價上限：參考現價 × 性格倍率（穩健 0.9、產業型本業 1.15／其他 0.95、鯊魚 1.1），且不超過手上現金 45%
+ const a=auc,c=a.c,n=a.n;
+ // 另設倍數上限避免殺紅眼：一般 1.5 倍現價；能集滿色組 +0.5、能阻擋對手集滿 +0.3（大富翁 AI 只為色組加碼）
  const G=grpOf(c.g),done=G.every(o=>o===c?o.u[b]+n>=MAJ:o.u[b]>=MAJ),block=P.some((q,j)=>j!==b&&!q.out&&G.every(o=>o===c?o.u[j]+n>=MAJ:o.u[j]>=MAJ));
- const mul=(st==='shark'?1.1:st==='sector'?(mine?1.15:.95):.9)+(done?.35:0)+(block?.2:0),keep=Math.min(threat(b)*.7,P[b].cash*.5);
- const cap=Math.min(Math.round(P[b].cash-keep),Math.round(a.ref*mul));
+ const cap=Math.min(P[b].cash,reservePrice(b,c,n),Math.round(a.ref*(1.5+(done?.5:0)+(block?.3:0))/10)*10);
  if(minBid()>cap)return bidPass();
- const base=a.who>=0?simU(()=>{P[a.who].cash-=a.high;c.u[a.who]+=n},b):U(b);
- const inc=[10,10,20,50][rnd(4)],v=Math.min(P[b].cash,minBid()+(a.who>=0?inc-10:Math.round(a.ref*.4/10)*10));
- const win=x=>simU(()=>{P[b].cash-=x;c.u[b]+=n},b);
- if(v>=minBid()&&v<=cap&&win(v)>base+2)return bidPlace(v);
- if(win(minBid())>base+2&&minBid()<=Math.min(cap,P[b].cash))return bidPlace(minBid());
- bidPass();
+ // 跳價：離上限越遠跳越多（人類常見的拍賣節奏），但不超過上限
+ const gap=cap-minBid(),step=gap>a.ref?Math.round(a.ref*.25/10)*10:gap>100?50:gap>40?20:0;
+ bidPlace(Math.min(cap,minBid()+step));
 }
 function endAuction(){
  const a=auc,c=a.c;auc=null;ph='busy';
@@ -1731,7 +1742,7 @@ function aiRedeem(i){ // 現金寬裕時贖回抵押股（先贖回授權費最�
 function save(){return {ev,price:B.map(c=>c.price),hand:P.map(p=>p.hand.slice()),fix:P.map(p=>p.fix),own:B.map(c=>c.own),u:B.map(c=>c.u?c.u.slice():0),mg:B.map(c=>c.mg?c.mg.slice():0),ml:B.map(c=>c.ml?c.ml.slice():0),lv:B.map(c=>c.lv),hot:B.map(c=>c.hot),halt:B.map(c=>c.halt),cash:P.map(p=>p.cash),cut:P.map(p=>p.cut),out:P.map(p=>p.out||0),px:px.slice(),rd:rd.slice()}}
 function load(s){ev=s.ev;P.forEach((p,i)=>{p.hand=s.hand[i];p.fix=s.fix[i]});B.forEach((c,i)=>{if(c.t==='o')c.price=s.price[i];if(c.t==='s'||c.t==='u')c.own=s.own[i];if(c.u){c.u=s.u[i];c.mg=s.mg[i];c.ml=s.ml[i];c.lv=s.lv[i];c.hot=s.hot[i];c.halt=s.halt[i]}});P.forEach((p,i)=>{p.cash=s.cash[i];p.cut=s.cut[i];p.out=s.out[i]});px=s.px;rd=s.rd}
 function lapsLeft(){return (ROUNDS?Math.max(0,ROUNDS-R+(4-T)/4):12)*7/NB} // 不限回合時以 12 回合為規劃視野
-function inc(i){let s=intAmt(i);comps().forEach(c=>{const t=toll(c),me=freeU(c,i)/4,ot=P.reduce((a,q,j)=>a+(j===i?0:freeU(c,j)),0)/4;s+=cap(c)*DIV_RATE*me+t*me*3/7-t*ot/7});
+function inc(i){let s=intAmt(i)-maintFee(i);comps().forEach(c=>{const t=toll(c),me=freeU(c,i)/4,ot=P.reduce((a,q,j)=>a+(j===i?0:freeU(c,j)),0)/4;s+=cap(c)*DIV_RATE*me+t*me*3/7-t*ot/7});
  B.forEach(c=>{if(c.t!=='s'||c.own<0)return;if(c.own===i)s+=stToll(i)*3/7+25;else s-=stToll(c.own)/7});
  B.forEach(c=>{if(c.t!=='u'||c.own<0)return;if(c.own===i)s+=7*utMul(i)*3/NB*7;else s-=7*utMul(c.own)/NB*7});return s}
 function threat(i){let m=0;for(let d=2;d<=12;d++){const c=B[(P[i].pos+d)%NB];if(c.t==='o')m=Math.max(m,toll(c)*(held(c)-c.u[i])/4);if(c.t==='s'&&c.own>=0&&c.own!==i)m=Math.max(m,stToll(c.own))}return m+80}
@@ -1742,11 +1753,10 @@ function setPot(j,L){let s=0;for(let g=0;g<8;g++){const G=grpOf(g);if(G.every(o=
 function risk(i){const p=P[i],lc=p.cash+liqCap(i);let e=0,r=0;for(let d=2;d<=12;d++){const o=danger(i,p.pos+d);if(o<=0)continue;const pr=DPR[d]/36;e+=pr*Math.max(0,o-p.cash);if(o>lc)r+=pr}return {e,r}}
 function U(i){
  if(P[i].out)return -1e7;
- const st=STY[P[i].sty]||STY.steady,L=lapsLeft(),val=j=>total(j)+L*inc(j);
+ const st=STY.mono,L=lapsLeft(),val=j=>total(j)+L*inc(j);
  const opp=Math.max(...P.map((q,j)=>j===i||q.out?-1e9:val(j)+setPot(j,L)));
  const rk=risk(i);
  let u=val(i)+setPot(i,L)-st.a*opp-st.r*.3*Math.max(0,threat(i)-P[i].cash)-st.r*.5*rk.e-rk.r*total(i)*.9+CARDV*P[i].hand.length;
- if(P[i].sty==='sector'){const v=[0,0,0,0];comps().forEach(c=>v[c.ind]+=cap(c)*c.u[i]/4);u+=.15*Math.max(...v)}
  return u;
 }
 function simU(fn,i){const s=save(),was=SIM,pp=P[i].pos;SIM=true;let u;try{fn();u=U(i)}finally{SIM=was;load(s);P[i].pos=pp}return u}
@@ -1840,14 +1850,14 @@ function detailHTML(i){
 }
 function panelHTML(k){return typeof k==='string'?playerHTML(+k.slice(1)):detailHTML(k)}
 function lapIncome(i){const p=P[i],rows=comps().filter(c=>c.u[i]>0).map(c=>({c,u:c.u[i],m:mgOf(c,i),v:Math.round(cap(c)*c.u[i]/4),div:Math.round(cap(c)*.25*freeU(c,i)*DIV_RATE)}));
- const div=rows.reduce((a,r)=>a+r.div,0),it=intAmt(i);return {rows,div,it,total:200+div+it}}
+ const div=rows.reduce((a,r)=>a+r.div,0),it=intAmt(i),mf=maintFee(i);return {rows,div,it,mf,total:200+div+it-mf}}
 function playerHTML(i){
  const p=P[i];if(!p)return '';const L=lapIncome(i),st=B.filter(c=>c.t==='s'&&c.own===i);
  return `<div class="dp-head" style="--k:${p.color}"><span>${ico('users')}玩家資訊</span><button type="button" class="dp-x" onclick="closeDetail()" aria-label="關閉">✕</button></div>`+
-  `<div class="dp-body"><div class="pl-title"><span class="av" style="background:${p.color}">${p.emoji}</span><div><h2>${esc(p.name)}</h2><small>${p.ai?'電腦・'+(STY[p.sty]||STY.steady).n:'真人玩家'}・手牌 ${p.hand.length} 張</small></div></div>`+
+  `<div class="dp-body"><div class="pl-title"><span class="av" style="background:${p.color}">${p.emoji}</span><div><h2>${esc(p.name)}</h2><small>${p.ai?'電腦・大富翁 AI':'真人玩家'}・手牌 ${p.hand.length} 張</small></div></div>`+
   (i!==T&&ctrl(T)&&inGame&&ph!=='over'?(()=>{const ok=canTender()&&buyable(T,i).length,why=tendered?'本回合已發過要約':!buyable(T,i).length?`${esc(p.name)} 沒有你能收購的持股`:!['roll','act'].includes(ph)?'請在擲骰前或行動時發出要約':'';
    return `<div class="tender-cta"><button type="button" class="p" onclick="tenderOpen(${i})"${ok?'':' disabled'}>${ico('handshake')} 向 ${esc(p.name)} 發出要約</button>${ok?'<small>每回合限發 1 次・用現金加持股收購對方任一家公司的股份</small>':`<small>${why}</small>`}</div>`})():'')+
-  `<div class="income one"><div class="inc-card div"><small>每走完一圈可領</small><b>$${L.total}</b><p>薪資 $200 ＋ 股利 $${L.div} ＋ 存款利息 $${L.it}（現金 ${IR*100}%，上限 $${INT_CAP}）</p></div></div>`+
+  `<div class="income one"><div class="inc-card div"><small>每走完一圈可領</small><b>$${L.total}</b><p>薪資 $200 ＋ 股利 $${L.div} ＋ 存款利息 $${L.it}（現金 ${IR*100}%，上限 $${INT_CAP}）${L.mf?` − 維護費 $${L.mf}`:''}</p></div></div>`+
   `<div class="kv"><div><small>現金</small><b>$${p.cash}</b></div><div><small>持股價值${comps().some(c=>mgOf(c,i))?'（含抵押殘值）':''}</small><b>$${Math.round(hv(i))}</b></div><div><small>總資產</small><b>$${Math.round(total(i))}</b></div></div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>持股與收益</span><span>股利 = 市值 × 0.25 × 股數 × ${DIV_RATE}</span></div>`+
   (L.rows.length?'<div class="hold-list">'+L.rows.map(r=>{const ci=B.indexOf(r.c),me=i===T&&ctrl(T)&&['roll','act'].includes(ph),fu=r.u-r.m,rc=redeemCost(r.c,i);
@@ -1955,8 +1965,7 @@ function stratBonus(i,d){ // 買方眼中的策略價值：取得大股東、全
  const c=B[d.ci],before=c.u[i],after=before+d.n;let v=0;
  if(before<MAJ&&after>=MAJ)v+=40;if(after===4)v+=60;
  const was=linked(c,i);c.u[i]+=d.n;c.u[d.s]-=d.n;const now=linked(c,i);c.u[i]-=d.n;c.u[d.s]+=d.n;if(!was&&now)v+=50;
- const st=P[i].sty,top=(()=>{const w=[0,0,0,0];comps().forEach(o=>w[o.ind]+=o.u[i]);return w.indexOf(Math.max(...w))})();
- const mult=st==='shark'?1.3:st==='sector'?(c.ind===top?1.4:.9):.7,ctrl=st==='shark'?.4:st==='sector'?(c.ind===top?.35:.15):.15;
+ const mult=1.2,ctrl=.3; // 大富翁 AI：為了集滿色組、拿下地標願意付控制權溢價
  return v*mult+d.n*unit(c)*ctrl; // 控制權溢價：電腦願意為擴張多付一點
 }
 const buyerOK=(b,d)=>simU(()=>doDeal(d),b)+stratBonus(b,d)>=U(b)-5;
@@ -1985,8 +1994,8 @@ function aiDeal(seat,d){
  if(canCt&&d.prev){const mid={...d,cash:Math.min(P[d.b].cash,up10((d.prev.cash+d.cash)/2))};if(mid.cash!==d.cash&&buyerOK(seat,mid))return {a:'ct',n:mid.n,cash:mid.cash,sh:mid.sh}}
  return {a:'no'};
 }
-function aiTender(i,c){ // 電腦當買方：照收購標準開價，鯊魚型貼著門檻出價，穩健型多給一點確保成交
- const ci=B.indexOf(c),st=P[i].sty,extra=st==='shark'?.02:st==='sector'?.08:.15,L=[];
+function aiTender(i,c){ // 電腦當買方：照收購標準開價，略高於門檻提高成交率
+ const ci=B.indexOf(c),extra=.06,L=[];
  P.forEach((q,s)=>{if(s===i||!freeU(c,s)||fullBy(c)===s)return;
   for(let n=1;n<=dealMax(c,i,s);n++){const d=priceTo({ci,b:i,s,n,cash:0,sh:[],r:1},s,RULE.base+extra);if(d)L.push(d)}});
  return L;
@@ -2161,14 +2170,14 @@ function render(){
   l.className='link '+(p1[0]===p2[0]?'h':'v');l.style.setProperty('--lc',P[j].color);
   l.style.gridArea=`${Math.min(p1[0],p2[0])+1}/${Math.min(p1[1],p2[1])+1}/${Math.max(p1[0],p2[0])+2}/${Math.max(p1[1],p2[1])+2}`;bd.appendChild(l)}
  const m=document.createElement('div');m.id='mid';
- m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${!ROUNDS?`第 <b>${R}</b> 回合・破產淘汰`:(ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:'')+`第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合`}${MODE==='adv'?'・進階':''}</span>${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
+ m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${!ROUNDS?`第 <b>${R}</b> 回合・破產制`:(ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:'')+`第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合`}${MODE==='adv'?'・進階':''}</span>${maintRate()?`<span class="pill evp" title="每經過起點，每持有 25% 股權要繳的維護費">維護費 $${maintRate()}／25%</span>`:''}${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
   `<div class="dwrap${rolling?' toss':''}" id="dice">${diceHTML()}</div><div class="ixg">`+
   [3,2,1,0].map(k=>{const tg=(ev?(ev.m[k]>1?'<em class="up">供需▲</em>':ev.m[k]<1?'<em class="dn">供需▼</em>':''):'')+(rd[k]>1?'<em class="up">研發▲</em>':rd[k]<1?'<em class="dn">研發▼</em>':'');
    return `<div class="ixc" style="--k:var(--c${k})"><div class="n">${IND[k][0]}${tg}</div><div class="v">${eff(k)}<span class="${last[k]>0?'up':last[k]<0?'dn':'mu'}">${last[k]?(last[k]>0?'▲':'▼')+Math.abs(last[k]):'—'}</span></div></div>`}).join('')+'</div></div>';
  bd.appendChild(m);
  if(ph!=='over')$('#ctl').innerHTML=ctl();
  $('#pl').innerHTML='<tr><th>玩家</th><th>現金</th><th>持股市值</th><th>總資產</th></tr>'+
-  P.map((p,i)=>`<tr class="clk${i===T&&ph!=='over'?' me':''}${p.out?' out':''}" onclick="showPlayer(${i})" tabindex="0" role="button" aria-label="${esc(p.name)} 玩家資訊" onkeydown="if(event.key==='Enter')showPlayer(${i})"><td>${pc(p.color)}${p.emoji} ${p.name}${p.out?' <span class="bk">破產</span>':''}${NET.mode!=='off'&&mine(i)?' <b>（你）</b>':''}${p.ai?'（'+(STY[p.sty]||STY.steady).n+'）':NET.mode!=='off'&&!mine(i)?' 🌐':''}${stOf(i)?' 🚉'+stOf(i):''}${p.hand.length?` <span class="hcnt" title="手牌張數">🂠${p.hand.length}</span>`:''}</td><td>${p.cash}</td><td>${Math.round(hv(i))}</td><td>${Math.round(total(i))}</td></tr>`).join('');
+  P.map((p,i)=>`<tr class="clk${i===T&&ph!=='over'?' me':''}${p.out?' out':''}" onclick="showPlayer(${i})" tabindex="0" role="button" aria-label="${esc(p.name)} 玩家資訊" onkeydown="if(event.key==='Enter')showPlayer(${i})"><td>${pc(p.color)}${p.emoji} ${p.name}${p.out?' <span class="bk">破產</span>':''}${NET.mode!=='off'&&mine(i)?' <b>（你）</b>':''}${p.ai?'（電腦）':NET.mode!=='off'&&!mine(i)?' 🌐':''}${stOf(i)?' 🚉'+stOf(i):''}${p.hand.length?` <span class="hcnt" title="手牌張數">🂠${p.hand.length}</span>`:''}</td><td>${p.cash}</td><td>${Math.round(hv(i))}</td><td>${Math.round(total(i))}</td></tr>`).join('');
  $('#log').innerHTML=logs.slice(0,8).map(t=>`<div>${t}</div>`).join('');
  if((ph==='act'||ph==='choice'||ph==='travel')&&ctrl(T)||ph==='auction'&&auc&&ctrl(auc.active[auc.idx]))tick();
  renderNet();if(NET.mode==='host')queueSync();
