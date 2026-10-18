@@ -140,17 +140,23 @@ def test_hand_size_and_license_fee():
     html = _get("/game").get_data(as_text=True)
     assert "const HAND_MAX=5,HAND_START=3," in html
     assert "hand:Array.from({length:HAND_START},drawId)" in html
-    assert "const TOLL_RATE=.35,TOLL_LV=1.3;" in html      # 授權費調漲（原本 15%、每級 +100%）
+    assert "const toll=c=>Math.round(cap(c)*TOLL_X*stM(c));" in html  # 授權費 = 他人持股市值 1 倍
 
 
-def test_dividend_on_passing_start_is_two_percent():
+def test_dividend_on_passing_start_is_one_third_of_holdings():
     html = _get("/game").get_data(as_text=True)
-    assert "const DIV_RATE=.02;" in html and "Math.round(hv(i)*DIV_RATE)" in html
-    assert "持股市值 2% 的營收分紅" in html
+    assert "const DIV_RATE=.33;" in html and "Math.round(hv(i)*DIV_RATE)" in html
+    assert "持股市值 33% 的股利" in html
 
 
 def test_detail_panel_shows_fee_and_dividend_per_quarter_share():
     html = _get("/game").get_data(as_text=True)
     assert "踩到要付的授權費" in html and "Math.round(toll(c)/4)" in html
-    assert "走完一圈的分紅" in html and "Math.round(unit(c)*DIV_RATE)" in html
+    assert "走完一圈的股利" in html and "Math.round(unit(c)*DIV_RATE)" in html
     assert "誰踩到要付多少" in html
+
+
+def test_player_rows_open_income_panel():
+    html = _get("/game").get_data(as_text=True)
+    assert 'onclick="showPlayer(${i})"' in html and "function playerHTML(i)" in html
+    assert "每走完一圈可領" in html and "薪資 $200 ＋ 股利" in html
