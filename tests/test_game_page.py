@@ -145,7 +145,7 @@ def test_hand_size_and_license_fee():
 
 def test_dividend_on_passing_start_is_one_third_of_holdings():
     html = _get("/game").get_data(as_text=True)
-    assert "const DIV_RATE=.33;" in html and "Math.round(hv(i)*DIV_RATE)" in html
+    assert "const DIV_RATE=.33;" in html and "cap(c)*freeU(c,i)/4,0)*DIV_RATE" in html
     assert "持股市值 33% 的股利" in html
 
 
@@ -160,3 +160,19 @@ def test_player_rows_open_income_panel():
     html = _get("/game").get_data(as_text=True)
     assert 'onclick="showPlayer(${i})"' in html and "function playerHTML(i)" in html
     assert "每走完一圈可領" in html and "薪資 $200 ＋ 股利" in html
+
+
+def test_tender_from_player_panel_without_landing():
+    html = _get("/game").get_data(as_text=True)
+    assert "const canTender=()=>inGame&&['roll','act'].includes(ph)" in html
+    assert 'onclick="tenderOpen(${i})"' in html            # 從玩家資訊卡發動
+    assert "function backTo(from)" in html                   # 要約後回到原階段，不結束回合
+    assert "act('tender',{ci:ED.ci," in html                 # 可指定任一公司
+
+
+def test_mortgage_rules():
+    html = _get("/game").get_data(as_text=True)
+    assert "const MORT_LOAN=.8,MORT_RESID=.2,MORT_FEE=1.1;" in html
+    assert "const hv=i=>comps().reduce((a,c)=>a+cap(c)*(freeU(c,i)+mgOf(c,i)*MORT_RESID)/4,0);" in html
+    assert "due=P.map((q,j)=>j!==T&&freeU(c,j)?" in html     # 抵押股份不收授權費
+    assert "act('mort'," in html
