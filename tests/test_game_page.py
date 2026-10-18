@@ -147,3 +147,10 @@ def test_dividend_on_passing_start_is_two_percent():
     html = _get("/game").get_data(as_text=True)
     assert "const DIV_RATE=.02;" in html and "Math.round(hv(i)*DIV_RATE)" in html
     assert "持股市值 2% 的營收分紅" in html
+
+
+def test_detail_panel_shows_fee_and_dividend_per_quarter_share():
+    html = _get("/game").get_data(as_text=True)
+    assert "踩到要付的授權費" in html and "Math.round(toll(c)/4)" in html
+    assert "走完一圈的分紅" in html and "Math.round(unit(c)*DIV_RATE)" in html
+    assert "誰踩到要付多少" in html
