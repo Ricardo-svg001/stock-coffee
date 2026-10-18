@@ -90,7 +90,7 @@ def test_strategy_cards_have_hover_tilt_and_shine():
 def test_company_tiles_open_detail_panel():
     html = _get("/game").get_data(as_text=True)
     assert "function showDetail(i)" in html and "d.onclick=()=>showDetail(i)" in html
-    for label in ("股東結構", "開發市場", "股價走勢", "產業狀況"):
+    for label in ("股東結構", "廠房與地標", "股價走勢", "產業狀況"):
         assert label in html
     assert "function recordHist()" in html          # 每回合記錄股價供走勢圖使用
 
@@ -140,7 +140,7 @@ def test_hand_size_and_license_fee():
     html = _get("/game").get_data(as_text=True)
     assert "const HAND_MAX=5,HAND_START=3," in html
     assert "hand:Array.from({length:HAND_START},drawId)" in html
-    assert "const toll=c=>Math.round(c.rent[c.lv]" in html  # 授權費依大富翁地契租金
+    assert "const toll=c=>Math.round(c.rent[rentLv(c)]" in html  # 授權費依大富翁地契租金
 
 
 def test_dividend_on_passing_start_is_one_third_of_holdings():
@@ -212,6 +212,16 @@ def test_monopoly_title_deed_values_and_color_sets():
     assert "[60,50,[2,10,30,90,160,250],0]" in html              # 第一格：大富翁地中海大道
     assert "[400,200,[50,200,600,1400,1700,2000],7]]" in html    # 最後一格：大富翁木板道
     assert "const GCOL=['#9a6235','#5fc2ec','#d9479b','#f39a2b','#e23a32','#eccb2e','#22a85a','#2f5fd0']" in html
-    assert "c.rent[c.lv]*(c.lv===0&&syn(c)?2:1)" in html         # 集滿色組空地加倍
+    assert "const rentLv=c=>syn(c)?Math.min(LV_MAX,c.lv+1):c.lv" in html  # 集滿色組多算一棟
     assert "LV_MAX=5" in html and "cash:1500" in html
     assert "STP=200,STB=300,UTP=150" in html and "[0,25,50,100,200][stOf(j)]" in html
+
+
+def test_quick_build_landmark_follows_ownership():
+    """手遊快速版：每 25% 股權＝一棟廠房，同一人持有 100% 即成地標，不能被要約。"""
+    html = _get("/game").get_data(as_text=True)
+    assert "get(){return fullBy(this)>=0?LV_MAX:held(this)}" in html
+    assert "const cap=c=>Math.round((c.price+4*c.hc)*eff(c.ind)/100)" in html
+    assert "c.u[b]<4&&fullBy(c)<0" in html          # 地標不在可要約清單
+    assert "act('up')" not in html and "upCost" not in html  # 不再另外付費蓋廠房
+    assert "'地標'];" in html

@@ -509,6 +509,7 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .deed th{color:#8fa1a9;font-weight:500;text-align:center;padding:3px 2px;border:0}
 .deed td{text-align:center;font:600 12.5px var(--fn);padding:5px 2px;border-radius:6px;background:rgba(13,21,28,.6);border:0}
 .deed .on{color:#fff;background:rgba(194,244,119,.18)}.deed th.on{background:none;color:var(--ac)}
+.cell .lv.lm{color:#ffe27a;font-size:8px;letter-spacing:0;background:rgba(0,0,0,.45);padding:1px 3px;border-radius:3px}
 /* ===== 彈出卡片（事件、手牌、收購…） ===== */
 #ov{background:rgba(5,10,14,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #ov .cd{--k:var(--ac);position:relative;isolation:isolate;max-width:360px;padding:0 0 18px;text-align:left;color:var(--tx);background:linear-gradient(150deg,#22312c,#141f1d);border:1px solid color-mix(in srgb,var(--k) 55%,transparent);border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 26px 60px rgba(0,0,0,.6),0 0 44px color-mix(in srgb,var(--k) 22%,transparent);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .2s;animation:pop .32s cubic-bezier(.2,1.3,.4,1)}
@@ -657,9 +658,9 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <li>要約收購：輪到你時（擲骰前或行動時），點股東名冊的玩家或按「發出要約」，就能收購對方任一家公司的股份，不必踩到該公司。用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 3 輪）。每回合限發一次要約、單次最多收購 75%，要約結束後回合繼續。</li>
 <li>電腦的收購標準：對價（現金＋持股市值）達被收購股份市值 1.5 倍時有 70% 機率同意；若對價中的持股能讓電腦持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60%。倍數每再高 0.1，同意機率 +10%（最高 98%）。電腦當買方時也照這套標準出價。</li>
 <li>抵押：輪到你時可在自己的玩家資訊卡抵押持股，每 25% 立即取得市值 80% 的現金；抵押中的股份沒有股利與授權費，總資產只算殘值 20%，不能賣出或拿來要約，但仍算你的持股（大股東、全資、連線照算）。贖回需還抵押金額 +10%。</li>
-<li>持有 100% 為全資經營，建築會發光。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
-<li>8 個色組與大富翁相同（咖啡、淺藍、粉紅、橘、紅、黃、綠、深藍）。同一人在某色組的每家公司都持有 75% 以上，就算集滿色組：空地的授權費加倍（同大富翁）。</li>
-<li>公司價格、授權費（空地／1～4 棟廠房／總部）與每棟廠房費都依大富翁地契；持股 50% 以上的股東踩到時可加蓋，最多 4 棟廠房＋總部。</li>
+<li>持有 100% 為地標（全資經營），建築會發光，其他人不能要約或挖角。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
+<li>8 個色組與大富翁相同（咖啡、淺藍、粉紅、橘、紅、黃、綠、深藍）。同一人在某色組的每家公司都持有 75% 以上，就算集滿色組：該色組的授權費多算一棟廠房（例如 3 棟算 4 棟，最高到地標租金）。</li>
+<li>快速版蓋房：買股權就是蓋廠房——每發行 25% 蓋一棟（第一次踩到最多買 75%＝3 棟），之後同一人買到 100% 立即成為<b>地標</b>，不能被要約或挖角。租金依大富翁地契（1～4 棟房子、旅館＝地標）；每 25% 股價 =（地價＋4 棟廠房費）÷ 4。</li>
 <li>交通建設收購價 200，過路費依持有座數 25／50／100／200（大富翁鐵路）。踩到他人的交通建設付完過路費後可選擇以 300 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
 <li>經過起點領薪資 200、持股市值 33% 的股利（每 25% = 公司市值 × 0.25 × 0.33，約三圈回本），以及現金 3% 的存款利息；選擇「現金為王」可再領現金 5%。正好踩到起點再加 50。現金不足時以 8 折斷頭賣股。</li>
 </ul></details>
@@ -688,7 +689,7 @@ const CARDS={
  fix:{n:'精準佈局',t:'移動',w:3,d:'下次擲骰時，第一顆骰子的點數由你決定'},
  rail:{n:'搭乘專車',t:'移動',w:2,d:'代替擲骰，直接前往前方最近的交通建設，免付過路費'},
  short:{n:'放空報告',t:'攻擊',w:3,d:'指定一家公司停工到下回合結束，所屬產業股價永久 −10%'},
- poach:{n:'挖角',t:'攻擊',w:3,d:'以市價強制收購對手某公司的股份，最多 50%（全資經營除外）'},
+ poach:{n:'挖角',t:'攻擊',w:3,d:'以市價強制收購對手某公司的股份，最多 50%（地標除外）'},
  tax:{n:'查稅',t:'攻擊',w:2,d:'指定一名玩家繳納現金 15%（至少 100）'},
  strike:{n:'工會罷工',t:'攻擊',w:2,d:'指定一個產業，所有公司停工到下回合結束'},
  seize:{n:'強制徵收',t:'攻擊',w:1,d:'以收購價強制買下對手一座交通建設'},
@@ -696,7 +697,7 @@ const CARDS={
  stop:{n:'停損單',t:'防禦',w:2,d:'自動觸發：被迫斷頭時以市價全額賣出，不打 8 折'},
  legal:{n:'法務團隊',t:'防禦',w:2,d:'自動觸發：抵銷一張針對你的攻擊卡'},
  buyback:{n:'庫藏股',t:'經濟',w:2,d:'你持股 50% 以上的一家公司，基礎價值永久 +20%'},
- capup:{n:'現金增資',t:'經濟',w:2,d:'免費升級一家你持股 50% 以上的公司'},
+ capup:{n:'現金增資',t:'經濟',w:2,d:'免費取得一家你持股 50% 以上公司的 25% 未發行股權（加蓋一棟）'},
  fund:{n:'救市資金',t:'經濟',w:1,d:'四大產業股價永久 +6%'},
  bid:{n:'政府標案',t:'經濟',w:2,d:'立即獲得 200'}
 };
@@ -704,7 +705,7 @@ const CARDS={
 let IR=.03,IDLE=.05;const idleAmt=i=>Math.round(Math.max(0,P[i].cash)*IDLE);
 const HAND_MAX=5,HAND_START=3,CARD_SELL=80,CARDV=70;
 const cName=id=>id==='fund'?CTRY[CT].fund:CARDS[id].n;
-// 依大富翁地契（依棋盤順序）：[價格, 每棟廠房費, [空地, 1 棟, 2 棟, 3 棟, 4 棟, 總部(旅館)], 色組]
+// 依大富翁地契（依棋盤順序）：[價格, 每棟廠房費, [空地, 1 棟, 2 棟, 3 棟, 4 棟, 地標(旅館)], 色組]
 const DEEDS=[[60,50,[2,10,30,90,160,250],0],[60,50,[4,20,60,180,320,450],0],
  [100,50,[6,30,90,270,400,550],1],[100,50,[6,30,90,270,400,550],1],[120,50,[8,40,100,300,450,600],1],
  [140,100,[10,50,150,450,625,750],2],[140,100,[10,50,150,450,625,750],2],[160,100,[12,60,180,500,700,900],2],
@@ -715,7 +716,8 @@ const DEEDS=[[60,50,[2,10,30,90,160,250],0],[60,50,[4,20,60,180,320,450],0],
  [350,200,[35,175,500,1100,1300,1500],7],[400,200,[50,200,600,1400,1700,2000],7]];
 const GROUPS=['咖啡色','淺藍色','粉紅色','橘色','紅色','黃色','綠色','深藍色'];
 const GCOL=['#9a6235','#5fc2ec','#d9479b','#f39a2b','#e23a32','#eccb2e','#22a85a','#2f5fd0'],GLIGHT=[0,1,0,0,0,1,0,0];
-const LV_MAX=5,LV_NAME=['空地','1 棟廠房','2 棟廠房','3 棟廠房','4 棟廠房','總部'];
+const LV_MAX=5,LV_NAME=['未發行','1 棟（25%）','2 棟（50%）','3 棟（75%）','4 棟（100%）','地標'];
+// 手遊快速版：買股權就是蓋廠房——每發行 25% 蓋一棟；同一人持有 100% 立即成為地標（不可被要約、挖角）
 let ROUNDS=12,MODE='normal',CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
 // 大富翁 40 格：c 起點、o 公司（同一邊同產業）、h 公益基金、e 機會、x 稅、s 交通建設、u 公用事業、J 監獄（探監）、f 免費停車、g 入獄
 const LAYOUT='cohoxsoeooJouoosohoofoeoosoouogoohoseoxo',NB=LAYOUT.length,JAIL_POS=10;
@@ -736,11 +738,12 @@ const grpOf=g=>comps().filter(o=>o.g===g);
 const synBy=c=>{if(!c||c.t!=='o')return -1;const L=grpOf(c.g);for(let j=0;j<4;j++)if(L.every(o=>o.u[j]>=MAJ))return j;return -1}; // 同一色組每家都持有 75% 以上
 const syn=c=>synBy(c)>=0;
 const stM=c=>c.halt>=R?0:c.hot>=R?2:1;
-const cap=c=>Math.round((c.price+c.lv*c.hc)*eff(c.ind)/100); // 市值 = 地價 + 已蓋廠房，隨產業指數浮動
+const cap=c=>Math.round((c.price+4*c.hc)*eff(c.ind)/100); // 市值 = 地價 + 4 棟廠房（每 25% 股權含一棟），隨產業指數浮動
 const unit=c=>Math.round(cap(c)/4);
-// 授權費（全額）= 大富翁地契租金：依開發等級；集滿色組的空地加倍；再乘上產業指數與熱門／停工；依其他股東持股比例收取
-const toll=c=>Math.round(c.rent[c.lv]*(c.lv===0&&syn(c)?2:1)*eff(c.ind)/100*stM(c));
-const upCost=c=>c.hc,held=c=>c.u.reduce((a,b)=>a+b,0);
+// 授權費（全額）= 大富翁地契租金：依已發行股權（每 25% 一棟）或地標；集滿色組多算一棟；再乘上產業指數與熱門／停工；依其他股東持股比例收取
+const rentLv=c=>syn(c)?Math.min(LV_MAX,c.lv+1):c.lv; // 集滿色組＝多算一棟廠房（最高到地標租金）
+const toll=c=>Math.round(c.rent[rentLv(c)]*eff(c.ind)/100*stM(c)); // 地契租金依廠房數／地標
+const held=c=>c.u.reduce((a,b)=>a+b,0);
 // 抵押：每 25% 可借到市值 80% 現金；抵押中的股份沒有股利與授權費，資產只算殘值 20%，贖回需還本金 +10%
 const MORT_LOAN=.8,MORT_RESID=.2,MORT_FEE=1.1;
 const mgOf=(c,j)=>c.mg?c.mg[j]:0,freeU=(c,j)=>c.u[j]-mgOf(c,j);
@@ -805,7 +808,6 @@ const ACT={
  roll:()=>roll(),
  invest:()=>{const c=B[P[T].pos];if(c.t==='o'&&held(c)<4&&P[T].cash>=unit(c))A.invest()},
  acq:()=>{const c=B[P[T].pos];if(c.t!=='o')return;const ap=acqPlan(c,T);if(ap&&ap.n>=2&&P[T].cash>=ap.cost)A.acq()},
- up:()=>{const c=B[P[T].pos];if(c.t==='o'&&c.u[T]>=2&&c.lv<LV_MAX&&P[T].cash>=upCost(c))A.up()},
  sell:i=>{const c=B[+i];if(c&&c.t==='o'&&freeU(c,T)>0)A.sell(+i)},
  mort:(i,k)=>{const c=B[+i];if(!['roll','act'].includes(ph)||!c||c.t!=='o')return;if(+k>0&&freeU(c,T)>0){say(mortgage(c,T));render()}else if(+k<0&&mgOf(c,T)>0&&P[T].cash>=redeemCost(c,T)){say(redeem(c,T));render()}},
  idle:()=>A.idle(),
@@ -1322,7 +1324,7 @@ function buildBoard(){
   else if(t==='J')B.push({t:'J',name:'監獄'});
   else if(t==='f')B.push({t:'f',name:'免費停車'});
   else if(t==='g')B.push({t:'g',name:'入獄'});
-  else{B.push({t:'o',name:C.co[k],ind:SIDE_IND[Math.floor(i/10)],v:k%4,price:DEEDS[k][0],hc:DEEDS[k][1],rent:DEEDS[k][2],g:DEEDS[k][3],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],lv:0,hot:0,halt:0});k++}
+  else{B.push({t:'o',name:C.co[k],ind:SIDE_IND[Math.floor(i/10)],v:k%4,price:DEEDS[k][0],hc:DEEDS[k][1],rent:DEEDS[k][2],g:DEEDS[k][3],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],hot:0,halt:0});Object.defineProperty(B[B.length-1],'lv',{get(){return fullBy(this)>=0?LV_MAX:held(this)},set(){},enumerable:true});k++}
  }
 }
 function buildPlayers(){P=[0,1,2,3].map(i=>({name:nameOf(i),ai:seatAI[i],sty:seatAI[i]?seatSty[i]:null,cash:1500,pos:0,cut:false,hand:Array.from({length:HAND_START},drawId),fix:0,played:false,color:COL[i],emoji:EMO[i]}))}
@@ -1444,7 +1446,7 @@ const CHEST=[
  [1,()=>{const a=pay(T,-1,100);return ['住院費',`支付 ${a}`]}],
  [1,()=>{const a=pay(T,-1,50);return ['學費',`支付 ${a}`]}],
  [2,()=>{P[T].cash+=25;return ['顧問費','領 25']}],
- [1,()=>{const q=Math.round(comps().reduce((a,c)=>a+(c.lv>=LV_MAX?115:c.lv*40)*c.u[T]/4,0)),a=pay(T,-1,q);return ['街道維修',`每棟廠房 40、每座總部 115，依你的持股比例分攤，共付 ${a}`]}],
+ [1,()=>{const q=Math.round(comps().reduce((a,c)=>a+(c.lv>=LV_MAX?115:c.lv*40)*c.u[T]/4,0)),a=pay(T,-1,q);return ['街道維修',`每棟廠房 40、每座地標 115，依你的持股比例分攤，共付 ${a}`]}],
  [1,()=>{P[T].cash+=10;return ['選美第二名','領 10']}],
  [2,()=>{P[T].cash+=100;return ['繼承遺產','領 100']}]
 ];
@@ -1498,7 +1500,7 @@ const DECK=[
  [2,()=>{const c=pickCo();c.hot=R+1;c.halt=0;return ['爆量訂單',`${c.name} 授權費 ×2，持續到下回合結束`]}],
  [2,()=>{const c=pickCo();c.halt=R+1;return ['工廠停工',`${c.name} 授權費歸零，持續到下回合結束`]}],
  [2,()=>{const c=angel(T);if(!c){P[T].cash+=100;return ['天使投資','場上沒有空股權，改領現金 100']}c.u[T]++;return ['天使投資',`${P[T].name} 免費獲得 ${c.name} 25% 股權`]}],
- [1,()=>{const o=comps().filter(x=>x.lv>0);if(!o.length){P[T].cash+=50;return ['設備汰換補助','場上沒有升級過的公司，領補助 50']}const x=pick(o);x.lv--;return ['設備老化',`${x.name} 等級 −1（現為 Lv${x.lv}）`]}]
+ [1,()=>{const o=comps().filter(x=>held(x)>0);if(!o.length){P[T].cash+=50;return ['設備汰換補助','場上還沒有公司發行股權，領補助 50']}const x=pick(o);x.price=Math.max(20,Math.round(x.price*.85));return ['設備老化',`${x.name} 設備老化，地價永久 −15%`]}]
 ];
 function drawEvent(){let w=DECK.reduce((a,d)=>a+d[0],0),r=Math.random()*w;for(const d of DECK){r-=d[0];if(r<0)return d[1]()}return DECK[0][1]()}
 
@@ -1562,7 +1564,6 @@ const D={
  invest:(c,i)=>{const u=unit(c);P[i].cash-=u;c.u[i]++;return `${P[i].name} 買入 ${c.name} 25%（${u}）`},
  acq:(c,i)=>{const a=acqPlan(c,i);P[i].cash-=a.cost;c.u[i]+=a.free;
   return `${P[i].name} 買入 ${c.name} 未發行股份 ${a.free*25}%（${a.cost}），持股達 ${c.u[i]*25}%`+(c.u[i]===4?'，成為全資經營':'')},
- up:(c,i)=>{P[i].cash-=upCost(c);c.lv++;return `${P[i].name} 開發新市場：${c.name} ${LV_NAME[c.lv]}`},
  sell:(c,i)=>{const u=unit(c);c.u[i]--;P[i].cash+=u;return `${P[i].name} 賣出 ${c.name} 25%（${u}）`},
  idle:(c,i)=>{const a=idleAmt(i);P[i].cash+=a;return `${P[i].name} 現金為王，利息 +${a}`}
 };
@@ -1622,7 +1623,7 @@ function endAuction(){
  }else{say(`${c.name} 拍賣流標`);card={h:'拍賣',t:'拍賣流標',d:`沒有人出價，${c.name} ${a.n*25}% 維持未發行`}}
  render();showCard(card,fin,P.every(p=>p.ai));
 }
-const A={invest:()=>run('invest',B[P[T].pos]),acq:()=>run('acq',B[P[T].pos]),up:()=>run('up',B[P[T].pos]),
+const A={invest:()=>run('invest',B[P[T].pos]),acq:()=>run('acq',B[P[T].pos]),
  sell:i=>run('sell',B[i]),idle:()=>run('idle')};
 function M(m){menu=m;render()}
 
@@ -1651,7 +1652,7 @@ function cardOpts(i,id){
   case 'seize':return B.filter(c=>c.t==='s'&&c.own>=0&&c.own!==i).map(c=>use(`${c.name}（${P[c.own].emoji}）$${STP}`,()=>{const j=c.own,g=guard(j,['pill','legal']);if(g)return blocked(j,g);
     p.cash-=STP;P[j].cash+=STP;c.own=i;return `${p.name} 以 ${STP} 強制徵收 ${P[j].name} 的${c.name}`},p.cash<STP));
   case 'buyback':return comps().filter(c=>c.u[i]>=2).map(c=>use(`${c.name}`,()=>{c.price=Math.round(c.price*1.2);return `${p.name} 實施庫藏股：${c.name} 基礎價值 +20%`}));
-  case 'capup':return comps().filter(c=>c.u[i]>=2&&c.lv<LV_MAX).map(c=>use(`${c.name} ${LV_NAME[c.lv]}→${LV_NAME[c.lv+1]}`,()=>{c.lv++;return `${p.name} 現金增資：${c.name} 升級為 ${LV_NAME[c.lv]}`}));
+  case 'capup':return comps().filter(c=>c.u[i]>=2&&held(c)<4).map(c=>use(`${c.name} 取得 25%`,()=>{c.u[i]++;return `${p.name} 現金增資：免費取得 ${c.name} 25%，現為 ${LV_NAME[c.lv]}`}));
   case 'fund':return [use('使用',()=>{chg([6,6,6,6]);return `${nm}：四大產業股價 +6%`})];
   case 'bid':return [use('使用',()=>{p.cash+=200;return `${p.name} 得標政府標案，獲得 200`})];
   default:return [];
@@ -1729,7 +1730,6 @@ function acts(i){
  const p=P[i],c=B[p.pos],L=[];
  if(c.t==='o'){
   if(held(c)<4&&p.cash>=unit(c))L.push(['invest',c]);
-  if(c.u[i]>=2&&c.lv<LV_MAX&&p.cash>=upCost(c))L.push(['up',c]);
   const ap=acqPlan(c,i);if(ap&&ap.n>=2&&p.cash>=ap.cost)L.push(['acq',c]);
  }
  comps().forEach(x=>{if(freeU(x,i))L.push(['sell',x])});
@@ -1776,7 +1776,7 @@ function detailHTML(i){
  const own='<div class="dp-bar">'+[0,1,2,3].map(q=>{let n=q,col='';for(let j=0;j<4;j++){if(n<c.u[j]){col=P[j].color;break}n-=c.u[j]}return `<i style="${col?'background:'+col:''}"></i>`}).join('')+'</div>';
  return `<div class="dp-head" style="--k:${GCOL[c.g]}"><span>${ico('building')}${IND[k][0]}・${GROUPS[c.g]}</span><button type="button" class="dp-x" onclick="closeDetail()" aria-label="關閉">✕</button></div>`+
   `<div class="dp-art${fb>=0?' lit':''}" style="${fb>=0?'--oc:'+P[fb].color:''}">${bld(c)}</div><div class="dp-body">`+
-  `<div class="dp-title"><h2>${c.name}</h2><span class="gtag" style="--g:${GCOL[c.g]}">${GROUPS[c.g]}</span><span class="stars" aria-label="${LV_NAME[c.lv]}">${c.lv>=LV_MAX?'總部':'★'.repeat(c.lv)+'☆'.repeat(4-c.lv)}</span>${status}</div>`+
+  `<div class="dp-title"><h2>${c.name}</h2><span class="gtag" style="--g:${GCOL[c.g]}">${GROUPS[c.g]}</span><span class="stars" aria-label="${LV_NAME[c.lv]}">${c.lv>=LV_MAX?'🏛 地標':'★'.repeat(c.lv)+'☆'.repeat(4-c.lv)}</span>${status}</div>`+
   `<div class="income"><div class="inc-card fee"><small>踩到要付的授權費</small><b>$${Math.round(toll(c)/4)}<span>／每 25%</span></b><p>${c.halt>=R?'停工中，暫時免付':c.hot>=R?'熱門加倍中':'踩到時，其他玩家每持有 25% 就付這麼多'}</p></div>`+
   `<div class="inc-card div"><small>走完一圈的股利</small><b>$${Math.round(unit(c)*DIV_RATE)}<span>／每 25%</span></b><p>持股人每次經過起點可領（市值 ${DIV_RATE*100}%）</p></div></div>`+
   `<div class="kv"><div><small>市值（100%）</small><b>$${now}</b></div><div><small>每 25% 股價</small><b>$${unit(c)}</b></div><div><small>全額授權費</small><b>$${toll(c)}</b></div></div>`+
@@ -1786,9 +1786,9 @@ function detailHTML(i){
   `<div class="dp-sec"><div class="dp-lab"><span>股東結構</span><span>${fb>=0?'全資經營':sb>=0?'色組集滿':free?`未發行 ${free*25}%`:''}</span></div>${own}`+
   (rows.length?rows.map(([p,j])=>`<div class="sh-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b>${c.u[j]===4?'<span class="tag">全資</span>':c.u[j]>=MAJ?'<span class="tag">大股東</span>':''}${sb===j?'<span class="tag">色組集滿</span>':''}${mgOf(c,j)?`<span class="tag live">抵押 ${mgOf(c,j)*25}%</span>`:''}<em>${c.u[j]*25}%</em><span class="mu">$${Math.round(now*c.u[j]/4)}</span></div>`).join(''):'<div class="mu" style="font-size:13px;padding:6px 0">尚無人持股</div>')+
   (free&&rows.length?`<div class="sh-row free"><span class="av sm">—</span><b>未發行</b><em>${free*25}%</em><span class="mu">$${unit(c)*free}</span></div>`:'')+'</div>'+
-  `<div class="dp-sec"><div class="dp-lab"><span>開發市場（地契）</span><span>${LV_NAME[c.lv]}</span></div><div class="lv-track five">${[1,2,3,4,5].map(n=>`<i class="${n<=c.lv?'on':''}"></i>`).join('')}</div>`+
-  `<table class="deed"><tr>${LV_NAME.map((n,l)=>`<th class="${l===c.lv?'on':''}">${n}</th>`).join('')}</tr><tr>${c.rent.map((r,l)=>`<td class="${l===c.lv?'on':''}">$${l===0&&syn(c)?r*2:r}</td>`).join('')}</tr></table>`+
-  `<p class="dp-note">全額授權費依大富翁地契；空地在色組集滿時加倍，並隨產業指數與熱門／停工調整。每棟廠房 $${c.hc}，第 5 級為總部。${c.lv<LV_MAX?`持股 50% 以上的股東踩到時可加蓋。`:'已蓋總部。'}</p></div>`+
+  `<div class="dp-sec"><div class="dp-lab"><span>廠房與地標（地契）</span><span>${LV_NAME[c.lv]}</span></div><div class="lv-track five">${[1,2,3,4,5].map(n=>`<i class="${n<=c.lv?'on':''}"></i>`).join('')}</div>`+
+  `<table class="deed"><tr>${LV_NAME.map((n,l)=>`<th class="${l===c.lv?'on':''}">${l===0?'0%':n}</th>`).join('')}</tr><tr>${c.rent.map((r,l)=>`<td class="${l===c.lv?'on':''}">${l===0?'—':'$'+c.rent[syn(c)?Math.min(LV_MAX,l+1):l]}</td>`).join('')}</tr></table>`+
+  `<p class="dp-note">每發行 25% 股權就蓋一棟廠房（共 4 棟）；同一人持有 100% 立即成為<b>地標</b>，租金跳到最高級，而且不能被要約或挖角。集滿色組時租金多算一棟（最高到地標租金），並隨產業指數與熱門／停工調整。</p></div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>產業狀況</span><span>${IND[k][0]}指數 ${eff(k)}</span></div><div class="chips">`+
   (evm>1?'<span class="tag">供需▲ '+esc(ev.name)+'</span>':evm<1?'<span class="tag live">供需▼ '+esc(ev.name)+'</span>':'')+
   (rd[k]>1?'<span class="tag">研發成功 ▲</span>':rd[k]<1?'<span class="tag live">研發失敗 ▼</span>':'')+
@@ -1836,7 +1836,7 @@ const dealGet=d=>unit(B[d.ci])*d.n;
 function dealOK(d){
  if(!d||typeof d!=='object')return false;const c=B[d.ci];
  if(!c||c.t!=='o'||!P[d.b]||!P[d.s]||d.b===d.s)return false;
- if(!Number.isInteger(d.n)||d.n<1||d.n>dealMax(c,d.b,d.s))return false;
+ if(fullBy(c)>=0||!Number.isInteger(d.n)||d.n<1||d.n>dealMax(c,d.b,d.s))return false;
  if(!Number.isInteger(d.cash)||d.cash<0||d.cash>P[d.b].cash)return false;
  if(!Array.isArray(d.sh)||d.sh.length>8)return false;const seen=new Set();
  for(const x of d.sh){if(!Array.isArray(x))return false;const [i,k]=x,o=B[i];
@@ -1855,7 +1855,7 @@ function doDeal(d){
  return `${b.name} 以 ${payText(d)} 向 ${s.name} 收購 ${c.name} ${d.n*25}%`+(c.u[d.b]===4?'，成為全資經營':'');
 }
 const packDeal=d=>({ci:d.ci,b:d.b,s:d.s,n:d.n,cash:d.cash,sh:d.sh,r:d.r});
-const buyable=(b,s)=>comps().filter(c=>freeU(c,s)>0&&c.u[b]<4);
+const buyable=(b,s)=>comps().filter(c=>freeU(c,s)>0&&c.u[b]<4&&fullBy(c)<0);
 const sellers=b=>P.map((q,j)=>j).filter(j=>j!==b&&buyable(b,j).length);
 const canTender=()=>inGame&&['roll','act'].includes(ph)&&ctrl(T)&&!tendered&&sellers(T).length>0;
 function startDeal(d){
@@ -1940,7 +1940,7 @@ function aiDeal(seat,d){
 }
 function aiTender(i,c){ // 電腦當買方：照收購標準開價，鯊魚型貼著門檻出價，穩健型多給一點確保成交
  const ci=B.indexOf(c),st=P[i].sty,extra=st==='shark'?.02:st==='sector'?.08:.15,L=[];
- P.forEach((q,s)=>{if(s===i||!freeU(c,s))return;
+ P.forEach((q,s)=>{if(s===i||!freeU(c,s)||fullBy(c)===s)return;
   for(let n=1;n<=dealMax(c,i,s);n++){const d=priceTo({ci,b:i,s,n,cash:0,sh:[],r:1},s,RULE.base+extra);if(d)L.push(d)}});
  return L;
 }
@@ -2063,7 +2063,6 @@ function ctl(){
  if(o){
   const u=unit(c);
   h+=b(`投資 25% $${u}`,"act('invest')",held(c)>=4||p.cash<u,1);
-  if(c.u[T]>=2)h+=b(c.lv>=LV_MAX?'已蓋總部':`蓋${c.lv===4?'總部':'廠房'} $${upCost(c)}`,"act('up')",c.lv>=LV_MAX||p.cash<upCost(c));
   const ap=acqPlan(c,T);
   if(ap&&ap.n>=2)h+=b(`買入空股權 ${ap.n*25}% $${ap.cost}`,"act('acq')",p.cash<ap.cost,1);
  }
@@ -2094,7 +2093,7 @@ function render(){
    const sl=[];c.u.forEach((n,j)=>{for(let q=0;q<n;q++)sl.push([P[j].color,q>=n-mgOf(c,j)])});while(sl.length<4)sl.push(['',0]);
    const own='<div class="ow">'+sl.map(([x,m])=>`<b class="${m?'mg':''}" style="${x?'--pc:'+x+';background:'+x+';border-color:'+x:''}"></b>`).join('')+'</div>';
    const st=c.halt>=R?'⛔':c.hot>=R?'🔥':'';
-   d.innerHTML=`<div class="hd${GLIGHT[c.g]?' lt':''}" style="--k:${GCOL[c.g]}">${st}${c.name}</div>`+(c.lv?`<i class="lv" title="${LV_NAME[c.lv]}">${c.lv>=LV_MAX?'總部':'★'.repeat(c.lv)}</i>`:'')+bld(c)+`<div class="ft"><small>$${kfmt(cap(c))}</small>${own}</div>`+tk;
+   d.innerHTML=`<div class="hd${GLIGHT[c.g]?' lt':''}" style="--k:${GCOL[c.g]}">${st}${c.name}</div>`+(c.lv?`<i class="lv${c.lv>=LV_MAX?' lm':''}" title="${LV_NAME[c.lv]}">${c.lv>=LV_MAX?'地標':'★'.repeat(c.lv)}</i>`:'')+bld(c)+`<div class="ft"><small>$${kfmt(cap(c))}</small>${own}</div>`+tk;
   }else if(c.t==='s'){
    d.innerHTML=`<div class="hd" style="--k:var(--st)">${c.name}</div>`+stArt(c)+`<div class="ft"><small>${c.own>=0?'過路 $'+stToll(c.own):'$'+STP}</small><div class="ow one"><b style="${c.own>=0?'background:'+P[c.own].color+';border-color:'+P[c.own].color:''}"></b></div></div>`+tk;
   }else if(c.t==='u'){
