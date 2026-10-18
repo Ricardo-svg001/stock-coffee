@@ -21,7 +21,7 @@ h1{font:400 27px/1.2 var(--fd);margin:4px 0;letter-spacing:.03em;text-wrap:balan
 .rules summary{cursor:pointer;color:var(--tx);font-weight:700;padding:4px 0}
 .rules ul{margin:4px 0 8px;padding-left:18px;max-width:62ch}
 .mu{color:var(--mu)}
-#board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:3px;aspect-ratio:1;max-width:100%;padding:6px;box-sizing:border-box;background:var(--rim);border-radius:16px;box-shadow:0 6px 0 var(--rimD),0 16px 28px rgba(0,0,0,.22);margin:8px 0 16px;position:relative}
+#board{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(11,minmax(0,1fr));gap:2px;aspect-ratio:1;max-width:100%;padding:6px;box-sizing:border-box;background:var(--rim);border-radius:16px;box-shadow:0 6px 0 var(--rimD),0 16px 28px rgba(0,0,0,.22);margin:8px 0 16px;position:relative}
 .cell{background:var(--tile);border-radius:7px;box-shadow:0 2px 0 var(--tileD);position:relative;font-size:10px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;min-width:0;min-height:0}
 .cell.co{justify-content:flex-start}
 .cell .hd{width:100%;font:700 9.5px/14px var(--fb);color:#fff;background:var(--k);text-shadow:0 1px 0 rgba(0,0,0,.3);white-space:nowrap;overflow:hidden;flex:0 0 auto}
@@ -72,7 +72,7 @@ h1{font:400 27px/1.2 var(--fd);margin:4px 0;letter-spacing:.03em;text-wrap:balan
 .link.h::after{left:25%;right:25%;top:calc(50% - 2px);height:4px}
 .link.v::after{top:25%;bottom:25%;left:calc(50% - 2px);width:4px}
 @keyframes fl{50%{opacity:.3}}
-#mid{grid-area:2/2/7/7;position:relative;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);background:var(--skyB)}
+#mid{grid-area:2/2/11/11;position:relative;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);background:var(--skyB)}
 #mid .scene{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:7px;box-sizing:border-box;gap:4px;font-variant-numeric:tabular-nums}
 .hrow{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
@@ -444,6 +444,13 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 #ov .cd.deal .d{color:var(--tx)}
 #ov .cd.deal .gc-shine{opacity:.18}
 #ov .cd.deal::after{display:none}
+.cell.j{background:linear-gradient(160deg,#3a1d24,#1f1216);color:#ffcfc8;box-shadow:inset 0 0 0 1px rgba(255,122,112,.35),0 2px 0 var(--tileD)}
+.jq{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,122,112,.18);color:#ff9c90}.jq .ico{width:13px;height:13px}
+.cell .jt{font:600 8.5px/1.2 var(--fn);color:#ff9c90;margin-top:1px}
+.cell.j .tks{top:auto;bottom:1px;transform:none}
+.jail-box{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,122,112,.08);border:1px solid rgba(255,122,112,.3)}
+.jail-box>.ico{width:20px;height:20px;color:#ff9c90;margin-top:2px}.jail-box b{display:block;color:#ffcfc8}.jail-box small{color:#c7b1ae;font-size:12.5px;line-height:1.6}
+@media (max-width:1023px){.bwrap{overflow-x:auto;margin:0 -16px;padding:0 16px;-webkit-overflow-scrolling:touch}.bwrap #board{width:max(100%,620px);max-width:none}}
 /* ===== 彈出卡片（事件、手牌、收購…） ===== */
 #ov{background:rgba(5,10,14,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #ov .cd{--k:var(--ac);position:relative;isolation:isolate;max-width:360px;padding:0 0 18px;text-align:left;color:var(--tx);background:linear-gradient(150deg,#22312c,#141f1d);border:1px solid color-mix(in srgb,var(--k) 55%,transparent);border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 26px 60px rgba(0,0,0,.6),0 0 44px color-mix(in srgb,var(--k) 22%,transparent);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .2s;animation:pop .32s cubic-bezier(.2,1.3,.4,1)}
@@ -539,19 +546,20 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
  .wrap{padding-top:18px}
  #netbar{margin:0 0 12px}
  #game:not([hidden]){--bs:clamp(560px,min(calc(100vh - 112px),calc(100vw - 520px)),940px);--bs:clamp(560px,min(calc(100dvh - 112px),calc(100vw - 520px)),940px);max-width:none;display:grid;grid-template-columns:var(--bs) minmax(380px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:22px;align-items:start}
- #board{grid-column:1;grid-row:1/4;width:var(--bs);margin:4px 0 12px;position:sticky;top:88px;gap:4px;padding:9px;border-radius:20px;container-type:inline-size}
+ .bwrap{grid-column:1;grid-row:1/4;position:sticky;top:88px;align-self:start}
+ #board{width:var(--bs);margin:4px 0 12px;gap:3px;padding:8px;border-radius:20px;container-type:inline-size}
  #game>.card{grid-column:2;margin:4px 0 10px;padding:14px 16px}
  #log{max-height:calc(100vh - 560px);min-height:110px;font-size:12.5px}
- .cell{font-size:12px;border-radius:9px}
- .cell .hd{font-size:12px;line-height:19px}
- .cell .lv{top:20px;font-size:10px}
- .p7b{top:20px;font-size:12px}
- .cell .ft{padding:0 5px 5px}
- .cell .ft small{font-size:11.5px}
- .ow{grid-template-columns:repeat(4,7px);gap:1px}.ow b{height:7px}
- .cell .go{font-size:21px}.cell .gp{font-size:13px}.cell .arr{font-size:12px}
- .evq{width:34px;height:34px;font-size:24px;line-height:35px}.evl{font-size:13px;margin-top:6px}
- .chip{width:26px;height:26px;font-size:15px}.chip.me{width:32px;height:32px;font-size:19px}
+ .cell{font-size:10.5px;border-radius:7px}
+ .cell .hd{font-size:10.5px;line-height:16px}
+ .cell .lv{top:16px;font-size:8.5px}
+ .p7b{top:16px;font-size:10px}
+ .cell .ft{padding:0 3px 3px}
+ .cell .ft small{font-size:10px}
+ .ow{grid-template-columns:repeat(4,5px);gap:1px}.ow b{height:6px}
+ .cell .go{font-size:16px}.cell .gp{font-size:11px}.cell .arr{font-size:10px}
+ .evq{width:24px;height:24px;font-size:17px;line-height:25px}.evl{font-size:10.5px;margin-top:3px}
+ .chip{width:20px;height:20px;font-size:12px}.chip.me{width:25px;height:25px;font-size:15px}
  .hud{padding:12px;gap:8px}
  .pill{font-size:14px;padding:3px 12px}
  .cube{--ds:54px;--dh:27px}
@@ -565,8 +573,9 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
  #ov .cd{max-width:400px}
  #ov h2{font-size:25px}#ov .d{font-size:14px}
 }
-@container (min-width:700px){
- .ow{grid-template-columns:repeat(4,9px);gap:2px}.ow.one{grid-template-columns:10px}.ow b{height:9px}
+@container (min-width:820px){
+ .ow{grid-template-columns:repeat(4,7px);gap:1px}.ow.one{grid-template-columns:8px}.ow b{height:7px}
+ .cell .hd{font-size:11.5px;line-height:17px}.cell .ft small{font-size:11px}
 }
 </style></head><body>
 <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">股</span><span><strong>股市大富翁</strong><small>STOCK MONOPOLY</small></span></div><span class="edition" id="ed">台股篇</span>
@@ -576,6 +585,8 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <li>手牌：開局每人 3 張；經過起點抽 1 張（總資產最後一名抽 2 張）；踩到事件格時觸發事件並抽 1 張；上限 5 張，滿了自動換成 80。每回合擲骰前可使用或賣出 1 張。防禦卡（毒藥丸、停損單、法務團隊）會自動觸發。</li>
 <li id="ruleNet">線上對戰：在開局畫面建立房間並分享邀請連結；朋友需由你從「分享」加入並給予可互動以上權限。沒人入座的位子由電腦遞補，離線玩家也由電腦接手。</li>
 <li>遊戲模式：普通模式的股價只受事件卡與策略卡影響；進階模式另加每回合結束時，每家公司各自出現 −10%～+10% 的漲跌。</li>
+<li>棋盤 40 格（大富翁配置）：23 家公司、4 座交通建設、8 個事件格、4 個停牌格。踩到停牌格會被停牌，下回合要擲出雙數才能前進，或先付 $100 解除；連續三次沒擲出雙數，第三次自動付 $100 並照點數前進。</li>
+<li>擲出雙數可以再擲一次（每回合限一次，停牌中擲出的雙數不算）。</li>
 <li>兩顆骰子最常擲出 7（機率 1/6），擲骰前棋盤會標出輪到的玩家前方第 7 格。</li>
 <li>擲骰前進，一年（12 回合）或兩年（24 回合）後總資產（現金＋持股市值＋交通建設）最高者獲勝。</li>
 <li>每家公司分 4 份、每份 25%。踩到公司時可直接買入未發行的股份（單次最多 75%）；踩到無人持股的新公司若沒買足 75%，剩餘部分進入拍賣。</li>
@@ -585,13 +596,13 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <li>抵押：輪到你時可在自己的玩家資訊卡抵押持股，每 25% 立即取得市值 80% 的現金；抵押中的股份沒有股利與授權費，總資產只算殘值 20%，不能賣出或拿來要約，但仍算你的持股（大股東、全資、連線照算）。贖回需還抵押金額 +10%。</li>
 <li>持有 100% 為全資經營，建築會發光。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
 <li>同一人同時是相鄰同色兩格的大股東（持股超過 50%）即觸發連線，市值與收益 +20%。</li>
-<li>交通建設收購價 300，過路費依持有座數 100／200／300。踩到他人的交通建設付完過路費後可選擇以 450 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
+<li>交通建設收購價 300，過路費依持有座數 100／200／300／400。踩到他人的交通建設付完過路費後可選擇以 450 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
 <li>經過起點領薪資 200、持股市值 33% 的股利（每 25% = 公司市值 × 0.25 × 0.33，約三圈回本），以及現金 3% 的存款利息；選擇「現金為王」可再領現金 5%。正好踩到起點再加 50。現金不足時以 8 折斷頭賣股。</li>
 </ul></details>
 <div id="setup"></div>
 <div id="netbar" class="card netbar" hidden></div>
 <div id="game" hidden>
- <div id="board"></div>
+ <div class="bwrap"><div id="board"></div></div>
  <div class="card ctlcard"><div id="ctl"></div></div>
  <div class="card"><div class="ptitle">股東名冊</div><table id="pl"></table></div>
  <div class="card"><div class="ptitle">董事會紀錄</div><div id="log"></div></div>
@@ -602,12 +613,12 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 const $=s=>document.querySelector(s);
 // 三國棋盤：公司依起始價由便宜到昂貴排列（一般消費 → 傳產 → 金融 → 科技）
 const CTRY={
- tw:{n:'台灣',ed:'台股篇',lm:'台北101',fund:'國安基金進場',ind:['半導體','金融','傳產','一般消費'],st:['機場','火車站','高鐵站'],red:[1,4],
-  co:['泉家','旺品','藥花藥','統壹超','中剛','台素','陽鳴海運','長容海運','玉珊金','中心金','富幫金','國太金','日越光','聯店','連發科','台基電']},
- us:{n:'美國',ed:'美股篇',lm:'自由女神',fund:'聯準會降息',ind:['科技','金融','工業能源','一般消費'],st:['國際機場','地鐵站','洲際鐵路'],red:[],
-  co:['麥噹勞','好事多','可口渴樂','迪仕尼','開拓眾工','波茵','艾克森','特絲拉','美果銀行','高勝','摩根大同','波克廈','穀歌','維軟','蘋菓','暉達']},
- jp:{n:'日本',ed:'日股篇',lm:'東京鐵塔',fund:'日銀寬鬆',ind:['電子','金融','汽車工業','一般消費'],st:['國際機場','JR車站','新幹線'],red:[1],
-  co:['資笙堂','樂添','優衣褲','任天棠','曉松','川騎重工','苯田','風田汽車','野存證券','瑞水金融','三景住友','三陵日聯','日粒','軟音','芯力','東京偉力']}
+ tw:{n:'台灣',ed:'台股篇',lm:'台北101',fund:'國安基金進場',ind:['半導體','金融','傳產','一般消費'],st:['機場','火車站','高鐵站','國際港'],red:[1,4],
+  co:['泉家','旺品','藥花藥','寶亞','全連','統壹超','台尼','中剛','台素','萬嗨航運','陽鳴海運','長容海運','凱吉金','玉珊金','兆峰金','中心金','富幫金','國太金','日越光','聯店','鴻嗨','連發科','台基電']},
+ us:{n:'美國',ed:'美股篇',lm:'自由女神',fund:'聯準會降息',ind:['科技','金融','工業能源','一般消費'],st:['國際機場','地鐵站','洲際鐵路','貨櫃港'],red:[],
+  co:['麥噹勞','星芭克','奈克','好事多','可口渴樂','迪仕尼','騎異','開拓眾工','波茵','雪弗龍','艾克森','特絲拉','萬事搭','微士','美果銀行','高勝','摩根大同','波克廈','穀歌','亞馬順','維軟','蘋菓','暉達']},
+ jp:{n:'日本',ed:'日股篇',lm:'東京鐵塔',fund:'日銀寬鬆',ind:['電子','金融','汽車工業','一般消費'],st:['國際機場','JR車站','新幹線','橫濱港'],red:[1],
+  co:['資笙堂','朝曦','樂添','柒與愛','優衣褲','任天棠','曉松','電莊','川騎重工','三陵重工','苯田','風田汽車','歐力仕','野存證券','瑞水金融','東京海尚','三景住友','三陵日聯','日粒','軟音','基恩思','芯力','東京偉力']}
 };
 const CARDS={
  fix:{n:'精準佈局',t:'移動',w:3,d:'下次擲骰時，第一顆骰子的點數由你決定'},
@@ -629,9 +640,12 @@ const CARDS={
 let IR=.03,IDLE=.05;const idleAmt=i=>Math.round(Math.max(0,P[i].cash)*IDLE);
 const HAND_MAX=5,HAND_START=3,CARD_SELL=80,CARDV=70;
 const cName=id=>id==='fund'?CTRY[CT].fund:CARDS[id].n;
-const PRICES=[240,260,280,300,340,360,380,400,440,470,500,530,560,600,640,700];
+const PRICES=[220,240,260,280,300,320,340,360,380,400,420,450,470,490,510,540,560,590,620,650,680,720,760];
 let ROUNDS=12,MODE='normal',CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
-const CORN={0:'起點'},STI={6:0,12:1,18:2},STP=300,STB=450;
+// 40 格（大富翁配置）：c 起點、o 公司、e 事件、s 交通建設、j 停牌（牢籠）
+const LAYOUT='coeojsoeoojoeoosoeooeoeoosoooojooeoseojo',NB=LAYOUT.length;
+const CORN={0:'起點'},STI={5:0,15:1,25:2,35:3},JAILN={4:'稅務稽查',10:'停牌監管',30:'證期局約談',38:'內線調查'},STP=300,STB=450,JAIL_FEE=100;
+const indOf=k=>k<6?3:k<12?2:k<18?1:0;
 const COL=['#e4572e','#2e86de','#27ae60','#8e44ad'],EMO=['🦊','🐼','🐸','🐯'];
 const STY={shark:{n:'鯊魚型',d:'積極併購、狙擊領先者',a:.6,r:.5},sector:{n:'產業型',d:'集中單一產業、追求連線',a:.3,r:1},steady:{n:'穩健型',d:'保留現金、重視收益',a:.15,r:1.6}};
 const STK=Object.keys(STY);
@@ -718,11 +732,12 @@ const ACT={
  mort:(i,k)=>{const c=B[+i];if(!['roll','act'].includes(ph)||!c||c.t!=='o')return;if(+k>0&&freeU(c,T)>0){say(mortgage(c,T));render()}else if(+k<0&&mgOf(c,T)>0&&P[T].cash>=redeemCost(c,T)){say(redeem(c,T));render()}},
  idle:()=>A.idle(),
  choose:k=>choose(+k),
- travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>0&&d<24))travelTo(d)},
+ travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>0&&d<NB&&B[d].t!=='j'))travelTo(d)},
  bid:v=>bidPlace(v),
  pass:()=>bidPass(),
  card:(id,k)=>playCard(id,k),
  ask:ok=>resolveAsk(!!ok),
+ bail:()=>{const p=P[T];if(ph!=='roll'||!p.jail||p.cash<JAIL_FEE)return;p.cash-=JAIL_FEE;p.jail=0;say(`${p.name} 支付 ${JAIL_FEE} 解除停牌`);render();queueSync(true)},
  tender:o=>{if(!['roll','act'].includes(ph)||tendered||!o||typeof o!=='object')return;
   const d=cleanDeal({ci:o.ci,b:T,s:o.s,n:o.n,cash:o.cash,sh:o.sh,r:1});if(d)startDeal(d)},
  tbuild:()=>{if(['roll','act'].includes(ph)&&!tExt&&!P[T].ai){tExt=true;startTimer(60);queueSync(true)}},
@@ -754,7 +769,7 @@ function snapshot(){
  return {g:1,v:++NET.seq,CT,RO:ROUNDS,md:MODE,R,T,ph,rl:rolling?1:0,di:dice,dR:dRot,tr:traveled?1:0,px,rd:rd.map(x=>+x.toFixed(4)),la:last,
   ev:ev?{m:ev.m,n:ev.name,w:[...ev.wait]}:null,
   b:B.map(c=>c.t==='o'?[c.u.join(''),c.lv,c.hot,c.halt,c.price,c.mv||0,c.mg.join(''),c.ml.join(',')]:c.t==='s'?c.own:0),
-  p:P.map(p=>[p.cash,p.pos,p.hand.join(','),p.fix||0,p.played?1:0,p.ai?1:0,p.sty||'',cleanName(p.name)]),se:seatOwner,
+  p:P.map(p=>[p.cash,p.pos,p.hand.join(','),p.fix||0,p.played?1:0,p.ai?1:0,p.sty||'',cleanName(p.name),p.jail||0,p.dblUsed?1:0]),se:seatOwner,
   pe:pend&&!pend.hand?{t:pend.t,o:pend.o.map(o=>[o.l,o.dis?1:0,o.back?1:0])}:null,
   au:auc?{c:B.indexOf(auc.c),n:auc.n,r:auc.ref,h:auc.high,w:auc.who,a:auc.active,i:auc.idx}:null,
   lg:logs.slice(0,5),tl:TL,td:tendered?1:0,dl:deal?packDeal(deal):null};
@@ -828,8 +843,8 @@ function applySnap(d){
  ROUNDS=d.RO===24?24:12;MODE=d.md==='adv'?'adv':'normal';R=N(d.R);const prevKey=T+'|'+ph;T=N(d.T)&3;ph=PH.includes(d.ph)?d.ph:'busy';traveled=!!d.tr;
  px=(d.px||[]).slice(0,4).map(N);rd=(d.rd||[]).slice(0,4).map(N);last=(d.la||[]).slice(0,4).map(N);dice=(d.di||[0,0]).slice(0,2).map(N);
  ev=d.ev?{m:(d.ev.m||[]).slice(0,4).map(N),name:esc(d.ev.n),wait:new Set((d.ev.w||[]).map(N))}:null;
- (d.b||[]).slice(0,24).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(3,N(x[1]));c.hot=N(x[2]); c.halt=N(x[3]);c.price=N(x[4]);c.mv=Math.max(-10,Math.min(10,N(x[5])));c.mg=String(x[6]||'0000').padStart(4,'0').slice(0,4).split('').map((v,j)=>Math.max(0,Math.min(c.u[j],N(v))));c.ml=String(x[7]||'0,0,0,0').split(',').slice(0,4).map(N);while(c.ml.length<4)c.ml.push(0)}else if(c.t==='s')c.own=Math.max(-1,Math.min(3,N(x)))});
- (d.p||[]).slice(0,4).forEach((x,i)=>{const p=P[i];if(!Array.isArray(x))return;p.cash=N(x[0]);p.pos=N(x[1])%24;p.hand=x[2]?String(x[2]).split(',').filter(k=>CARDS[k]).slice(0,HAND_MAX):[];p.fix=N(x[3]);p.played=!!x[4];p.ai=!!x[5];p.sty=STY[x[6]]?x[6]:null;p.name=cleanName(x[7])||p.name});
+ (d.b||[]).slice(0,NB).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(3,N(x[1]));c.hot=N(x[2]); c.halt=N(x[3]);c.price=N(x[4]);c.mv=Math.max(-10,Math.min(10,N(x[5])));c.mg=String(x[6]||'0000').padStart(4,'0').slice(0,4).split('').map((v,j)=>Math.max(0,Math.min(c.u[j],N(v))));c.ml=String(x[7]||'0,0,0,0').split(',').slice(0,4).map(N);while(c.ml.length<4)c.ml.push(0)}else if(c.t==='s')c.own=Math.max(-1,Math.min(3,N(x)))});
+ (d.p||[]).slice(0,4).forEach((x,i)=>{const p=P[i];if(!Array.isArray(x))return;p.cash=N(x[0]);p.pos=N(x[1])%NB;p.hand=x[2]?String(x[2]).split(',').filter(k=>CARDS[k]).slice(0,HAND_MAX):[];p.fix=N(x[3]);p.played=!!x[4];p.ai=!!x[5];p.sty=STY[x[6]]?x[6]:null;p.name=cleanName(x[7])||p.name;p.jail=Math.max(0,Math.min(3,N(x[8])));p.dblUsed=!!x[9]});
  seatOwner=(d.se||[]).slice(0,4);
  if(R!==NET.lastR){NET.lastR=R;recordHist()}
  TL=N(d.tl)||20;tendered=!!d.td;
@@ -998,6 +1013,7 @@ function cardArt(id){
 const ART_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="vgn" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs></svg>';
 /* ---------- 圖示與策略卡牌 ---------- */
 const IC={
+ lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
  cards:'<rect x="2" y="6" width="13" height="16" rx="2"/><path d="M7 2h11a2 2 0 0 1 2 2v14"/>',
@@ -1125,7 +1141,7 @@ function lobbyHTML(){
  h+='</div></aside></div>';
  h+=`<section class="surface" aria-labelledby="roomsTitle"><div class="sec-head"><div><p class="kicker">${ico('globe')}Open Rooms</p><h2 id="roomsTitle">找一張空位，一起開局</h2><p>公開房間自由加入，每 10 秒更新。</p></div>`+
   (SITE?`<button type="button" onclick="loadRooms()">${ico('refresh')}<span>刷新</span></button>`:'')+`</div><div id="roomList"></div></section>`;
- h+=`<div class="stats">`+[[ico('grid'),24,'格棋盤'],[ico('building'),16,'家虛構上市公司'],[ico('cards'),CID.length,'種策略卡牌'],[ico('map'),3,'國地標棋盤']].map(([i,n,l])=>`<div class="stat">${i}<div><strong>${n}</strong><span>${l}</span></div></div>`).join('')+'</div>';
+ h+=`<div class="stats">`+[[ico('grid'),NB,'格棋盤'],[ico('building'),CTRY.tw.co.length,'家虛構上市公司'],[ico('cards'),CID.length,'種策略卡牌'],[ico('map'),3,'國地標棋盤']].map(([i,n,l])=>`<div class="stat">${i}<div><strong>${n}</strong><span>${l}</span></div></div>`).join('')+'</div>';
  return h;
 }
 function roomsHTML(){
@@ -1218,11 +1234,12 @@ function setup(){
 function buildBoard(){
  const C=CTRY[CT];IND=C.ind.map(n=>[n]);
  B=[];let k=0;
- for(let i=0;i<24;i++){
-  if(CORN[i]!==undefined)B.push({t:'c',name:CORN[i]});
-  else if(STI[i]!==undefined)B.push({t:'s',si:STI[i],name:C.st[STI[i]],own:-1});
-  else if(i%6==3)B.push({t:'e',name:'事件'});
-  else{B.push({t:'o',name:C.co[k],ind:3-Math.floor(k/4),v:k%4,price:PRICES[k],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],lv:0,hot:0,halt:0});k++}
+ for(let i=0;i<NB;i++){const t=LAYOUT[i];
+  if(t==='c')B.push({t:'c',name:CORN[i]});
+  else if(t==='s')B.push({t:'s',si:STI[i],name:C.st[STI[i]],own:-1});
+  else if(t==='e')B.push({t:'e',name:'事件'});
+  else if(t==='j')B.push({t:'j',name:JAILN[i]});
+  else{B.push({t:'o',name:C.co[k],ind:indOf(k),v:k%4,price:PRICES[k],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],lv:0,hot:0,halt:0});k++}
  }
 }
 function buildPlayers(){P=[0,1,2,3].map(i=>({name:nameOf(i),ai:seatAI[i],sty:seatAI[i]?seatSty[i]:null,cash:1200,pos:0,cut:false,hand:Array.from({length:HAND_START},drawId),fix:0,played:false,color:COL[i],emoji:EMO[i]}))}
@@ -1233,7 +1250,10 @@ function start(){
  px=[100,100,100,100];rd=[1,1,1,1];ev=null;snapPx=[100,100,100,100];last=[0,0,0,0];R=1;T=0;dice=[0,0];logs=['遊戲開始！'];menu='main';pend=null;cardInfo=null;recordHist();
  $('#setup').hidden=true;$('#game').hidden=false;startTurn();queueMeta();scrollTo(0,0);
 }
-function startTurn(){ph='roll';menu='main';tendered=false;tExt=false;ED=null;deal=null;traveled=false;lot=null;auc=null;freeRide=false;P[T].played=false;render();
+function extraRoll(){ // 雙數：同一回合再擲一次（每回合限一次），手牌與要約次數沿用
+ ph='roll';menu='main';traveled=false;lot=null;auc=null;freeRide=false;render();
+ showCard({h:'雙數',t:'再擲一次',d:`${esc(P[T].name)} 擲出雙數，這回合可以再擲一次骰子（每回合限一次）。`},()=>{if(P[T].ai)setTimeout(aiPre,400);else startTimer()},P[T].ai)}
+function startTurn(){P[T].dbl=false;P[T].dblUsed=false;ph='roll';menu='main';tendered=false;tExt=false;ED=null;deal=null;traveled=false;lot=null;auc=null;freeRide=false;P[T].played=false;render();
  if(P[T].ai)setTimeout(aiPre,700);else startTimer();}
 function startTimer(sec){if(NET.mode==='guest')return;clearInterval(timer);TL=sec||20;left=TL;timer=setInterval(()=>{left--;
  if(left<=0){clearInterval(timer);if(ph==='roll')roll();else if(ph==='choice'){if(pend&&pend.hand){pend=null;pendNext=null;ph='roll';roll()}else{aiChoose();afterChoice()}}else if(ph==='travel')travelTo(null);else if(ph==='auction')bidPass();else if(ph==='act')A.idle();}else tick()},1000);tick();}
@@ -1251,22 +1271,31 @@ function cubeHTML(i){const red=CTRY[CT].red;return `<div class="cube" style="tra
 function diceHTML(){return '<div class="dshadow"></div>'+cubeHTML(0)+cubeHTML(1)+(!rolling&&dice[0]?`<b class="sum">${dice[0]+dice[1]}</b>`:'')}
 function roll(){
  if(ph!=='roll')return;stopTimer();ph='busy';
- const fin=[P[T].fix||1+rnd(6),1+rnd(6)],n=fin[0]+fin[1];P[T].fix=0;
+ const dv=[P[T].fix||1+rnd(6),1+rnd(6)],n=dv[0]+dv[1];P[T].fix=0;
  const calm=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  rolling=true;render();
- raf(()=>raf(()=>{setRot(0,fin[0],calm?0:2+rnd(2));setRot(1,fin[1],calm?0:2+rnd(2));
+ raf(()=>raf(()=>{setRot(0,dv[0],calm?0:2+rnd(2));setRot(1,dv[1],calm?0:2+rnd(2));
   if(typeof document!=='undefined'&&document.querySelectorAll)document.querySelectorAll('#dice .cube').forEach((el,i)=>{el.style.transform=cubeT(dRot[i])});queueSync(true)}));
- setTimeout(()=>{rolling=false;dice=fin;render();say(`${P[T].name} 擲出 ${fin[0]} + ${fin[1]} = ${n}`);setTimeout(()=>step(n),calm?150:380)},calm?250:1200);
+ setTimeout(()=>{rolling=false;dice=dv;render();const p=P[T],dbl=dv[0]===dv[1];say(`${p.name} 擲出 ${dv[0]} + ${dv[1]} = ${n}${dbl?'（雙數）':''}`);
+  if(p.jail){ // 停牌中：擲出雙數才能前進；第三次失敗自動繳費前進（停牌期間的雙數不再加擲）
+   p.dblUsed=true;
+   if(dbl){p.jail=0;say(`${p.name} 擲出雙數，解除停牌`)}
+   else if(p.jail>=3){const a=pay(T,-1,JAIL_FEE);p.jail=0;say(`${p.name} 連續三次沒擲出雙數，支付 ${a} 解除停牌`)}
+   else{p.jail++;say(`${p.name} 沒擲出雙數，繼續停牌（已嘗試 ${p.jail-1} 次）`);render();return setTimeout(fin,600)}
+  }else if(dbl&&!p.dblUsed)p.dbl=true;
+  setTimeout(()=>step(n),calm?150:380)},calm?250:1200);
 }
 function step(n){
  if(n===0)return setTimeout(afterMove,250);
- const p=P[T];p.pos=(p.pos+1)%24;if(p.pos===0)passStart(T);render();
+ const p=P[T];p.pos=(p.pos+1)%NB;if(p.pos===0)passStart(T);render();
  setTimeout(()=>step(n-1),170);
 }
 function afterMove(){
  land();render();
  const c=B[P[T].pos];
  lot=c.t==='o'&&held(c)===0?c:null;
+ if(c.t==='j'){const p=P[T];p.jail=1;p.dbl=false;say(`${p.name} 踩到${c.name}，被停牌`);
+  cardInfo={h:c.name,t:'停牌',d:`${esc(p.name)} 被停牌：下回合須擲出<b>雙數</b>才能前進，或先支付 <b>$${JAIL_FEE}</b> 解除停牌。<br>連續三次沒擲出雙數，第三次會自動支付 $${JAIL_FEE} 並照點數前進。`};return showAndAct()}
  if(c.t==='e'){const r=drawEvent(),full=P[T].hand.length>=HAND_MAX;draw(T,1);say(`事件：${r[0]}`);
   cardInfo={h:'事件卡',t:r[0],d:r[1]+`<br><span class="mu">${full?`手牌已滿，額外獲得 ${CARD_SELL}`:'並抽了一張手牌'}</span>`};return showAndAct()}
  if(c.t==='s'){
@@ -1298,7 +1327,7 @@ function travelTo(d){
  if(ph!=='travel'&&!P[T].ai)return;stopTimer();
  const p=P[T],from=B[p.pos].name;
  if(d===null||d===undefined){say(`${p.name} 不搭乘${from}`);ph='busy';return showAndAct()}
- if(d===0||d===p.pos)return;
+ if(d===0||d===p.pos||!B[d]||B[d].t==='j')return;
  traveled=true;p.pos=d;ph='busy';
  say(`${p.name} 搭乘${from}前往「${B[d].name}」`);
  showCard({h:from,t:'搭乘交通工具',d:`${p.name} 從${from}移動到「${B[d].name}」`},afterMove,p.ai);
@@ -1393,7 +1422,9 @@ function afterChoice(){
 
 /* ---------- 回合 ---------- */
 function fin(){ph='busy';render();setTimeout(endTurn,600)}
-function endTurn(){T++;if(T>3){T=0;roundEnd()}if(ph!=='over')startTurn()}
+function endTurn(){
+ const p=P[T];if(p&&p.dbl&&!p.dblUsed&&!p.jail&&ph!=='over'){p.dbl=false;p.dblUsed=true;say(`${p.name} 擲出雙數，再擲一次`);return extraRoll()}
+ T++;if(T>3){T=0;roundEnd()}if(ph!=='over')startTurn()}
 function roundEnd(){
  // 普通模式：股價只受事件卡與策略卡影響；進階模式：每家公司另有 −10%～+10% 的個股漲跌
  if(MODE==='adv'){const mv=comps().map(c=>{const d=rnd(21)-10;c.mv=d;c.price=Math.max(60,Math.round(c.price*(1+d/100)));return [c,d]}).sort((a,b)=>b[1]-a[1]);
@@ -1454,12 +1485,15 @@ function bidPass(){
  const b=a.active[a.idx];say(`${P[b].name} 放棄投標`);a.active.splice(a.idx,1);auctionNext();
 }
 function aiBid(b){
- const a=auc,c=a.c,n=a.n;
+ const a=auc,c=a.c,n=a.n,st=P[b].sty,mine=comps().filter(o=>o.ind===c.ind).reduce((x,o)=>x+o.u[b],0);
+ // 出價上限：參考現價 × 性格倍率（穩健 0.9、產業型本業 1.15／其他 0.95、鯊魚 1.1），且不超過手上現金 45%
+ const cap=Math.min(Math.round(P[b].cash*.45),Math.round(a.ref*(st==='shark'?1.1:st==='sector'?(mine?1.15:.95):.9)));
+ if(minBid()>cap)return bidPass();
  const base=a.who>=0?simU(()=>{P[a.who].cash-=a.high;c.u[a.who]+=n},b):U(b);
  const inc=[10,10,20,50][rnd(4)],v=Math.min(P[b].cash,minBid()+(a.who>=0?inc-10:Math.round(a.ref*.4/10)*10));
  const win=x=>simU(()=>{P[b].cash-=x;c.u[b]+=n},b);
- if(v>=minBid()&&win(v)>base+2)return bidPlace(v);
- if(win(minBid())>base+2&&minBid()<=P[b].cash)return bidPlace(minBid());
+ if(v>=minBid()&&v<=cap&&win(v)>base+2)return bidPlace(v);
+ if(win(minBid())>base+2&&minBid()<=Math.min(cap,P[b].cash))return bidPlace(minBid());
  bidPass();
 }
 function endAuction(){
@@ -1488,7 +1522,7 @@ function cardOpts(i,id){
  const blocked=(j,by)=>`${P[i].name} 對 ${P[j].name} 使用「${nm}」，但被${by}擋下`;
  switch(id){
   case 'fix':return [1,2,3,4,5,6].map(a=>use(`第一顆骰子定為 ${a}`,()=>{p.fix=a;return `${p.name} 精準佈局：下次擲骰第一顆骰子固定為 ${a}`}));
-  case 'rail':return [use('前往最近的交通建設',()=>{let d=1;while(B[(p.pos+d)%24].t!=='s')d++;const np=(p.pos+d)%24;if(!SIM&&p.pos+d>=24)passStart(i);p.pos=np;p.railed=true;freeRide=true;return `${p.name} 搭乘專車前往${B[np].name}，免付過路費`})];
+  case 'rail':return [use('前往最近的交通建設',()=>{let d=1;while(B[(p.pos+d)%NB].t!=='s')d++;const np=(p.pos+d)%NB;if(!SIM&&p.pos+d>=NB)passStart(i);p.pos=np;p.railed=true;freeRide=true;return `${p.name} 搭乘專車前往${B[np].name}，免付過路費`})];
   case 'short':return comps().filter(c=>held(c)-c.u[i]>0).map(c=>use(`${c.name}（${IND[c.ind][0]}）`,()=>{const j=majorOther(c,i),g=guard(j,['legal']);if(g)return blocked(j,g);
     c.halt=R+1;const a=[0,0,0,0];a[c.ind]=-10;chg(a);return `${p.name} 發布放空報告：${c.name} 停工到下回合結束，${IND[c.ind][0]}股價 −10%`}));
   case 'poach':{const L=[];comps().forEach(c=>{c.u.forEach((u,j)=>{if(j===i||!freeU(c,j)||fullBy(c)===j)return;
@@ -1519,16 +1553,17 @@ function afterCard(){const p=P[T];p.played=true;
  if(p.railed){p.railed=false;return afterMove()}
  ph='roll';render();if(p.ai)setTimeout(roll,500);else startTimer();
 }
-function danger(i,pos){const c=B[pos%24];if(c.t==='o'){const o=(held(c)-c.u[i])/4;return o?toll(c)*o:(held(c)===0&&P[i].cash>unit(c)*3?-40:0)}
+function danger(i,pos){const c=B[pos%NB];if(c.t==='j')return JAIL_FEE*.6;if(c.t==='o'){const o=(held(c)-c.u[i])/4;return o?toll(c)*o:(held(c)===0&&P[i].cash>unit(c)*3?-40:0)}
  if(c.t==='s'&&c.own>=0&&c.own!==i)return stToll(c.own);return 0}
 function aiPre(){
  const i=T,p=P[i];if(ph!=='roll')return;
+ if(p.jail&&p.cash>=JAIL_FEE+350){p.cash-=JAIL_FEE;p.jail=0;say(`${p.name} 支付 ${JAIL_FEE} 解除停牌`);render()}
  if(p.played||!p.hand.length)return roll();
  const base=U(i);let best=null,bv=base+15;
  [...new Set(p.hand)].forEach(id=>{const t=CARDS[id].t;if(t==='防禦')return;
   if(id==='fix'){let nat=0,ba=0,bd=1e9;for(let a=1;a<=6;a++){let e=0;for(let b=1;b<=6;b++)e+=danger(i,p.pos+a+b)/6;nat+=e/6;if(e<bd){bd=e;ba=a}}
    const v=base-25+(nat-bd)*1.3;if(v>bv){bv=v;best=cardOpts(i,id)[ba-1]}return}
-  if(id==='rail'){let d=1;while(B[(p.pos+d)%24].t!=='s')d++;const c=B[(p.pos+d)%24];
+  if(id==='rail'){let d=1;while(B[(p.pos+d)%NB].t!=='s')d++;const c=B[(p.pos+d)%NB];
    const g=c.own===i?90:c.own<0&&p.cash>=STP+150?85:c.own>=0?stToll(c.own)*.4+40:0;const v=base-CARDV+g;if(v>bv){bv=v;best=cardOpts(i,id)[0]}return}
   cardOpts(i,id).forEach(o=>{if(o.dis)return;const v=simU(o.fn,i)+Math.random()*4;if(v>bv){bv=v;best=o}});
  });
@@ -1540,10 +1575,10 @@ function aiPre(){
 /* ---------- AI ---------- */
 function save(){return {ev,price:B.map(c=>c.price),hand:P.map(p=>p.hand.slice()),fix:P.map(p=>p.fix),own:B.map(c=>c.own),u:B.map(c=>c.u?c.u.slice():0),mg:B.map(c=>c.mg?c.mg.slice():0),ml:B.map(c=>c.ml?c.ml.slice():0),lv:B.map(c=>c.lv),hot:B.map(c=>c.hot),halt:B.map(c=>c.halt),cash:P.map(p=>p.cash),cut:P.map(p=>p.cut),px:px.slice(),rd:rd.slice()}}
 function load(s){ev=s.ev;P.forEach((p,i)=>{p.hand=s.hand[i];p.fix=s.fix[i]});B.forEach((c,i)=>{if(c.t==='o')c.price=s.price[i];if(c.t==='s')c.own=s.own[i];if(c.u){c.u=s.u[i];c.mg=s.mg[i];c.ml=s.ml[i];c.lv=s.lv[i];c.hot=s.hot[i];c.halt=s.halt[i]}});P.forEach((p,i)=>{p.cash=s.cash[i];p.cut=s.cut[i]});px=s.px;rd=s.rd}
-function lapsLeft(){return Math.max(0,ROUNDS-R+(4-T)/4)*7/24}
+function lapsLeft(){return Math.max(0,ROUNDS-R+(4-T)/4)*7/NB}
 function inc(i){let s=Math.max(0,P[i].cash)*IR;comps().forEach(c=>{const t=toll(c),me=freeU(c,i)/4,ot=P.reduce((a,q,j)=>a+(j===i?0:freeU(c,j)),0)/4;s+=cap(c)*DIV_RATE*me+t*me*3/7-t*ot/7});
  B.forEach(c=>{if(c.t!=='s'||c.own<0)return;if(c.own===i)s+=stToll(i)*3/7+25;else s-=stToll(c.own)/7});return s}
-function threat(i){let m=0;for(let d=2;d<=12;d++){const c=B[(P[i].pos+d)%24];if(c.t==='o')m=Math.max(m,toll(c)*(held(c)-c.u[i])/4);if(c.t==='s'&&c.own>=0&&c.own!==i)m=Math.max(m,stToll(c.own))}return m+80}
+function threat(i){let m=0;for(let d=2;d<=12;d++){const c=B[(P[i].pos+d)%NB];if(c.t==='o')m=Math.max(m,toll(c)*(held(c)-c.u[i])/4);if(c.t==='s'&&c.own>=0&&c.own!==i)m=Math.max(m,stToll(c.own))}return m+80}
 function U(i){
  const st=STY[P[i].sty]||STY.steady,L=lapsLeft(),val=j=>total(j)+L*inc(j);
  const opp=Math.max(...P.map((q,j)=>j===i?-1e9:val(j)));
@@ -1556,7 +1591,7 @@ function bestAt(i,d){const p0=P[i].pos;P[i].pos=d;let v=-1e18;
  try{acts(i).forEach(a=>{if(a[0]!=='offer')v=Math.max(v,simU(()=>D[a[0]](a[1],i),i))})}finally{P[i].pos=p0}return v}
 function aiTravel(){
  const i=T,cur=P[i].pos;let best=null,bv=bestAt(i,cur)+12;
- for(let d=1;d<24;d++){if(d===cur)continue;
+ for(let d=1;d<NB;d++){if(d===cur||B[d].t==='j')continue;
   const s=save(),was=SIM;SIM=true;let v;
   try{const c=B[d];P[i].pos=d;
    if(c.t==='o'){const f=toll(c),o=(held(c)-c.u[i])/4;if(o)pay(i,-1,Math.round(f*o))}
@@ -1870,7 +1905,7 @@ function ctl(){
  if(['roll','act','choice','travel'].includes(ph)&&!ctrl(T))return wait(T);
  if(menu==='tender'&&['roll','act'].includes(ph))return tenderHTML();
  if(ph==='roll'){const hot=NET.mode==='off'&&P.filter(q=>!q.ai).length>1,note=(p.fix?`精準佈局：第一顆骰子固定為 ${p.fix}。`:'')+(hot?'同機輪流：看手牌前請其他人先別看螢幕。':'');
-  return `<div class="ctl-head"><b>${pc(p.color)}${p.emoji} ${esc(p.name)} 的回合</b><span id="tm" class="mu"></span></div><button class="p big" style="margin-top:10px" onclick="act('roll')">擲骰子</button>`+
+  return `<div class="ctl-head"><b>${pc(p.color)}${p.emoji} ${esc(p.name)} 的回合${p.dblUsed&&!p.jail?'・再擲一次':''}</b><span id="tm" class="mu"></span></div>`+(p.jail?`<div class="jail-box">${ico('lock')}<div><b>停牌中</b><small>擲出雙數才能前進（第 ${p.jail}/3 次，第三次沒中會自動付 $${JAIL_FEE}），或先付 $${JAIL_FEE} 解除</small></div></div><div class="row"><button class="p" style="flex:1" onclick="act('roll')">擲骰（需雙數）</button><button style="flex:1" onclick="act('bail')"${p.cash<JAIL_FEE?' disabled':''}>支付 $${JAIL_FEE} 解除停牌</button></div>`:`<button class="p big" style="margin-top:10px" onclick="act('roll')">擲骰子</button>`)+
    `<div class="hand-peek">${p.hand.length?`<span class="backs">${p.hand.map(backHTML).join('')}</span>`:''}`+b(`${ico('cards')} 查看手牌（${p.hand.length}/${HAND_MAX}）`,'openHand()',p.played||!p.hand.length)+(sellers(T).length?b(`${ico('handshake')} 發出要約${tendered?'（本回合已用）':''}`,'tenderOpen()',tendered):'')+b(`${ico('coins')} 抵押／贖回`,`showPlayer(${T})`)+'</div>'+
    (note?`<div class="mu" style="font-size:12.5px;margin-top:8px">${note}</div>`:'')}
  if(ph==='choice'){
@@ -1922,9 +1957,9 @@ function render(){
  const bd=$('#board');bd.innerHTML='';
  B.forEach((c,i)=>{
   const g=gpos(i),d=document.createElement('div'),sb=synBy(c);
-  const fb=c.t==='s'?c.own:fullBy(c),pk=ph==='travel'&&ctrl(T)&&i!==0&&i!==P[T].pos;
-  const p7=(ph==='roll'||rolling)&&P[T]&&(P[T].pos+7)%24===i;
-  d.className='cell'+(c.t==='c'?' k':'')+(c.t==='e'?' e':'')+(c.t==='o'||c.t==='s'?' co':'')+(P[T]&&P[T].pos===i&&ph!=='over'?' cur':'')+(sb>=0?' syn':'')+(fb>=0?' full':'')+(pk?' pick':'')+(p7?' p7':'');
+  const fb=c.t==='s'?c.own:fullBy(c),pk=ph==='travel'&&ctrl(T)&&i!==0&&i!==P[T].pos&&c.t!=='j';
+  const p7=(ph==='roll'||rolling)&&P[T]&&!P[T].jail&&(P[T].pos+7)%NB===i;
+  d.className='cell'+(c.t==='c'?' k':'')+(c.t==='e'?' e':'')+(c.t==='j'?' j':'')+(c.t==='o'||c.t==='s'?' co':'')+(P[T]&&P[T].pos===i&&ph!=='over'?' cur':'')+(sb>=0?' syn':'')+(fb>=0?' full':'')+(pk?' pick':'')+(p7?' p7':'');
   if(pk){d.onclick=()=>act('travel',i);d.setAttribute('role','button');d.setAttribute('aria-label','前往 '+c.name);d.tabIndex=0;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')act('travel',i)}}
   else if(c.t==='o'||c.t==='s'){d.classList.add('clk');d.onclick=()=>showDetail(i);d.setAttribute('role','button');d.setAttribute('aria-label',c.name+' 詳細資訊');d.tabIndex=0;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDetail(i)}}}
   if(sb>=0)d.style.setProperty('--lc',P[sb].color);
@@ -1939,11 +1974,12 @@ function render(){
   }else if(c.t==='s'){
    d.innerHTML=`<div class="hd" style="--k:var(--st)">${c.name}</div>`+stArt(c)+`<div class="ft"><small>${c.own>=0?'過路 $'+stToll(c.own):'$'+STP}</small><div class="ow one"><b style="${c.own>=0?'background:'+P[c.own].color+';border-color:'+P[c.own].color:''}"></b></div></div>`+tk;
   }else if(c.t==='e')d.innerHTML='<div class="evq" aria-hidden="true">?</div><span class="evl">事件卡</span>'+tk;
+  else if(c.t==='j')d.innerHTML=`<span class="jq" aria-hidden="true">${ico('lock')}</span><span class="evl">${c.name}</span><small class="jt">雙數或 $${JAIL_FEE}</small>`+tk;
   else d.innerHTML='<span class="arr" aria-hidden="true">▲</span><div class="go">起點</div><small class="gp">+200</small>'+tk;
   if(p7)d.insertAdjacentHTML('beforeend','<span class="p7b" title="擲出 7 的機率最高（1/6）">7</span>');
   bd.appendChild(d);
  });
- for(let i=1;i<23;i++){const a=B[i],b2=B[i+1];if(a.t!=='o'||b2.t!=='o'||a.ind!==b2.ind)continue;
+ for(let i=1;i<NB-1;i++){const a=B[i],b2=B[i+1];if(a.t!=='o'||b2.t!=='o'||a.ind!==b2.ind)continue;
   const j=a.u.findIndex((u,x)=>u>=MAJ&&b2.u[x]>=MAJ);if(j<0)continue;
   const p1=gpos(i),p2=gpos(i+1),l=document.createElement('div');
   l.className='link '+(p1[0]===p2[0]?'h':'v');l.style.setProperty('--lc',P[j].color);
@@ -1987,12 +2023,14 @@ function stArt(c){
   else if(CT==='jp'){s+=box(3,G-13,33,13,F)+R(5,G-10,29,7,W)+Pa(`M0 ${G-13} L20 ${G-19} L40 ${G-13} Z`)+Ci(20,G-15.6,2.6,WH)+Ln(20,G-15.6,20,G-17.4,INK,.6)+Ln(20,G-15.6,21.3,G-15.6,INK,.6)+R(3,G-3,33,1.4,'#3aa655')}
   else{s+=R(4,G-15,32,15)+wins(4,G-15,32,9,6,1,W)+R(15,G-25,10,10)+Pg(`13,${G-25} 20,${G-31} 27,${G-25}`);
    s+=Ci(20,G-20.5,3.2,W)+Ln(20,G-20.5,20,G-22.6,F,.8)+Ln(20,G-20.5,21.6,G-20.5,F,.8)+Pa(`M16 ${G} V${G-4.5} A4 4 0 0 1 24 ${G-4.5} V${G} Z`,'var(--tile)',.9)}
- }else{
+ }else if(c.si===2){
   if(CT==='us'){s+=box(3,G-14,25,11)+box(27,G-18,8,15)+R(29,G-16,4,3,W)+R(3,G-8,32,1.4,WH)+[7,13,22,31].map(x=>Ci(x,G-2,2,INK)).join('')+R(0,G-.6,40,.6,INK)}
   else if(CT==='jp'){s+=R(0,G-18,40,1.6)+R(3,G-18,1.2,7)+R(35,G-18,1.2,7)+Pa(`M1 ${G-1} L24 ${G-1} Q37 ${G-1.5} 39.5 ${G-4} Q30 ${G-11} 18 ${G-11} L1 ${G-11} Z`,'#f4f6fa')+R(1,G-5,29,1.6,'#2a5bd7');for(let x=3;x<20;x+=4)s+=R(x,G-9,2.6,2,'#2a3550',.8)}
   else{s+=Pa(`M2 ${G-11} Q20 ${G-30} 38 ${G-11} Z`,F,.85)+R(5,G-11,30,7,F,.7)+wins(5,G-11,30,7,6,1,W);
    s+=Pa(`M1 ${G-1} L27 ${G-1} Q37 ${G-1.5} 39 ${G-3.5} L28 ${G-4.5} L1 ${G-4.5} Z`)+R(4,G-3.6,20,1.2,W)}
  }
+ if(c.si===3){s='';s+=R(0,G-4,40,4,'var(--water)',.85)+Pa(`M2 ${G-10} L34 ${G-10} L31 ${G-4} L5 ${G-4} Z`,INK,.9)+[[5,'#e4572e'],[10.5,'#2e86de'],[16,'#27ae60'],[21.5,'#f4b86b'],[8,'#8e44ad',1],[13.5,'#e4572e',1]].map(([x,col,up])=>R(x,G-(up?20:15),5,5,col)).join('');
+  s+=R(30,G-32,1.8,22,F)+R(22,G-32,16,1.8,F)+Ln(25,G-30.2,25,G-21,INK,.6)+R(23.6,G-21,3,2,F)+R(34,G-31,3,2,W)}
  return svgWrap(s);
 }
 function bld(c){
@@ -2128,7 +2166,7 @@ function scene(ct,id){
 }
 const kfmt=v=>v>=1000?(v/1000).toFixed(1).replace(/\.0$/,'')+'k':v;
 const pc=c=>`<i class="pc" style="background:${c}"></i>`;
-const gpos=i=>i<=6?[6-i,0]:i<=12?[0,i-6]:i<=18?[i-12,6]:[6,24-i]; // 起點在左下角，順時針前進
+const gpos=i=>i<=10?[10-i,0]:i<=20?[0,i-10]:i<=30?[i-20,10]:[10,40-i]; // 11×11：起點在左下角，順時針前進
 if(typeof document!=='undefined'&&document.body){
  document.body.insertAdjacentHTML('afterbegin',ART_DEFS);
  {const r=document.getElementById&&document.getElementById('ruleNet');if(r){if(SITE)r.textContent='線上對戰：在開局畫面建立房間，把邀請連結傳給朋友，朋友打開連結即可入座。沒人入座的位子由電腦遞補，離線玩家也由電腦接手；開房的人要保持頁面開著。';else if(!ONCLAUDE())r.remove()}}
