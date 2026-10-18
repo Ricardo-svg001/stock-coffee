@@ -553,7 +553,7 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <li>持有 100% 為全資經營，建築會發光。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
 <li>同一人同時是相鄰同色兩格的大股東（持股超過 50%）即觸發連線，市值與收益 +20%。</li>
 <li>交通建設收購價 300，過路費依持有座數 100／200／300。踩到他人的交通建設付完過路費後可選擇以 450 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
-<li>經過起點領 200、持股市值 6% 的營收分紅，以及現金 3% 的存款利息；選擇「現金為王」可再領現金 5%。正好踩到起點再加 50。現金不足時以 8 折斷頭賣股。</li>
+<li>經過起點領 200、持股市值 2% 的營收分紅，以及現金 3% 的存款利息；選擇「現金為王」可再領現金 5%。正好踩到起點再加 50。現金不足時以 8 折斷頭賣股。</li>
 </ul></details>
 <div id="setup"></div>
 <div id="netbar" class="card netbar" hidden></div>
@@ -1270,8 +1270,9 @@ function passStart(i){
  payday(i);draw(i,isLast(i)?2:1);
  if(ev){ev.wait.delete(i);if(!ev.wait.size){say(`「${ev.name}」結束，股價恢復`);ev=null}}
 }
+const DIV_RATE=.02; // 經過起點的營收分紅：持股市值 2%（原本 6%）
 function payday(i){
- const p=P[i];let g=Math.round(hv(i)*.06);
+ const p=P[i];let g=Math.round(hv(i)*DIV_RATE);
  const it=Math.round(Math.max(0,p.cash)*IR);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、營收分紅${g}、存款利息${it}`);
 }
 function liquidate(i,need){
@@ -1499,7 +1500,7 @@ function aiPre(){
 function save(){return {ev,price:B.map(c=>c.price),hand:P.map(p=>p.hand.slice()),fix:P.map(p=>p.fix),own:B.map(c=>c.own),u:B.map(c=>c.u?c.u.slice():0),lv:B.map(c=>c.lv),hot:B.map(c=>c.hot),halt:B.map(c=>c.halt),cash:P.map(p=>p.cash),cut:P.map(p=>p.cut),px:px.slice(),rd:rd.slice()}}
 function load(s){ev=s.ev;P.forEach((p,i)=>{p.hand=s.hand[i];p.fix=s.fix[i]});B.forEach((c,i)=>{if(c.t==='o')c.price=s.price[i];if(c.t==='s')c.own=s.own[i];if(c.u){c.u=s.u[i];c.lv=s.lv[i];c.hot=s.hot[i];c.halt=s.halt[i]}});P.forEach((p,i)=>{p.cash=s.cash[i];p.cut=s.cut[i]});px=s.px;rd=s.rd}
 function lapsLeft(){return Math.max(0,ROUNDS-R+(4-T)/4)*7/24}
-function inc(i){let s=Math.max(0,P[i].cash)*IR;comps().forEach(c=>{const t=toll(c),me=c.u[i]/4,ot=(held(c)-c.u[i])/4;s+=cap(c)*.06*me+t*me*3/7-t*ot/7});
+function inc(i){let s=Math.max(0,P[i].cash)*IR;comps().forEach(c=>{const t=toll(c),me=c.u[i]/4,ot=(held(c)-c.u[i])/4;s+=cap(c)*DIV_RATE*me+t*me*3/7-t*ot/7});
  B.forEach(c=>{if(c.t!=='s'||c.own<0)return;if(c.own===i)s+=stToll(i)*3/7+25;else s-=stToll(c.own)/7});return s}
 function threat(i){let m=0;for(let d=2;d<=12;d++){const c=B[(P[i].pos+d)%24];if(c.t==='o')m=Math.max(m,toll(c)*(held(c)-c.u[i])/4);if(c.t==='s'&&c.own>=0&&c.own!==i)m=Math.max(m,stToll(c.own))}return m+80}
 function U(i){
