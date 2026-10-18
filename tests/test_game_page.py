@@ -145,8 +145,8 @@ def test_hand_size_and_license_fee():
 
 def test_dividend_on_passing_start_is_one_third_of_holdings():
     html = _get("/game").get_data(as_text=True)
-    assert "const DIV_RATE=.25;" in html and "cap(c)*freeU(c,i)/4,0)*DIV_RATE" in html
-    assert "持股市值 25% 的股利" in html
+    assert "const DIV_RATE=.15;" in html and "cap(c)*freeU(c,i)/4,0)*DIV_RATE" in html
+    assert "持股市值 15% 的股利" in html
 
 
 def test_detail_panel_shows_fee_and_dividend_per_quarter_share():
@@ -212,7 +212,7 @@ def test_monopoly_title_deed_values_and_color_sets():
     assert "[60,50,[2,10,30,90,160,250],0]" in html              # 第一格：大富翁地中海大道
     assert "[400,200,[50,200,600,1400,1700,2000],7]]" in html    # 最後一格：大富翁木板道
     assert "const GCOL=['#9a6235','#5fc2ec','#d9479b','#f39a2b','#e23a32','#eccb2e','#22a85a','#2f5fd0']" in html
-    assert "SET_MUL=1.5" in html and "(syn(c)?SET_MUL:1)" in html  # 集滿色組 ×1.5
+    assert "SET_MUL=2;" in html and "(syn(c)?SET_MUL:1)" in html  # 集滿色組 ×2
     assert "LV_MAX=5" in html and "cash:1500" in html
     assert "STP=200,STB=300,UTP=150" in html and "[0,25,50,100,200][stOf(j)]" in html
 

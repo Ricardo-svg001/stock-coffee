@@ -661,10 +661,10 @@ tr.out td{opacity:.45}.bk{display:inline-block;font-size:11px;font-weight:700;co
 <li>抵押：輪到你時可在自己的玩家資訊卡抵押持股，每 25% 立即取得市值 80% 的現金；抵押中的股份沒有股利與授權費，總資產只算殘值 20%，不能賣出或拿來要約，但仍算你的持股（大股東、全資、連線照算）。贖回需還抵押金額 +10%。</li>
 <li>持有 100% 為地標（全資經營），建築會發光，其他人不能要約或挖角。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
 <li>破產淘汰（預設不限回合）：付不出錢時會自動先抵押股權、再把交通建設／公用事業半價賣回、最後賣掉抵押股；仍付不出就破產出局，股權全部退回未發行。玩到只剩一人，或選一年／兩年制以總資產排名。</li>
-<li>8 個色組與大富翁相同（咖啡、淺藍、粉紅、橘、紅、黃、綠、深藍）。同一人在某色組的每家公司都持有 75% 以上，就算集滿色組（每家都蓋到 3 棟）：該色組所有公司的授權費 ×1.5（地標也適用）。</li>
+<li>8 個色組與大富翁相同（咖啡、淺藍、粉紅、橘、紅、黃、綠、深藍）。同一人在某色組的每家公司都持有 75% 以上，就算集滿色組（每家都蓋到 3 棟）：該色組所有公司的授權費 ×2（地標也適用）。</li>
 <li>快速版蓋房：買股權就是蓋廠房——每發行 25% 蓋一棟（第一次踩到最多買 75%＝3 棟），之後同一人買到 100% 立即成為<b>地標</b>，不能被要約或挖角。租金依大富翁地契（1～4 棟房子、旅館＝地標）；每 25% 股價 =（地價＋4 棟廠房費）÷ 4。</li>
 <li>交通建設收購價 200，過路費依持有座數 25／50／100／200（大富翁鐵路）。踩到他人的交通建設付完過路費後可選擇以 300 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
-<li>經過起點領薪資 200、持股市值 25% 的股利（每 25% = 公司市值 × 0.25 × 0.25，約四圈回本），以及現金 3% 的存款利息（上限 100）；選擇「現金為王」可再領現金 5%（上限 100）。正好踩到起點再加 50。現金不足時會自動抵押、變賣，仍不足就破產。</li>
+<li>經過起點領薪資 200、持股市值 15% 的股利（每 25% = 公司市值 × 0.25 × 0.15，約七圈回本），以及現金 3% 的存款利息（上限 100）；選擇「現金為王」可再領現金 5%（上限 100）。正好踩到起點再加 50。現金不足時會自動抵押、變賣，仍不足就破產。</li>
 </ul></details>
 <div id="setup"></div>
 <div id="netbar" class="card netbar" hidden></div>
@@ -745,8 +745,8 @@ const syn=c=>synBy(c)>=0;
 const stM=c=>c.halt>=R?0:c.hot>=R?2:1;
 const cap=c=>Math.round((c.price+4*c.hc)*eff(c.ind)/100); // 市值 = 地價 + 4 棟廠房（每 25% 股權含一棟），隨產業指數浮動
 const unit=c=>Math.round(cap(c)/4);
-// 授權費（全額）= 大富翁地契租金：依已發行股權（每 25% 一棟）或地標；集滿色組 ×1.5；再乘上產業指數與熱門／停工；依其他股東持股比例收取
-const SET_MUL=1.5; // 同色組每家公司都蓋到 3 棟（同一人持股 75% 以上）＝集滿色組，授權費 ×1.5
+// 授權費（全額）= 大富翁地契租金：依已發行股權（每 25% 一棟）或地標；集滿色組 ×2；再乘上產業指數與熱門／停工；依其他股東持股比例收取
+const SET_MUL=2; // 同色組每家公司都蓋到 3 棟（同一人持股 75% 以上）＝集滿色組，授權費 ×2
 const pxM=c=>(c.price+4*c.hc)*eff(c.ind)/100/(c.p0+4*c.hc); // 股價倍率：目前市值 ÷ 開局市值（產業指數、個股漲跌都算）
 const toll=c=>Math.round(c.rent[c.lv]*(syn(c)?SET_MUL:1)*pxM(c)*stM(c)); // 地契租金依廠房數／地標，隨股價同比例放大縮小
 const held=c=>c.u.reduce((a,b)=>a+b,0);
@@ -1465,7 +1465,7 @@ function passStart(i){
  payday(i);draw(i,isLast(i)?2:1);
  if(ev){ev.wait.delete(i);if(!ev.wait.size){say(`「${ev.name}」結束，股價恢復`);ev=null}}
 }
-const DIV_RATE=.25; // 股利：每走完一圈領持股市值的 25%，約四圈回本
+const DIV_RATE=.15; // 股利：每走完一圈領持股市值的 15%，約七圈回本
 function payday(i){
  const p=P[i];let g=Math.round(comps().reduce((a,c)=>a+cap(c)*freeU(c,i)/4,0)*DIV_RATE);
  const it=intAmt(i);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、股利${g}、存款利息${it}`);
@@ -1832,7 +1832,7 @@ function detailHTML(i){
   (free&&rows.length?`<div class="sh-row free"><span class="av sm">—</span><b>未發行</b><em>${free*25}%</em><span class="mu">$${unit(c)*free}</span></div>`:'')+'</div>'+
   `<div class="dp-sec"><div class="dp-lab"><span>廠房與地標（地契）</span><span>${LV_NAME[c.lv]}</span></div><div class="lv-track five">${[1,2,3,4,5].map(n=>`<i class="${n<=c.lv?'on':''}"></i>`).join('')}</div>`+
   `<table class="deed"><tr>${LV_NAME.map((n,l)=>`<th class="${l===c.lv?'on':''}">${l===0?'0%':n}</th>`).join('')}</tr><tr>${c.rent.map((r,l)=>`<td class="${l===c.lv?'on':''}">${l===0?'—':'$'+Math.round(r*(syn(c)?SET_MUL:1)*pxM(c))}</td>`).join('')}</tr></table>`+
-  `<p class="dp-note">每發行 25% 股權就蓋一棟廠房（共 4 棟）；同一人持有 100% 立即成為<b>地標</b>，租金跳到最高級，而且不能被要約或挖角。集滿色組時租金 ×1.5；授權費跟著股價走——市值比開局漲多少，租金就放大多少（目前股價倍率 ×${pxM(c).toFixed(2)}），並隨熱門／停工調整。</p></div>`+
+  `<p class="dp-note">每發行 25% 股權就蓋一棟廠房（共 4 棟）；同一人持有 100% 立即成為<b>地標</b>，租金跳到最高級，而且不能被要約或挖角。集滿色組時租金 ×2；授權費跟著股價走——市值比開局漲多少，租金就放大多少（目前股價倍率 ×${pxM(c).toFixed(2)}），並隨熱門／停工調整。</p></div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>產業狀況</span><span>${IND[k][0]}指數 ${eff(k)}</span></div><div class="chips">`+
   (evm>1?'<span class="tag">供需▲ '+esc(ev.name)+'</span>':evm<1?'<span class="tag live">供需▼ '+esc(ev.name)+'</span>':'')+
   (rd[k]>1?'<span class="tag">研發成功 ▲</span>':rd[k]<1?'<span class="tag live">研發失敗 ▼</span>':'')+
