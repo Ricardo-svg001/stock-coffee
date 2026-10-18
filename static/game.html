@@ -231,6 +231,10 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .board-pick .cbtn small{display:block;font:400 11px/1.3 var(--fb);color:var(--mu);margin-top:1px}
 .board-pick .cbtn.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(194,244,119,.35)}
 .board-pick .cbtn:disabled{opacity:.5}
+.mode-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode-pick button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-height:0;padding:10px 12px;background:#111b23;border-color:var(--bd)}
+.mode-pick button b{font:600 14.5px/1.3 var(--fd)}.mode-pick button small{color:#93a3ab;font-size:12px;font-weight:400;line-height:1.5}
+.mode-pick button.on{border-color:var(--ac);box-shadow:0 0 0 2px rgba(194,244,119,.3);background:rgba(194,244,119,.06)}
 .seat-list{display:flex;flex-direction:column;gap:8px}
 .seat-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,158px);align-items:center;gap:10px;padding:8px 10px;background:rgba(13,21,28,.55);border:1px solid var(--bd2);border-radius:10px}
 .seat-row .who{min-width:0;font-size:14px}
@@ -539,6 +543,7 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <details class="rules" id="rules"><summary>遊戲規則<span class="mu">收合</span></summary><ul>
 <li>手牌：開局每人 1 張；經過起點抽 1 張（總資產最後一名抽 2 張）；踩到事件格時觸發事件並抽 1 張；上限 3 張，滿了自動換成 80。每回合擲骰前可使用或賣出 1 張。防禦卡（毒藥丸、停損單、法務團隊）會自動觸發。</li>
 <li id="ruleNet">線上對戰：在開局畫面建立房間並分享邀請連結；朋友需由你從「分享」加入並給予可互動以上權限。沒人入座的位子由電腦遞補，離線玩家也由電腦接手。</li>
+<li>遊戲模式：普通模式的股價只受事件卡與策略卡影響；進階模式另加每回合結束時，每家公司各自出現 −10%～+10% 的漲跌。</li>
 <li>兩顆骰子最常擲出 7（機率 1/6），擲骰前棋盤會標出輪到的玩家前方第 7 格。</li>
 <li>擲骰前進，一年（12 回合）或兩年（24 回合）後總資產（現金＋持股市值＋交通建設）最高者獲勝。</li>
 <li>每家公司分 4 份、每份 25%。踩到公司時可直接買入未發行的股份（單次最多 75%）；踩到無人持股的新公司若沒買足 75%，剩餘部分進入拍賣。</li>
@@ -591,7 +596,7 @@ let IR=.03,IDLE=.05;const idleAmt=i=>Math.round(Math.max(0,P[i].cash)*IDLE);
 const HAND_MAX=3,CARD_SELL=80,CARDV=70;
 const cName=id=>id==='fund'?CTRY[CT].fund:CARDS[id].n;
 const PRICES=[240,260,280,300,340,360,380,400,440,470,500,530,560,600,640,700];
-let ROUNDS=12,CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
+let ROUNDS=12,MODE='normal',CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
 const CORN={0:'起點'},STI={6:0,12:1,18:2},STP=300,STB=450;
 const COL=['#e4572e','#2e86de','#27ae60','#8e44ad'],EMO=['🦊','🐼','🐸','🐯'];
 const STY={shark:{n:'鯊魚型',d:'積極併購、狙擊領先者',a:.6,r:.5},sector:{n:'產業型',d:'集中單一產業、追求連線',a:.3,r:1},steady:{n:'穩健型',d:'保留現金、重視收益',a:.15,r:1.6}};
@@ -702,10 +707,10 @@ function onAct(m){
 function resolveAsk(ok){const q=NET.ask;if(!q)return;NET.ask=null;clearTimeout(q.timer);q.cb(ok)}
 function randCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++)s+=a[rnd(a.length)];return s}
 function snapshot(){
- if(!inGame)return {lb:1,CT,RO:ROUNDS,se:seatOwner,ai:seatAI,sy:seatSty,nm:seatName.map(cleanName)};
- return {g:1,v:++NET.seq,CT,RO:ROUNDS,R,T,ph,rl:rolling?1:0,di:dice,dR:dRot,tr:traveled?1:0,px,rd:rd.map(x=>+x.toFixed(4)),la:last,
+ if(!inGame)return {lb:1,CT,RO:ROUNDS,md:MODE,se:seatOwner,ai:seatAI,sy:seatSty,nm:seatName.map(cleanName)};
+ return {g:1,v:++NET.seq,CT,RO:ROUNDS,md:MODE,R,T,ph,rl:rolling?1:0,di:dice,dR:dRot,tr:traveled?1:0,px,rd:rd.map(x=>+x.toFixed(4)),la:last,
   ev:ev?{m:ev.m,n:ev.name,w:[...ev.wait]}:null,
-  b:B.map(c=>c.t==='o'?[c.u.join(''),c.lv,c.hot,c.halt,c.price]:c.t==='s'?c.own:0),
+  b:B.map(c=>c.t==='o'?[c.u.join(''),c.lv,c.hot,c.halt,c.price,c.mv||0]:c.t==='s'?c.own:0),
   p:P.map(p=>[p.cash,p.pos,p.hand.join(','),p.fix||0,p.played?1:0,p.ai?1:0,p.sty||'',cleanName(p.name)]),se:seatOwner,
   pe:pend&&!pend.hand?{t:pend.t,o:pend.o.map(o=>[o.l,o.dis?1:0,o.back?1:0])}:null,
   au:auc?{c:B.indexOf(auc.c),n:auc.n,r:auc.ref,h:auc.high,w:auc.who,a:auc.active,i:auc.idx}:null,
@@ -772,15 +777,15 @@ function dropPeer(peer){
 }
 function applySnap(d){
  if(!d||typeof d!=='object')return;
- if(d.lb){if(!CTRY[d.CT])return;CT=d.CT;ROUNDS=d.RO===24?24:12;seatOwner=(d.se||[]).slice(0,4);seatAI=(d.ai||[]).slice(0,4).map(Boolean);seatSty=(d.sy||[]).slice(0,4).map(x=>STY[x]?x:'steady');seatName=[0,1,2,3].map(i=>cleanName((d.nm||[])[i]));
+ if(d.lb){if(!CTRY[d.CT])return;CT=d.CT;ROUNDS=d.RO===24?24:12;MODE=d.md==='adv'?'adv':'normal';seatOwner=(d.se||[]).slice(0,4);seatAI=(d.ai||[]).slice(0,4).map(Boolean);seatSty=(d.sy||[]).slice(0,4).map(x=>STY[x]?x:'steady');seatName=[0,1,2,3].map(i=>cleanName((d.nm||[])[i]));
   inGame=false;B=[];P=[];NET.lastV=0;$('#game').hidden=true;setup();return}
  if(!d.g||!CTRY[d.CT]||!(d.v>NET.lastV)&&inGame)return;NET.lastV=d.v;
  if(!inGame||CT!==d.CT||!B.length){CT=d.CT;buildBoard();buildPlayers();applyTheme();$('#setup').hidden=true;$('#game').hidden=false;inGame=true;NET.lastR=-1}
  const N=x=>Number.isFinite(+x)?+x:0,PH=['roll','act','choice','travel','auction','deal','busy','over'];
- ROUNDS=d.RO===24?24:12;R=N(d.R);const prevKey=T+'|'+ph;T=N(d.T)&3;ph=PH.includes(d.ph)?d.ph:'busy';traveled=!!d.tr;
+ ROUNDS=d.RO===24?24:12;MODE=d.md==='adv'?'adv':'normal';R=N(d.R);const prevKey=T+'|'+ph;T=N(d.T)&3;ph=PH.includes(d.ph)?d.ph:'busy';traveled=!!d.tr;
  px=(d.px||[]).slice(0,4).map(N);rd=(d.rd||[]).slice(0,4).map(N);last=(d.la||[]).slice(0,4).map(N);dice=(d.di||[0,0]).slice(0,2).map(N);
  ev=d.ev?{m:(d.ev.m||[]).slice(0,4).map(N),name:esc(d.ev.n),wait:new Set((d.ev.w||[]).map(N))}:null;
- (d.b||[]).slice(0,24).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(3,N(x[1]));c.hot=N(x[2]);c.halt=N(x[3]);c.price=N(x[4])}else if(c.t==='s')c.own=Math.max(-1,Math.min(3,N(x)))});
+ (d.b||[]).slice(0,24).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(3,N(x[1]));c.hot=N(x[2]); c.halt=N(x[3]);c.price=N(x[4]);c.mv=Math.max(-10,Math.min(10,N(x[5])))}else if(c.t==='s')c.own=Math.max(-1,Math.min(3,N(x)))});
  (d.p||[]).slice(0,4).forEach((x,i)=>{const p=P[i];if(!Array.isArray(x))return;p.cash=N(x[0]);p.pos=N(x[1])%24;p.hand=x[2]?String(x[2]).split(',').filter(k=>CARDS[k]).slice(0,HAND_MAX):[];p.fix=N(x[3]);p.played=!!x[4];p.ai=!!x[5];p.sty=STY[x[6]]?x[6]:null;p.name=cleanName(x[7])||p.name});
  seatOwner=(d.se||[]).slice(0,4);
  if(R!==NET.lastR){NET.lastR=R;recordHist()}
@@ -1063,6 +1068,8 @@ function lobbyHTML(){
  h+=`<div class="field-label"><span>你的名稱</span></div><div class="name-row"><span class="av" style="background:${COL[0]}">${EMO[0]}</span><input id="nm" value="${esc(myName)}" maxlength="12" placeholder="輸入你的名稱" aria-label="你的名稱" autocomplete="nickname" oninput="setName(this.value)"></div>`;
  h+=`<div class="field-label"><span>遊戲年限</span><em>${ROUNDS/12} 年</em></div><select aria-label="遊戲年限" onchange="ROUNDS=+this.value===24?24:12;setup()"><option value="12"${ROUNDS===12?' selected':''}>一年・12 回合（約 15 分鐘）</option><option value="24"${ROUNDS===24?' selected':''}>兩年・24 回合（約 30 分鐘）</option></select>`+
   `<p class="field-help">第一次玩建議一年；熟悉手牌與拍賣後再挑戰兩年，產業事件與研發效果會更有變化。</p>`;
+ h+=`<div class="field-label"><span>遊戲模式</span><em>${MODE==='adv'?'進階':'普通'}</em></div><div class="mode-pick" role="radiogroup" aria-label="遊戲模式">`+
+  [['normal','普通模式','股價只受事件卡與策略卡影響，局勢好預測'],['adv','進階模式','另加每回合結束時，每家公司 −10%～+10% 的個股漲跌']].map(([k,t,dsc])=>`<button type="button" role="radio" aria-checked="${MODE===k}" class="${MODE===k?'on':''}" onclick="MODE='${k}';setup()"><b>${t}</b><small>${dsc}</small></button>`).join('')+'</div>';
  h+=`<div class="field-label"><span>棋盤</span><em>${C.n}</em></div><div class="board-pick">`+Object.keys(CTRY).map(k=>`<button type="button" class="cbtn${k===CT?' on':''}" data-c="${k}" aria-pressed="${k===CT}" onclick="pickC('${k}')">${scene(k,'p'+k)}<span>${CTRY[k].n}<small>${CTRY[k].ed}</small></span></button>`).join('')+'</div>';
  h+=`<div class="field-label"><span>對手與 AI 類型</span><em>${[1,2,3].filter(i=>onlineTab()?!(host&&seatOwner[i]):seatAI[i]).length} 位電腦</em></div><div class="seat-list">${[1,2,3].map(seatRow).join('')}</div>`;
  if(on&&canNet&&SITE)h+=`<label class="check"><input type="checkbox"${pubRoom?' checked':''} onchange="setPub(this.checked)"><span>公開在房間列表<small>其他玩家能在「找一張空位」看到並加入你的房間</small></span></label>`;
@@ -1110,7 +1117,7 @@ function leaveRoom(){
 function guestLobbyHTML(){
  const hasSeat=seatOwner.includes(NET.peer),con=NET.room&&NET.room.connected(),hn=cleanName(seatName[0])||'房主';
  return `<div class="room-wait"><p class="kicker">${ico('globe')}Online Room</p><h1>${NET.hostPeer?esc(hn)+' 的股東會':'正在連線房主…'}</h1>`+
-  `<div class="mu">${NET.hostPeer?`${CTRY[CT].n}（${CTRY[CT].ed}）・${ROUNDS===24?'兩年 24 回合':'一年 12 回合'}`:'連上後就能選座位'}</div><div class="room-code">${esc(NET.code)}</div>`+
+  `<div class="mu">${NET.hostPeer?`${CTRY[CT].n}（${CTRY[CT].ed}）・${ROUNDS===24?'兩年 24 回合':'一年 12 回合'}・${MODE==='adv'?'進階模式':'普通模式'}`:'連上後就能選座位'}</div><div class="room-code">${esc(NET.code)}</div>`+
   `<div class="mu" style="display:flex;justify-content:center;align-items:center;gap:7px;font-size:13px"><span class="ndot${con?' on':''}"></span>${con?'已連線':'連線中…'}</div>`+
   (hasSeat?'':`<div class="field-label" style="justify-content:center"><span>入座前先輸入你的名稱</span></div><div class="name-row"><input id="nm" value="${esc(myName)}" maxlength="12" placeholder="輸入你的名稱" aria-label="你的名稱" autocomplete="nickname" oninput="setName(this.value)"></div>`)+
   `<div class="room-players">`+[0,1,2,3].map(i=>{const o=seatOwner[i],me=o&&o===NET.peer;
@@ -1344,8 +1351,10 @@ function afterChoice(){
 function fin(){ph='busy';render();setTimeout(endTurn,600)}
 function endTurn(){T++;if(T>3){T=0;roundEnd()}if(ph!=='over')startTurn()}
 function roundEnd(){
- chg(IND.map(()=>rnd(11)-5));
- const e=IND.map((_,k)=>eff(k));last=e.map((v,k)=>v-snapPx[k]);snapPx=e;recordHist();say(`第 ${R} 回合結算：股價更新`);
+ // 普通模式：股價只受事件卡與策略卡影響；進階模式：每家公司另有 −10%～+10% 的個股漲跌
+ if(MODE==='adv'){const mv=comps().map(c=>{const d=rnd(21)-10;c.mv=d;c.price=Math.max(60,Math.round(c.price*(1+d/100)));return [c,d]}).sort((a,b)=>b[1]-a[1]);
+  say(`第 ${R} 回合個股漲跌：${mv[0][0].name} ${mv[0][1]>0?'+':''}${mv[0][1]}% 漲幅最大、${mv[mv.length-1][0].name} ${mv[mv.length-1][1]}% 跌幅最大`)}
+ const e=IND.map((_,k)=>eff(k));last=e.map((v,k)=>v-snapPx[k]);snapPx=e;recordHist();say(`第 ${R} 回合結算${MODE==='adv'?'：個股股價更新':''}`);
  R++;if(R>ROUNDS)finish();
 }
 function finish(){ph='over';stopTimer();render();$('#ctl').innerHTML=overHTML();queueSync(true);queueMeta()}
@@ -1577,7 +1586,7 @@ function detailHTML(i){
   `<div class="dp-sec"><div class="dp-lab"><span>產業狀況</span><span>${IND[k][0]}指數 ${eff(k)}</span></div><div class="chips">`+
   (evm>1?'<span class="tag">供需▲ '+esc(ev.name)+'</span>':evm<1?'<span class="tag live">供需▼ '+esc(ev.name)+'</span>':'')+
   (rd[k]>1?'<span class="tag">研發成功 ▲</span>':rd[k]<1?'<span class="tag live">研發失敗 ▼</span>':'')+
-  `<span class="tag">基礎價 $${c.price}</span>`+adj(c).map(n=>`<span class="tag">相鄰 ${n.name}</span>`).join('')+'</div></div></div>';
+  (MODE==='adv'&&c.mv?`<span class="tag${c.mv<0?' live':''}">本回合個股 ${c.mv>0?'▲':'▼'}${Math.abs(c.mv)}%</span>`:'')+`<span class="tag">基礎價 $${c.price}</span>`+adj(c).map(n=>`<span class="tag">相鄰 ${n.name}</span>`).join('')+'</div></div></div>';
 }
 function showDetail(i){
  if(typeof document==='undefined'||!B[i]||(B[i].t!=='o'&&B[i].t!=='s'))return;
@@ -1862,7 +1871,7 @@ function render(){
   l.className='link '+(p1[0]===p2[0]?'h':'v');l.style.setProperty('--lc',P[j].color);
   l.style.gridArea=`${Math.min(p1[0],p2[0])+1}/${Math.min(p1[1],p2[1])+1}/${Math.max(p1[0],p2[0])+2}/${Math.max(p1[1],p2[1])+2}`;bd.appendChild(l)}
  const m=document.createElement('div');m.id='mid';
- m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:''}第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合</span>${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
+ m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:''}第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合${MODE==='adv'?'・進階':''}</span>${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
   `<div class="dwrap${rolling?' toss':''}" id="dice">${diceHTML()}</div><div class="ixg">`+
   [3,2,1,0].map(k=>{const tg=(ev?(ev.m[k]>1?'<em class="up">供需▲</em>':ev.m[k]<1?'<em class="dn">供需▼</em>':''):'')+(rd[k]>1?'<em class="up">研發▲</em>':rd[k]<1?'<em class="dn">研發▼</em>':'');
    return `<div class="ixc" style="--k:var(--c${k})"><div class="n">${IND[k][0]}${tg}</div><div class="v">${eff(k)}<span class="${last[k]>0?'up':last[k]<0?'dn':'mu'}">${last[k]?(last[k]>0?'▲':'▼')+Math.abs(last[k]):'—'}</span></div></div>`}).join('')+'</div></div>';

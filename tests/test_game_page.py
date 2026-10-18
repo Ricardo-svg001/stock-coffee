@@ -124,3 +124,13 @@ def test_tender_has_standard_price_preset_and_mobile_safe_buttons():
     assert "`${RULE.base} 倍・電腦標準`" in html            # 一鍵帶入 1.5 倍
     assert "#ov .cd.deal .foot{position:sticky;bottom:0" in html  # 手機按鈕固定在可視範圍內
     assert "env(safe-area-inset-bottom" in html
+
+
+def test_normal_and_advanced_modes():
+    html = _get("/game").get_data(as_text=True)
+    assert "let ROUNDS=12,MODE='normal'," in html
+    assert "普通模式" in html and "進階模式" in html
+    # 普通模式不再有每回合隨機產業漲跌；進階模式每家公司 −10%～+10%
+    assert "rnd(11)-5" not in html
+    assert "if(MODE==='adv'){const mv=comps().map(c=>{const d=rnd(21)-10;" in html
+    assert "md:MODE" in html   # 線上房間同步模式
