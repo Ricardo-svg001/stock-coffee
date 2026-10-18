@@ -231,8 +231,22 @@ def test_bankruptcy_elimination_and_smarter_ai():
     """經典大富翁：預設不限回合、破產淘汰；電腦考慮色組、破產風險、監獄時機與贖回。"""
     html = _get("/game").get_data(as_text=True)
     assert "let ROUNDS=0," in html and "破產制・不限回合，玩到只剩一人（經典大富翁）" in html
-    assert "const MAINT_R=30,MAINT_STEP=15;" in html and "maintRate()*comps().reduce((a,c)=>a+c.u[i],0)" in html  # 後期維護費
+    assert "const MAINT_R=30,MAINT_STEP=15;" in html and "maintRate()*Math.max(4,comps().reduce((a,c)=>a+c.u[i],0))" in html  # 後期維護費
     assert "function bankrupt(i,to)" in html and "if(a<amt)bankrupt(from,to)" in html
     assert "function checkOver()" in html and "while(P[T].out)" in html
     assert "const pxM=c=>(c.price+4*c.hc)*eff(c.ind)/100/(c.p0+4*c.hc)" in html and "*pxM(c)*stM(c)" in html  # 授權費隨股價
     assert "function setPot(j,L)" in html and "function risk(i)" in html and "function aiRedeem(i)" in html
+
+
+def test_fair_liquidation_handover_social_aid_and_achievements():
+    html = _get("/game").get_data(as_text=True)
+    # 現金不足以市價賣股；回到初心取代停損單
+    assert "以市價賣股" in html and "stop:{n:'回到初心',t:'移動'" in html
+    # 欠玩家錢且資不抵債：資產直接移交債主
+    assert "function handOver(i,to)" in html and "P[from].cash+liqCap(from)<amt" in html
+    # 社會救助：總資產最少、最後一位通過起點各多抽一張
+    assert "draw(i,1+aid)" in html and "社會救助" in html
+    # 成就存在 cookie，並有成就頁
+    for name in ("苦澀的抉擇", "長跑選手", "最後的資本", "法外狂徒", "大政府家"):
+        assert name in html
+    assert "sc_ach=" in html and 'id="achOv"' in html and "function achSettle()" in html
