@@ -374,6 +374,15 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .pay-row b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pay-row em{margin-left:auto;font:600 14px var(--fn);font-style:normal;color:#ffb2a8;white-space:nowrap}
 .pay-row em.mu{color:#8e9fa8;font:500 12px var(--fb)}
+.income.one{grid-template-columns:1fr}
+.pl-title{display:flex;align-items:center;gap:12px}.pl-title .av{width:44px;height:44px;font-size:24px}.pl-title small{color:#93a3ab;font-size:12.5px}
+.hold-list{display:flex;flex-direction:column;gap:6px}
+.hold-row{display:flex;align-items:center;gap:10px;width:100%;min-height:0;padding:8px 10px;text-align:left;font-weight:400;background:rgba(13,21,28,.55);border:1px solid var(--bd2);border-radius:10px}
+.hold-row .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.hold-row .nm{flex:1;min-width:0;font-size:14px;font-weight:600}.hold-row .nm small{display:block;color:#8e9fa8;font-size:11.5px;font-weight:400}
+.hold-row .fig{text-align:right;min-width:64px}.hold-row .fig small{display:block;color:#8e9fa8;font-size:11px}.hold-row .fig b{font:600 15px var(--fn);color:#d7f3be}
+.hold-row .fig:last-child b{color:#ffb2a8}
+#pl tr.clk{cursor:pointer}#pl tr.clk:hover td,#pl tr.clk:focus-visible td{background:rgba(194,244,119,.06)}#pl tr.clk:focus-visible{outline:none}
 .dp-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd2)}
 .dp-lab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#c5cdd2;font-size:13px;font-weight:600;margin-bottom:8px}
 .dp-lab>span:last-child{color:#93a3ab;font-weight:500;font-size:12.5px}
@@ -562,13 +571,13 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <li>兩顆骰子最常擲出 7（機率 1/6），擲骰前棋盤會標出輪到的玩家前方第 7 格。</li>
 <li>擲骰前進，一年（12 回合）或兩年（24 回合）後總資產（現金＋持股市值＋交通建設）最高者獲勝。</li>
 <li>每家公司分 4 份、每份 25%。踩到公司時可直接買入未發行的股份（單次最多 75%）；踩到無人持股的新公司若沒買足 75%，剩餘部分進入拍賣。</li>
-<li>授權費：踩到有其他人持股的公司要付授權費，依各股東的持股比例分給股東。全額授權費約為基礎價 35% ×（1 ＋ 1.3 × 開發等級）× 產業指數，連線再 +20%；點公司格可看到目前金額。</li>
+<li>授權費：踩到有其他人持股的公司，要支付這些持股市值的 1 倍（每 25% = 公司市值 × 0.25），依各股東的持股比例分給股東。熱門時加倍、停工時免付；點公司格可看到每位玩家踩到要付多少。</li>
 <li>要約收購：想買其他玩家的股份，踩到該公司時發出要約，用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 3 輪）。成交即結束回合，被拒絕仍可改做其他行動；每回合限發一次要約、單次最多收購 75%。</li>
 <li>電腦的收購標準：對價（現金＋持股市值）達被收購股份市值 1.5 倍時有 70% 機率同意；若對價中的持股能讓電腦持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60%。倍數每再高 0.1，同意機率 +10%（最高 98%）。電腦當買方時也照這套標準出價。</li>
 <li>持有 100% 為全資經營，建築會發光。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
 <li>同一人同時是相鄰同色兩格的大股東（持股超過 50%）即觸發連線，市值與收益 +20%。</li>
 <li>交通建設收購價 300，過路費依持有座數 100／200／300。踩到他人的交通建設付完過路費後可選擇以 450 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
-<li>經過起點領 200、持股市值 2% 的營收分紅，以及現金 3% 的存款利息；選擇「現金為王」可再領現金 5%。正好踩到起點再加 50。現金不足時以 8 折斷頭賣股。</li>
+<li>經過起點領薪資 200、持股市值 33% 的股利（每 25% = 公司市值 × 0.25 × 0.33，約三圈回本），以及現金 3% 的存款利息；選擇「現金為王」可再領現金 5%。正好踩到起點再加 50。現金不足時以 8 折斷頭賣股。</li>
 </ul></details>
 <div id="setup"></div>
 <div id="netbar" class="card netbar" hidden></div>
@@ -630,8 +639,8 @@ const syn=c=>synBy(c)>=0;
 const stM=c=>c.halt>=R?0:c.hot>=R?2:1;
 const cap=c=>Math.round(c.price*(1+.5*c.lv)*eff(c.ind)/100*(syn(c)?1.2:1));
 const unit=c=>Math.round(cap(c)/4);
-const TOLL_RATE=.35,TOLL_LV=1.3; // 授權費：基礎價 35%，每開發一級再加 130%
-const toll=c=>Math.round(c.price*TOLL_RATE*(1+TOLL_LV*c.lv)*eff(c.ind)/100*(syn(c)?1.2:1)*stM(c));
+const TOLL_X=1; // 授權費：踩到時支付其他玩家持股市值的 1 倍（每 25% = 公司市值 × 0.25），依持股比例分給股東
+const toll=c=>Math.round(cap(c)*TOLL_X*stM(c));
 const upCost=c=>Math.round(c.price*.5),held=c=>c.u.reduce((a,b)=>a+b,0);
 const hv=i=>comps().reduce((a,c)=>a+cap(c)*c.u[i]/4,0);
 const stOf=i=>B.filter(c=>c.t==='s'&&c.own===i).length;
@@ -1285,10 +1294,10 @@ function passStart(i){
  payday(i);draw(i,isLast(i)?2:1);
  if(ev){ev.wait.delete(i);if(!ev.wait.size){say(`「${ev.name}」結束，股價恢復`);ev=null}}
 }
-const DIV_RATE=.02; // 經過起點的營收分紅：持股市值 2%（原本 6%）
+const DIV_RATE=.33; // 股利：每走完一圈領持股市值的 33%，約三圈回本
 function payday(i){
  const p=P[i];let g=Math.round(hv(i)*DIV_RATE);
- const it=Math.round(Math.max(0,p.cash)*IR);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、營收分紅${g}、存款利息${it}`);
+ const it=Math.round(Math.max(0,p.cash)*IR);p.cash+=200+g+it;say(`${p.name} 跑完一圈：薪資200、股利${g}、存款利息${it}`);
 }
 function liquidate(i,need){
  const p=P[i];let lost=0,rate=.8;
@@ -1595,7 +1604,7 @@ function detailHTML(i){
   `<div class="dp-art${fb>=0?' lit':''}" style="${fb>=0?'--oc:'+P[fb].color:''}">${bld(c)}</div><div class="dp-body">`+
   `<div class="dp-title"><h2>${c.name}</h2><span class="stars" aria-label="開發等級 ${c.lv}">${'★'.repeat(c.lv)}${'☆'.repeat(3-c.lv)}</span>${status}</div>`+
   `<div class="income"><div class="inc-card fee"><small>踩到要付的授權費</small><b>$${Math.round(toll(c)/4)}<span>／每 25%</span></b><p>${c.halt>=R?'停工中，暫時免付':c.hot>=R?'熱門加倍中':'踩到時，其他玩家每持有 25% 就付這麼多'}</p></div>`+
-  `<div class="inc-card div"><small>走完一圈的分紅</small><b>$${Math.round(unit(c)*DIV_RATE)}<span>／每 25%</span></b><p>持股人每次經過起點可領（市值 ${DIV_RATE*100}%）</p></div></div>`+
+  `<div class="inc-card div"><small>走完一圈的股利</small><b>$${Math.round(unit(c)*DIV_RATE)}<span>／每 25%</span></b><p>持股人每次經過起點可領（市值 ${DIV_RATE*100}%）</p></div></div>`+
   `<div class="kv"><div><small>市值（100%）</small><b>$${now}</b></div><div><small>每 25% 股價</small><b>$${unit(c)}</b></div><div><small>全額授權費</small><b>$${toll(c)}</b></div></div>`+
   (rows.length?`<div class="dp-sec"><div class="dp-lab"><span>誰踩到要付多少</span><span>依其他股東持股計算</span></div><div class="pay-grid">`+P.map((p,j)=>{const o=held(c)-c.u[j],f=Math.round(toll(c)*o/4);
    return `<div class="pay-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b><em class="${f?'':'mu'}">${f?'$'+f:o===0&&c.u[j]?'自己的公司':'免付'}</em></div>`}).join('')+'</div></div>':'')+
@@ -1604,11 +1613,28 @@ function detailHTML(i){
   (rows.length?rows.map(([p,j])=>`<div class="sh-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b>${c.u[j]===4?'<span class="tag">全資</span>':c.u[j]>=MAJ?'<span class="tag">大股東</span>':''}${sb===j?'<span class="tag">連線</span>':''}<em>${c.u[j]*25}%</em><span class="mu">$${Math.round(now*c.u[j]/4)}</span></div>`).join(''):'<div class="mu" style="font-size:13px;padding:6px 0">尚無人持股</div>')+
   (free&&rows.length?`<div class="sh-row free"><span class="av sm">—</span><b>未發行</b><em>${free*25}%</em><span class="mu">$${unit(c)*free}</span></div>`:'')+'</div>'+
   `<div class="dp-sec"><div class="dp-lab"><span>開發市場</span><span>Lv ${c.lv} / 3</span></div><div class="lv-track">${[1,2,3].map(n=>`<i class="${n<=c.lv?'on':''}"></i>`).join('')}</div>`+
-  `<p class="dp-note">每級市值 +50%，授權費每級 +130%。${c.lv<3?`下一級開發費 $${upCost(c)}，持股 50% 以上的股東踩到時可開發。`:'已達最高等級。'}</p></div>`+
+  `<p class="dp-note">每級市值 +50%，授權費與股利都跟著市值提高。${c.lv<3?`下一級開發費 $${upCost(c)}，持股 50% 以上的股東踩到時可開發。`:'已達最高等級。'}</p></div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>產業狀況</span><span>${IND[k][0]}指數 ${eff(k)}</span></div><div class="chips">`+
   (evm>1?'<span class="tag">供需▲ '+esc(ev.name)+'</span>':evm<1?'<span class="tag live">供需▼ '+esc(ev.name)+'</span>':'')+
   (rd[k]>1?'<span class="tag">研發成功 ▲</span>':rd[k]<1?'<span class="tag live">研發失敗 ▼</span>':'')+
   (MODE==='adv'&&c.mv?`<span class="tag${c.mv<0?' live':''}">本回合個股 ${c.mv>0?'▲':'▼'}${Math.abs(c.mv)}%</span>`:'')+`<span class="tag">基礎價 $${c.price}</span>`+adj(c).map(n=>`<span class="tag">相鄰 ${n.name}</span>`).join('')+'</div></div></div>';
+}
+function panelHTML(k){return typeof k==='string'?playerHTML(+k.slice(1)):detailHTML(k)}
+function lapIncome(i){const p=P[i],rows=comps().filter(c=>c.u[i]>0).map(c=>({c,u:c.u[i],v:Math.round(cap(c)*c.u[i]/4),div:Math.round(cap(c)*.25*c.u[i]*DIV_RATE)}));
+ const div=rows.reduce((a,r)=>a+r.div,0),it=Math.round(Math.max(0,p.cash)*IR);return {rows,div,it,total:200+div+it}}
+function playerHTML(i){
+ const p=P[i];if(!p)return '';const L=lapIncome(i),st=B.filter(c=>c.t==='s'&&c.own===i);
+ return `<div class="dp-head" style="--k:${p.color}"><span>${ico('users')}玩家資訊</span><button type="button" class="dp-x" onclick="closeDetail()" aria-label="關閉">✕</button></div>`+
+  `<div class="dp-body"><div class="pl-title"><span class="av" style="background:${p.color}">${p.emoji}</span><div><h2>${esc(p.name)}</h2><small>${p.ai?'電腦・'+(STY[p.sty]||STY.steady).n:'真人玩家'}・手牌 ${p.hand.length} 張</small></div></div>`+
+  `<div class="income one"><div class="inc-card div"><small>每走完一圈可領</small><b>$${L.total}</b><p>薪資 $200 ＋ 股利 $${L.div} ＋ 存款利息 $${L.it}（現金 ${IR*100}%）</p></div></div>`+
+  `<div class="kv"><div><small>現金</small><b>$${p.cash}</b></div><div><small>持股市值</small><b>$${Math.round(hv(i))}</b></div><div><small>總資產</small><b>$${Math.round(total(i))}</b></div></div>`+
+  `<div class="dp-sec"><div class="dp-lab"><span>持股與收益</span><span>股利 = 市值 × 0.25 × 股數 × ${DIV_RATE}</span></div>`+
+  (L.rows.length?'<div class="hold-list">'+L.rows.map(r=>`<button type="button" class="hold-row" onclick="showDetail(${B.indexOf(r.c)})"><span class="dot" style="background:var(--c${r.c.ind})"></span><span class="nm">${r.c.name}<small>持 ${r.u*25}%・市值 $${r.v}</small></span><span class="fig"><small>每圈股利</small><b>$${r.div}</b></span><span class="fig"><small>別人踩到收</small><b>$${Math.round(toll(r.c)*r.u/4)}</b></span></button>`).join('')+'</div>':'<div class="mu" style="font-size:13px;padding:6px 0">目前沒有持股</div>')+'</div>'+
+  (st.length?`<div class="dp-sec"><div class="dp-lab"><span>交通建設</span><span>過路費 $${stToll(i)}</span></div><div class="chips">${st.map(c=>`<span class="tag">🚉 ${c.name}</span>`).join('')}</div></div>`:'')+'</div>';
+}
+function showPlayer(i){
+ if(typeof document==='undefined'||!P[i])return;DT='p'+i;let o=$('#dt');if(!o){o=document.createElement('div');o.id='dt';o.onclick=e=>{if(e.target===o)closeDetail()};document.body.appendChild(o)}
+ o.innerHTML=`<div class="dp" role="dialog" aria-modal="true" aria-label="${esc(P[i].name)} 玩家資訊">${playerHTML(i)}</div>`;const x=o.querySelector('.dp-x');if(x)x.focus();
 }
 function showDetail(i){
  if(typeof document==='undefined'||!B[i]||(B[i].t!=='o'&&B[i].t!=='s'))return;
@@ -1900,11 +1926,11 @@ function render(){
  bd.appendChild(m);
  if(ph!=='over')$('#ctl').innerHTML=ctl();
  $('#pl').innerHTML='<tr><th>玩家</th><th>現金</th><th>持股市值</th><th>總資產</th></tr>'+
-  P.map((p,i)=>`<tr class="${i===T&&ph!=='over'?'me':''}"><td>${pc(p.color)}${p.emoji} ${p.name}${NET.mode!=='off'&&mine(i)?' <b>（你）</b>':''}${p.ai?'（'+(STY[p.sty]||STY.steady).n+'）':NET.mode!=='off'&&!mine(i)?' 🌐':''}${stOf(i)?' 🚉'+stOf(i):''}${p.hand.length?` <span class="hcnt" title="手牌張數">🂠${p.hand.length}</span>`:''}</td><td>${p.cash}</td><td>${Math.round(hv(i))}</td><td>${Math.round(total(i))}</td></tr>`).join('');
+  P.map((p,i)=>`<tr class="clk${i===T&&ph!=='over'?' me':''}" onclick="showPlayer(${i})" tabindex="0" role="button" aria-label="${esc(p.name)} 玩家資訊" onkeydown="if(event.key==='Enter')showPlayer(${i})"><td>${pc(p.color)}${p.emoji} ${p.name}${NET.mode!=='off'&&mine(i)?' <b>（你）</b>':''}${p.ai?'（'+(STY[p.sty]||STY.steady).n+'）':NET.mode!=='off'&&!mine(i)?' 🌐':''}${stOf(i)?' 🚉'+stOf(i):''}${p.hand.length?` <span class="hcnt" title="手牌張數">🂠${p.hand.length}</span>`:''}</td><td>${p.cash}</td><td>${Math.round(hv(i))}</td><td>${Math.round(total(i))}</td></tr>`).join('');
  $('#log').innerHTML=logs.slice(0,8).map(t=>`<div>${t}</div>`).join('');
  if((ph==='act'||ph==='choice'||ph==='travel')&&ctrl(T)||ph==='auction'&&auc&&ctrl(auc.active[auc.idx]))tick();
  renderNet();if(NET.mode==='host')queueSync();
- if(DT!==null){const e=$('#dt .dp');if(e){const h=detailHTML(DT);if(e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}}}
+ if(DT!==null){const e=$('#dt .dp');if(e){const h=panelHTML(DT);if(e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}}}
 }
 /* ---------- 美術：建築 ---------- */
 const INK='#2a2f3d',WH='#ffffff';
