@@ -140,7 +140,7 @@ def test_hand_size_and_license_fee():
     html = _get("/game").get_data(as_text=True)
     assert "const HAND_MAX=5,HAND_START=3," in html
     assert "hand:Array.from({length:HAND_START},drawId)" in html
-    assert "const toll=c=>Math.round(cap(c)*TOLL_X*stM(c));" in html  # 授權費 = 他人持股市值 1 倍
+    assert "const toll=c=>Math.round(c.rent[c.lv]" in html  # 授權費依大富翁地契租金
 
 
 def test_dividend_on_passing_start_is_one_third_of_holdings():
@@ -205,3 +205,13 @@ def test_phone_forces_landscape():
     assert "(hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:767px)" in html
     assert "(orientation:landscape) and (max-height:520px) and (max-width:1023px)" in html
     assert "function tryLandscape()" in html and "o.lock('landscape')" in html
+
+
+def test_monopoly_title_deed_values_and_color_sets():
+    html = _get("/game").get_data(as_text=True)
+    assert "[60,50,[2,10,30,90,160,250],0]" in html              # 第一格：大富翁地中海大道
+    assert "[400,200,[50,200,600,1400,1700,2000],7]]" in html    # 最後一格：大富翁木板道
+    assert "const GCOL=['#9a6235','#5fc2ec','#d9479b','#f39a2b','#e23a32','#eccb2e','#22a85a','#2f5fd0']" in html
+    assert "c.rent[c.lv]*(c.lv===0&&syn(c)?2:1)" in html         # 集滿色組空地加倍
+    assert "LV_MAX=5" in html and "cash:1500" in html
+    assert "STP=200,STB=300,UTP=150" in html and "[0,25,50,100,200][stOf(j)]" in html
