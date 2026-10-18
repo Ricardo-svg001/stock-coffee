@@ -204,7 +204,7 @@ def set_meta(name: str):
         board = body.get("board")
         rounds = body.get("rounds")
         humans = body.get("humans")
-        if board not in BOARDS or rounds not in (12, 24) or not isinstance(humans, int) or not 1 <= humans <= 4:
+        if board not in BOARDS or rounds not in (0, 12, 24) or not isinstance(humans, int) or not 1 <= humans <= 4:
             return _error("invalid_meta", 400)
         room.meta = {
             "host": _clean_name(body.get("host")) or "房主",

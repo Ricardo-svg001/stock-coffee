@@ -128,7 +128,7 @@ def test_tender_has_standard_price_preset_and_mobile_safe_buttons():
 
 def test_normal_and_advanced_modes():
     html = _get("/game").get_data(as_text=True)
-    assert "let ROUNDS=12,MODE='normal'," in html
+    assert "let ROUNDS=0,MODE='normal'," in html
     assert "普通模式" in html and "進階模式" in html
     # 普通模式不再有每回合隨機產業漲跌；進階模式每家公司 −10%～+10%
     assert "rnd(11)-5" not in html
@@ -140,7 +140,7 @@ def test_hand_size_and_license_fee():
     html = _get("/game").get_data(as_text=True)
     assert "const HAND_MAX=5,HAND_START=3," in html
     assert "hand:Array.from({length:HAND_START},drawId)" in html
-    assert "const toll=c=>Math.round(c.rent[rentLv(c)]" in html  # 授權費依大富翁地契租金
+    assert "const toll=c=>Math.round(c.rent[c.lv]" in html  # 授權費依大富翁地契租金
 
 
 def test_dividend_on_passing_start_is_one_third_of_holdings():
@@ -212,7 +212,7 @@ def test_monopoly_title_deed_values_and_color_sets():
     assert "[60,50,[2,10,30,90,160,250],0]" in html              # 第一格：大富翁地中海大道
     assert "[400,200,[50,200,600,1400,1700,2000],7]]" in html    # 最後一格：大富翁木板道
     assert "const GCOL=['#9a6235','#5fc2ec','#d9479b','#f39a2b','#e23a32','#eccb2e','#22a85a','#2f5fd0']" in html
-    assert "const rentLv=c=>syn(c)?Math.min(LV_MAX,c.lv+1):c.lv" in html  # 集滿色組多算一棟
+    assert "SET_MUL=1.5" in html and "(syn(c)?SET_MUL:1)" in html  # 集滿色組 ×1.5
     assert "LV_MAX=5" in html and "cash:1500" in html
     assert "STP=200,STB=300,UTP=150" in html and "[0,25,50,100,200][stOf(j)]" in html
 
@@ -225,3 +225,12 @@ def test_quick_build_landmark_follows_ownership():
     assert "c.u[b]<4&&fullBy(c)<0" in html          # 地標不在可要約清單
     assert "act('up')" not in html and "upCost" not in html  # 不再另外付費蓋廠房
     assert "'地標'];" in html
+
+
+def test_bankruptcy_elimination_and_smarter_ai():
+    """經典大富翁：預設不限回合、破產淘汰；電腦考慮色組、破產風險、監獄時機與贖回。"""
+    html = _get("/game").get_data(as_text=True)
+    assert "let ROUNDS=0," in html and "不限回合・破產淘汰（經典大富翁）" in html
+    assert "function bankrupt(i,to)" in html and "if(a<amt)bankrupt(from,to)" in html
+    assert "function checkOver()" in html and "while(P[T].out)" in html
+    assert "function setPot(j,L)" in html and "function risk(i)" in html and "function aiRedeem(i)" in html
