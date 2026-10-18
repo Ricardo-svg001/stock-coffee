@@ -191,3 +191,11 @@ def test_forty_tile_board_with_jail_and_doubles():
 def test_ai_auction_bid_is_capped():
     html = _get("/game").get_data(as_text=True)
     assert "if(minBid()>cap)return bidPass();" in html
+
+
+def test_phone_forces_landscape():
+    html = _get("/game").get_data(as_text=True)
+    assert '<div id="rotate"' in html and "請將手機轉為橫向" in html
+    assert "(hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:767px)" in html
+    assert "(orientation:landscape) and (max-height:520px) and (max-width:1023px)" in html
+    assert "function tryLandscape()" in html and "o.lock('landscape')" in html
