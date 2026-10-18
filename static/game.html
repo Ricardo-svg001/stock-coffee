@@ -430,6 +430,23 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 #ov .cd.big .gc-body small{font-size:13.5px}
 #ov .cd.big>button{margin-top:14px}
 
+
+/* 手機：彈窗可捲動、按鈕固定在畫面下緣上方，避開瀏覽器工具列 */
+.quick button.std{border-color:rgba(194,244,119,.55);color:#dff5c4}
+.quick button.on{background:rgba(194,244,119,.16);border-color:var(--ac);color:#e5f8cf}
+#ov{overflow-y:auto;overscroll-behavior:contain;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+#ov .cd{overflow:hidden;overflow:clip;flex:0 0 auto;margin:auto}
+#ov .cd.deal{max-height:none;overflow:hidden;overflow:clip}
+#ov .cd.deal .foot{position:sticky;bottom:0;margin-top:2px;padding:12px 18px calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(20,31,29,0),#17231f 35%)}
+@media (max-width:640px),(max-height:760px){
+ #ov{align-items:flex-start;padding-left:10px;padding-right:10px}
+ #ov .cd.deal .gc-art{display:none}
+ #ov .cd.deal h2{margin-top:12px;font-size:19px}
+ #ov .cd.deal .d{margin:6px 14px 8px}
+ #ov .cd.deal .foot{padding-left:14px;padding-right:14px}
+ #ov .cd .gc-art{height:84px}
+ .tsum b{font-size:15px}
+}
 /* ===== 棋盤：深色金屬框、暗色格子 ===== */
 #board{background:linear-gradient(160deg,#16232b,#0b141a);box-shadow:inset 0 0 0 1px rgba(168,183,137,.45),inset 0 0 0 5px rgba(218,212,158,.04),inset 0 0 60px color-mix(in srgb,var(--rim) 60%,transparent),0 18px 45px rgba(0,0,0,.45)}
 .cell{background:linear-gradient(165deg,var(--tile),var(--tile2));color:var(--tx);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 2px 0 var(--tileD)}
@@ -1709,7 +1726,7 @@ function edHTML(){
  if(e.mode==='build')h+=`<div class="tf"><span class="tl">向誰要約</span><div class="seg">${holders.map(j=>`<button type="button" class="${j===e.s?'on':''}" onclick="edSet('s',${j})"><span class="av sm" style="background:${P[j].color}">${P[j].emoji}</span>${esc(P[j].name)}<small>${c.u[j]*25}%</small></button>`).join('')}</div></div>`;
  h+=`<div class="tf"><span class="tl">收購股數</span><div class="seg">${[1,2,3].map(n=>`<button type="button" class="${n===e.n?'on':''}" onclick="edSet('n',${n})"${n>max?' disabled':''}>${n*25}%<small>$${unit(c)*n}</small></button>`).join('')}</div></div>`;
  h+=`<div class="tf"><span class="tl">支付現金<small>${esc(b.name)} 現金 $${b.cash}</small></span><div class="cashrow"><button type="button" onclick="edSet('dc',-50)" aria-label="減 50">−50</button><input type="number" inputmode="numeric" min="0" max="${b.cash}" step="10" value="${e.cash}" aria-label="支付現金" onchange="edSet('cash',this.value)"><button type="button" onclick="edSet('dc',50)" aria-label="加 50">＋50</button></div>`+
-  `<div class="quick">${[[1,'市價'],[1.1,'溢價 10%'],[1.25,'溢價 25%']].map(([m,l])=>`<button type="button" onclick="edSet('mk',${m})">${l}</button>`).join('')}</div></div>`;
+  `<div class="quick">${[[1,'市價'],[RULE.sBase,`${RULE.sBase} 倍`],[RULE.base,`${RULE.base} 倍・電腦標準`],[1.8,'1.8 倍']].map(([m,l])=>{const on=Math.abs(pr/100+1-m)<.02;return `<button type="button" class="${m===RULE.base?'std':''}${on?' on':''}" onclick="edSet('mk',${m})">${l}</button>`}).join('')}</div></div>`;
  h+=`<div class="tf"><span class="tl">加上${e.mode==='build'?'我的':esc(b.name)+' 的'}持股<small>以市值計價</small></span>`+(mine.length?'<div class="shlist">'+mine.map(o=>{const i=B.indexOf(o),cur=(e.sh.find(x=>x[0]===i)||[0,0])[1];
    return `<div class="shi${cur?' on':''}"><span class="dot" style="background:var(--c${o.ind})"></span><span class="nm">${o.name}<small>持 ${o.u[e.b]*25}%・每 25% $${unit(o)}</small></span><span class="stp"><button type="button" onclick="edSet('sh',[${i},-1])" ${cur?'':'disabled'} aria-label="減少 ${o.name}">−</button><b>${cur*25}%</b><button type="button" onclick="edSet('sh',[${i},1])" ${cur<o.u[e.b]?'':'disabled'} aria-label="增加 ${o.name}">＋</button></span></div>`}).join('')+'</div>':'<div class="mu" style="font-size:12.5px">沒有其他公司的持股可以搭配</div>')+'</div>';
  const w=Math.max(0,Math.min(100,50+pr));

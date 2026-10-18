@@ -117,3 +117,10 @@ def test_ai_tender_uses_published_acceptance_rules():
     assert "const RULE={base:1.5,p0:.7,sBase:1.3,sP0:.6,step:1,cap:.98};" in html
     assert "function stratFor(s,d)" in html and "function sellerEval(s,d)" in html
     assert "電腦收購標準" in html     # 擬約時顯示標準與同意機率
+
+
+def test_tender_has_standard_price_preset_and_mobile_safe_buttons():
+    html = _get("/game").get_data(as_text=True)
+    assert "`${RULE.base} 倍・電腦標準`" in html            # 一鍵帶入 1.5 倍
+    assert "#ov .cd.deal .foot{position:sticky;bottom:0" in html  # 手機按鈕固定在可視範圍內
+    assert "env(safe-area-inset-bottom" in html
