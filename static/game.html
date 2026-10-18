@@ -541,12 +541,13 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 <nav class="nav" aria-label="遊戲選單"><!--home--><button type="button" class="nav-btn" id="rulesBtn" aria-expanded="false" aria-controls="rules" onclick="toggleRules()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>遊戲規則</button></nav></header>
 <div class="wrap">
 <details class="rules" id="rules"><summary>遊戲規則<span class="mu">收合</span></summary><ul>
-<li>手牌：開局每人 1 張；經過起點抽 1 張（總資產最後一名抽 2 張）；踩到事件格時觸發事件並抽 1 張；上限 3 張，滿了自動換成 80。每回合擲骰前可使用或賣出 1 張。防禦卡（毒藥丸、停損單、法務團隊）會自動觸發。</li>
+<li>手牌：開局每人 3 張；經過起點抽 1 張（總資產最後一名抽 2 張）；踩到事件格時觸發事件並抽 1 張；上限 5 張，滿了自動換成 80。每回合擲骰前可使用或賣出 1 張。防禦卡（毒藥丸、停損單、法務團隊）會自動觸發。</li>
 <li id="ruleNet">線上對戰：在開局畫面建立房間並分享邀請連結；朋友需由你從「分享」加入並給予可互動以上權限。沒人入座的位子由電腦遞補，離線玩家也由電腦接手。</li>
 <li>遊戲模式：普通模式的股價只受事件卡與策略卡影響；進階模式另加每回合結束時，每家公司各自出現 −10%～+10% 的漲跌。</li>
 <li>兩顆骰子最常擲出 7（機率 1/6），擲骰前棋盤會標出輪到的玩家前方第 7 格。</li>
 <li>擲骰前進，一年（12 回合）或兩年（24 回合）後總資產（現金＋持股市值＋交通建設）最高者獲勝。</li>
 <li>每家公司分 4 份、每份 25%。踩到公司時可直接買入未發行的股份（單次最多 75%）；踩到無人持股的新公司若沒買足 75%，剩餘部分進入拍賣。</li>
+<li>授權費：踩到有其他人持股的公司要付授權費，依各股東的持股比例分給股東。全額授權費約為基礎價 35% ×（1 ＋ 1.3 × 開發等級）× 產業指數，連線再 +20%；點公司格可看到目前金額。</li>
 <li>要約收購：想買其他玩家的股份，踩到該公司時發出要約，用現金加上自己其他公司的持股支付；對方可接受、拒絕或還價（最多 3 輪）。成交即結束回合，被拒絕仍可改做其他行動；每回合限發一次要約、單次最多收購 75%。</li>
 <li>電腦的收購標準：對價（現金＋持股市值）達被收購股份市值 1.5 倍時有 70% 機率同意；若對價中的持股能讓電腦持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60%。倍數每再高 0.1，同意機率 +10%（最高 98%）。電腦當買方時也照這套標準出價。</li>
 <li>持有 100% 為全資經營，建築會發光。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
@@ -593,7 +594,7 @@ const CARDS={
 };
 // 存款利息：經過起點領現金 3%；「現金為王」領現金 5%（取代原本固定 20）
 let IR=.03,IDLE=.05;const idleAmt=i=>Math.round(Math.max(0,P[i].cash)*IDLE);
-const HAND_MAX=3,CARD_SELL=80,CARDV=70;
+const HAND_MAX=5,HAND_START=3,CARD_SELL=80,CARDV=70;
 const cName=id=>id==='fund'?CTRY[CT].fund:CARDS[id].n;
 const PRICES=[240,260,280,300,340,360,380,400,440,470,500,530,560,600,640,700];
 let ROUNDS=12,MODE='normal',CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
@@ -614,7 +615,8 @@ const syn=c=>synBy(c)>=0;
 const stM=c=>c.halt>=R?0:c.hot>=R?2:1;
 const cap=c=>Math.round(c.price*(1+.5*c.lv)*eff(c.ind)/100*(syn(c)?1.2:1));
 const unit=c=>Math.round(cap(c)/4);
-const toll=c=>Math.round(c.price*.15*(1+c.lv)*eff(c.ind)/100*(syn(c)?1.2:1)*stM(c));
+const TOLL_RATE=.35,TOLL_LV=1.3; // 授權費：基礎價 35%，每開發一級再加 130%
+const toll=c=>Math.round(c.price*TOLL_RATE*(1+TOLL_LV*c.lv)*eff(c.ind)/100*(syn(c)?1.2:1)*stM(c));
 const upCost=c=>Math.round(c.price*.5),held=c=>c.u.reduce((a,b)=>a+b,0);
 const hv=i=>comps().reduce((a,c)=>a+cap(c)*c.u[i]/4,0);
 const stOf=i=>B.filter(c=>c.t==='s'&&c.own===i).length;
@@ -1075,7 +1077,7 @@ function lobbyHTML(){
  if(on&&canNet&&SITE)h+=`<label class="check"><input type="checkbox"${pubRoom?' checked':''} onchange="setPub(this.checked)"><span>公開在房間列表<small>其他玩家能在「找一張空位」看到並加入你的房間</small></span></label>`;
  if(NET.err)h+=`<p class="err" role="alert">${esc(NET.err)}</p>`;
  h+='<div class="setup-footer">';
- if(!on)h+=`<button class="p big" onclick="start()">${ico('play')}開始遊戲</button><p class="setup-note">開局每人現金 1200 元與 1 張手牌</p>`;
+ if(!on)h+=`<button class="p big" onclick="start()">${ico('play')}開始遊戲</button><p class="setup-note">開局每人現金 1200 元與 3 張手牌</p>`;
  else if(host)h+=`<button class="p big" onclick="start()">${ico('play')}開始遊戲</button><p class="setup-note">沒人入座的位子由電腦遞補；遊戲中途也能接手電腦座位</p><div class="room-controls"><button type="button" onclick="leaveRoom()">${ico('door')} 關閉房間</button></div>`;
  else h+=`<button class="p big" onclick="hostRoom()"${canNet?'':' disabled'}>${ico('globe')}建立線上房間</button>`+
   (canNet?`<div class="divider"></div><div class="field-label"><span>已有房號？</span></div><div class="join-row"><input id="jcode" placeholder="輸入房號" aria-label="房號" maxlength="12" autocapitalize="off" onkeydown="if(event.key==='Enter')joinRoom(this.value)"><button type="button" onclick="joinRoom(document.getElementById('jcode').value)">加入</button></div>`:'');
@@ -1182,7 +1184,7 @@ function buildBoard(){
   else{B.push({t:'o',name:C.co[k],ind:3-Math.floor(k/4),v:k%4,price:PRICES[k],u:[0,0,0,0],lv:0,hot:0,halt:0});k++}
  }
 }
-function buildPlayers(){P=[0,1,2,3].map(i=>({name:nameOf(i),ai:seatAI[i],sty:seatAI[i]?seatSty[i]:null,cash:1200,pos:0,cut:false,hand:[drawId()],fix:0,played:false,color:COL[i],emoji:EMO[i]}))}
+function buildPlayers(){P=[0,1,2,3].map(i=>({name:nameOf(i),ai:seatAI[i],sty:seatAI[i]?seatSty[i]:null,cash:1200,pos:0,cut:false,hand:Array.from({length:HAND_START},drawId),fix:0,played:false,color:COL[i],emoji:EMO[i]}))}
 function start(){
  if(NET.mode==='guest')return;
  if(NET.mode==='host')seatAI=[0,1,2,3].map(i=>i!==0&&!seatOwner[i]);
@@ -1582,7 +1584,7 @@ function detailHTML(i){
   (rows.length?rows.map(([p,j])=>`<div class="sh-row"><span class="av sm" style="background:${p.color}">${p.emoji}</span><b>${esc(p.name)}</b>${c.u[j]===4?'<span class="tag">全資</span>':c.u[j]>=MAJ?'<span class="tag">大股東</span>':''}${sb===j?'<span class="tag">連線</span>':''}<em>${c.u[j]*25}%</em><span class="mu">$${Math.round(now*c.u[j]/4)}</span></div>`).join(''):'<div class="mu" style="font-size:13px;padding:6px 0">尚無人持股</div>')+
   (free&&rows.length?`<div class="sh-row free"><span class="av sm">—</span><b>未發行</b><em>${free*25}%</em><span class="mu">$${unit(c)*free}</span></div>`:'')+'</div>'+
   `<div class="dp-sec"><div class="dp-lab"><span>開發市場</span><span>Lv ${c.lv} / 3</span></div><div class="lv-track">${[1,2,3].map(n=>`<i class="${n<=c.lv?'on':''}"></i>`).join('')}</div>`+
-  `<p class="dp-note">每級市值 +50%，授權費隨等級提高。${c.lv<3?`下一級開發費 $${upCost(c)}，持股 50% 以上的股東踩到時可開發。`:'已達最高等級。'}</p></div>`+
+  `<p class="dp-note">每級市值 +50%，授權費每級 +130%。${c.lv<3?`下一級開發費 $${upCost(c)}，持股 50% 以上的股東踩到時可開發。`:'已達最高等級。'}</p></div>`+
   `<div class="dp-sec"><div class="dp-lab"><span>產業狀況</span><span>${IND[k][0]}指數 ${eff(k)}</span></div><div class="chips">`+
   (evm>1?'<span class="tag">供需▲ '+esc(ev.name)+'</span>':evm<1?'<span class="tag live">供需▼ '+esc(ev.name)+'</span>':'')+
   (rd[k]>1?'<span class="tag">研發成功 ▲</span>':rd[k]<1?'<span class="tag live">研發失敗 ▼</span>':'')+
