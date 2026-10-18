@@ -247,6 +247,12 @@ def test_fair_liquidation_handover_social_aid_and_achievements():
     # 社會救助：總資產最少、最後一位通過起點各多抽一張
     assert "draw(i,1+aid)" in html and "社會救助" in html
     # 成就存在 cookie，並有成就頁
-    for name in ("苦澀的抉擇", "長跑選手", "最後的資本", "法外狂徒", "大政府家"):
+    for name in ("命中有數", "長跑選手", "最後的資本", "法外狂徒", "大政府家", "老股東", "避風港", "白手起家", "最後的暗器"):
         assert name in html
     assert "sc_ach=" in html and 'id="achOv"' in html and "function achSettle()" in html
+
+
+def test_card_gallery_on_lobby():
+    html = _get("/game").get_data(as_text=True)
+    assert "function toggleCards(show)" in html and 'id="cardsOv"' in html and "種策略卡・查看全部" in html
+    assert "儘管未必如意，能夠坦然走到這裡，也很了不起。" in html
