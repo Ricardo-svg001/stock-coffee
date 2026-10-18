@@ -178,14 +178,20 @@ def test_mortgage_rules():
     assert "act('mort'," in html
 
 
-def test_forty_tile_board_with_jail_and_doubles():
+def test_monopoly_board_layout_jail_and_doubles():
     html = _get("/game").get_data(as_text=True)
-    assert "const LAYOUT='coeojsoeoojoeoosoeooeoeoosoooojooeoseojo',NB=LAYOUT.length;" in html
-    layout = "coeojsoeoojoeoosoeooeoeoosoooojooeoseojo"
-    assert len(layout) == 40 and layout.count("o") == 23 and layout.count("j") == 4
-    assert layout.count("s") == 4 and layout.count("e") == 8
-    assert "JAIL_FEE=100" in html and "bail:()=>" in html     # 停牌：擲雙數或付 100
-    assert "function extraRoll()" in html                     # 雙數再擲一次
+    layout = "cohoxsoeooJouoosohoofoeoosoouogoohoseoxo"
+    assert f"const LAYOUT='{layout}',NB=LAYOUT.length,JAIL_POS=10;" in html
+    # 大富翁原位置：交通建設 5/15/25/35、公用事業 12/28、機會 7/22/36、公益基金 2/17/33、稅 4/38、監獄 10、免費停車 20、入獄 30
+    assert [i for i, c in enumerate(layout) if c == "s"] == [5, 15, 25, 35]
+    assert [i for i, c in enumerate(layout) if c == "u"] == [12, 28]
+    assert [i for i, c in enumerate(layout) if c == "e"] == [7, 22, 36]
+    assert [i for i, c in enumerate(layout) if c == "h"] == [2, 17, 33]
+    assert [i for i, c in enumerate(layout) if c == "x"] == [4, 38]
+    assert layout[10] == "J" and layout[20] == "f" and layout[30] == "g" and layout.count("o") == 22
+    assert "const SIDE_IND=[3,2,1,0];" in html            # 每一邊同一產業
+    assert "function goJail(why)" in html and "function drawChest()" in html
+    assert "JAIL_FEE=100" in html and "bail:()=>" in html and "function extraRoll()" in html
 
 
 def test_ai_auction_bid_is_capped():
