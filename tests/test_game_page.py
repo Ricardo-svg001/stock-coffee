@@ -176,3 +176,18 @@ def test_mortgage_rules():
     assert "const hv=i=>comps().reduce((a,c)=>a+cap(c)*(freeU(c,i)+mgOf(c,i)*MORT_RESID)/4,0);" in html
     assert "due=P.map((q,j)=>j!==T&&freeU(c,j)?" in html     # 抵押股份不收授權費
     assert "act('mort'," in html
+
+
+def test_forty_tile_board_with_jail_and_doubles():
+    html = _get("/game").get_data(as_text=True)
+    assert "const LAYOUT='coeojsoeoojoeoosoeooeoeoosoooojooeoseojo',NB=LAYOUT.length;" in html
+    layout = "coeojsoeoojoeoosoeooeoeoosoooojooeoseojo"
+    assert len(layout) == 40 and layout.count("o") == 23 and layout.count("j") == 4
+    assert layout.count("s") == 4 and layout.count("e") == 8
+    assert "JAIL_FEE=100" in html and "bail:()=>" in html     # 停牌：擲雙數或付 100
+    assert "function extraRoll()" in html                     # 雙數再擲一次
+
+
+def test_ai_auction_bid_is_capped():
+    html = _get("/game").get_data(as_text=True)
+    assert "if(minBid()>cap)return bidPass();" in html
