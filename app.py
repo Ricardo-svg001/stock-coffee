@@ -336,6 +336,25 @@ def life_quality_calculator():
     return resp
 
 
+@gateway.get("/daytrade")
+@gateway.get("/daytrade/")
+def daytrade_simulator():
+    """當沖模擬器：股票現股當沖、台指期貨、外匯保證金的高槓桿警示練習（單一 HTML）。"""
+    html = (ROOT / "static" / "daytrade.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/daytrade"
+    head = (
+        '<meta name="description" content="模擬台股現股當沖、台指期貨與外匯保證金交易：隨機走勢搭配真實手續費、稅、保證金與強制平倉規則，親身體會高槓桿的快速致富與快速破產。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="當沖模擬器｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>當沖模擬器</title>", "<title>當沖模擬器｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 _LANDING_IMAGE_EXTS = {".gif", ".jpg", ".jpeg", ".png", ".webp"}
 _LANDING_IMAGE_CACHE = "public, max-age=31536000, immutable"
 
