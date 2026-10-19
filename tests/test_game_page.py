@@ -283,5 +283,13 @@ def test_light_theme_card_odds_and_tax_min():
 
 def test_card_uniform_size_and_duplicate_badge():
     html = _get("/game").get_data(as_text=True)
-    assert "seize:{n:'強制徵收',t:'攻擊',w:2," in html
+    assert "seize:{n:'建設專家',t:'攻擊',w:2," in html
     assert "-webkit-line-clamp:4" in html and 'class="gc-cnt"' in html and "抽到重複的卡牌" in html
+
+
+def test_dice_click_to_roll_and_hand_in_button_slot():
+    html = _get("/game").get_data(as_text=True)
+    assert "function diceClick()" in html and 'onclick="diceClick()"' in html and "點擊骰子擲骰" in html
+    assert "act('roll')\">擲骰子</button>" not in html and "function handMini(p)" in html
+    assert "else if(R>1||T>0)startTimer();" in html
+    assert "免費取得 ${c.name}" in html
