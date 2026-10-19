@@ -1,0 +1,31 @@
+name: Life calculator housing data
+
+# 推送到 data/ 開頭的分支時，從實價登錄開放資料重算房價與租金，結果提交回同一分支，再走 PR 合併。
+on:
+  push:
+    branches: ['data/**']
+    paths:
+      - 'scripts/build_life_housing.py'
+      - '.github/workflows/life-housing-data.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/build_life_housing.py
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add static/life_housing.json
+          git diff --cached --quiet || git commit -m "更新生活品質計算器房價與租金資料"
+          git push
