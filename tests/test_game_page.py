@@ -256,3 +256,11 @@ def test_card_gallery_on_lobby():
     html = _get("/game").get_data(as_text=True)
     assert "function toggleCards(show)" in html and 'id="cardsOv"' in html and "種策略卡・查看全部" in html
     assert "儘管未必如意，能夠坦然走到這裡，也很了不起。" in html
+
+
+def test_legend_card_start_bonus_buy_and_lobby_gallery():
+    html = _get("/game").get_data(as_text=True)
+    assert "stop:{n:'回到初心',t:'移動',w:1,leg:1," in html and "★★★★ 傳奇" in html
+    assert "正好踩到起點：可再收購一家你已持股公司的 25% 未發行股份" in html
+    assert "o.u[T]>=1&&held(o)<4" in html
+    assert 'class="stat stat-btn" onclick="toggleCards(true)"' in html
