@@ -910,7 +910,7 @@ html[data-theme="light"] .board-pick .cbtn{--tx:#f1f4ed;--mu:#a6b3bc;color:#f1f4
 <li>電腦的收購標準：對價（現金＋持股市值）達被收購股份市值 1.5 倍時有 70% 機率同意；若對價中的持股能讓電腦持有該公司 75% 以上或達成連線，門檻降為 1.3 倍、機率 60%。倍數每再高 0.1，同意機率 +10%（最高 98%）。電腦當買方時也照這套標準出價。</li>
 <li>抵押：輪到你時可在自己的玩家資訊卡抵押持股，每 25% 立即取得市值 80% 的現金；抵押中的股份沒有股利與授權費，總資產只算殘值 20%，不能賣出或拿來要約，但仍算你的持股（大股東、全資、連線照算）。贖回需還抵押金額 +10%。</li>
 <li>持有 100% 為地標（全資經營），建築會發光，其他人不能要約或挖角。點擊棋盤上的公司格可查看股東、開發等級與股價走勢。</li>
-<li>破產制（遊戲年限預設）：不限回合，第 30 回合起每經過起點、每持有 25% 股權要繳維護費（第 30 回合 15 元，之後每回合 +15；持股不足 4 份以 4 份計，囤現金也躲不掉）。付不出錢時會自動以市價賣股、再把交通建設／公用事業半價賣回、最後賣掉抵押股；仍付不出就破產出局。欠的是玩家（授權費、過路費、使用費）而且資不抵債時，不變賣抵債，身上所有股權、交通建設與公用事業直接移交給債主。玩到只剩一人，或選一年／兩年制以總資產排名。</li>
+<li>破產制（遊戲年限預設）：不限回合，後期越來越貴：交通建設與公用事業的售價、使用費每 10 回合翻倍（第 11 回合 ×2、第 21 回合 ×4…）；第 30 回合後授權費每回合再 +10%（複利），直到遊戲結束。付不出錢時會自動以市價賣股、再把交通建設／公用事業半價賣回、最後賣掉抵押股；仍付不出就破產出局。欠的是玩家（授權費、過路費、使用費）而且資不抵債時，不變賣抵債，身上所有股權、交通建設與公用事業直接移交給債主。玩到只剩一人，或選一年／兩年制以總資產排名。</li>
 <li>8 個色組與大富翁相同（咖啡、淺藍、粉紅、橘、紅、黃、綠、深藍）。同一人在某色組的每家公司都持有 75% 以上，就算集滿色組（每家都蓋到 3 棟）：該色組所有公司的授權費 ×2（地標也適用）。</li>
 <li>快速版蓋房：買股權就是蓋廠房——每發行 25% 蓋一棟（第一次踩到最多買 75%＝3 棟），之後同一人買到 100% 立即成為<b>地標</b>，不能被要約或挖角。租金依大富翁地契（1～4 棟房子、旅館＝地標）；每 25% 股價 =（地價＋4 棟廠房費）÷ 4。</li>
 <li>交通建設收購價 200，過路費依持有座數 25／50／100／200（大富翁鐵路）。踩到他人的交通建設付完過路費後可選擇以 300 收購，再選擇是否搭乘移動到任一格（起點除外）。</li>
@@ -944,12 +944,12 @@ const CARDS={
  poach:{n:'挖角',t:'攻擊',w:3,d:'以市價強制收購對手某公司的股份，最多 50%（地標除外）'},
  tax:{n:'查稅',t:'攻擊',w:2,d:'指定一名玩家繳納現金 20%（至少 150）'},
  strike:{n:'工會罷工',t:'攻擊',w:2,d:'指定一個產業，所有公司停工到下回合結束'},
- seize:{n:'建設專家',t:'攻擊',w:2,d:'優先免費取得一座無主交通建設；若已全被佔走，以原價 200 向對手收購一座'},
+ seize:{n:'建設專家',t:'攻擊',w:2,d:'優先免費取得一座無主交通建設；若已全被佔走，以當時的原價（公共建設售價）向對手收購一座'},
  pill:{n:'毒藥丸',t:'防禦',w:2,d:'自動觸發：擋下一次針對你的挖角或徵收'},
  stop:{n:'回到初心',t:'移動',w:1,d:'代替擲骰：繞行一圈回到起點，領薪資、股利與手牌，再加 50'},
  legal:{n:'法務團隊',t:'防禦',w:2,d:'自動觸發：抵銷一張針對你的攻擊卡'},
  buyback:{n:'庫藏股',t:'經濟',w:2,d:'你持股 50% 以上的一家公司，基礎價值永久 +20%'},
- capup:{n:'現金增資',t:'經濟',w:2,d:'免費取得一家你持股 50% 以上公司的 25% 未發行股權（加蓋一棟）'},
+ capup:{n:'現金增資',t:'經濟',w:2,d:'以市價買下一家你持股 50% 以上公司的 25% 未發行股權（不必踩到，加蓋一棟）'},
  fund:{n:'救市資金',t:'經濟',w:2,d:'四大產業股價永久 +6%'},
  bid:{n:'政府標案',t:'經濟',w:2,d:'立即獲得 200'}
 };
@@ -975,7 +975,7 @@ const LV_MAX=5,LV_NAME=['未發行','1 棟（25%）','2 棟（50%）','3 棟（7
 let ROUNDS=0,MODE='normal',CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
 // 大富翁 40 格：c 起點、o 公司（同一邊同產業）、h 公益基金、e 機會、x 稅、s 交通建設、u 公用事業、J 看守所（探監）、f 免費停車、g 入獄
 const LAYOUT='cohoxsoeooJouoosohoofoeoosoouogoohoseoxo',NB=LAYOUT.length,JAIL_POS=10;
-const CORN={0:'起點'},STI={5:0,15:1,25:2,35:3},UTI={12:0,28:1},UTN=['電力公司','自來水公司'],TAXN={4:['所得稅',200],38:['奢侈稅',100]},STP=200,STB=300,UTP=150,JAIL_FEE=100;
+const CORN={0:'起點'},STI={5:0,15:1,25:2,35:3},UTI={12:0,28:1},UTN=['電力公司','自來水公司'],TAXN={4:['所得稅',200],38:['奢侈稅',100]},STP0=200,STB0=300,UTP0=150,JAIL_FEE=100;
 const SIDE_IND=[3,2,1,0]; // 第一邊一般消費、第二邊傳產、第三邊金融、第四邊科技
 const COL=['#e4572e','#2e86de','#27ae60','#8e44ad'],EMO=['🦊','🐼','🐸','🐯'];
 const STY={mono:{n:'大富翁 AI',d:'積極買股、搶色組、算好追價上限',a:.35,r:1}}; // 取消 AI 類型：電腦一律用大富翁 AI 的思路
@@ -998,7 +998,7 @@ const unit=c=>Math.round(cap(c)/4);
 // 授權費（全額）= 大富翁地契租金：依已發行股權（每 25% 一棟）或地標；集滿色組 ×2；再乘上產業指數與熱門／停工；依其他股東持股比例收取
 const SET_MUL=2; // 同色組每家公司都蓋到 3 棟（同一人持股 75% 以上）＝集滿色組，授權費 ×2
 const pxM=c=>(c.price+4*c.hc)*eff(c.ind)/100/(c.p0+4*c.hc); // 股價倍率：目前市值 ÷ 開局市值（產業指數、個股漲跌都算）
-const toll=c=>Math.round(c.rent[c.lv]*(syn(c)?SET_MUL:1)*pxM(c)*stM(c)); // 地契租金依廠房數／地標，隨股價同比例放大縮小
+const toll=c=>Math.round(c.rent[c.lv]*(syn(c)?SET_MUL:1)*pxM(c)*stM(c)*tollM()); // 地契租金依廠房數／地標，隨股價同比例放大縮小
 const held=c=>c.u.reduce((a,b)=>a+b,0);
 // 抵押：每 25% 可借到市值 80% 現金；抵押中的股份沒有股利與授權費，資產只算殘值 20%，贖回需還本金 +10%
 const MORT_LOAN=.8,MORT_RESID=.2,MORT_FEE=1.1;
@@ -1009,9 +1009,15 @@ const redeemCost=(c,j)=>mgOf(c,j)?Math.round(c.ml[j]/c.mg[j]*MORT_FEE):0;
 function mortgage(c,j){c.mg[j]++;const a=mortCash(c);c.ml[j]+=a;P[j].cash+=a;return `${P[j].name} 抵押 ${c.name} 25%，取得 ${a}`}
 function redeem(c,j){const per=Math.round(c.ml[j]/c.mg[j]),cost=redeemCost(c,j);P[j].cash-=cost;c.ml[j]-=per;c.mg[j]--;if(!c.mg[j])c.ml[j]=0;return `${P[j].name} 贖回 ${c.name} 25%，支付 ${cost}`}
 const stOf=i=>B.filter(c=>c.t==='s'&&c.own===i).length;
-const stToll=j=>[0,25,50,100,200][stOf(j)]||0; // 大富翁鐵路租金
+// 公共建設通膨：每 10 回合，交通建設與公用事業的售價、使用費翻倍（第 11 回合 ×2、第 21 回合 ×4…直到遊戲結束）
+const pubM=()=>2**Math.floor((Math.max(1,R||1)-1)/10);
+let STP=STP0,STB=STB0,UTP=UTP0;
+function inflate(){const m=pubM();STP=STP0*m;STB=STB0*m;UTP=UTP0*m}
+// 30 回合後授權費每回合 +10%（複利）
+const tollM=()=>R>30?1.1**(R-30):1;
+const stToll=j=>([0,25,50,100,200][stOf(j)]||0)*pubM(); // 大富翁鐵路租金 × 通膨
 const utOf=i=>B.filter(c=>c.t==='u'&&c.own===i).length;
-const utMul=j=>utOf(j)>=2?10:4; // 公用事業使用費 = 骰子點數 × 4（持有 1 座）或 × 10（2 座）
+const utMul=j=>(utOf(j)>=2?10:4)*pubM(); // 公用事業使用費 = 骰子點數 × 4（持有 1 座）或 × 10（2 座）
 const total=i=>P[i].cash+hv(i)+stOf(i)*STP+utOf(i)*UTP;
 const fullBy=c=>c.u?c.u.findIndex(u=>u===4):-1;
 function acqPlan(c,i){ // 只能直接買未發行的股份（單次最多 75%）；向其他股東買股改用要約
@@ -1176,7 +1182,7 @@ function applySnap(d){
  if(!d.g||!CTRY[d.CT]||!(d.v>NET.lastV)&&inGame)return;NET.lastV=d.v;
  if(!inGame||CT!==d.CT||!B.length){CT=d.CT;buildBoard();buildPlayers();applyTheme();$('#setup').hidden=true;$('#game').hidden=false;inGame=true;NET.lastR=-1}
  const N=x=>Number.isFinite(+x)?+x:0,PH=['roll','act','choice','travel','auction','deal','busy','over'];
- ROUNDS=roN(d.RO);MODE=d.md==='adv'?'adv':'normal';R=N(d.R);const prevKey=T+'|'+ph;T=N(d.T)&3;ph=PH.includes(d.ph)?d.ph:'busy';traveled=!!d.tr;
+ ROUNDS=roN(d.RO);MODE=d.md==='adv'?'adv':'normal';R=N(d.R);inflate();const prevKey=T+'|'+ph;T=N(d.T)&3;ph=PH.includes(d.ph)?d.ph:'busy';traveled=!!d.tr;
  px=(d.px||[]).slice(0,4).map(N);rd=(d.rd||[]).slice(0,4).map(N);last=(d.la||[]).slice(0,4).map(N);dice=(d.di||[0,0]).slice(0,2).map(N);
  ev=d.ev?{m:(d.ev.m||[]).slice(0,4).map(N),name:esc(d.ev.n),wait:new Set((d.ev.w||[]).map(N))}:null;
  (d.b||[]).slice(0,NB).forEach((x,i)=>{const c=B[i];if(c.t==='o'&&Array.isArray(x)){c.u=String(x[0]).padStart(4,'0').slice(0,4).split('').map(v=>Math.min(4,N(v)));c.lv=Math.min(LV_MAX,N(x[1]));c.hot=N(x[2]); c.halt=N(x[3]);c.price=N(x[4]);c.mv=Math.max(-10,Math.min(10,N(x[5])));c.mg=String(x[6]||'0000').padStart(4,'0').slice(0,4).split('').map((v,j)=>Math.max(0,Math.min(c.u[j],N(v))));c.ml=String(x[7]||'0,0,0,0').split(',').slice(0,4).map(N);while(c.ml.length<4)c.ml.push(0)}else if(c.t==='s'||c.t==='u')c.own=Math.max(-1,Math.min(3,N(x)))});
@@ -1508,7 +1514,7 @@ function lobbyHTML(){
   `<div class="invite"><input id="invl" readonly value="${esc(INVITE+'#'+NET.code)}" aria-label="邀請連結"><button type="button" onclick="copyInvite()">${ico('link')} 複製</button></div><div id="netmsg" class="mu" role="status" style="font-size:12.5px;min-height:1.6em;margin-top:6px"></div></div>`;
  h+=`<div class="field-label"><span>你的名稱</span></div><div class="name-row"><span class="av" style="background:${COL[0]}">${EMO[0]}</span><input id="nm" value="${esc(myName)}" maxlength="12" placeholder="輸入你的名稱" aria-label="你的名稱" autocomplete="nickname" oninput="setName(this.value)"></div>`;
  h+=`<div class="field-label"><span>遊戲年限</span><em>${ROUNDS?ROUNDS/12+' 年':'破產制'}</em></div><select aria-label="遊戲年限" onchange="ROUNDS=roN(+this.value);setup()"><option value="0"${ROUNDS===0?' selected':''}>破產制・不限回合，玩到只剩一人（經典大富翁）</option><option value="12"${ROUNDS===12?' selected':''}>一年・12 回合（約 15 分鐘）</option><option value="24"${ROUNDS===24?' selected':''}>兩年・24 回合（約 30 分鐘）</option></select>`+
-  `<p class="field-help">${ROUNDS?'一年／兩年制：時間到以總資產排名。':'破產制：不限回合，第 30 回合起每圈要繳持股維護費，玩到只剩一人。'}想快速玩一局可選一年制。</p>`;
+  `<p class="field-help">${ROUNDS?'一年／兩年制：時間到以總資產排名。':'破產制：不限回合，公共建設每 10 回合漲價一倍、30 回合後授權費每回合 +10%，玩到只剩一人。'}想快速玩一局可選一年制。</p>`;
  h+=`<div class="field-label"><span>遊戲模式</span><em>${MODE==='adv'?'進階':'普通'}</em></div><div class="mode-pick" role="radiogroup" aria-label="遊戲模式">`+
   [['normal','普通模式','股價只受事件卡與策略卡影響，局勢好預測'],['adv','進階模式','另加每回合結束時，每家公司 −10%～+10% 的個股漲跌']].map(([k,t,dsc])=>`<button type="button" role="radio" aria-checked="${MODE===k}" class="${MODE===k?'on':''}" onclick="MODE='${k}';setup()"><b>${t}</b><small>${dsc}</small></button>`).join('')+'</div>';
  h+=`<div class="field-label"><span>棋盤</span><em>${C.n}</em></div><div class="board-pick">`+Object.keys(CTRY).map(k=>`<button type="button" class="cbtn${k===CT?' on':''}" data-c="${k}" aria-pressed="${k===CT}" onclick="pickC('${k}')">${scene(k,'p'+k)}<span>${CTRY[k].n}<small>${CTRY[k].ed}</small></span></button>`).join('')+'</div>';
@@ -1638,7 +1644,7 @@ function start(){tryLandscape();
  if(NET.mode==='guest')return;
  if(NET.mode==='host')seatAI=[0,1,2,3].map(i=>i!==0&&!seatOwner[i]);
  applyTheme();buildBoard();buildPlayers();inGame=true;
- px=[100,100,100,100];rd=[1,1,1,1];ev=null;snapPx=[100,100,100,100];last=[0,0,0,0];R=1;T=0;dice=[0,0];logs=['遊戲開始！'];menu='main';pend=null;cardInfo=null;recordHist();
+ px=[100,100,100,100];rd=[1,1,1,1];ev=null;snapPx=[100,100,100,100];last=[0,0,0,0];R=1;inflate();T=0;dice=[0,0];logs=['遊戲開始！'];menu='main';pend=null;cardInfo=null;recordHist();
  $('#setup').hidden=true;$('#game').hidden=false;startTurn();queueMeta();scrollTo(0,0);
 }
 function extraRoll(){ // 雙數：同一回合再擲一次（每回合限一次），手牌與要約次數沿用
@@ -1781,7 +1787,7 @@ function passStart(i){
 const DIV_RATE=.15; // 股利：每走完一圈領持股市值的 15%，約七圈回本
 // 破產制的後期維護費：第 30 回合起，每經過起點、每持有 25% 股權要繳維護費，金額每回合 +15，確保後期分得出勝負
 const MAINT_R=30,MAINT_STEP=15;
-const maintRate=()=>!ROUNDS&&R>=MAINT_R?MAINT_STEP*(R-MAINT_R+1):0;
+const maintRate=()=>0; // 已改用「30 回合後授權費每回合 +10%」與公共建設通膨收尾，不再收維護費
 const maintFee=i=>maintRate()*Math.max(4,comps().reduce((a,c)=>a+c.u[i],0)); // 至少以 4 份計，避免全數賣股囤現金躲維護費
 function payday(i){
  const p=P[i];let g=Math.round(comps().reduce((a,c)=>a+cap(c)*freeU(c,i)/4,0)*DIV_RATE);
@@ -1906,7 +1912,7 @@ function roundEnd(){
   // 白手起家：總資產落後「前一名」500 元以上
   al.forEach(q=>{const i=P.indexOf(q),t=total(i),up=al.map(x=>total(P.indexOf(x))).filter(v=>v>t);if(up.length&&Math.min(...up)-t>=500)q.under=1})}
  const e=IND.map((_,k)=>eff(k));last=e.map((v,k)=>v-snapPx[k]);snapPx=e;recordHist();say(`第 ${R} 回合結算${MODE==='adv'?'：個股股價更新':''}`);
- R++;if(ROUNDS&&R>ROUNDS)finish();
+ R++;inflate();if(R===11||R===21||R===31||(R>31&&(R-1)%10===0))say(`公共建設漲價：交通建設與公用事業售價、使用費變為 ×${pubM()}`);if(ROUNDS&&R>ROUNDS)finish();
 }
 function rankList(){const ko=i=>P[i].out||1e9;return P.map((p,i)=>[i,total(i)]).sort((a,b)=>(ko(b[0])-ko(a[0]))||(b[1]-a[1]))}
 function finish(){ph='over';stopTimer();render();$('#ctl').innerHTML=overHTML();queueSync(true);queueMeta()}
@@ -2021,7 +2027,7 @@ function cardOpts(i,id){
    return B.filter(c=>c.t==='s'&&c.own>=0&&c.own!==i).map(c=>use(`${c.name}（${P[c.own].emoji}）$${STP}`,()=>{const j=c.own,g=guard(j,['pill','legal']);if(g)return blocked(j,g);
     p.cash-=STP;P[j].cash+=STP;c.own=i;return `${p.name} 建設專家：以原價 ${STP} 向 ${P[j].name} 收購${c.name}`},p.cash<STP))}
   case 'buyback':return comps().filter(c=>c.u[i]>=2).map(c=>use(`${c.name}`,()=>{c.price=Math.round(c.price*1.2);return `${p.name} 實施庫藏股：${c.name} 基礎價值 +20%`}));
-  case 'capup':return comps().filter(c=>c.u[i]>=2&&held(c)<4).map(c=>use(`${c.name} 取得 25%`,()=>{c.u[i]++;return `${p.name} 現金增資：免費取得 ${c.name} 25%，現為 ${LV_NAME[c.lv]}`}));
+  case 'capup':return comps().filter(c=>c.u[i]>=2&&held(c)<4).map(c=>use(`${c.name} 25%　$${unit(c)}`,()=>{const pr=unit(c);p.cash-=pr;c.u[i]++;return `${p.name} 現金增資：以 ${pr} 買下 ${c.name} 25%，現為 ${LV_NAME[c.lv]}`},p.cash<unit(c)));
   case 'fund':return [use('使用',()=>{chg([6,6,6,6]);return `${nm}：四大產業股價 +6%`})];
   case 'bid':return [use('使用',()=>{p.cash+=200;return `${p.name} 得標政府標案，獲得 200`})];
   default:return [];
@@ -2499,7 +2505,7 @@ function render(){
   l.className='link '+(p1[0]===p2[0]?'h':'v');l.style.setProperty('--lc',P[j].color);
   l.style.gridArea=`${Math.min(p1[0],p2[0])+1}/${Math.min(p1[1],p2[1])+1}/${Math.max(p1[0],p2[0])+2}/${Math.max(p1[1],p2[1])+2}`;bd.appendChild(l)}
  const m=document.createElement('div');m.id='mid';
- m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${!ROUNDS?`第 <b>${R}</b> 回合・破產制`:(ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:'')+`第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合`}${MODE==='adv'?'・進階':''}</span>${maintRate()?`<span class="pill evp" title="每經過起點，每持有 25% 股權要繳的維護費">維護費 $${maintRate()}／25%</span>`:''}${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
+ m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${!ROUNDS?`第 <b>${R}</b> 回合・破產制`:(ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:'')+`第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合`}${MODE==='adv'?'・進階':''}</span>${pubM()>1?`<span class="pill evp" title="交通建設與公用事業的售價、使用費倍率">公共建設 ×${pubM()}</span>`:''}${tollM()>1?`<span class="pill evp" title="30 回合後授權費每回合 +10%">授權費 ×${tollM().toFixed(2)}</span>`:''}${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
   `<div class="dwrap${rolling?' toss':''}${canRoll()?' can':''}" id="dice"${canRoll()?' onclick="diceClick()" role="button" tabindex="0" aria-label="點擊骰子擲骰" onkeydown="if(event.key===\'Enter\')diceClick()"':''}>${diceHTML()}</div><div class="ixg">`+
   [3,2,1,0].map(k=>{const tg=(ev?(ev.m[k]>1?'<em class="up">供需▲</em>':ev.m[k]<1?'<em class="dn">供需▼</em>':''):'')+(rd[k]>1?'<em class="up">研發▲</em>':rd[k]<1?'<em class="dn">研發▼</em>':'');
    return `<div class="ixc" style="--k:var(--c${k})"><div class="n">${IND[k][0]}${tg}</div><div class="v">${eff(k)}<span class="${last[k]>0?'up':last[k]<0?'dn':'mu'}">${last[k]?(last[k]>0?'▲':'▼')+Math.abs(last[k]):'—'}</span></div></div>`}).join('')+'</div></div>';
