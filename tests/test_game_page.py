@@ -272,3 +272,10 @@ def test_travel_anywhere_jail_names_laps_and_card_odds():
     assert "if(wrap)passStart(T)" in html and "d>0&&d<NB))travelTo(d)" in html and "現金 20%" in html
     assert "name:'看守所'" in html and "name:'警察逮捕'" in html and "監獄" not in html
     assert "已跑圈數" in html and "每次抽牌獲得機率" in html
+
+
+def test_light_theme_card_odds_and_tax_min():
+    html = _get("/game").get_data(as_text=True)
+    assert 'html[data-theme="light"]{color-scheme:light}' in html and "function toggleTheme()" in html and "sc_theme" in html
+    assert "機率合計" in html and "Math.max(150,Math.round(P[j].cash*.2))" in html
+    assert "fund:{n:'救市資金',t:'經濟',w:2," in html
