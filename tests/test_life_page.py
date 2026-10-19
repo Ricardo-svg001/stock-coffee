@@ -50,3 +50,15 @@ def test_landing_links_to_life_next_to_game():
     assert 'href="/game"' in links
     assert 'class="landing-game" href="/life"' in links
     assert "生活品質計算器" in links
+
+
+def test_life_page_uses_new_build_housing_data():
+    import json
+    data = json.loads((gateway.ROOT / "static" / "life_housing.json").read_text(encoding="utf-8"))
+    assert len(data["seasons"]) >= 4
+    taipei = data["counties"]["臺北市"]
+    assert len(taipei["d"]) == 12  # 每個行政區都有資料
+    assert taipei["buy"][1] >= 100
+    html = _get("/life").get_data(as_text=True)
+    assert "const HOUSING={" in html
+    assert "屋齡 5 年內的新成屋" in html
