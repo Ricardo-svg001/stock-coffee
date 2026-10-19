@@ -299,3 +299,9 @@ def test_paid_capup_and_builder_uses_current_price():
     html = _get("/game").get_data(as_text=True)
     assert "以市價買下一家你持股 50% 以上公司的 25% 未發行股權" in html and "p.cash<unit(c)));" in html
     assert "建設專家：以原價 ${STP}" in html and "const maintRate=()=>0;" in html
+
+
+def test_light_theme_day_scene_and_light_cards():
+    html = _get("/game").get_data(as_text=True)
+    assert 'html[data-theme="light"],html[data-theme="light"] [data-c="tw"]{--skyA:#8fd0ef' in html
+    assert 'html[data-theme="light"] .gcard{color:#2c2820' in html and 'html[data-theme="light"] .gcard.back{' in html

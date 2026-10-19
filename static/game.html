@@ -881,6 +881,30 @@ html[data-theme="light"] .gcard{box-shadow:0 8px 20px rgba(90,70,40,.25)}
 html[data-theme="light"] .cell .hd{color:#fff}
 html[data-theme="light"] #board{box-shadow:0 6px 0 #9c8456,0 16px 28px rgba(90,70,40,.2)}
 html[data-theme="light"] .topbar{backdrop-filter:blur(8px)}
+/* 淺色主題：白天版場景（中央盤面、大廳主視覺、棋盤選擇縮圖） */
+html[data-theme="light"],html[data-theme="light"] [data-c="tw"]{--skyA:#8fd0ef;--skyB:#f7e6c4;--sun:#fff4c2;--star:rgba(255,255,255,0);--far:#8fb3a9;--hill:#6f9c7c;--ground:#7ea36a;--temple:#c0453a;--roof:#2f7a66;--lmk:#5f9a95;--lmkW:#f4fbf8;--water:#5aa6d6;--ped:#b9a88a;--lib:#5fb39f;--snow:#ffffff;--torii:#d23c2e;--tt:#e4573e;--sakura:#f2a7bd;--bark:#7a5a48}
+html[data-theme="light"][data-c="us"],html[data-theme="light"] [data-c="us"]{--skyA:#9ccdf0;--skyB:#f5e2c8;--sun:#fff4c2;--star:rgba(255,255,255,0);--far:#9fb5c9;--ground:#8aa07a;--lmk:#7d8fae;--lmkW:#f4f7fb;--water:#5aa6d6;--ped:#b9a88a;--lib:#5fb39f}
+html[data-theme="light"][data-c="jp"],html[data-theme="light"] [data-c="jp"]{--skyA:#a8d3f0;--skyB:#f9dfd2;--sun:#fff4c2;--star:rgba(255,255,255,0);--far:#7f93b8;--snow:#ffffff;--torii:#d23c2e;--tt:#e4573e;--lmkW:#fffaf0;--sakura:#f2a7bd;--bark:#7a5a48;--ground:#86a873}
+html[data-theme="light"] .world-stage{background:#cfe6ef}
+/* 淺色主題：卡牌與手牌 */
+html[data-theme="light"] .gcard{color:#2c2820;background:linear-gradient(145deg,#fffaf0,#efe4cf);box-shadow:0 8px 20px rgba(90,70,40,.22)}
+html[data-theme="light"] .gcard:hover:not(:disabled),html[data-theme="light"] .gcard:focus-visible{background:linear-gradient(145deg,#fffdf6,#f3e9d6);box-shadow:0 18px 34px rgba(90,70,40,.28),0 0 22px color-mix(in srgb,var(--k) 30%,transparent)}
+html[data-theme="light"] .gc-head{color:color-mix(in srgb,var(--k) 55%,#3a3020)}
+html[data-theme="light"] .gc-id{color:#8a7f6a}
+html[data-theme="light"] .gc-body small{color:#5f5646}
+html[data-theme="light"] .gc-body b,html[data-theme="light"] #ov .cd .gc-body b{color:#2c2820}
+html[data-theme="light"] .hud .pill{background:rgba(18,28,24,.62);border-color:rgba(255,255,255,.18)}
+html[data-theme="light"] .gc-foot{color:#6d624f;background:rgba(120,95,50,.07);border-top-color:rgba(90,70,40,.12)}
+html[data-theme="light"] .gc-art::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:#efe2c4;mix-blend-mode:screen;opacity:.38}
+html[data-theme="light"] .gc-tag{background:rgba(255,250,240,.85);color:#3a3020;border-color:rgba(90,70,40,.2)}
+html[data-theme="light"] .gcard.rare{border-color:#c9a24a;box-shadow:0 8px 20px rgba(90,70,40,.22),0 0 16px rgba(201,162,74,.3)}
+html[data-theme="light"] .gcard .stars{color:#a37b16;text-shadow:none}
+html[data-theme="light"] .gcard.back{background:radial-gradient(circle at 50% 45%,rgba(120,170,50,.22),transparent 60%),repeating-linear-gradient(45deg,rgba(110,150,40,.1) 0 2px,transparent 2px 10px),linear-gradient(150deg,#fbf3e2,#e9dcc3);border-color:rgba(110,150,40,.45)}
+html[data-theme="light"] #ov .cd{color:#2c2820}
+html[data-theme="light"] .hand-mini.empty{background:rgba(255,250,240,.6)}
+/* 淺色主題：棋盤格的建築插圖底與格子文字 */
+html[data-theme="light"] .cell .bg{filter:saturate(1.05)}
+html[data-theme="light"] .cell .ft small{color:#4a4234}
 html[data-theme="light"] .hud .pill{color:#f1f4ed;--tx:#f1f4ed;--mu:#c7d0d6}
 html[data-theme="light"] .hud .pill b{color:#fff}
 html[data-theme="light"] .board-pick .cbtn{--tx:#f1f4ed;--mu:#a6b3bc;color:#f1f4ed}
