@@ -355,6 +355,23 @@ def daytrade_simulator():
     return resp
 
 
+@gateway.get("/claw")
+@gateway.get("/claw/")
+def claw_simulator():
+    """娃娃機模擬器：3D 零食場、選物場、兌換場，台主參數與一鍵擺槍口（單一 HTML）。"""
+    html = (ROOT / "static" / "claw.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/claw"
+    head = (
+        f'<link rel="canonical" href="{canonical}">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>娃娃機模擬器</title>", "<title>娃娃機模擬器｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 _LANDING_IMAGE_EXTS = {".gif", ".jpg", ".jpeg", ".png", ".webp"}
 _LANDING_IMAGE_CACHE = "public, max-age=31536000, immutable"
 
