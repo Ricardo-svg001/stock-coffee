@@ -324,6 +324,9 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .gcard.rare{border-color:rgba(216,199,158,.75);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 18px rgba(216,199,158,.2)}
 .gcard.rare .gc-shine{opacity:.5;animation:foil 5s linear infinite}
 .gcard.rare:hover .gc-shine{opacity:1}
+.gcard.legend{border:1px solid transparent;background:linear-gradient(var(--card-bg,#101a17),var(--card-bg,#101a17)) padding-box,linear-gradient(135deg,#ffe27a,#ff9ad5,#8fd9ff,#c5f36b,#ffe27a) border-box;box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 26px rgba(255,226,122,.35)}
+.gcard.legend .gc-shine{opacity:.8;animation:foil 3.2s linear infinite}
+.gcard.legend .stars{color:#ffe27a;text-shadow:0 0 8px rgba(255,226,122,.7)}
 @keyframes foil{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
 .gcard:disabled{cursor:not-allowed;filter:saturate(.5) brightness(.75)}
 .gcard.back{cursor:default;min-height:0;aspect-ratio:5/7;background:radial-gradient(circle at 50% 45%,rgba(194,244,119,.2),transparent 60%),repeating-linear-gradient(45deg,rgba(194,244,119,.07) 0 2px,transparent 2px 10px),linear-gradient(150deg,#1d2c32,#101a20);border-color:rgba(194,244,119,.35);display:grid;place-items:center}
@@ -522,6 +525,7 @@ tr.out td{opacity:.45}.bk{display:inline-block;font-size:11px;font-weight:700;co
 .ach-ic{font-size:26px;width:36px;text-align:center}.ach-list b{display:block}.ach-list small{color:#aab9b2;font-size:12.5px}
 .ach-list em{margin-left:auto;font-style:normal;font-size:12px;color:#8fa199;white-space:nowrap}.ach-list li.on em{color:#c5f36b}
 .ach-q{display:block;font-style:normal;font-size:12px;color:#d8e8a8;margin-top:3px}
+.stat-btn{all:unset;box-sizing:border-box;cursor:pointer}.stat.stat-btn:hover{border-color:rgba(197,243,107,.55);box-shadow:0 0 16px rgba(197,243,107,.18)}.stat-btn span{color:#c5f36b}
 .meta-link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#c5f36b;border-bottom:1px dashed rgba(197,243,107,.5)}.meta-link:hover{color:#e9ffb8}
 .cards-panel{width:min(980px,100%)}.cg-h{font-size:14px;margin:16px 0 8px;color:#c9d8cf}
 .cg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.cg-grid .gcard{width:auto;cursor:default}
@@ -662,6 +666,7 @@ tr.out td{opacity:.45}.bk{display:inline-block;font-size:11px;font-weight:700;co
 <div id="rotate" role="alert" aria-live="assertive"><div class="rot-card"><div class="rot-phone" aria-hidden="true"><span></span></div><h2>請將手機轉為橫向</h2><p>股市大富翁需要橫向畫面，才能看清整個 40 格棋盤。<br>轉向後畫面會自動切換。</p><small>若轉了仍沒反應，請關閉手機的「直向鎖定」。</small></div></div>
 <div class="wrap">
 <details class="rules" id="rules"><summary>遊戲規則<span class="mu">收合</span></summary><ul>
+<li>正好踩到起點：額外獎勵 50，還可以再收購一家你已持股（至少 25%）公司的 25% 未發行股份。</li>
 <li>手牌：開局每人 3 張；經過起點抽 1 張。社會救助：總資產最少的玩家、最後一位跑完該圈的玩家，通過起點時各多抽 1 張（同一人可同時符合）；踩到事件格時觸發事件並抽 1 張；上限 5 張，滿了自動換成 80。每回合擲骰前可使用或賣出 1 張。防禦卡（毒藥丸、法務團隊）會自動觸發。</li>
 <li id="ruleNet">線上對戰：在開局畫面建立房間並分享邀請連結；朋友需由你從「分享」加入並給予可互動以上權限。沒人入座的位子由電腦遞補，離線玩家也由電腦接手。</li>
 <li>遊戲模式：普通模式的股價只受事件卡與策略卡影響；進階模式另加每回合結束時，每家公司各自出現 −10%～+10% 的漲跌。</li>
@@ -715,7 +720,7 @@ const CARDS={
  strike:{n:'工會罷工',t:'攻擊',w:2,d:'指定一個產業，所有公司停工到下回合結束'},
  seize:{n:'強制徵收',t:'攻擊',w:1,d:'以收購價強制買下對手一座交通建設'},
  pill:{n:'毒藥丸',t:'防禦',w:2,d:'自動觸發：擋下一次針對你的挖角或徵收'},
- stop:{n:'回到初心',t:'移動',w:2,d:'代替擲骰：直接繞行地圖一圈回到起點，領薪資、股利與手牌（正好踩到起點再加 50）'},
+ stop:{n:'回到初心',t:'移動',w:1,leg:1,d:'代替擲骰：直接繞行地圖一圈回到起點，領薪資、股利與手牌（正好踩到起點再加 50）'},
  legal:{n:'法務團隊',t:'防禦',w:2,d:'自動觸發：抵銷一張針對你的攻擊卡'},
  buyback:{n:'庫藏股',t:'經濟',w:2,d:'你持股 50% 以上的一家公司，基礎價值永久 +20%'},
  capup:{n:'現金增資',t:'經濟',w:2,d:'免費取得一家你持股 50% 以上公司的 25% 未發行股權（加蓋一棟）'},
@@ -1162,9 +1167,9 @@ const ico=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||I
 const TYPEI={移動:'route',攻擊:'zap',防禦:'shield',經濟:'coins'};
 const CARDI={fix:'target',rail:'train',short:'down',poach:'userplus',tax:'receipt',strike:'megaphone',seize:'landmark',pill:'shield',stop:'octagon',legal:'scale',buyback:'cycle',capup:'rocket',fund:'umbrella',bid:'filecheck'};
 const CID=Object.keys(CARDS);
-const rarity=id=>CARDS[id].w<=1?'★★★ 稀有':CARDS[id].w===2?'★★ 進階':'★ 基本';
+const rarity=id=>CARDS[id].leg?'★★★★ 傳奇':CARDS[id].w<=1?'★★★ 稀有':CARDS[id].w===2?'★★ 進階':'★ 基本';
 function cardHTML(id,o){o=o||{};const c=CARDS[id];if(!c)return '';
- return `<button type="button" class="gcard${c.w<=1?' rare':''}" data-t="${c.t}"${o.click?` onclick="${o.click}"`:''}${o.dis?' disabled':''} aria-label="${esc(cName(id))}：${esc(c.d)}">`+
+ return `<button type="button" class="gcard${c.w<=1?' rare':''}${c.leg?' legend':''}" data-t="${c.t}"${o.click?` onclick="${o.click}"`:''}${o.dis?' disabled':''} aria-label="${esc(cName(id))}：${esc(c.d)}">`+
   `<span class="gc-head"><span>${ico(TYPEI[c.t])}${c.t}卡</span><span class="gc-id">CARD · ${String(CID.indexOf(id)+1).padStart(3,'0')}</span></span>`+
   `<span class="gc-art">${cardArt(id)}${o.tag?`<span class="gc-tag">${o.tag}</span>`:''}</span>`+
   `<span class="gc-body"><b>${cName(id)}</b><small>${c.d}</small></span>`+
@@ -1287,7 +1292,7 @@ function lobbyHTML(){
  h+='</div></aside></div>';
  h+=`<section class="surface" aria-labelledby="roomsTitle"><div class="sec-head"><div><p class="kicker">${ico('globe')}Open Rooms</p><h2 id="roomsTitle">找一張空位，一起開局</h2><p>公開房間自由加入，每 10 秒更新。</p></div>`+
   (SITE?`<button type="button" onclick="loadRooms()">${ico('refresh')}<span>刷新</span></button>`:'')+`</div><div id="roomList"></div></section>`;
- h+=`<div class="stats">`+[[ico('grid'),NB,'格棋盤'],[ico('building'),CTRY.tw.co.length,'家虛構上市公司'],[ico('cards'),CID.length,'種策略卡牌'],[ico('map'),3,'國地標棋盤']].map(([i,n,l])=>`<div class="stat">${i}<div><strong>${n}</strong><span>${l}</span></div></div>`).join('')+'</div>';
+ h+=`<div class="stats">`+[[ico('grid'),NB,'格棋盤'],[ico('building'),CTRY.tw.co.length,'家虛構上市公司'],[ico('cards'),CID.length,'種策略卡牌・點我預覽'],[ico('map'),3,'國地標棋盤']].map(([i,n,l])=>l.includes('卡牌')?`<button type="button" class="stat stat-btn" onclick="toggleCards(true)">${i}<div><strong>${n}</strong><span>${l}</span></div></button>`:`<div class="stat">${i}<div><strong>${n}</strong><span>${l}</span></div></div>`).join('')+'</div>';
  return h;
 }
 function roomsHTML(){
@@ -1476,6 +1481,11 @@ function afterMove(){
    if(k)showCard(k,ask,P[T].ai);else ask();return}
   go();return;
  }
+ if(c.t==='c'){const p=P[T],L=comps().filter(o=>o.u[T]>=1&&held(o)<4); // 正好踩到起點：可再收購一家已持股（≥25%）公司的 25% 未發行股份
+  if(L.length){const k=cardInfo;cardInfo=null;
+   pend={t:'正好踩到起點：可再收購一家你已持股公司的 25% 未發行股份',o:L.map(o=>({l:`${o.name} 25%（→ ${o.u[T]===3&&held(o)===3?'地標':(held(o)+1)+' 棟'}）$${unit(o)}`,dis:p.cash<unit(o),fn:()=>{const pr=unit(o);p.cash-=pr;o.u[T]++;say(`${p.name} 起點加碼：以 ${pr} 收購 ${o.name} 25%`);
+     return {h:'起點',t:'起點加碼',d:`${esc(p.name)} 正好踩到起點，額外獎勵 50，並以 <b>$${pr}</b> 收購 ${o.name} 25%，現為 ${LV_NAME[o.lv]}`}}})).concat([{l:'不收購',fn:()=>k}])};
+   pendNext=showAndAct;resolvePend();return}}
  resolvePend();
 }
 function resolvePend(){
