@@ -355,11 +355,31 @@ def daytrade_simulator():
     return resp
 
 
+_CLAW_BUNDLE_RE = re.compile(r"^claw\.[0-9a-f]{8,}\.js$")
+
+
+def _claw_bundle():
+    """tools/claw 打包出的 static/claw/claw.<hash>.js（檔名含內容雜湊，可永久快取）。"""
+    found = sorted((ROOT / "static" / "claw").glob("claw.*.js"), key=lambda p: p.stat().st_mtime)
+    found = [p for p in found if _CLAW_BUNDLE_RE.match(p.name)]
+    if not found:
+        raise FileNotFoundError("static/claw/claw.<hash>.js missing; run: cd tools/claw && npm run build")
+    return found[-1]
+
+
+def _is_hashed_claw_bundle(name):
+    parts = Path(name).parts
+    return len(parts) == 2 and parts[0] == "claw" and bool(_CLAW_BUNDLE_RE.match(parts[1]))
+
+
 @gateway.get("/claw")
 @gateway.get("/claw/")
 def claw_simulator():
     """娃娃機模擬器：3D 零食場、選物場、兌換場，台主參數與一鍵擺槍口（單一 HTML）。"""
     html = (ROOT / "static" / "claw.html").read_text(encoding="utf-8")
+    bundle = _claw_bundle()
+    html = (html.replace("__CLAW_BUNDLE__", f"/static/claw/{bundle.name}")
+                .replace("__CLAW_BUNDLE_BYTES__", str(bundle.stat().st_size)))
     canonical = PUBLIC_ORIGIN + "/claw"
     head = (
         f'<link rel="canonical" href="{canonical}">\n'
@@ -385,6 +405,11 @@ def _is_versioned_landing_image(name):
 
 @gateway.get("/static/<path:name>")
 def static_file(name):
+    if _is_hashed_claw_bundle(name):
+        resp = send_from_directory(ROOT / "static", name, max_age=31536000,
+                                   mimetype="text/javascript; charset=utf-8")
+        resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
+        return resp
     if _is_versioned_landing_image(name):
         resp = send_from_directory(ROOT / "static", name, max_age=31536000)
         resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
@@ -396,7 +421,8 @@ def static_file(name):
 def _cache_versioned_landing_images(resp):
     path = (request.path or "").split("?", 1)[0]
     name = path.rsplit("/", 1)[-1]
-    if path.startswith("/static/") and _is_versioned_landing_image(name):
+    if path.startswith("/static/") and (_is_versioned_landing_image(name)
+                                        or _is_hashed_claw_bundle(path[len("/static/"):])):
         resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
     return resp
 

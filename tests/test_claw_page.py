@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import types
 
@@ -34,14 +35,35 @@ def test_claw_page_served():
         assert 'id="menu"' in html and 'id="hud"' in html and 'id="panel"' in html
 
 
+def test_claw_page_loads_self_hosted_bundle():
+    html = _get("/claw").get_data(as_text=True)
+    # 程式打包成單一檔、由本站提供；不再用 importmap / modulepreload 從 CDN 拼模組
+    assert "__CLAW_BUNDLE__" not in html and "__CLAW_BUNDLE_BYTES__" not in html
+    assert "importmap" not in html and "modulepreload" not in html
+    assert "cdn.jsdelivr.net" not in html
+    m = re.search(r"var url='(/static/claw/claw\.[0-9a-f]+\.js)',total=(\d+);", html)
+    assert m, "bundle url missing"
+    resp = _get(m.group(1))
+    assert resp.status_code == 200
+    assert "javascript" in resp.headers["Content-Type"]
+    assert "immutable" in resp.headers["Cache-Control"]
+    assert int(m.group(2)) == len(resp.get_data())
+    # 進度條與米色主題
+    assert 'id="loadBar"' in html and "__clawProgress" in html
+    assert "html.sc-light{" in html and "sc_theme" in html
+
+
 def test_claw_page_not_long_cached():
     assert _get("/claw").headers.get("Cache-Control") == "no-cache"
 
 
 def test_claw_machines_and_owner_presets():
     html = _get("/claw").get_data(as_text=True)
-    for name in ("零食場", "選物場", "兌換場", "佛心台主", "一般難度", "黑心台主", "一鍵擺好槍口"):
-        assert name in html, name
+    assert "一鍵擺好槍口" in html
+    url = re.search(r"var url='(/static/claw/claw\.[0-9a-f]+\.js)'", html).group(1)
+    js = _get(url).get_data(as_text=True)
+    for name in ("零食場", "選物場", "兌換場", "佛心台主", "一般難度", "黑心台主"):
+        assert name in js, name
 
 
 def test_landing_links_to_claw():

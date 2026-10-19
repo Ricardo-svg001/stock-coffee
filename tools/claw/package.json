@@ -1,0 +1,13 @@
+{
+  "name": "stock-coffee-claw",
+  "private": true,
+  "description": "娃娃機模擬器前端程式。npm run build 會打包成 static/claw/claw.<hash>.js",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "cannon-es": "0.20.0",
+    "esbuild": "0.24.0",
+    "three": "0.160.0"
+  }
+}
