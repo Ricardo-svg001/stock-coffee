@@ -315,6 +315,17 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .gc-body b{display:block;font:600 16px/1.35 var(--fd);color:#fff}
 .gc-body small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;height:calc(12px*1.65*4);margin-top:6px;color:#a5b6b4;font-size:12px;line-height:1.65}
 .gc-body b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dwrap.can{cursor:pointer;animation:dicePulse 1.6s ease-in-out infinite}
+.dwrap.can::after{content:'點擊骰子擲骰';position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;white-space:nowrap;font-size:12px;font-weight:700;color:#17240e;background:var(--ac,#c2f477);padding:3px 10px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.dwrap.can:hover{filter:drop-shadow(0 0 14px rgba(194,244,119,.75))}
+@keyframes dicePulse{0%,100%{filter:drop-shadow(0 0 4px rgba(194,244,119,.35))}50%{filter:drop-shadow(0 0 14px rgba(194,244,119,.8))}}
+.roll-tip{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--mu)}.roll-tip .ico{width:16px;height:16px}
+.hand-mini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;position:relative}
+.hand-mini.empty{display:block;padding:14px;text-align:center;color:var(--mu);border:1px dashed var(--bd);border-radius:10px}
+.hand-mini .gcard{border-radius:9px}.hand-mini .gc-head,.hand-mini .gc-foot,.hand-mini .gc-body small{display:none}
+.hand-mini .gc-art{height:46px}.hand-mini .gc-body{padding:5px 6px 6px}.hand-mini .gc-body b{font-size:11.5px}
+.hand-mini .gc-cnt{font-size:10px;padding:2px 5px;right:4px;top:4px}
+.hand-mini.used .gcard{opacity:.45}.hm-cap{grid-column:1/-1;font-size:12px;color:var(--mu)}
 .gc-cnt{position:absolute;right:8px;top:8px;z-index:3;font:800 13px/1 var(--fn);padding:4px 8px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f4b86b);color:#2a1a05;box-shadow:0 2px 8px rgba(0,0,0,.45)}
 #ov .cd.big .gc-body small{-webkit-line-clamp:unset;height:auto;display:block}
 .cg-cell>.gcard{flex:1}
@@ -933,7 +944,7 @@ const CARDS={
  poach:{n:'挖角',t:'攻擊',w:3,d:'以市價強制收購對手某公司的股份，最多 50%（地標除外）'},
  tax:{n:'查稅',t:'攻擊',w:2,d:'指定一名玩家繳納現金 20%（至少 150）'},
  strike:{n:'工會罷工',t:'攻擊',w:2,d:'指定一個產業，所有公司停工到下回合結束'},
- seize:{n:'強制徵收',t:'攻擊',w:2,d:'以收購價強制買下對手一座交通建設'},
+ seize:{n:'建設專家',t:'攻擊',w:2,d:'優先免費取得一座無主交通建設；若已全被佔走，以原價 200 向對手收購一座'},
  pill:{n:'毒藥丸',t:'防禦',w:2,d:'自動觸發：擋下一次針對你的挖角或徵收'},
  stop:{n:'回到初心',t:'移動',w:1,d:'代替擲骰：繞行一圈回到起點，領薪資、股利與手牌，再加 50'},
  legal:{n:'法務團隊',t:'防禦',w:2,d:'自動觸發：抵銷一張針對你的攻擊卡'},
@@ -1269,13 +1280,15 @@ function cardArt(id){
    for(let i=0;i<14;i++){const x=6+i*17+(i%3)*3,h=24+(i*7)%10;s+=Pa(`M${x} 130 Q${x} ${130-h} ${x+7} ${128-h} Q${x+14} ${130-h} ${x+14} 130Z`,ink)+Ci(x+7,120-h,5.5,ink);
     if(i%3===1)s+=R(x+5,94-h,2,26,'#2a2420')+R(x-3,84-h,18,11,'#e9dcc6',1,1)+R(x,88-h,12,2,'#b33a2a')}
    break;
-  case 'seize': // 紅光下的政府廊柱與法槌
-   d=g('g1','#1e0c10','#090a10')+rg('g2','#ff5a4a',.55)+g('g3','#d9cfc4','#7a6e66');
-   s=R(0,0,240,130,'url(#g1)')+glow(120,40,120,50,'g2',.8);
-   s+=Pa('M40 34 L120 6 L200 34Z','url(#g3)')+R(44,34,152,6,'#9a8e84');
-   for(let i=0;i<6;i++)s+=R(52+i*26,42,12,62,'url(#g3)')+R(52+i*26,42,3,62,'#fff',.25)+R(62+i*26,42,2,62,ink,.4);
-   s+=R(36,104,168,8,'#6e6258')+Pa('M0 112 L240 112 L240 130 L0 130Z','#0a0608');
-   s+=`<g transform="translate(150 70) rotate(-28)">`+R(-26,-9,52,18,'#2a1610',1,3)+R(-26,-9,52,4,'#7a4a30',.8,2)+R(-4,8,8,44,'#2a1610',1,2)+`</g>`+R(140,112,48,6,'#2a1610',1,2);
+  case 'seize': // 黃昏工地：塔式起重機吊起車站屋頂
+   d=g('g1','#2a1a10','#0b0a10')+rg('g2','#ffb36b',.6)+g('g3','#ffd99a','#c98a3a');
+   s=R(0,0,240,130,'url(#g1)')+glow(150,44,110,50,'g2',.8);
+   for(let i=0;i<8;i++)s+=R(0,100+i*4,240,1,'#ffd99a',.05);
+   s+=R(40,22,6,90,'url(#g3)')+R(40,22,150,5,'url(#g3)')+Pa('M43 22 L60 8 L70 22','none',1,stroke('#ffd99a',2));
+   for(let i=0;i<12;i++)s+=Pa(`M${46+i*12} 22 l6 5 l6 -5`,'none',.6,stroke('#c98a3a',1));
+   s+=R(150,27,1.5,30,'#e9e2d0')+Pa('M128 58 L174 58 L166 66 L136 66Z','#e4572e')+R(136,66,30,2,'#7a3a20');
+   s+=Pa('M96 86 L150 74 L204 86Z','#6e5a4a')+R(102,86,96,26,'#3a2c24')+R(110,92,14,20,'#ffe08a',.85)+R(132,92,14,20,'#ffe08a',.85)+R(154,92,14,20,'#ffe08a',.6)+R(176,92,14,20,'#ffe08a',.85);
+   s+=Pa('M0 112 L240 112 L240 130 L0 130Z','#120d0c')+R(0,116,240,2,'#8a7d68',.6)+R(0,122,240,2,'#8a7d68',.6);
    break;
   case 'pill': // 實驗室玻璃上的發光膠囊與防護罩
    d=g('h1','#06202a','#050a10')+rg('h2','#4fd0c8',.7)+g('h3','#e9fbff','#4fd0c8',1,0)+g('h4','#ff8a7a','#c63c4a',1,0);
@@ -1339,7 +1352,7 @@ function cardArt(id){
 }
 const ART_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="vgn" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs></svg>';
 /* ---------- 圖示與策略卡牌 ---------- */
-const IC={
+const IC={dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/>',
  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -1632,9 +1645,15 @@ function extraRoll(){ // 雙數：同一回合再擲一次（每回合限一次�
  ph='roll';menu='main';traveled=false;lot=null;auc=null;freeRide=false;render();
  showCard({h:'雙數',t:'再擲一次',d:`${esc(P[T].name)} 擲出雙數，這回合可以再擲一次骰子（每回合限一次）。`},()=>{if(P[T].ai)setTimeout(aiPre,400);else startTimer()},P[T].ai)}
 function startTurn(){P[T].dbl=false;P[T].dblUsed=false;ph='roll';menu='main';tendered=false;tExt=false;ED=null;deal=null;traveled=false;lot=null;auc=null;freeRide=false;P[T].played=false;render();
- if(P[T].ai)setTimeout(aiPre,700);else startTimer();}
+ if(P[T].ai)setTimeout(aiPre,700);else if(R>1||T>0)startTimer();} // 首位玩家的第一次擲骰不讀秒，點骰子開始
 function startTimer(sec){if(NET.mode==='guest')return;clearInterval(timer);TL=sec||20;left=TL;timer=setInterval(()=>{left--;
  if(left<=0){clearInterval(timer);if(ph==='roll')roll();else if(ph==='choice'){if(pend&&pend.hand){pend=null;pendNext=null;ph='roll';roll()}else{aiChoose();afterChoice()}}else if(ph==='travel')travelTo(null);else if(ph==='auction')bidPass();else if(ph==='act')A.idle();}else tick()},1000);tick();}
+const canRoll=()=>ph==='roll'&&!rolling&&P[T]&&ctrl(T)&&menu!=='tender';
+function diceClick(){if(canRoll())act('roll')}
+function handMini(p){ // 原本擲骰按鈕的位置改放手牌：點任一張打開手牌
+ if(!p.hand.length)return `<div class="hand-mini empty">目前沒有手牌</div>`;
+ const ids=[...new Set(p.hand)],dis=p.played;
+ return `<div class="hand-mini${dis?' used':''}">`+ids.map(id=>cardHTML(id,{click:dis?'':'openHand()',dis,cnt:p.hand.filter(h=>h===id).length})).join('')+`<span class="hm-cap">${dis?'本回合已出牌':`手牌 ${p.hand.length}/${HAND_MAX}・點卡牌使用或賣出`}</span></div>`}
 function tick(){const e=$('#tm');if(e)e.textContent=Number.isFinite(left)?'⏱ '+left:''}
 function stopTimer(){clearInterval(timer)}
 
@@ -1998,8 +2017,9 @@ function cardOpts(i,id){
   case 'tax':return P.map((q,j)=>j).filter(j=>j!==i&&!P[j].out).map(j=>use(`${P[j].emoji} ${P[j].name}（現金 ${P[j].cash}）`,()=>{const g=guard(j,['legal']);if(g)return blocked(j,g);
     const a=pay(j,-1,Math.max(150,Math.round(P[j].cash*.2)));return `${P[j].name} 被查稅，繳納 ${a}`}));
   case 'strike':return [0,1,2,3].map(k=>use(`${IND[k][0]}`,()=>{comps().forEach(c=>{if(c.ind===k)c.halt=R+1});return `${IND[k][0]}全面罷工：所有公司停工到下回合結束`}));
-  case 'seize':return B.filter(c=>c.t==='s'&&c.own>=0&&c.own!==i).map(c=>use(`${c.name}（${P[c.own].emoji}）$${STP}`,()=>{const j=c.own,g=guard(j,['pill','legal']);if(g)return blocked(j,g);
-    p.cash-=STP;P[j].cash+=STP;c.own=i;return `${p.name} 以 ${STP} 強制徵收 ${P[j].name} 的${c.name}`},p.cash<STP));
+  case 'seize':{const fr=B.filter(c=>c.t==='s'&&c.own<0);if(fr.length)return fr.map(c=>use(`免費取得 ${c.name}`,()=>{c.own=i;return `${p.name} 建設專家：免費取得無主的${c.name}，目前持有 ${stOf(i)} 座`}));
+   return B.filter(c=>c.t==='s'&&c.own>=0&&c.own!==i).map(c=>use(`${c.name}（${P[c.own].emoji}）$${STP}`,()=>{const j=c.own,g=guard(j,['pill','legal']);if(g)return blocked(j,g);
+    p.cash-=STP;P[j].cash+=STP;c.own=i;return `${p.name} 建設專家：以原價 ${STP} 向 ${P[j].name} 收購${c.name}`},p.cash<STP))}
   case 'buyback':return comps().filter(c=>c.u[i]>=2).map(c=>use(`${c.name}`,()=>{c.price=Math.round(c.price*1.2);return `${p.name} 實施庫藏股：${c.name} 基礎價值 +20%`}));
   case 'capup':return comps().filter(c=>c.u[i]>=2&&held(c)<4).map(c=>use(`${c.name} 取得 25%`,()=>{c.u[i]++;return `${p.name} 現金增資：免費取得 ${c.name} 25%，現為 ${LV_NAME[c.lv]}`}));
   case 'fund':return [use('使用',()=>{chg([6,6,6,6]);return `${nm}：四大產業股價 +6%`})];
@@ -2393,8 +2413,8 @@ function ctl(){
  if(['roll','act','choice','travel'].includes(ph)&&!ctrl(T))return wait(T);
  if(menu==='tender'&&['roll','act'].includes(ph))return tenderHTML();
  if(ph==='roll'){const hot=NET.mode==='off'&&P.filter(q=>!q.ai).length>1,note=(p.fix?`精準佈局：第一顆骰子固定為 ${p.fix}。`:'')+(hot?'同機輪流：看手牌前請其他人先別看螢幕。':'');
-  return `<div class="ctl-head"><b>${pc(p.color)}${p.emoji} ${esc(p.name)} 的回合${p.dblUsed&&!p.jail?'・再擲一次':''}</b><span id="tm" class="mu"></span></div>`+(p.jail?`<div class="jail-box">${ico('lock')}<div><b>停牌中</b><small>擲出雙數才能前進（第 ${p.jail}/3 次，第三次沒中會自動付 $${JAIL_FEE}），或先付 $${JAIL_FEE} 解除</small></div></div><div class="row"><button class="p" style="flex:1" onclick="act('roll')">擲骰（需雙數）</button><button style="flex:1" onclick="act('bail')"${p.cash<JAIL_FEE?' disabled':''}>支付 $${JAIL_FEE} 解除停牌</button></div>`:`<button class="p big" style="margin-top:10px" onclick="act('roll')">擲骰子</button>`)+
-   `<div class="hand-peek">${p.hand.length?`<span class="backs">${p.hand.map(backHTML).join('')}</span>`:''}`+b(`${ico('cards')} 查看手牌（${p.hand.length}/${HAND_MAX}）`,'openHand()',p.played||!p.hand.length)+(sellers(T).length?b(`${ico('handshake')} 發出要約${tendered?'（本回合已用）':''}`,'tenderOpen()',tendered):'')+b(`${ico('coins')} 抵押／贖回`,`showPlayer(${T})`)+'</div>'+
+  return `<div class="ctl-head"><b>${pc(p.color)}${p.emoji} ${esc(p.name)} 的回合${p.dblUsed&&!p.jail?'・再擲一次':''}</b><span id="tm" class="mu"></span></div>`+(p.jail?`<div class="jail-box">${ico('lock')}<div><b>停牌中</b><small>擲出雙數才能前進（第 ${p.jail}/3 次，第三次沒中會自動付 $${JAIL_FEE}），或先付 $${JAIL_FEE} 解除</small></div></div><div class="row"><button style="flex:1" onclick="act('bail')"${p.cash<JAIL_FEE?' disabled':''}>支付 $${JAIL_FEE} 解除停牌</button></div>`:'')+`<div class="roll-tip">${ico('dice')} 點擊棋盤中央的骰子擲骰${p.jail?'（需擲出雙數）':''}</div>`+handMini(p)+
+   `<div class="hand-peek">`+(sellers(T).length?b(`${ico('handshake')} 發出要約${tendered?'（本回合已用）':''}`,'tenderOpen()',tendered):'')+b(`${ico('coins')} 抵押／贖回`,`showPlayer(${T})`)+'</div>'+
    (note?`<div class="mu" style="font-size:12.5px;margin-top:8px">${note}</div>`:'')}
  if(ph==='choice'){
   if(pend.cards)return `<div class="ctl-head"><b>你的手牌</b><span id="tm" class="mu"></span></div><div class="mu" style="font-size:12.5px">擲骰前可使用或賣出 1 張；點一張卡牌選擇用法。防禦卡會在被攻擊時自動觸發。</div>`+
@@ -2480,7 +2500,7 @@ function render(){
   l.style.gridArea=`${Math.min(p1[0],p2[0])+1}/${Math.min(p1[1],p2[1])+1}/${Math.max(p1[0],p2[0])+2}/${Math.max(p1[1],p2[1])+2}`;bd.appendChild(l)}
  const m=document.createElement('div');m.id='mid';
  m.innerHTML=scene(CT,'m')+`<div class="hud"><div class="hrow"><span class="pill">${!ROUNDS?`第 <b>${R}</b> 回合・破產制`:(ROUNDS>12?`第 <b>${Math.ceil(Math.min(R,ROUNDS)/12)}</b> 年・`:'')+`第 <b>${Math.min(R,ROUNDS)}</b> / ${ROUNDS} 回合`}${MODE==='adv'?'・進階':''}</span>${maintRate()?`<span class="pill evp" title="每經過起點，每持有 25% 股權要繳的維護費">維護費 $${maintRate()}／25%</span>`:''}${ph==='roll'||rolling?'<span class="pill p7p">最常擲出 <b>7</b>：1/6</span>':''}${ev?`<span class="pill evp">${ev.name}</span>`:''}</div>`+
-  `<div class="dwrap${rolling?' toss':''}" id="dice">${diceHTML()}</div><div class="ixg">`+
+  `<div class="dwrap${rolling?' toss':''}${canRoll()?' can':''}" id="dice"${canRoll()?' onclick="diceClick()" role="button" tabindex="0" aria-label="點擊骰子擲骰" onkeydown="if(event.key===\'Enter\')diceClick()"':''}>${diceHTML()}</div><div class="ixg">`+
   [3,2,1,0].map(k=>{const tg=(ev?(ev.m[k]>1?'<em class="up">供需▲</em>':ev.m[k]<1?'<em class="dn">供需▼</em>':''):'')+(rd[k]>1?'<em class="up">研發▲</em>':rd[k]<1?'<em class="dn">研發▼</em>':'');
    return `<div class="ixc" style="--k:var(--c${k})"><div class="n">${IND[k][0]}${tg}</div><div class="v">${eff(k)}<span class="${last[k]>0?'up':last[k]<0?'dn':'mu'}">${last[k]?(last[k]>0?'▲':'▼')+Math.abs(last[k]):'—'}</span></div></div>`}).join('')+'</div></div>';
  bd.appendChild(m);
