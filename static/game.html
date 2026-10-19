@@ -313,7 +313,11 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .gc-tag{position:absolute;left:8px;bottom:8px;z-index:2;font-size:10.5px;padding:2px 7px;border-radius:5px;background:rgba(9,16,14,.72);border:1px solid rgba(255,255,255,.15);color:#dfe9d8}
 .gc-body{flex:1;padding:11px 12px 10px}
 .gc-body b{display:block;font:600 16px/1.35 var(--fd);color:#fff}
-.gc-body small{display:block;margin-top:6px;color:#a5b6b4;font-size:12px;line-height:1.65}
+.gc-body small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;height:calc(12px*1.65*4);margin-top:6px;color:#a5b6b4;font-size:12px;line-height:1.65}
+.gc-body b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-cnt{position:absolute;right:8px;top:8px;z-index:3;font:800 13px/1 var(--fn);padding:4px 8px;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#f4b86b);color:#2a1a05;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+#ov .cd.big .gc-body small{-webkit-line-clamp:unset;height:auto;display:block}
+.cg-cell>.gcard{flex:1}
 .gc-foot{display:flex;justify-content:space-between;gap:6px;padding:8px 12px;font-size:11px;color:#a6bca4;background:rgba(9,20,14,.27);border-top:1px solid rgba(255,255,255,.06)}
 .gc-foot .stars{color:var(--gold);letter-spacing:.06em}
 .gc-shine{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;mix-blend-mode:color-dodge;transition:opacity .3s;background:radial-gradient(farthest-corner circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),rgba(255,255,255,.08) 28%,transparent 55%),linear-gradient(115deg,transparent 18%,rgba(255,215,110,.32) 34%,rgba(130,255,200,.32) 44%,rgba(120,170,255,.32) 54%,rgba(230,140,255,.26) 62%,transparent 76%);background-size:100% 100%,240% 240%;background-position:center,var(--mx,50%) var(--my,50%)}
@@ -929,9 +933,9 @@ const CARDS={
  poach:{n:'挖角',t:'攻擊',w:3,d:'以市價強制收購對手某公司的股份，最多 50%（地標除外）'},
  tax:{n:'查稅',t:'攻擊',w:2,d:'指定一名玩家繳納現金 20%（至少 150）'},
  strike:{n:'工會罷工',t:'攻擊',w:2,d:'指定一個產業，所有公司停工到下回合結束'},
- seize:{n:'強制徵收',t:'攻擊',w:1,d:'以收購價強制買下對手一座交通建設'},
+ seize:{n:'強制徵收',t:'攻擊',w:2,d:'以收購價強制買下對手一座交通建設'},
  pill:{n:'毒藥丸',t:'防禦',w:2,d:'自動觸發：擋下一次針對你的挖角或徵收'},
- stop:{n:'回到初心',t:'移動',w:1,d:'代替擲骰：直接繞行地圖一圈回到起點，領薪資、股利與手牌（正好踩到起點再加 50）'},
+ stop:{n:'回到初心',t:'移動',w:1,d:'代替擲骰：繞行一圈回到起點，領薪資、股利與手牌，再加 50'},
  legal:{n:'法務團隊',t:'防禦',w:2,d:'自動觸發：抵銷一張針對你的攻擊卡'},
  buyback:{n:'庫藏股',t:'經濟',w:2,d:'你持股 50% 以上的一家公司，基礎價值永久 +20%'},
  capup:{n:'現金增資',t:'經濟',w:2,d:'免費取得一家你持股 50% 以上公司的 25% 未發行股權（加蓋一棟）'},
@@ -1382,7 +1386,7 @@ const rarity=id=>CARDS[id].leg?'★★★★ 傳奇':CARDS[id].w<=1?'★★★ �
 function cardHTML(id,o){o=o||{};const c=CARDS[id];if(!c)return '';
  return `<button type="button" class="gcard${c.w<=1?' rare':''}${c.leg?' legend':''}" data-t="${c.t}"${o.click?` onclick="${o.click}"`:''}${o.dis?' disabled':''} aria-label="${esc(cName(id))}：${esc(c.d)}">`+
   `<span class="gc-head"><span>${ico(TYPEI[c.t])}${c.t}卡</span><span class="gc-id">CARD · ${String(CID.indexOf(id)+1).padStart(3,'0')}</span></span>`+
-  `<span class="gc-art">${cardArt(id)}${o.tag?`<span class="gc-tag">${o.tag}</span>`:''}</span>`+
+  `<span class="gc-art">${cardArt(id)}${o.tag?`<span class="gc-tag">${o.tag}</span>`:''}${o.cnt>1?`<span class="gc-cnt" title="持有 ${o.cnt} 張">×${o.cnt}</span>`:''}</span>`+
   `<span class="gc-body"><b>${cName(id)}</b><small>${c.d}</small></span>`+
   `<span class="gc-foot"><span class="stars">${rarity(id)}</span><span>可換 $${CARD_SELL}</span></span><span class="gc-shine"></span></button>`}
 const backHTML=()=>'<span class="gcard back" aria-hidden="true"><b>股</b></span>';
@@ -1974,7 +1978,8 @@ function M(m){menu=m;render()}
 function drawId(){let w=Object.values(CARDS).reduce((a,c)=>a+c.w,0),r=Math.random()*w;for(const k in CARDS){r-=CARDS[k].w;if(r<0)return k}return 'bid'}
 function isLast(i){const t=total(i);return P.every((q,j)=>j===i||q.out||total(j)>=t)}
 function draw(i,n){const p=P[i];let got=0,cash=0;
- for(let k=0;k<n;k++){if(p.hand.length<HAND_MAX){p.hand.push(drawId());got++}else{p.cash+=CARD_SELL;cash+=CARD_SELL}}
+ for(let k=0;k<n;k++){if(p.hand.length<HAND_MAX){const id=drawId();p.hand.push(id);got++;const c=p.hand.filter(h=>h===id).length;
+  if(c>1&&!SIM){say(`${p.name} 抽到重複的「${cName(id)}」，目前 ×${c}`);if(typeof localHuman==='function'&&localHuman(i))fx(`🃏 ${cName(id)} ×${c}`,'抽到重複的卡牌')}}else{p.cash+=CARD_SELL;cash+=CARD_SELL}}
  if(got)say(`${p.name} 抽了 ${got} 張手牌`+(n>1?'（含社會救助）':''));if(cash)say(`${p.name} 手牌已滿，自動換成現金 ${cash}`);}
 function guard(j,kinds){if(SIM||j<0)return null;const h=P[j].hand;for(const k of kinds){const x=h.indexOf(k);if(x>=0){h.splice(x,1);return CARDS[k].n}}return null}
 const majorOther=(c,i)=>{let j=-1,m=0;c.u.forEach((u,k)=>{if(k!==i&&u>m){m=u;j=k}});return j};
@@ -2393,7 +2398,7 @@ function ctl(){
    (note?`<div class="mu" style="font-size:12.5px;margin-top:8px">${note}</div>`:'')}
  if(ph==='choice'){
   if(pend.cards)return `<div class="ctl-head"><b>你的手牌</b><span id="tm" class="mu"></span></div><div class="mu" style="font-size:12.5px">擲骰前可使用或賣出 1 張；點一張卡牌選擇用法。防禦卡會在被攻擊時自動觸發。</div>`+
-   '<div class="hand">'+pend.o.map((x,k)=>x.cid?cardHTML(x.cid,{click:`choose(${k})`}):'').join('')+'</div><div class="row">'+pend.o.map((x,k)=>x.cid?'':b(x.l,`choose(${k})`,x.dis)).join('')+'</div>';
+   '<div class="hand">'+pend.o.map((x,k)=>x.cid?cardHTML(x.cid,{click:`choose(${k})`,cnt:P[T].hand.filter(h=>h===x.cid).length}):'').join('')+'</div><div class="row">'+pend.o.map((x,k)=>x.cid?'':b(x.l,`choose(${k})`,x.dis)).join('')+'</div>';
   if(pend.cid&&CARDS[pend.cid])return `<div class="ctl-head"><b>${cName(pend.cid)}：選擇用法</b><span id="tm" class="mu"></span></div><div class="hand-pick">${cardHTML(pend.cid,{click:`previewCard('${pend.cid}')`})}<div class="row">`+pend.o.map((x,k)=>b(x.l,`choose(${k})`,x.dis,!x.back&&!x.close)).join('')+'</div></div>';
   return `<div class="ctl-head"><b>${pend.t}</b><span id="tm" class="mu"></span></div><div class="row">`+pend.o.map((x,k)=>b(x.l,`choose(${k})`,x.dis,!x.back&&!x.close)).join('')+'</div>';
  }

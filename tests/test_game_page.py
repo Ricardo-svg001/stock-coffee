@@ -279,3 +279,9 @@ def test_light_theme_card_odds_and_tax_min():
     assert 'html[data-theme="light"]{color-scheme:light}' in html and "function toggleTheme()" in html and "sc_theme" in html
     assert "機率合計" in html and "Math.max(150,Math.round(P[j].cash*.2))" in html
     assert "fund:{n:'救市資金',t:'經濟',w:2," in html
+
+
+def test_card_uniform_size_and_duplicate_badge():
+    html = _get("/game").get_data(as_text=True)
+    assert "seize:{n:'強制徵收',t:'攻擊',w:2," in html
+    assert "-webkit-line-clamp:4" in html and 'class="gc-cnt"' in html and "抽到重複的卡牌" in html
