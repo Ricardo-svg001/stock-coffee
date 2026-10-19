@@ -317,6 +317,25 @@ def stock_monopoly_game():
     return resp
 
 
+@gateway.get("/life")
+@gateway.get("/life/")
+def life_quality_calculator():
+    """生活品質計算器：依家庭型態與年收分配食衣住行育樂，反推房價、車價與各地可買坪數。"""
+    html = (ROOT / "static" / "life.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/life"
+    head = (
+        '<meta name="description" content="輸入稅前或實領年收，依家庭型態算出每月食衣住行育樂與投資預算，反推買得起的房價、車價，以及各縣市行政區可買或可租的坪數。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="生活品質計算器｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>生活品質計算器</title>", "<title>生活品質計算器｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 _LANDING_IMAGE_EXTS = {".gif", ".jpg", ".jpeg", ".png", ".webp"}
 _LANDING_IMAGE_CACHE = "public, max-age=31536000, immutable"
 

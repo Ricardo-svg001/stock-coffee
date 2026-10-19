@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>生活品質計算器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+html{background:var(--paper)}body{margin:0}[hidden]{display:none!important}
+
+/* Layout: 家計簿式 — 首頁為戶況問卷，計算器為雙欄帳面；手機改單欄。配色對齊 Stock Coffee：深色（預設）與米色 */
+:root{
+  --paper:#0c1218; --glow:rgba(194,244,119,.07); --sheet:#16212a; --sheet-2:#1b2830; --ink:#f1f4ed; --ink-2:#a6b3bc; --rule:rgba(255,255,255,.11);
+  --accent:#c2f477; --accent-ink:#17240e; --accent-soft:rgba(194,244,119,.12); --gold:#d8c79e; --seal:#ff7a70; --warn-bg:rgba(255,122,112,.13); --ok:#58d39a;
+  --c1:#f4b86b; --c2:#b39af5; --c3:#7fa8ff; --c4:#4fd0c8; --c5:#d8c79e; --c6:#ff7a70; --c9:#ffe27a; --c7:#58d39a; --c8:#7e8d97;
+  --f-display:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-body:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --paper:#f1ece3; --glow:rgba(92,140,20,.06); --sheet:#e8e1d3; --sheet-2:#e5dccd; --ink:#2c2820; --ink-2:#6d624f; --rule:rgba(30,27,21,.11);
+  --accent:#5c8c14; --accent-ink:#f2eee6; --accent-soft:rgba(92,140,20,.12); --gold:#635948; --seal:#891c14; --warn-bg:rgba(137,28,20,.08); --ok:#2a8f5d;
+  --c1:#b9771f; --c2:#7a5cc4; --c3:#3d6fd1; --c4:#1f8f88; --c5:#8a7a4f; --c6:#c0473c; --c9:#b8901a; --c7:#2f9a66; --c8:#8a8072;
+  color-scheme:light}}
+:root[data-theme="light"]{
+  --paper:#f1ece3; --glow:rgba(92,140,20,.06); --sheet:#e8e1d3; --sheet-2:#e5dccd; --ink:#2c2820; --ink-2:#6d624f; --rule:rgba(30,27,21,.11);
+  --accent:#5c8c14; --accent-ink:#f2eee6; --accent-soft:rgba(92,140,20,.12); --gold:#635948; --seal:#891c14; --warn-bg:rgba(137,28,20,.08); --ok:#2a8f5d;
+  --c1:#b9771f; --c2:#7a5cc4; --c3:#3d6fd1; --c4:#1f8f88; --c5:#8a7a4f; --c6:#c0473c; --c9:#b8901a; --c7:#2f9a66; --c8:#8a8072;
+  color-scheme:light}
+*{box-sizing:border-box}
+body{background:radial-gradient(900px 520px at 80% -10%,var(--glow),transparent 70%) var(--paper);background-attachment:fixed;color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;max-width:1120px;margin:0 auto 12px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding-bottom:14px}
+h1{font-family:var(--f-display);font-size:2rem;font-weight:700;letter-spacing:.04em;margin:0;line-height:1.15;text-wrap:balance}
+.seal{color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 12px;font-size:.8rem;letter-spacing:.08em;display:inline-block}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:24px;min-width:0}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{font-family:var(--f-display);font-size:1.15rem;font-weight:700;margin:0}
+.label{font-size:.78rem;letter-spacing:.08em;color:var(--ink-2)}
+.field{display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--sheet-2)}
+.seg button{flex:1;padding:7px 10px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.seg.sm button{padding:4px 10px;font-size:.8rem}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+.money{display:flex;align-items:center;border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2)}
+.money span{padding:0 10px;color:var(--ink-2);font-size:.85rem;white-space:nowrap}
+.money input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font-family:var(--f-num);font-size:1.3rem;padding:8px 10px 8px 0;text-align:right}
+.ledger{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.ledger div{display:flex;justify-content:space-between;gap:8px}
+.ledger .tot{border-top:1px solid var(--rule);padding-top:6px;font-weight:700;color:var(--accent)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.alloc{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:10px 1fr 52px;gap:6px 10px;align-items:center}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.row label{font-size:.9rem}
+.row .pct{font-family:var(--f-num);text-align:right;font-size:.9rem}
+.row input[type=range]{grid-column:2/4;width:100%;accent-color:var(--accent)}
+.sum{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:6px;background:var(--accent-soft);font-size:.9rem}
+.sum.bad{background:var(--warn-bg);color:var(--seal)}
+.btn{border:1px solid var(--rule);background:transparent;color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:1rem;padding:12px 22px;font-weight:500}
+.headline{display:flex;flex-wrap:wrap;gap:28px;align-items:baseline}
+.headline .big{font-family:var(--f-num);font-size:2.2rem;line-height:1}
+.headline small{display:block;color:var(--ink-2);font-size:.8rem}
+.bar{display:flex;height:16px;border-radius:3px;overflow:hidden;background:var(--rule)}
+.bar i{display:block;height:100%}
+.tablebox{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:9px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--ink-2);font-size:.78rem;letter-spacing:.06em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.figure{font-family:var(--f-num);font-size:1.9rem;line-height:1.15;color:var(--accent)}
+.figure.bad{color:var(--seal);font-size:1.1rem;font-family:var(--f-body)}
+.note{font-size:.82rem;color:var(--ink-2);margin:0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:.88rem}
+.kv span:nth-child(even){font-family:var(--f-num);text-align:right}
+.kv .txt{font-family:var(--f-body)!important}
+.inline-in{display:flex;gap:12px;flex-wrap:wrap}
+.inline-in label{display:flex;flex-direction:column;gap:2px;font-size:.78rem;color:var(--ink-2);flex:1;min-width:110px}
+.inline-in input,.inline-in select{border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2);color:var(--ink);font-family:var(--f-num);padding:5px 8px;font-size:.95rem;width:100%}
+.inline-in select{font-family:var(--f-body)}
+footer{font-size:.8rem;color:var(--ink-2);max-width:80ch;display:flex;flex-direction:column;gap:6px}
+footer p{margin:0}
+.famchip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.9rem}
+.famchip b{font-size:.95rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:2px 10px;border-radius:999px}
+.pill{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);letter-spacing:.04em}
+.pill.pro{background:var(--accent);color:var(--accent-ink)}
+.pricegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pricegrid div{border:1px solid var(--rule);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.pricegrid b{font-family:var(--f-num);font-size:1.35rem;font-weight:500}
+.pricegrid small{color:var(--ink-2);font-size:.75rem}
+.verdict{padding:10px 12px;border-radius:6px;font-size:.88rem;background:var(--accent-soft)}
+.verdict.bad{background:var(--warn-bg);color:var(--seal)}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:420px){.split,.pricegrid{grid-template-columns:minmax(0,1fr)}}
+
+/* 首頁問卷 */
+.intro{max-width:720px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+.intro h1{font-size:2.6rem}
+.lede{font-size:1.05rem;color:var(--ink-2);margin:0;max-width:60ch}
+.q{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--rule);padding-top:20px}
+.q h2{display:flex;gap:12px;align-items:baseline}
+.q h2 .step{font-family:var(--f-num);font-size:.85rem;color:var(--gold)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.choice{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--rule);border-radius:12px;background:var(--sheet);color:var(--ink);padding:14px 16px;font:inherit;cursor:pointer}
+.choice b{font-size:1.15rem;font-weight:700}
+.choice span{font-size:.8rem;color:var(--ink-2)}
+.choice:hover{border-color:var(--accent)}
+.choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:16px 20px}
+.summary p{margin:0;font-size:.92rem}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:flex-grow .25s}.choice{transition:background .15s,border-color .15s}}
+.home-link{margin-right:auto;color:var(--ink-2);text-decoration:none;font-size:.88rem;padding:6px 10px;border-radius:8px}
+.home-link:hover,.home-link:focus-visible{color:var(--ink);background:var(--accent-soft)}
+</style><script>try{document.documentElement.dataset.theme=localStorage.getItem('sc_theme')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script></head><body>
+<div class="topbar">
+  <!--home-->
+  <div class="seg sm" role="group" aria-label="外觀">
+    <button id="th-dark" type="button" aria-pressed="false">深色</button>
+    <button id="th-light" type="button" aria-pressed="false">米色</button>
+  </div>
+</div>
+
+<!-- ===== 首頁：家庭型態 ===== -->
+<div class="wrap" id="home">
+  <div class="intro">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <span class="seal" style="align-self:flex-start">115 年度稅制</span>
+      <h1>生活品質計算器</h1>
+      <p class="lede">先告訴我們你的家庭型態。成人與小孩人數會改變所得稅、健保眷屬保費，以及食衣住行育樂的建議比例。</p>
+    </div>
+
+    <section class="q">
+      <h2><span class="step">01</span>婚姻狀態</h2>
+      <div class="choices" id="q-married">
+        <button class="choice" type="button" data-v="0"><b>單身</b><span>自己一人申報</span></button>
+        <button class="choice" type="button" data-v="1"><b>已婚</b><span>夫妻合併申報</span></button>
+      </div>
+    </section>
+
+    <section class="q" id="sec-dual" hidden>
+      <h2><span class="step">02</span>家中收入</h2>
+      <div class="choices" id="q-dual">
+        <button class="choice" type="button" data-v="1"><b>雙薪</b><span>夫妻都有薪資收入</span></button>
+        <button class="choice" type="button" data-v="0"><b>單薪</b><span>一人工作，配偶為健保眷屬</span></button>
+      </div>
+    </section>
+
+    <section class="q">
+      <h2><span class="step" id="st-kids">02</span>扶養小孩人數</h2>
+      <div class="choices" id="q-kids">
+        <button class="choice" type="button" data-v="0"><b>沒有</b><span>不扶養子女</span></button>
+        <button class="choice" type="button" data-v="1"><b>1 位</b><span>未成年子女</span></button>
+        <button class="choice" type="button" data-v="2"><b>2 位</b><span>未成年子女</span></button>
+        <button class="choice" type="button" data-v="3"><b>3 位</b><span>未成年子女</span></button>
+      </div>
+    </section>
+
+    <section class="q" id="sec-u6" hidden>
+      <h2><span class="step" id="st-u6">03</span>其中 6 歲以下有幾位</h2>
+      <div class="choices" id="q-u6"></div>
+      <p class="note">6 歲以下子女另有幼兒學前特別扣除額：第 1 位 15 萬，第 2 位起每位 22.5 萬。</p>
+    </section>
+
+    <div class="summary">
+      <p id="home-sum"></p>
+      <button class="btn primary" id="go" type="button">進入計算器</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 計算器 ===== -->
+<div class="wrap" id="calc" hidden>
+  <header>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>生活品質計算器</h1>
+      <div class="famchip"><b id="fam-label"></b><button class="btn" id="back" type="button">修改家庭型態</button></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="seg" role="group" aria-label="版本">
+        <button id="ed-basic" type="button" aria-pressed="true">基本版</button>
+        <button id="ed-pro" type="button" aria-pressed="false">專業版</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-label="輸入">
+      <div class="field">
+        <span class="label">收入類型</span>
+        <div class="seg" role="group">
+          <button id="m-gross" type="button" aria-pressed="true">稅前年收</button>
+          <button id="m-net" type="button" aria-pressed="false">實領年收</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="inc1" id="inc1-label"></label>
+        <div class="money"><span>NT$</span><input id="inc1" inputmode="numeric" value="1,000,000"></div>
+      </div>
+      <div class="field" id="f-inc2" hidden>
+        <label class="label" for="inc2" id="inc2-label"></label>
+        <div class="money"><span>NT$</span><input id="inc2" inputmode="numeric" value="700,000"></div>
+      </div>
+
+      <div class="ledger" id="ledger"></div>
+
+      <div class="field">
+        <span class="label">主要交通方式</span>
+        <div class="seg" role="group">
+          <button id="tr-car" type="button" data-t="car">開汽車</button>
+          <button id="tr-moto" type="button" data-t="moto">騎機車</button>
+          <button id="tr-transit" type="button" data-t="transit">大眾運輸</button>
+        </div>
+        <p class="note" id="tr-note"></p>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>開銷比例</h2>
+        <button class="btn" id="reset" type="button">恢復建議比例</button>
+      </div>
+      <div class="alloc" id="alloc"></div>
+      <div class="sum" id="sum"></div>
+    </section>
+
+    <div class="col">
+      <section class="panel">
+        <div class="headline">
+          <div><small>全家每月可支配</small><span class="big num" id="h-month"></span></div>
+          <div><small>每人每月</small><span class="big num" id="h-pp" style="font-size:1.5rem"></span></div>
+          <div><small>全家每年實領</small><span class="big num" id="h-year" style="font-size:1.5rem"></span></div>
+        </div>
+        <div class="bar" id="bar" aria-hidden="true"></div>
+        <div class="tablebox">
+          <table>
+            <thead><tr><th>項目</th><th>比例</th><th>每月</th><th>每年</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 專業版：居住區域 -->
+      <section class="panel" id="pro-panel" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>居住區域的房價與租金</h2><span class="pill pro">專業版</span>
+        </div>
+        <div class="inline-in">
+          <label for="county">縣市<select id="county"></select></label>
+          <label for="district">行政區<select id="district"></select></label>
+        </div>
+        <div class="field">
+          <span class="label">建物型態</span>
+          <div class="seg" role="group">
+            <button id="bt-tower" type="button" aria-pressed="true">大樓／華廈（有電梯）</button>
+            <button id="bt-walk" type="button" aria-pressed="false">公寓（無電梯）</button>
+          </div>
+        </div>
+        <div class="pricegrid">
+          <div><small>每坪買價</small><b id="pp-price"></b><small id="pp-price-sub"></small></div>
+          <div><small>每坪月租</small><b id="pp-rent"></b><small id="pp-rent-sub"></small></div>
+        </div>
+        <div class="split">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span class="label">用「住」預算買房</span>
+            <div class="figure" id="buy-ping"></div>
+            <div class="kv" id="buy-kv"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span class="label">用「住」預算租屋</span>
+            <div class="figure" id="rent-ping"></div>
+            <div class="kv" id="rent-kv"></div>
+          </div>
+        </div>
+        <div class="verdict" id="verdict"></div>
+      </section>
+
+      <div class="cards">
+        <section class="panel">
+          <h2>買得起的房價</h2>
+          <div><span class="label">以「住」預算付房貸</span><div class="figure" id="house"></div></div>
+          <div class="kv" id="house-kv"></div>
+          <p class="note">貸款 7 成、30 年、年利率 2.5%，本息平均攤還。</p>
+        </section>
+
+        <section class="panel" id="move-panel">
+          <h2 id="move-title"></h2>
+          <div><span class="label" id="move-label"></span><div class="figure" id="move-fig"></div></div>
+          <div class="inline-in" id="car-in">
+            <label for="carRate">車貸年利率 %（預設 7）<input id="carRate" inputmode="decimal" value="7"></label>
+            <label for="fuel">月油錢<input id="fuel" inputmode="numeric" value="3,000"></label>
+            <label for="park">月停車費<input id="park" inputmode="numeric" value="0"></label>
+          </div>
+          <div class="kv" id="move-kv"></div>
+          <p class="note" id="move-note"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p id="foot"></p>
+    <p id="foot-pro" hidden>房價：toestate.tw 各縣市與行政區近一年成交中位單價（內政部實價登錄，資料完整至 2026 年 7 月）。租金與建物型態價差：housetw.com 實價雷達、租屋雷達（內政部實價登錄，截至 2026 年第三季）。建物型態以各縣市的大樓、華廈、公寓中位價相對全市中位的比例推估，偏遠鄉鎮成交量少，數字僅供參考。</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString("zh-TW");
+const wan=n=>(n/10000).toLocaleString("zh-TW",{maximumFractionDigits:1})+" 萬";
+const parse=s=>Math.max(0,Number(String(s).replace(/[^\d.]/g,""))||0);
+
+// ---------- 外觀 ----------
+let theme=null;
+try{theme=localStorage.getItem("sc_theme");}catch(e){}
+if(theme!=="light")theme="dark";
+function applyTheme(){
+  const sys=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
+  const t=theme||document.documentElement.dataset.theme||sys;
+  if(theme) document.documentElement.dataset.theme=theme;
+  $("th-light").setAttribute("aria-pressed",t==="light");$("th-dark").setAttribute("aria-pressed",t==="dark");
+}
+function setTheme(t){theme=t;try{localStorage.setItem("sc_theme",t);}catch(e){}applyTheme();}
+$("th-light").onclick=()=>setTheme("light");$("th-dark").onclick=()=>setTheme("dark");
+applyTheme();
+
+// ---------- 狀態 ----------
+const fam={married:0,dual:1,kids:0,u6:0};
+const st={mode:"gross",edition:"basic",transport:"moto",county:"臺北市",district:"",btype:"tower"};
+
+// ---------- 115 年度稅制 ----------
+const EX=101000, EX_KID=151500, STD=136000, SAL=227000;
+const BR=[[610000,.05],[1380000,.12],[2770000,.20],[5190000,.30],[Infinity,.40]];
+function prog(n){if(n<=0)return 0;let t=0,p=0;for(const[c,r]of BR){if(n>p)t+=(Math.min(n,c)-p)*r;p=c;}return t;}
+function preschool(u){return u<=0?0:150000+(u-1)*225000;}
+function householdTax(g1,g2){
+  const sd=fam.married?STD*2:STD, exAll=EX*(1+fam.married)+EX_KID*fam.kids, ps=preschool(fam.u6), sal=x=>Math.min(SAL,x);
+  const A=prog(g1+g2-exAll-sd-ps-sal(g1)-sal(g2));
+  if(!(fam.married&&fam.dual&&g2>0)) return A;
+  const sep=(a,b)=>prog(b-EX-sal(b))+prog(a-(exAll-EX)-sd-ps-sal(a));
+  return Math.min(A,sep(g1,g2),sep(g2,g1));
+}
+function insurance(g,deps){const m=g/12;return {labor:Math.min(m,45800)*0.025*12, health:Math.min(m,219500)*0.01551*12*(1+Math.min(deps,3))};}
+function household(g1,g2){
+  const dual=fam.married&&fam.dual; let d1=0,d2=0;
+  if(dual){ if(g2<=g1) d2=fam.kids; else d1=fam.kids; } else d1=fam.kids+(fam.married?1:0);
+  const i1=insurance(g1,d1), i2=dual?insurance(g2,d2):{labor:0,health:0};
+  const tax=householdTax(g1,dual?g2:0), gross=g1+(dual?g2:0);
+  const labor=i1.labor+i2.labor, health=i1.health+i2.health;
+  return {gross,labor,health,tax,net:gross-labor-health-tax};
+}
+function fromNet(n1,n2){const tot=n1+n2; if(tot<=0) return household(0,0);
+  let lo=1,hi=2.5;for(let i=0;i<60;i++){const k=(lo+hi)/2; household(n1*k,n2*k).net<tot?lo=k:hi=k;}return household(n1*lo,n2*lo);}
+
+// ---------- 開銷項目 ----------
+const CATS=[
+  {k:"food",n:"食",d:"三餐、飲料、日用品",c:"--c1"},
+  {k:"cloth",n:"衣與保養",d:"服飾、美容、保養品",c:"--c2"},
+  {k:"house",n:"住",d:"房貸或房租",c:"--c3"},
+  {k:"move",n:"行",d:"養車、油錢、交通",c:"--c4"},
+  {k:"learn",n:"育（進修）",d:"課程、書籍、證照",c:"--c5"},
+  {k:"fun",n:"樂",d:"旅遊、社交、娛樂",c:"--c6"},
+  {k:"child",n:"育兒",d:"托育、學費、才藝、尿布奶粉",c:"--c9"},
+  {k:"invest",n:"投資",d:"股票、ETF、儲蓄",c:"--c7"},
+  {k:"emerg",n:"緊急預備金",d:"醫療、意外、失業緩衝",c:"--c8"}
+];
+//            食  衣  住  行 進修 樂 育兒 投資 預備
+const PRESET={
+  single:[15,10,33,10,5,10, 0,12,5], couple:[15,8,33,10,4,10, 0,15,5],
+  kids1: [16, 7,30,10,3, 7,12,10,5], kids2: [17,6,28, 9,2, 6,18, 9,5], kids3:[18,5,27,8,2,5,22,8,5]
+};
+const MOVE={car:14,moto:6,transit:4};
+const TR_NOTE={car:"「行」預設 14%，含車貸、稅、保險、保養、油錢與停車。",moto:"「行」預設 6%，含機車稅、保險、保養與油錢。",transit:"「行」預設 4%，以 TPASS 等定期票為主，偶爾搭計程車。"};
+let P={};
+const presetKey=()=>fam.kids>0?"kids"+fam.kids:(fam.married?"couple":"single");
+function shiftMove(target){ // 調整「行」並由投資（不足再由樂）吸收差額
+  let diff=target-P.move; P.move=target; P.invest-=diff;
+  if(P.invest<0){P.fun+=P.invest;P.invest=0;} if(P.fun<0){P.food+=P.fun;P.fun=0;}
+}
+function applyPreset(){PRESET[presetKey()].forEach((v,i)=>P[CATS[i].k]=v);shiftMove(MOVE[st.transport]);}
+
+// ---------- 房價租金資料 ----------
+// now：近一年中位單價（萬/坪，toestate）；h：[全市, 住宅大樓, 華廈, 公寓] 單價中位（housetw）；r：同序之租金中位（元/坪/月）
+const COUNTY={
+ "臺北市":{now:81.0,h:[65.6,72.6,66.1,53.4],r:[1435,1540,1379,1117]},
+ "新北市":{now:47.3,h:[34.8,37.4,30.1,32.1],r:[780,747,701,797]},
+ "桃園市":{now:29.6,h:[20.7,23.5,18.4,13.3],r:[552,536,579,509]},
+ "臺中市":{now:30.7,h:[21.9,23.5,18.6,16.0],r:[664,645,691,618]},
+ "臺南市":{now:25.5,h:[16.9,18.9,16.3,10.2],r:[605,582,621,463]},
+ "高雄市":{now:27.6,h:[18.8,20.1,15.7,11.9],r:[625,625,668,493]},
+ "基隆市":{now:20.4,h:[15.6,18.2,17.2,11.6],r:[466,526,426,440]},
+ "新竹市":{now:38.2,h:[23.1,24.9,21.7,15.3],r:[701,681,674,512]},
+ "新竹縣":{now:37.5,h:[20.7,23.8,18.2,11.3],r:[658,542,684,536]},
+ "宜蘭縣":{now:22.6,h:[17.6,25.2,18.6,11.7],r:[489,516,489,407]},
+ "苗栗縣":{now:22.8,h:[15.4,17.1,15.6,9.2],r:[512,506,542,403]},
+ "彰化縣":{now:22.5,h:[16.2,18.1,17.8,11.8],r:[516,450,588,483]},
+ "南投縣":{now:20.6,h:[15.1,16.1,16.2,9.7],r:[489,446,529,466]},
+ "雲林縣":{now:19.4,h:[13.1,13.3,14.3,7.7],r:[750,496,893,334]},
+ "嘉義市":{now:21.1,h:[14.6,11.0,13.5,9.0],r:[499,397,588,400]},
+ "嘉義縣":{now:20.6,h:[12.4,14.8,15.6,7.2],r:[615,724,645,367]},
+ "屏東縣":{now:18.1,h:[12.9,8.9,15.6,8.2],r:[536,383,552,433]},
+ "花蓮縣":{now:20.1,h:[15.4,15.7,15.4,10.6],r:[539,522,549,400]},
+ "臺東縣":{now:19.3,h:[13.1,16.2,11.4,9.6],r:[572,545,575,430]},
+ "金門縣":{now:22.6,h:[20.3,28.8,21.5,19.1],r:[456,null,453,446]},
+ "澎湖縣":{now:15.5,h:[13.5,null,14.9,11.9],r:[992,null,942,780]}
+};
+// 行政區：名稱:近一年中位單價(萬/坪):每坪月租(元)，缺值以 - 表示
+const DIST={
+ "臺北市":"大安:106.2:2080 中正:98.0:1745 松山:90.2:1759 信義:87.5:1892 中山:84.1:1761 南港:81.6:1235 大同:79.8:1744 內湖:72.2:1316 士林:69.5:1471 萬華:66.6:1483 北投:63.8:1161 文山:62.7:1181",
+ "新北市":"板橋:59.6:1233 永和:59.1:1354 三重:58.3:1190 中和:53.8:1096 蘆洲:51.5:873 新莊:51.0:914 土城:48.9:857 新店:48.0:1013 林口:47.1:782 汐止:42.4:817 泰山:41.5:766 三峽:40.4:714 五股:39.9:669 樹林:38.7:689 深坑:34.3:688 淡水:33.0:685 鶯歌:32.1:577 八里:28.3:546 石碇:19.9:591 烏來:18.3:846 金山:15.4:435 坪林:14.9:- 三芝:13.7:433 瑞芳:12.2:472 雙溪:12.1:204 萬里:11.7:459 貢寮:11.2:331 石門:9.4:346 平溪:-:-",
+ "桃園市":"龜山:38.6:800 桃園:33.4:671 中壢:31.0:680 蘆竹:30.9:796 八德:30.7:565 大園:25.9:647 平鎮:25.7:549 觀音:25.0:670 新屋:23.8:489 龍潭:22.6:620 楊梅:22.4:473 大溪:20.7:537 復興:12.0:-",
+ "臺中市":"南屯:36.3:897 西屯:35.4:916 烏日:34.7:648 北屯:34.5:719 東:32.1:755 太平:31.5:660 潭子:30.6:576 西:29.9:817 大雅:29.7:613 豐原:29.5:692 神岡:29.2:804 后里:29.0:919 南:28.9:687 大里:28.9:669 沙鹿:28.9:717 北:27.1:838 龍井:25.4:977 新社:24.1:327 大甲:23.9:613 梧棲:23.6:477 大安:23.2:202 霧峰:23.1:796 中:22.7:847 大肚:21.8:535 石岡:21.7:263 清水:21.4:513 東勢:19.6:469 外埔:18.9:374 和平:7.0:-",
+ "臺南市":"歸仁:29.9:558 新市:28.9:788 東:28.5:743 安南:28.4:601 善化:28.4:741 仁德:27.9:763 永康:26.6:716 中西:25.5:793 北:25.4:735 安平:25.3:668 安定:25.1:728 西港:24.6:482 麻豆:24.5:501 官田:23.9:364 新化:23.2:517 大內:22.6:283 南:22.5:577 關廟:22.1:485 佳里:21.9:472 山上:21.6:315 六甲:20.8:445 新營:19.6:497 東山:19.0:216 七股:18.3:358 柳營:16.8:363 學甲:16.6:406 玉井:16.1:370 楠西:15.3:325 下營:14.0:324 白河:13.8:417 北門:13.5:193 鹽水:13.4:410 將軍:11.0:245 後壁:10.3:246 南化:5.5:- 左鎮:3.2:- 龍崎:-:-",
+ "高雄市":"鼓山:34.0:750 橋頭:32.1:583 左營:31.3:751 仁武:30.8:619 楠梓:28.9:699 三民:28.5:751 彌陀:28.4:370 前鎮:28.2:707 前金:27.9:810 新興:27.7:826 苓雅:27.4:735 鳳山:26.7:680 田寮:26.4:- 路竹:26.3:699 梓官:26.0:452 燕巢:25.8:632 岡山:25.6:711 小港:25.1:628 阿蓮:24.7:360 鳥松:24.2:528 大寮:22.2:613 大樹:22.0:446 大社:21.3:685 林園:20.1:432 美濃:19.3:354 茄萣:18.8:515 鹽埕:18.7:716 湖內:17.5:830 旗津:17.2:516 永安:14.6:404 旗山:13.9:558 杉林:13.1:- 內門:8.8:- 六龜:8.2:- 那瑪夏:5.4:- 甲仙:4.8:385 茂林:-:- 桃源:-:-"
+};
+const DIST_P={};
+for(const c in DIST){DIST_P[c]={};DIST[c].split(" ").forEach(s=>{const[n,p,r]=s.split(":");DIST_P[c][n+"區"]={p:p==="-"?null:+p,r:r==="-"?null:+r};});}
+const avg=a=>{const v=a.filter(x=>x!=null);return v.reduce((s,x)=>s+x,0)/v.length;};
+function local(){
+  const c=COUNTY[st.county], d=(DIST_P[st.county]||{})[st.district];
+  const pBase=(d&&d.p)||c.now, rBase=(d&&d.r)||c.r[0];
+  const pr=st.btype==="tower"?avg([c.h[1],c.h[2]])/c.h[0]:c.h[3]/c.h[0];
+  const rr=st.btype==="tower"?avg([c.r[1],c.r[2]])/c.r[0]:c.r[3]/c.r[0];
+  return {price:pBase*pr*10000, rent:rBase*rr, area:d?st.district:"全縣市平均", dist:!!d};
+}
+// 家庭建議權狀坪數（含公設）
+function needPing(){return [20,28][fam.married]+fam.kids*6;}
+
+// ---------- 首頁 ----------
+function famLabel(){const a=fam.married?(fam.dual?"夫妻雙薪":"夫妻單薪"):"單身";
+  return fam.kids?`${a}・${fam.kids} 位小孩${fam.u6?`（${fam.u6} 位 6 歲以下）`:""}`:a;}
+function bindChoices(id,key,after){$(id).addEventListener("click",e=>{const b=e.target.closest(".choice");if(!b)return;fam[key]=+b.dataset.v;if(after)after();renderHome();});}
+bindChoices("q-married","married");bindChoices("q-dual","dual");
+bindChoices("q-kids","kids",()=>{fam.u6=Math.min(fam.u6,fam.kids);});bindChoices("q-u6","u6");
+function renderHome(){
+  const mark=(id,v)=>$(id).querySelectorAll(".choice").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===v));
+  $("sec-dual").hidden=!fam.married;$("st-kids").textContent=fam.married?"03":"02";$("st-u6").textContent=fam.married?"04":"03";
+  $("sec-u6").hidden=!fam.kids;
+  $("q-u6").innerHTML=Array.from({length:fam.kids+1},(_,i)=>`<button class="choice" type="button" data-v="${i}"><b>${i===0?"沒有":i+" 位"}</b><span>${i===0?"都已滿 6 歲":"6 歲以下"}</span></button>`).join("");
+  mark("q-married",fam.married);mark("q-dual",fam.dual);mark("q-kids",fam.kids);mark("q-u6",fam.u6);
+  const ded=EX*(1+fam.married)+EX_KID*fam.kids+(fam.married?STD*2:STD)+preschool(fam.u6);
+  $("home-sum").innerHTML=`<b>${famLabel()}</b>　免稅額加標準扣除額${fam.u6?"與幼兒學前扣除額":""}合計 <span class="num">${wan(ded)}</span>，另加每位薪資所得者最多 22.7 萬薪資特別扣除額。`;
+}
+$("go").onclick=()=>{applyPreset();syncSliders();enterCalc();};
+$("back").onclick=()=>{$("calc").hidden=true;$("home").hidden=false;renderHome();window.scrollTo(0,0);};
+function enterCalc(){
+  $("home").hidden=true;$("calc").hidden=false;$("fam-label").textContent=famLabel();
+  $("f-inc2").hidden=!(fam.married&&fam.dual);
+  document.querySelector('.row[data-k="child"]').hidden=fam.kids===0;
+  render();window.scrollTo(0,0);
+}
+
+// ---------- 計算器控制項 ----------
+const alloc=$("alloc");
+CATS.forEach(c=>{const row=document.createElement("div");row.className="row";row.dataset.k=c.k;
+  row.innerHTML=`<span class="dot" style="background:var(${c.c})"></span><label for="s-${c.k}">${c.n} <span class="note" style="display:inline">${c.d}</span></label><span class="pct" id="p-${c.k}"></span><input type="range" id="s-${c.k}" min="0" max="60" step="1" value="0">`;
+  alloc.appendChild(row);row.querySelector("input").addEventListener("input",e=>{P[c.k]=+e.target.value;render();});});
+function syncSliders(){CATS.forEach(c=>$("s-"+c.k).value=P[c.k]);}
+
+const press=(ids,on)=>ids.forEach(id=>$(id).setAttribute("aria-pressed",id===on));
+$("m-gross").onclick=()=>{st.mode="gross";render();};$("m-net").onclick=()=>{st.mode="net";render();};
+$("ed-basic").onclick=()=>{st.edition="basic";render();};$("ed-pro").onclick=()=>{st.edition="pro";render();};
+["car","moto","transit"].forEach(t=>$("tr-"+t).onclick=()=>{st.transport=t;shiftMove(MOVE[t]);syncSliders();render();});
+$("bt-tower").onclick=()=>{st.btype="tower";render();};$("bt-walk").onclick=()=>{st.btype="walk";render();};
+$("reset").onclick=()=>{applyPreset();syncSliders();render();};
+["inc1","inc2","fuel","park","carRate"].forEach(id=>{const el=$(id);el.addEventListener("input",render);
+  if(id!=="carRate")el.addEventListener("blur",()=>{el.value=fmt(parse(el.value));});});
+
+const cSel=$("county"), dSel=$("district");
+cSel.innerHTML=Object.keys(COUNTY).map(c=>`<option>${c}</option>`).join("");
+function fillDistricts(){
+  const d=DIST_P[st.county];
+  if(!d){dSel.innerHTML=`<option value="">全縣市平均</option>`;dSel.disabled=true;st.district="";return;}
+  dSel.disabled=false;
+  dSel.innerHTML=Object.keys(d).map(n=>`<option>${n}</option>`).join("");
+  if(!d[st.district]) st.district=Object.keys(d)[0];
+  dSel.value=st.district;
+}
+cSel.onchange=()=>{st.county=cSel.value;st.district="";fillDistricts();render();};
+dSel.onchange=()=>{st.district=dSel.value;render();};
+
+// ---------- 計算 ----------
+function pmt2pv(M,annual,n){const r=annual/12;return r>0?M*(1-Math.pow(1+r,-n))/r:M*n;}
+function render(){
+  const dual=fam.married&&fam.dual, kind=st.mode==="gross"?"稅前年收入（含年終）":"實領年收入";
+  press(["m-gross","m-net"],st.mode==="gross"?"m-gross":"m-net");
+  press(["ed-basic","ed-pro"],st.edition==="pro"?"ed-pro":"ed-basic");
+  press(["tr-car","tr-moto","tr-transit"],"tr-"+st.transport);
+  press(["bt-tower","bt-walk"],st.btype==="tower"?"bt-tower":"bt-walk");
+  $("tr-note").textContent=TR_NOTE[st.transport];
+  $("inc1-label").textContent=(dual?"本人":"")+kind;$("inc2-label").textContent="配偶"+kind;
+  const a=parse($("inc1").value), b=dual?parse($("inc2").value):0;
+  const h=st.mode==="gross"?household(a,b):fromNet(a,b), net=st.mode==="gross"?h.net:a+b;
+  const people=1+fam.married+fam.kids, adults=1+fam.married;
+
+  $("ledger").innerHTML=
+    `<div><span>稅前年收${dual?"合計":""}${st.mode==="net"?"（推估）":""}</span><span class="num">${fmt(h.gross)}</span></div>
+     <div><span>－ 勞保自付</span><span class="num">${fmt(h.labor)}</span></div>
+     <div><span>－ 健保自付${(fam.kids||(fam.married&&!fam.dual))?"（含眷屬）":""}</span><span class="num">${fmt(h.health)}</span></div>
+     <div><span>－ 綜合所得稅</span><span class="num">${fmt(h.tax)}</span></div>
+     <div class="tot"><span>實領年收${dual?"合計":""}</span><span class="num">${fmt(net)}</span></div>`;
+
+  const active=CATS.filter(c=>c.k!=="child"||fam.kids>0), total=active.reduce((s,c)=>s+P[c.k],0);
+  CATS.forEach(c=>$("p-"+c.k).textContent=P[c.k]+"%");
+  const sum=$("sum");sum.className="sum"+(total===100?"":" bad");
+  sum.innerHTML=total===100?`<span>合計</span><span class="num">100%</span>`
+    :`<span>合計需等於 100%，目前${total>100?"超出":"還差"} ${Math.abs(total-100)}%</span><span class="num">${total}%</span>`;
+
+  $("h-month").textContent=fmt(net/12);$("h-pp").textContent=fmt(net/12/people);$("h-year").textContent=fmt(net);
+  $("bar").innerHTML=active.map(c=>`<i style="flex-grow:${P[c.k]};background:var(${c.c})"></i>`).join("");
+  $("tbody").innerHTML=active.map(c=>{const y=net*P[c.k]/100;return `<tr><td><span class="dot" style="margin-right:8px;background:var(${c.c})"></span>${c.n}</td><td class="num">${P[c.k]}%</td><td class="num">${fmt(y/12)}</td><td class="num">${fmt(y)}</td></tr>`}).join("");
+
+  const pick=k=>net*P[k]/100;
+  // 房
+  const M=pick("house")/12, loan=pmt2pv(M,.025,360), price=loan/0.7, down=price-loan, inv=pick("invest");
+  $("house").textContent=wan(price);
+  $("house-kv").innerHTML=`<span>每月房貸</span><span>${fmt(M)}</span><span>可貸金額</span><span>${wan(loan)}</span>
+     <span>頭期款（3 成）</span><span>${wan(down)}</span><span>只用投資預算存頭期</span><span>${inv>0?(down/inv).toFixed(1)+" 年":"—"}</span>`;
+
+  // 專業版：區域
+  $("pro-panel").hidden=st.edition!=="pro";$("foot-pro").hidden=st.edition!=="pro";
+  if(st.edition==="pro"){
+    cSel.value=st.county;fillDistricts();
+    const L=local(), tower=st.btype==="tower", eff=tower?0.67:0.9;
+    $("pp-price").textContent=wan(L.price);$("pp-price-sub").textContent=`${st.county} ${L.area}`;
+    $("pp-rent").textContent=fmt(L.rent)+" 元";$("pp-rent-sub").textContent=`30 坪約 ${fmt(L.rent*30)} 元／月`;
+    const buyP=price/L.price, rentP=M/L.rent, need=needPing();
+    $("buy-ping").textContent=buyP.toFixed(1)+" 坪";
+    $("buy-kv").innerHTML=`<span>可負擔總價</span><span>${wan(price)}</span><span>室內實坪約</span><span>${(buyP*eff).toFixed(1)} 坪</span><span>頭期款</span><span>${wan(down)}</span>`;
+    $("rent-ping").textContent=rentP.toFixed(1)+" 坪";
+    $("rent-kv").innerHTML=`<span>每月房租預算</span><span>${fmt(M)}</span><span>${need} 坪月租</span><span>${fmt(L.rent*need)}</span><span>租 ${need} 坪佔實領</span><span>${(L.rent*need*12/net*100).toFixed(0)}%</span>`;
+    const v=$("verdict");
+    const okBuy=buyP>=need, okRent=rentP>=need;
+    v.className="verdict"+(okBuy||okRent?"":" bad");
+    v.innerHTML=`你的家庭建議約 <b class="num">${need}</b> 坪（權狀，含公設）。`+
+      (okBuy?`在 ${st.county}${L.dist?L.area:""}買得起，還有 ${(buyP-need).toFixed(1)} 坪餘裕。`
+       :okRent?`在這裡買只到 ${buyP.toFixed(1)} 坪，租屋比較可行；若要買 ${need} 坪，總價約 ${wan(need*L.price)}。`
+       :`在這裡買或租都不到建議坪數；買 ${need} 坪約需 ${wan(need*L.price)}，可考慮鄰近房價較低的行政區或調高「住」的比例。`);
+  }
+
+  // 行
+  const move=pick("move"), t=st.transport;
+  $("car-in").hidden=t!=="car";
+  const fig=$("move-fig"); fig.className="figure"; fig.style.fontSize="";
+  if(t==="car"){
+    const rate=parse($("carRate").value)/100, fuel=parse($("fuel").value), park=parse($("park").value);
+    const fix=7120+4800+15000+10000+(fuel+park)*12, left=move-fix;
+    $("move-title").textContent="買得起的汽車";$("move-label").textContent="車貸 8 成、5 年，扣掉養車費後的月付額";
+    if(left>0){
+      const mp=left/12, cl=pmt2pv(mp,rate,60), cp=cl/0.8;
+      const tier=cp<300000?"二手車":cp<700000?"國產小型車":cp<1100000?"國產中型車、休旅車":cp<2000000?"進口車":"豪華車";
+      fig.textContent=wan(cp);
+      $("move-kv").innerHTML=`<span>車價級距</span><span class="txt">${tier}</span><span>每月車貸</span><span>${fmt(mp)}</span>
+        <span>頭期款（2 成）</span><span>${wan(cp*0.2)}</span><span>5 年總利息</span><span>${fmt(mp*60-cl)}</span>
+        <span>每年養車費</span><span>${fmt(fix)}</span>`;
+    }else{
+      fig.className="figure bad";fig.textContent=`養車費每年不足 ${fmt(-left)} 元`;
+      $("move-kv").innerHTML=`<span>「行」年預算</span><span>${fmt(move)}</span><span>每年養車費</span><span>${fmt(fix)}</span>`;
+    }
+    $("move-note").textContent="養車費含 1.6L 牌照稅 7,120、燃料稅 4,800、保險 15,000、保養 10,000 元，以及油錢與停車。";
+  }else if(t==="moto"){
+    const n=adults, fix=(450+600+3000+800*12)*n, left=move-fix, CAP=150000;
+    $("move-title").textContent="買得起的機車";$("move-label").textContent=n>1?`${n} 台機車，每台以 5 年攤提`:"以 5 年攤提，一般通勤車 15 萬為上限";
+    if(left>0){
+      const each=Math.min(left*5/n,CAP), save=left-each*n/5;
+      fig.textContent=wan(each)+(left*5/n>CAP?" 以上皆可":"")+(n>1?"／台":"");
+      $("move-kv").innerHTML=`<span>「行」年預算</span><span>${fmt(move)}</span><span>每年養車費（${n} 台）</span><span>${fmt(fix)}</span>`+
+        (save>0?`<span>每年可省下（可轉投資）</span><span>${fmt(save)}</span>`:"");
+    }else{fig.className="figure bad";fig.textContent="預算不足以養機車，建議改搭大眾運輸";
+      $("move-kv").innerHTML=`<span>「行」年預算</span><span>${fmt(move)}</span><span>每年養車費</span><span>${fmt(fix)}</span>`;}
+    $("move-note").textContent="每台每年：燃料稅 450、強制險 600、保養 3,000、油錢每月 800 元。";
+  }else{
+    const pass=1200*12*adults, left=move-pass;
+    $("move-title").textContent="大眾運輸";$("move-label").textContent=`${adults} 位成人的定期票之外，每月還能用`;
+    if(left>=0){fig.textContent=fmt(left/12)+" 元";
+      $("move-kv").innerHTML=`<span>每月交通預算</span><span>${fmt(move/12)}</span><span>定期票（${adults} 人 × 1,200）</span><span>${fmt(1200*adults)}</span>
+        <span>約可搭計程車</span><span>${Math.floor(left/12/250)} 趟／月</span>`;}
+    else{fig.className="figure bad";fig.textContent=`每月不足 ${fmt(-left/12)} 元`;
+      $("move-kv").innerHTML=`<span>每月交通預算</span><span>${fmt(move/12)}</span><span>定期票（${adults} 人）</span><span>${fmt(1200*adults)}</span>`;}
+    $("move-note").textContent="定期票以 TPASS 北北基桃 1,200 元計，其他生活圈多在 299 到 1,200 元之間；計程車以每趟 250 元估算。";
+  }
+
+  $("foot").textContent=`稅前換算為僅有薪資所得的估算：勞保（含就保）自付 2.5%，投保薪資上限 45,800 元；健保自付 1.551%，眷屬最多計 3 口${dual?"，小孩掛在收入較低的一方":""}；綜所稅採 115 年度免稅額每人 10.1 萬、未成年子女 15.15 萬、標準扣除額 ${fam.married?"27.2":"13.6"} 萬、薪資特別扣除額每人 22.7 萬、幼兒學前特別扣除額與五級累進稅率${dual?"，並自動比較合併與薪資分開計稅取較低者":""}。未計勞退自提、二代健保補充保費與其他扣除額。房價、租金與車價皆為預算推估，不構成財務建議。`;
+  save();
+}
+
+function save(){try{localStorage.setItem("lqc4",JSON.stringify({fam,st,P,inc1:$("inc1").value,inc2:$("inc2").value,fuel:$("fuel").value,park:$("park").value,carRate:$("carRate").value}));}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem("lqc4")||"null");
+  if(s){Object.assign(fam,s.fam||{});Object.assign(st,s.st||{});if(!COUNTY[st.county])st.county="臺北市";
+    ["inc1","inc2","fuel","park","carRate"].forEach(k=>{if(s[k])$(k).value=s[k];});if(s.P)P=s.P;}
+}catch(e){}
+if(!Object.keys(P).length) applyPreset();
+syncSliders();fillDistricts();renderHome();
+})();
+</script>
+</body></html>

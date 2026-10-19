@@ -163,6 +163,13 @@
     outline-offset: 2px;
   }
   .landing-account button:disabled { cursor: not-allowed; opacity: .7; }
+  /* 小工具入口列：股市大富翁與生活品質計算器並排，窄螢幕自動換行。 */
+  .landing-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
   /* 股市大富翁遊戲入口：與登入鈕同一組膠囊樣式，跟著登陸舞台淡入。 */
   .landing-account .landing-game {
     display: inline-flex;
@@ -329,7 +336,10 @@
       </nav>
     </div>
     <section class="landing-account" aria-label="Stock Coffee 會員帳號">
-      <a class="landing-game" href="/game" aria-label="股市大富翁：股市投資桌遊"><span aria-hidden="true">🎲</span>股市大富翁</a>
+      <div class="landing-links">
+        <a class="landing-game" href="/game" aria-label="股市大富翁：股市投資桌遊"><span aria-hidden="true">🎲</span>股市大富翁</a>
+        <a class="landing-game" href="/life" aria-label="生活品質計算器：依收入規劃食衣住行育樂"><span aria-hidden="true">🧮</span>生活品質計算器</a>
+      </div>
       <button id="scLandingAccountButton" type="button">使用 Google 登入</button>
       <div id="scLandingAccountStatus" class="landing-account-status" role="status" aria-live="polite"></div>
     </section>
