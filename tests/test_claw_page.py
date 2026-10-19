@@ -51,6 +51,8 @@ def test_claw_page_loads_self_hosted_bundle():
     # 進度條與米色主題
     assert 'id="loadBar"' in html and "__clawProgress" in html
     assert "html.sc-light{" in html and "sc_theme" in html
+    # 下載前先檢查 WebGL；無法建立時顯示操作說明，而不是原始錯誤
+    assert "getContext('webgl2')" in html and "使用圖形加速功能" in html
 
 
 def test_claw_page_not_long_cached():
