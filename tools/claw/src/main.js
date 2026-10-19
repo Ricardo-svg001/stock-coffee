@@ -137,10 +137,8 @@ const camera=new THREE.PerspectiveCamera(46,1,0.1,220);
 camera.position.set(14,9,24);
 const camLook=new THREE.Vector3(0,3,0);
 /* 低階顯示卡（內顯、軟體繪圖）或記憶體少的電腦，一開始就用低畫質 */
-function gpuInfo(){
-  try{const c=document.createElement('canvas');const gl=c.getContext('webgl2')||c.getContext('webgl');if(!gl)return 'none';
-    const ext=gl.getExtension('WEBGL_debug_renderer_info');const r=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
-    const lose=gl.getExtension('WEBGL_lose_context');lose&&lose.loseContext();return String(r||'');}catch(e){return '';}
+function gpuName(gl){
+  try{const ext=gl.getExtension('WEBGL_debug_renderer_info');return String((ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))||'');}catch(e){return '';}
 }
 function looksLowEnd(gpu){
   if(/swiftshader|llvmpipe|software|microsoft basic|mesa offscreen/i.test(gpu))return true;
@@ -150,12 +148,28 @@ function looksLowEnd(gpu){
   return (mem&&mem<=4)||cores<=2;
 }
 function canvasSize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;return [Math.max(0,Math.round(w)),Math.max(0,Math.round(h))];}
+const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}};
+/* 上次 3D 中途當掉（顯示卡重置）就用安全模式：低畫質、不要求高效能顯示卡、不抗鋸齒 */
+let safeMode=store.get('claw.gpuCrash')==='1';
+const WEBGL_HELP='這台電腦的瀏覽器目前無法建立 3D 畫面（WebGL）。請試試：① 完全關閉瀏覽器（所有視窗）再重新開啟；② Chrome／Edge：設定 → 系統 → 開啟「使用圖形加速功能（可用時）」，再重新啟動瀏覽器；③ 更新瀏覽器與顯示卡驅動程式；④ 換用 Chrome、Edge 或 Safari 的最新版。';
+function createRenderer(){
+  const tries=safeMode
+    ?[{antialias:false,powerPreference:'default'},{antialias:false,powerPreference:'low-power'}]
+    :[{antialias:quality==='high',powerPreference:'high-performance'},{antialias:false,powerPreference:'default'},{antialias:false,powerPreference:'low-power'}];
+  let last;
+  for(const opt of tries){
+    try{return new THREE.WebGLRenderer(Object.assign({canvas,failIfMajorPerformanceCaveat:false},opt));}
+    catch(e){last=e;console.warn('[claw] WebGL 建立失敗，改用較低設定重試',opt,e&&e.message);}
+  }
+  throw last||new Error('WebGL unavailable');
+}
 if(!TEST){
   try{const q=localStorage.getItem('claw.quality');if(q==='high'||q==='low'){quality=q;qualityAuto=false;}}catch(e){}
-  const gpu=gpuInfo();S.gpu=gpu;
+  if(safeMode)quality='low';
+  try{renderer=createRenderer();}
+  catch(e){const err=new Error(WEBGL_HELP);err.friendly=true;progress(-1,WEBGL_HELP);throw err;}
+  const gpu=gpuName(renderer.getContext());S.gpu=gpu;
   if(qualityAuto&&looksLowEnd(gpu))quality='low';
-  try{renderer=new THREE.WebGLRenderer({canvas,antialias:quality==='high',powerPreference:'high-performance'});}
-  catch(e){progress(-1,'這個瀏覽器無法啟用 3D 繪圖（WebGL）。請更新瀏覽器，或在設定裡開啟「硬體加速」後重新整理。');throw e;}
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.05;
@@ -171,6 +185,16 @@ if(!TEST){
   controls.minDistance=6; controls.maxDistance=45; controls.maxPolarAngle=Math.PI*0.53;
   scene.environment=makeEnv();
   renderer.setPixelRatio(pixelRatioFor());composer.setPixelRatio(pixelRatioFor());bloom.enabled=quality==='high';
+  /* 顯示卡重置（內顯或驅動不穩時常見）：記下來，下次自動用安全模式，並嘗試就地恢復 */
+  let lostT=null;
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();store.set('claw.gpuCrash','1');S.gpuLost=true;
+    toast('顯示卡暫時中斷 3D 畫面，正在恢復…');
+    lostT=setTimeout(()=>{progress(-1,'3D 畫面被瀏覽器中斷。已改用省電的安全模式，請按「重新整理」。若一直發生，'+WEBGL_HELP.slice(WEBGL_HELP.indexOf('請試試')));$('menu').hidden=false;$('hud').hidden=true;$('load').hidden=false;},4000);
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(lostT);S.gpuLost=false;setQuality('low',true);toast('3D 畫面已恢復，改用低畫質');});
+  /* 成功運作 20 秒就清掉安全模式記號 */
+  setTimeout(()=>{if(!S.gpuLost)store.set('claw.gpuCrash',null);},20000);
 }
 function pixelRatioFor(){const coarse=matchMedia('(pointer:coarse)').matches;return quality==='high'?Math.min(devicePixelRatio||1,coarse?1.6:2):Math.min(devicePixelRatio||1,1);}
 function applyQuality(){
@@ -1562,6 +1586,7 @@ function frame(now){
   if(S.phase==='move'){$('stTimer').textContent=Math.ceil(S.timer);$('stTimer').classList.toggle('low',S.timer<6);}
   else $('stTimer').textContent='';
   if(Math.floor(tClock*10)!==Math.floor((tClock-dt)*10))updateHUD();
+  if(S.gpuLost)return;
   if(canvas.width<2||canvas.height<2){if(!onResize())return;}
   composer.render();
   watchFps(now);
@@ -1601,4 +1626,4 @@ async function boot(){
   warmShaders();
 }
 globalThis.__claw={S,prizes:()=>prizes,world,insertCoin,startDrop,applyGunPort,stepSim,simulateOwner,setView,buildMachine,GUNPORTS,makeParams,MACHINES,rig:()=>rig};
-boot().catch(err=>{console.error(err);progress(-1,'載入失敗：'+(err&&err.message||err));});
+boot().catch(err=>{console.error(err);progress(-1,err&&err.friendly?err.message:'載入失敗：'+(err&&err.message||err));});

@@ -206,6 +206,8 @@ html.sc-light .mcard .p{color:var(--cd)}
 .ltrack{height:8px;border-radius:99px;background:var(--track);overflow:hidden}
 .ltrack i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--win));transition:width .25s ease-out}
 .lmeta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.load.err .lmeta{font-size:13px;line-height:1.7;color:var(--fg)}
+.load.err .lmeta span:last-child{display:none}
 .lmeta span:last-child{font-family:var(--f-data);font-variant-numeric:tabular-nums}
 .load.err .ltrack i{background:var(--bad)}
 .menu-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -408,7 +410,11 @@ html.sc-light .mcard .p{color:var(--cd)}
     if(m)msg.textContent=m;
     if(shown>=100)setTimeout(function(){box.hidden=true;},500);
   };
-  window.addEventListener('error',function(e){if(shown<100&&e&&e.message)__clawProgress(-1,'載入失敗：'+e.message);});
+  window.addEventListener('error',function(e){if(shown<100&&!box.classList.contains('err')&&e&&e.message)__clawProgress(-1,'載入失敗：'+e.message);});
+  /* 先確認瀏覽器能開 3D，不能就不用下載 680 KB 的程式 */
+  var gl=null;try{var c=document.createElement('canvas');gl=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');}catch(e){}
+  if(!gl){__clawProgress(-1,'這台電腦的瀏覽器目前無法建立 3D 畫面（WebGL）。請試試：① 完全關閉瀏覽器（所有視窗）再重新開啟；② Chrome／Edge：設定 → 系統 → 開啟「使用圖形加速功能（可用時）」，再重新啟動瀏覽器；③ 更新瀏覽器與顯示卡驅動程式；④ 換用 Chrome、Edge 或 Safari 的最新版。');return;}
+  try{var lc=gl.getExtension('WEBGL_lose_context');lc&&lc.loseContext();}catch(e){}gl=null;
   var url='__CLAW_BUNDLE__',total=__CLAW_BUNDLE_BYTES__;
   function inject(src){var s=document.createElement('script');s.src=src;s.onerror=function(){__clawProgress(-1,'程式下載失敗，請檢查網路後重新整理');};document.body.appendChild(s);}
   __clawProgress(2,'下載程式');
