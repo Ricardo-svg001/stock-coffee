@@ -214,7 +214,7 @@ def test_monopoly_title_deed_values_and_color_sets():
     assert "const GCOL=['#9a6235','#5fc2ec','#d9479b','#f39a2b','#e23a32','#eccb2e','#22a85a','#2f5fd0']" in html
     assert "SET_MUL=2;" in html and "(syn(c)?SET_MUL:1)" in html  # 集滿色組 ×2
     assert "LV_MAX=5" in html and "cash:1500" in html
-    assert "STP=200,STB=300,UTP=150" in html and "[0,25,50,100,200][stOf(j)]" in html
+    assert "STP0=200,STB0=300,UTP0=150" in html and "[0,25,50,100,200][stOf(j)]" in html
 
 
 def test_quick_build_landmark_follows_ownership():
@@ -231,7 +231,7 @@ def test_bankruptcy_elimination_and_smarter_ai():
     """經典大富翁：預設不限回合、破產淘汰；電腦考慮色組、破產風險、監獄時機與贖回。"""
     html = _get("/game").get_data(as_text=True)
     assert "let ROUNDS=0," in html and "破產制・不限回合，玩到只剩一人（經典大富翁）" in html
-    assert "const MAINT_R=30,MAINT_STEP=15;" in html and "maintRate()*Math.max(4,comps().reduce((a,c)=>a+c.u[i],0))" in html  # 後期維護費
+    assert "const pubM=()=>2**Math.floor((Math.max(1,R||1)-1)/10)" in html and "const tollM=()=>R>30?1.1**(R-30):1" in html  # 後期通膨
     assert "function bankrupt(i,to)" in html and "if(a<amt)bankrupt(from,to)" in html
     assert "function checkOver()" in html and "while(P[T].out)" in html
     assert "const pxM=c=>(c.price+4*c.hc)*eff(c.ind)/100/(c.p0+4*c.hc)" in html and "*pxM(c)*stM(c)" in html  # 授權費隨股價
@@ -293,3 +293,9 @@ def test_dice_click_to_roll_and_hand_in_button_slot():
     assert "act('roll')\">擲骰子</button>" not in html and "function handMini(p)" in html
     assert "else if(R>1||T>0)startTimer();" in html
     assert "免費取得 ${c.name}" in html
+
+
+def test_paid_capup_and_builder_uses_current_price():
+    html = _get("/game").get_data(as_text=True)
+    assert "以市價買下一家你持股 50% 以上公司的 25% 未發行股權" in html and "p.cash<unit(c)));" in html
+    assert "建設專家：以原價 ${STP}" in html and "const maintRate=()=>0;" in html
