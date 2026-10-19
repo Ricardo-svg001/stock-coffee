@@ -526,6 +526,8 @@ tr.out td{opacity:.45}.bk{display:inline-block;font-size:11px;font-weight:700;co
 .ach-list em{margin-left:auto;font-style:normal;font-size:12px;color:#8fa199;white-space:nowrap}.ach-list li.on em{color:#c5f36b}
 .ach-q{display:block;font-style:normal;font-size:12px;color:#d8e8a8;margin-top:3px}
 .stat-btn{all:unset;box-sizing:border-box;cursor:pointer}.stat.stat-btn:hover{border-color:rgba(197,243,107,.55);box-shadow:0 0 16px rgba(197,243,107,.18)}.stat-btn span{color:#c5f36b}
+.lapc{display:inline-block;font-size:11px;color:#c9d8cf;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:5px;padding:0 5px;margin-left:2px;white-space:nowrap}
+.cg-cell{display:flex;flex-direction:column;gap:6px}.cg-prob{font-size:12px;color:#c9d8cf;text-align:center}.cg-prob b{color:#e9ffb8}
 .meta-link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#c5f36b;border-bottom:1px dashed rgba(197,243,107,.5)}.meta-link:hover{color:#e9ffb8}
 .cards-panel{width:min(980px,100%)}.cg-h{font-size:14px;margin:16px 0 8px;color:#c9d8cf}
 .cg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.cg-grid .gcard{width:auto;cursor:default}
@@ -670,10 +672,10 @@ tr.out td{opacity:.45}.bk{display:inline-block;font-size:11px;font-weight:700;co
 <li>手牌：開局每人 3 張；經過起點抽 1 張。社會救助：總資產最少的玩家、最後一位跑完該圈的玩家，通過起點時各多抽 1 張（同一人可同時符合）；踩到事件格時觸發事件並抽 1 張；上限 5 張，滿了自動換成 80。每回合擲骰前可使用或賣出 1 張。防禦卡（毒藥丸、法務團隊）會自動觸發。</li>
 <li id="ruleNet">線上對戰：在開局畫面建立房間並分享邀請連結；朋友需由你從「分享」加入並給予可互動以上權限。沒人入座的位子由電腦遞補，離線玩家也由電腦接手。</li>
 <li>遊戲模式：普通模式的股價只受事件卡與策略卡影響；進階模式另加每回合結束時，每家公司各自出現 −10%～+10% 的漲跌。</li>
-<li>棋盤依照大富翁 40 格：房子格換成公司，每一邊是同一產業（一般消費→傳產→金融→科技）；交通建設、公用事業、稅、機會、公益基金、監獄、免費停車、入獄都在大富翁的原位置。</li>
+<li>棋盤依照大富翁 40 格：房子格換成公司，每一邊是同一產業（一般消費→傳產→金融→科技）；交通建設、公用事業、稅、機會、公益基金、看守所、免費停車、入獄都在大富翁的原位置。</li>
 <li>機會：觸發影響股價的事件並抽 1 張手牌。公益基金：依大富翁的社區基金卡領錢或付錢（也可能直接入獄）。所得稅付 200、奢侈稅付 100。</li>
 <li>公用事業（電力公司、自來水公司）收購價 150；別人踩到要付骰子點數 × 4，同一人持有兩座時 × 10。</li>
-<li>踩到「入獄」或抽到入獄卡，直接移到監獄（不經過起點）。在監獄中下回合要擲出雙數才能離開，或先付 $100；連續三次沒擲出雙數，第三次自動付 $100 並照點數前進。只是走到監獄格算探監，沒有影響。</li>
+<li>右下角「警察逮捕」：踩到或抽到入獄卡，直接移到看守所（不經過起點）。在看守所中下回合要擲出雙數才能離開，或先付 $100；連續三次沒擲出雙數，第三次自動付 $100 並照點數前進。只是走到看守所格算探監，沒有影響。</li>
 <li>擲出雙數可以再擲一次（每回合限一次，停牌中擲出的雙數不算）。</li>
 <li>手機請橫向遊玩：直向時會提示轉向；Android 按下開始遊戲時會自動切換為全螢幕橫向。</li>
 <li>兩顆骰子最常擲出 7（機率 1/6），擲骰前棋盤會標出輪到的玩家前方第 7 格。</li>
@@ -747,7 +749,7 @@ const GCOL=['#9a6235','#5fc2ec','#d9479b','#f39a2b','#e23a32','#eccb2e','#22a85a
 const LV_MAX=5,LV_NAME=['未發行','1 棟（25%）','2 棟（50%）','3 棟（75%）','4 棟（100%）','地標'];
 // 手遊快速版：買股權就是蓋廠房——每發行 25% 蓋一棟；同一人持有 100% 立即成為地標（不可被要約、挖角）
 let ROUNDS=0,MODE='normal',CT='tw',IND=CTRY.tw.ind.map(n=>[n]);
-// 大富翁 40 格：c 起點、o 公司（同一邊同產業）、h 公益基金、e 機會、x 稅、s 交通建設、u 公用事業、J 監獄（探監）、f 免費停車、g 入獄
+// 大富翁 40 格：c 起點、o 公司（同一邊同產業）、h 公益基金、e 機會、x 稅、s 交通建設、u 公用事業、J 看守所（探監）、f 免費停車、g 入獄
 const LAYOUT='cohoxsoeooJouoosohoofoeoosoouogoohoseoxo',NB=LAYOUT.length,JAIL_POS=10;
 const CORN={0:'起點'},STI={5:0,15:1,25:2,35:3},UTI={12:0,28:1},UTN=['電力公司','自來水公司'],TAXN={4:['所得稅',200],38:['奢侈稅',100]},STP=200,STB=300,UTP=150,JAIL_FEE=100;
 const SIDE_IND=[3,2,1,0]; // 第一邊一般消費、第二邊傳產、第三邊金融、第四邊科技
@@ -842,7 +844,7 @@ const ACT={
  mort:(i,k)=>{const c=B[+i];if(!['roll','act'].includes(ph)||!c||c.t!=='o')return;if(+k>0&&freeU(c,T)>0){say(mortgage(c,T));render()}else if(+k<0&&mgOf(c,T)>0&&P[T].cash>=redeemCost(c,T)){say(redeem(c,T));render()}},
  idle:()=>A.idle(),
  choose:k=>choose(+k),
- travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>0&&d<NB&&B[d].t!=='g'))travelTo(d)},
+ travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>=0&&d<NB))travelTo(d)},
  bid:v=>bidPlace(v),
  pass:()=>bidPass(),
  card:(id,k)=>playCard(id,k),
@@ -1203,12 +1205,12 @@ const ACH=[
  {id:'bitter',n:'命中有數',d:'第一位遭到淘汰',q:'儘管未必如意，能夠坦然走到這裡，也很了不起。',ic:'🥀'},
  {id:'runner',n:'長跑選手',d:'連續三輪都是跑圖最慢的玩家',ic:'🏃'},
  {id:'capital',n:'最後的資本',d:'獲得第一名',ic:'👑'},
- {id:'outlaw',n:'法外狂徒',d:'一局內進入監獄 3 次',ic:'⛓️'},
+ {id:'outlaw',n:'法外狂徒',d:'一局內進入看守所 3 次',ic:'⛓️'},
  {id:'gov',n:'大政府家',d:'單局曾同時擁有全部交通建設、電力公司與自來水公司',ic:'🏛️'},
  {id:'veteran',n:'老股東',d:'累計完成 10 局',ic:'🎖️'},
  {id:'haven',n:'避風港',d:'一局內正好停在免費停車格 3 次',ic:'🅿️'},
  {id:'rags',n:'白手起家',d:'總資產曾落後前一名玩家 500 元以上，最後拿下第一名',ic:'🌱'},
- {id:'dagger',n:'最後的暗器',d:'用一次超過 4,000 元的授權費讓對手破產',ic:'🗡️'}];
+ {id:'dagger',n:'最後的暗器',d:'用一次超過 2,500 元的授權費讓對手破產',ic:'🗡️'}];
 function achGet(){try{const m=document.cookie.match(/(?:^|;\s*)sc_ach=([^;]*)/);const o=m?JSON.parse(decodeURIComponent(m[1])):{};return o&&typeof o==='object'?o:{}}catch(e){return {}}}
 function achSet(o){try{document.cookie='sc_ach='+encodeURIComponent(JSON.stringify(o))+';path=/;max-age=315360000;SameSite=Lax'}catch(e){}}
 const localHuman=i=>P[i]&&!P[i].ai&&mine(i);
@@ -1230,9 +1232,9 @@ function achHTML(){const o=achGet(),n=ACH.filter(a=>o[a.id]).length; // _games �
   `<p class="mu ach-note">玩家被淘汰或遊戲結束時結算，紀錄保存在這台裝置的瀏覽器（cookie）。</p><ul class="ach-list">`+
   ACH.map(a=>`<li class="${o[a.id]?'on':''}"><span class="ach-ic">${a.ic}</span><div><b>${a.n}</b><small>${a.d}${a.id==='veteran'&&!o.veteran?`（目前 ${Math.min(10,o._games||0)} / 10 局）`:''}</small>${a.q?`<i class="ach-q">「${a.q}」</i>`:''}</div><em>${o[a.id]?'達成 '+o[a.id]:'未達成'}</em></li>`).join('')+'</ul></div>'}
 function toggleCards(show){const v=$('#cardsOv');if(!v)return;v.hidden=!show;if(!show)return;
- const T0=['移動','攻擊','經濟','防禦'],ks=[...new Set([...T0,...CID.map(k=>CARDS[k].t)])];
+ const W=CID.reduce((a,k)=>a+CARDS[k].w,0),T0=['移動','攻擊','經濟','防禦'],ks=[...new Set([...T0,...CID.map(k=>CARDS[k].t)])];
  v.innerHTML=`<div class="ach-panel cards-panel" role="dialog" aria-modal="true" aria-label="卡牌圖鑑"><div class="ach-head"><b>🃏 卡牌圖鑑</b><span class="mu">共 ${CID.length} 種・開局 ${HAND_START} 張、上限 ${HAND_MAX} 張</span><button type="button" class="dp-x" onclick="toggleCards(false)" aria-label="關閉">✕</button></div>`+
-  ks.map(t=>{const L=CID.filter(k=>CARDS[k].t===t);return L.length?`<h3 class="cg-h">${t}卡（${L.length}）</h3><div class="cg-grid">${L.map(k=>cardHTML(k)).join('')}</div>`:''}).join('')+'</div>'}
+  ks.map(t=>{const L=CID.filter(k=>CARDS[k].t===t);return L.length?`<h3 class="cg-h">${t}卡（${L.length}）</h3><div class="cg-grid">${L.map(k=>`<div class="cg-cell">${cardHTML(k)}<span class="cg-prob">每次抽牌獲得機率 <b>${(CARDS[k].w/W*100).toFixed(1)}%</b></span></div>`).join('')}</div>`:''}).join('')+'</div>'}
 function toggleAch(show){const v=$('#achOv');if(!v)return;show=show===undefined?v.hidden:show;v.hidden=!show;if(show)v.innerHTML=achHTML()}
 function fx(t,d){if(typeof document==='undefined')return;const e=document.createElement('div');e.className='fx-toast';e.setAttribute('role','status');e.innerHTML=`<b>${esc(t)}</b>${d?`<small>${esc(d)}</small>`:''}`;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
 
@@ -1392,9 +1394,9 @@ function buildBoard(){
   else if(t==='h')B.push({t:'h',name:'公益基金'});
   else if(t==='x')B.push({t:'x',name:TAXN[i][0],fee:TAXN[i][1]});
   else if(t==='u')B.push({t:'u',ui:UTI[i],name:UTN[UTI[i]],own:-1});
-  else if(t==='J')B.push({t:'J',name:'監獄'});
+  else if(t==='J')B.push({t:'J',name:'看守所'});
   else if(t==='f')B.push({t:'f',name:'免費停車'});
-  else if(t==='g')B.push({t:'g',name:'入獄'});
+  else if(t==='g')B.push({t:'g',name:'警察逮捕'});
   else{B.push({t:'o',name:C.co[k],ind:SIDE_IND[Math.floor(i/10)],v:k%4,price:DEEDS[k][0],p0:DEEDS[k][0],hc:DEEDS[k][1],rent:DEEDS[k][2],g:DEEDS[k][3],u:[0,0,0,0],mg:[0,0,0,0],ml:[0,0,0,0],hot:0,halt:0});Object.defineProperty(B[B.length-1],'lv',{get(){return fullBy(this)>=0?LV_MAX:held(this)},set(){},enumerable:true});k++}
  }
 }
@@ -1455,7 +1457,7 @@ function afterMove(){
  const c=B[P[T].pos];
  lot=c.t==='o'&&held(c)===0?c:null;
  if(c.t==='f')P[T].fp=(P[T].fp||0)+1; // 避風港
- if(c.t==='g')return goJail(`${P[T].name} 踩到「入獄」`);
+ if(c.t==='g')return goJail(`${P[T].name} 踩到「警察逮捕」`);
  if(c.t==='x'){const a=pay(T,-1,c.fee);say(`${P[T].name} 繳納${c.name} ${a}`);cardInfo={h:c.name,t:`繳納${c.name}`,d:`${esc(P[T].name)} 繳納 <b>$${a}</b>`};return showAndAct()}
  if(c.t==='h'){const r=drawChest();say(`公益基金：${r[0]}`);if(r[2]==='jail')return goJail(`${P[T].name} 抽到公益基金「${r[0]}」`);
   cardInfo={h:'公益基金',t:r[0],d:r[1]};return showAndAct()}
@@ -1500,14 +1502,15 @@ function travelTo(d){
  if(ph!=='travel'&&!P[T].ai)return;stopTimer();
  const p=P[T],from=B[p.pos].name;
  if(d===null||d===undefined){say(`${p.name} 不搭乘${from}`);ph='busy';return showAndAct()}
- if(d===0||d===p.pos||!B[d]||B[d].t==='g')return;
- traveled=true;p.pos=d;ph='busy';
+ if(d===p.pos||!B[d])return;
+ traveled=true;const wrap=d<p.pos; // 一律向前移動：目的地在後方（含起點）就會經過起點，圈數 +1 並領薪資
+ if(wrap||d===0)passStart(T);p.pos=d;ph='busy';
  say(`${p.name} 搭乘${from}前往「${B[d].name}」`);
- showCard({h:from,t:'搭乘交通工具',d:`${p.name} 從${from}移動到「${B[d].name}」`},afterMove,p.ai);
+ showCard({h:from,t:'搭乘交通工具',d:`${p.name} 從${from}向前移動到「${B[d].name}」`+(wrap||d===0?'，途中經過起點（圈數 +1，領薪資與股利）':'')},afterMove,p.ai);
 }
-function goJail(why){ // 入獄：直接移到監獄、不經過起點，停牌並結束回合
- const p=P[T];p.jails=(p.jails||0)+1;p.pos=JAIL_POS;p.jail=1;p.dbl=false;say(`${why}，被送進監獄`);render();
- showCard({h:'入獄',t:'送進監獄',d:`${esc(p.name)} 直接移到監獄（不經過起點、不領薪資）。<br>下回合須擲出<b>雙數</b>才能離開，或先支付 <b>$${JAIL_FEE}</b>；連續三次沒擲出雙數，第三次自動支付 $${JAIL_FEE} 並照點數前進。`},fin,p.ai);
+function goJail(why){ // 入獄：直接移到看守所、不經過起點，停牌並結束回合
+ const p=P[T];p.jails=(p.jails||0)+1;p.pos=JAIL_POS;p.jail=1;p.dbl=false;say(`${why}，被送進看守所`);render();
+ showCard({h:'警察逮捕',t:'移送看守所',d:`${esc(p.name)} 直接移到看守所（不經過起點、不領薪資）。<br>下回合須擲出<b>雙數</b>才能離開，或先支付 <b>$${JAIL_FEE}</b>；連續三次沒擲出雙數，第三次自動支付 $${JAIL_FEE} 並照點數前進。`},fin,p.ai);
 }
 // 公益基金（大富翁的社區基金）：[權重, 效果]，效果回傳 [標題, 說明, 特殊]
 const CHEST=[
@@ -1618,7 +1621,7 @@ function land(){
  const p=P[T],c=B[p.pos];
  if(c.t==='o'){
   const f=toll(c),due=P.map((q,j)=>j!==T&&freeU(c,j)?Math.round(f*freeU(c,j)/4):0),tot=due.reduce((a,b)=>a+b,0);
-  if(tot){const cr=due.indexOf(Math.max(...due)),was=P[T].out,paid=pay(T,-1,tot,cr);if(tot>4000&&!was&&P[T].out)P[cr].dagger=1; // 最後的暗器
+  if(tot){const cr=due.indexOf(Math.max(...due)),was=P[T].out,paid=pay(T,-1,tot,cr);if(tot>2500&&!was&&P[T].out)P[cr].dagger=1; // 最後的暗器
    due.forEach((d,j)=>{if(d)P[j].cash+=Math.round(d*paid/tot)});say(`${p.name} 付授權費 ${paid}（${c.name}）給股東`)}
  }
  else if(c.t==='s'){
@@ -1851,9 +1854,10 @@ function bestAt(i,d){const p0=P[i].pos;P[i].pos=d;let v=-1e18;
  try{acts(i).forEach(a=>{if(a[0]!=='offer')v=Math.max(v,simU(()=>D[a[0]](a[1],i),i))})}finally{P[i].pos=p0}return v}
 function aiTravel(){
  const i=T,cur=P[i].pos;let best=null,bv=bestAt(i,cur)+12;
- for(let d=1;d<NB;d++){if(d===cur||B[d].t==='g')continue;
+ for(let d=0;d<NB;d++){if(d===cur||B[d].t==='g')continue;
   const s=save(),was=SIM;SIM=true;let v;
   try{const c=B[d];P[i].pos=d;
+   if(d<=cur)payday(i); // 經過起點
    if(c.t==='o'){const f=toll(c),o=(held(c)-c.u[i])/4;if(o)pay(i,-1,Math.round(f*o))}
    else if(c.t==='s'&&c.own>=0&&c.own!==i)pay(i,c.own,stToll(c.own));
    v=bestAt(i,d)+(c.t==='e'?-25:0)+(c.t==='s'&&c.own<0&&P[i].cash>=STP?40:0)+Math.random()*3;
@@ -1941,7 +1945,7 @@ function lapIncome(i){const p=P[i],rows=comps().filter(c=>c.u[i]>0).map(c=>({c,u
 function playerHTML(i){
  const p=P[i];if(!p)return '';const L=lapIncome(i),st=B.filter(c=>c.t==='s'&&c.own===i);
  return `<div class="dp-head" style="--k:${p.color}"><span>${ico('users')}玩家資訊</span><button type="button" class="dp-x" onclick="closeDetail()" aria-label="關閉">✕</button></div>`+
-  `<div class="dp-body"><div class="pl-title"><span class="av" style="background:${p.color}">${p.emoji}</span><div><h2>${esc(p.name)}</h2><small>${p.ai?'電腦・大富翁 AI':'真人玩家'}・手牌 ${p.hand.length} 張</small></div></div>`+
+  `<div class="dp-body"><div class="pl-title"><span class="av" style="background:${p.color}">${p.emoji}</span><div><h2>${esc(p.name)}</h2><small>${p.ai?'電腦・大富翁 AI':'真人玩家'}・已跑 ${p.laps||0} 圈・手牌 ${p.hand.length} 張</small></div></div>`+
   (i!==T&&ctrl(T)&&inGame&&ph!=='over'?(()=>{const ok=canTender()&&buyable(T,i).length,why=tendered?'本回合已發過要約':!buyable(T,i).length?`${esc(p.name)} 沒有你能收購的持股`:!['roll','act'].includes(ph)?'請在擲骰前或行動時發出要約':'';
    return `<div class="tender-cta"><button type="button" class="p" onclick="tenderOpen(${i})"${ok?'':' disabled'}>${ico('handshake')} 向 ${esc(p.name)} 發出要約</button>${ok?'<small>每回合限發 1 次・用現金加持股收購對方任一家公司的股份</small>':`<small>${why}</small>`}</div>`})():'')+
   `<div class="income one"><div class="inc-card div"><small>每走完一圈可領</small><b>$${L.total}</b><p>薪資 $200 ＋ 股利 $${L.div} ＋ 存款利息 $${L.it}（現金 ${IR*100}%，上限 $${INT_CAP}）${L.mf?` − 維護費 $${L.mf}`:''}</p></div></div>`+
@@ -2191,7 +2195,7 @@ function ctl(){
    `<input id="bidv" type="number" inputmode="numeric" min="${mb}" step="10" value="${mb}" aria-label="自訂出價金額" style="width:84px;font:inherit;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--sf);color:var(--tx)">`+
    b('出價',"act('bid',document.getElementById('bidv').value)")+b('放棄投標',"act('pass')")+'</div>';
  }
- if(ph==='travel')return `<div><b>搭乘${c.name}：點選棋盤上任一格前往</b>（起點除外）　<span id="tm" class="mu"></span></div><div class="row">`+b('不搭乘',"act('travel',null)")+'</div>';
+ if(ph==='travel')return `<div><b>搭乘${c.name}：點選棋盤上任一格前往</b>（向前移動，經過起點照樣領薪資、圈數 +1）　<span id="tm" class="mu"></span></div><div class="row">`+b('不搭乘',"act('travel',null)")+'</div>';
  if(ph==='deal'&&deal&&B[deal.ci]){const w=deal.r%2?deal.s:deal.b;
   return `<div class="ctl-head"><b>${ico('handshake')} 要約協商中</b><span class="mu">第 ${deal.r} / ${DEAL_ROUNDS} 輪</span></div>${dealSummary(deal)}<div class="mu" style="font-size:13px;margin-top:8px">等待 ${pc(P[w].color)}${esc(P[w].name)} ${deal.r>1?'回應還價':'回應要約'}…</div>`}
  if(ph!=='act')return '<span class="mu">處理中…</span>';
@@ -2224,7 +2228,7 @@ function render(){
  const bd=$('#board');bd.innerHTML='';
  B.forEach((c,i)=>{
   const g=gpos(i),d=document.createElement('div'),sb=synBy(c);
-  const fb=c.t==='s'||c.t==='u'?c.own:c.t==='o'?fullBy(c):-1,pk=ph==='travel'&&ctrl(T)&&i!==0&&i!==P[T].pos&&c.t!=='g';
+  const fb=c.t==='s'||c.t==='u'?c.own:c.t==='o'?fullBy(c):-1,pk=ph==='travel'&&ctrl(T)&&i!==P[T].pos;
   const p7=(ph==='roll'||rolling)&&P[T]&&!P[T].jail&&(P[T].pos+7)%NB===i;
   d.className='cell'+(c.t==='c'?' k':'')+(c.t==='e'?' e':'')+(c.t==='h'?' h':'')+(c.t==='x'?' x':'')+(c.t==='J'||c.t==='g'?' j':'')+(c.t==='f'?' fp':'')+(c.t==='o'||c.t==='s'||c.t==='u'?' co':'')+(P[T]&&P[T].pos===i&&ph!=='over'?' cur':'')+(sb>=0?' syn':'')+(fb>=0?' full':'')+(pk?' pick':'')+(p7?' p7':'');
   if(pk){d.onclick=()=>act('travel',i);d.setAttribute('role','button');d.setAttribute('aria-label','前往 '+c.name);d.tabIndex=0;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')act('travel',i)}}
@@ -2245,8 +2249,8 @@ function render(){
   }else if(c.t==='e')d.innerHTML='<div class="evq" aria-hidden="true">?</div><span class="evl">機會</span>'+tk;
   else if(c.t==='h')d.innerHTML=`<span class="tq" aria-hidden="true">${ico('coins')}</span><span class="evl">公益基金</span>`+tk;
   else if(c.t==='x')d.innerHTML=`<span class="tq" aria-hidden="true">${ico('receipt')}</span><span class="evl">${c.name}</span><small class="jt">付 $${c.fee}</small>`+tk;
-  else if(c.t==='J')d.innerHTML=`<span class="jq" aria-hidden="true">${ico('lock')}</span><span class="evl">監獄</span><small class="jt">路過＝探監</small>`+tk;
-  else if(c.t==='g')d.innerHTML=`<span class="jq" aria-hidden="true">${ico('octagon')}</span><span class="evl">入獄</span><small class="jt">直接進監獄</small>`+tk;
+  else if(c.t==='J')d.innerHTML=`<span class="jq" aria-hidden="true">${ico('lock')}</span><span class="evl">看守所</span><small class="jt">路過＝探監</small>`+tk;
+  else if(c.t==='g')d.innerHTML=`<span class="jq" aria-hidden="true">${ico('octagon')}</span><span class="evl">警察逮捕</span><small class="jt">移送看守所</small>`+tk;
   else if(c.t==='f')d.innerHTML=`<span class="tq" aria-hidden="true">${ico('flag')}</span><span class="evl">免費停車</span>`+tk;
   else d.innerHTML='<span class="arr" aria-hidden="true">▲</span><div class="go">起點</div><small class="gp">+200</small>'+tk;
   if(p7)d.insertAdjacentHTML('beforeend','<span class="p7b" title="擲出 7 的機率最高（1/6）">7</span>');
@@ -2265,7 +2269,7 @@ function render(){
  bd.appendChild(m);
  if(ph!=='over')$('#ctl').innerHTML=ctl();
  $('#pl').innerHTML='<tr><th>玩家</th><th>現金</th><th>持股市值</th><th>總資產</th></tr>'+
-  P.map((p,i)=>`<tr class="clk${i===T&&ph!=='over'?' me':''}${p.out?' out':''}" onclick="showPlayer(${i})" tabindex="0" role="button" aria-label="${esc(p.name)} 玩家資訊" onkeydown="if(event.key==='Enter')showPlayer(${i})"><td>${pc(p.color)}${p.emoji} ${p.name}${p.out?' <span class="bk">破產</span>':''}${NET.mode!=='off'&&mine(i)?' <b>（你）</b>':''}${p.ai?'（電腦）':NET.mode!=='off'&&!mine(i)?' 🌐':''}${stOf(i)?' 🚉'+stOf(i):''}${p.hand.length?` <span class="hcnt" title="手牌張數">🂠${p.hand.length}</span>`:''}</td><td>${p.cash}</td><td>${Math.round(hv(i))}</td><td>${Math.round(total(i))}</td></tr>`).join('');
+  P.map((p,i)=>`<tr class="clk${i===T&&ph!=='over'?' me':''}${p.out?' out':''}" onclick="showPlayer(${i})" tabindex="0" role="button" aria-label="${esc(p.name)} 玩家資訊" onkeydown="if(event.key==='Enter')showPlayer(${i})"><td>${pc(p.color)}${p.emoji} ${p.name}${p.out?' <span class="bk">破產</span>':''} <span class="lapc" title="已跑圈數">🏁${p.laps||0} 圈</span>${NET.mode!=='off'&&mine(i)?' <b>（你）</b>':''}${p.ai?'（電腦）':NET.mode!=='off'&&!mine(i)?' 🌐':''}${stOf(i)?' 🚉'+stOf(i):''}${p.hand.length?` <span class="hcnt" title="手牌張數">🂠${p.hand.length}</span>`:''}</td><td>${p.cash}</td><td>${Math.round(hv(i))}</td><td>${Math.round(total(i))}</td></tr>`).join('');
  $('#log').innerHTML=logs.slice(0,8).map(t=>`<div>${t}</div>`).join('');
  if((ph==='act'||ph==='choice'||ph==='travel')&&ctrl(T)||ph==='auction'&&auc&&ctrl(auc.active[auc.idx]))tick();
  renderNet();if(NET.mode==='host')queueSync();
