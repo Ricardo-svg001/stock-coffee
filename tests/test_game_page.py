@@ -260,7 +260,7 @@ def test_card_gallery_on_lobby():
 
 def test_legend_card_start_bonus_buy_and_lobby_gallery():
     html = _get("/game").get_data(as_text=True)
-    assert "stop:{n:'回到初心',t:'移動',w:1,leg:1," in html and "★★★★ 傳奇" in html
+    assert "stop:{n:'回到初心',t:'移動',w:1," in html and "rail:{n:'搭乘專車',t:'移動',w:1," in html
     assert "正好踩到起點：可再收購一家你已持股公司的 25% 未發行股份" in html
     assert "o.u[T]>=1&&held(o)<4" in html
     assert 'class="stat stat-btn" onclick="toggleCards(true)"' in html
@@ -269,6 +269,6 @@ def test_legend_card_start_bonus_buy_and_lobby_gallery():
 def test_travel_anywhere_jail_names_laps_and_card_odds():
     html = _get("/game").get_data(as_text=True)
     assert "if(tot>2500&&!was&&P[T].out)" in html and "超過 2,500 元" in html
-    assert "if(wrap||d===0)passStart(T)" in html and "d>=0&&d<NB))travelTo(d)" in html
+    assert "if(wrap)passStart(T)" in html and "d>0&&d<NB))travelTo(d)" in html and "現金 20%" in html
     assert "name:'看守所'" in html and "name:'警察逮捕'" in html and "監獄" not in html
     assert "已跑圈數" in html and "每次抽牌獲得機率" in html

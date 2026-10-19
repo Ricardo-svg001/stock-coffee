@@ -715,14 +715,14 @@ const CTRY={
 };
 const CARDS={
  fix:{n:'精準佈局',t:'移動',w:3,d:'下次擲骰時，第一顆骰子的點數由你決定'},
- rail:{n:'搭乘專車',t:'移動',w:2,d:'代替擲骰，直接前往前方最近的交通建設，免付過路費'},
+ rail:{n:'搭乘專車',t:'移動',w:1,d:'代替擲骰，直接前往前方最近的交通建設，免付過路費'},
  short:{n:'放空報告',t:'攻擊',w:3,d:'指定一家公司停工到下回合結束，所屬產業股價永久 −10%'},
  poach:{n:'挖角',t:'攻擊',w:3,d:'以市價強制收購對手某公司的股份，最多 50%（地標除外）'},
- tax:{n:'查稅',t:'攻擊',w:2,d:'指定一名玩家繳納現金 15%（至少 100）'},
+ tax:{n:'查稅',t:'攻擊',w:2,d:'指定一名玩家繳納現金 20%（至少 100）'},
  strike:{n:'工會罷工',t:'攻擊',w:2,d:'指定一個產業，所有公司停工到下回合結束'},
  seize:{n:'強制徵收',t:'攻擊',w:1,d:'以收購價強制買下對手一座交通建設'},
  pill:{n:'毒藥丸',t:'防禦',w:2,d:'自動觸發：擋下一次針對你的挖角或徵收'},
- stop:{n:'回到初心',t:'移動',w:1,leg:1,d:'代替擲骰：直接繞行地圖一圈回到起點，領薪資、股利與手牌（正好踩到起點再加 50）'},
+ stop:{n:'回到初心',t:'移動',w:1,d:'代替擲骰：直接繞行地圖一圈回到起點，領薪資、股利與手牌（正好踩到起點再加 50）'},
  legal:{n:'法務團隊',t:'防禦',w:2,d:'自動觸發：抵銷一張針對你的攻擊卡'},
  buyback:{n:'庫藏股',t:'經濟',w:2,d:'你持股 50% 以上的一家公司，基礎價值永久 +20%'},
  capup:{n:'現金增資',t:'經濟',w:2,d:'免費取得一家你持股 50% 以上公司的 25% 未發行股權（加蓋一棟）'},
@@ -844,7 +844,7 @@ const ACT={
  mort:(i,k)=>{const c=B[+i];if(!['roll','act'].includes(ph)||!c||c.t!=='o')return;if(+k>0&&freeU(c,T)>0){say(mortgage(c,T));render()}else if(+k<0&&mgOf(c,T)>0&&P[T].cash>=redeemCost(c,T)){say(redeem(c,T));render()}},
  idle:()=>A.idle(),
  choose:k=>choose(+k),
- travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>=0&&d<NB))travelTo(d)},
+ travel:d=>{d=d===null?null:+d;if(d===null||(Number.isInteger(d)&&d>0&&d<NB))travelTo(d)},
  bid:v=>bidPlace(v),
  pass:()=>bidPass(),
  card:(id,k)=>playCard(id,k),
@@ -1502,11 +1502,11 @@ function travelTo(d){
  if(ph!=='travel'&&!P[T].ai)return;stopTimer();
  const p=P[T],from=B[p.pos].name;
  if(d===null||d===undefined){say(`${p.name} 不搭乘${from}`);ph='busy';return showAndAct()}
- if(d===p.pos||!B[d])return;
+ if(d===0||d===p.pos||!B[d])return; // 不可直接搭到起點
  traveled=true;const wrap=d<p.pos; // 一律向前移動：目的地在後方（含起點）就會經過起點，圈數 +1 並領薪資
- if(wrap||d===0)passStart(T);p.pos=d;ph='busy';
+ if(wrap)passStart(T);p.pos=d;ph='busy';
  say(`${p.name} 搭乘${from}前往「${B[d].name}」`);
- showCard({h:from,t:'搭乘交通工具',d:`${p.name} 從${from}向前移動到「${B[d].name}」`+(wrap||d===0?'，途中經過起點（圈數 +1，領薪資與股利）':'')},afterMove,p.ai);
+ showCard({h:from,t:'搭乘交通工具',d:`${p.name} 從${from}向前移動到「${B[d].name}」`+(wrap?'，途中經過起點（圈數 +1，領薪資與股利）':'')},afterMove,p.ai);
 }
 function goJail(why){ // 入獄：直接移到看守所、不經過起點，停牌並結束回合
  const p=P[T];p.jails=(p.jails||0)+1;p.pos=JAIL_POS;p.jail=1;p.dbl=false;say(`${why}，被送進看守所`);render();
@@ -1779,7 +1779,7 @@ function cardOpts(i,id){
     for(let n=1;n<=Math.min(2,freeU(c,j),4-c.u[i]);n++){const pr=unit(c)*n;
      L.push(use(`${c.name} ${n*25}%（向${P[j].emoji}）$${pr}`,()=>{const g=guard(j,['pill','legal']);if(g)return blocked(j,g);p.cash-=pr;P[j].cash+=pr;c.u[j]-=n;c.u[i]+=n;return `${p.name} 以市價 ${pr} 挖角 ${P[j].name} 持有的 ${c.name} ${n*25}%`},p.cash<pr))}})});return L}
   case 'tax':return P.map((q,j)=>j).filter(j=>j!==i&&!P[j].out).map(j=>use(`${P[j].emoji} ${P[j].name}（現金 ${P[j].cash}）`,()=>{const g=guard(j,['legal']);if(g)return blocked(j,g);
-    const a=pay(j,-1,Math.max(100,Math.round(P[j].cash*.15)));return `${P[j].name} 被查稅，繳納 ${a}`}));
+    const a=pay(j,-1,Math.max(100,Math.round(P[j].cash*.2)));return `${P[j].name} 被查稅，繳納 ${a}`}));
   case 'strike':return [0,1,2,3].map(k=>use(`${IND[k][0]}`,()=>{comps().forEach(c=>{if(c.ind===k)c.halt=R+1});return `${IND[k][0]}全面罷工：所有公司停工到下回合結束`}));
   case 'seize':return B.filter(c=>c.t==='s'&&c.own>=0&&c.own!==i).map(c=>use(`${c.name}（${P[c.own].emoji}）$${STP}`,()=>{const j=c.own,g=guard(j,['pill','legal']);if(g)return blocked(j,g);
     p.cash-=STP;P[j].cash+=STP;c.own=i;return `${p.name} 以 ${STP} 強制徵收 ${P[j].name} 的${c.name}`},p.cash<STP));
@@ -1854,10 +1854,10 @@ function bestAt(i,d){const p0=P[i].pos;P[i].pos=d;let v=-1e18;
  try{acts(i).forEach(a=>{if(a[0]!=='offer')v=Math.max(v,simU(()=>D[a[0]](a[1],i),i))})}finally{P[i].pos=p0}return v}
 function aiTravel(){
  const i=T,cur=P[i].pos;let best=null,bv=bestAt(i,cur)+12;
- for(let d=0;d<NB;d++){if(d===cur||B[d].t==='g')continue;
+ for(let d=1;d<NB;d++){if(d===cur||B[d].t==='g')continue;
   const s=save(),was=SIM;SIM=true;let v;
   try{const c=B[d];P[i].pos=d;
-   if(d<=cur)payday(i); // 經過起點
+   if(d<cur)payday(i); // 經過起點
    if(c.t==='o'){const f=toll(c),o=(held(c)-c.u[i])/4;if(o)pay(i,-1,Math.round(f*o))}
    else if(c.t==='s'&&c.own>=0&&c.own!==i)pay(i,c.own,stToll(c.own));
    v=bestAt(i,d)+(c.t==='e'?-25:0)+(c.t==='s'&&c.own<0&&P[i].cash>=STP?40:0)+Math.random()*3;
@@ -2195,7 +2195,7 @@ function ctl(){
    `<input id="bidv" type="number" inputmode="numeric" min="${mb}" step="10" value="${mb}" aria-label="自訂出價金額" style="width:84px;font:inherit;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--sf);color:var(--tx)">`+
    b('出價',"act('bid',document.getElementById('bidv').value)")+b('放棄投標',"act('pass')")+'</div>';
  }
- if(ph==='travel')return `<div><b>搭乘${c.name}：點選棋盤上任一格前往</b>（向前移動，經過起點照樣領薪資、圈數 +1）　<span id="tm" class="mu"></span></div><div class="row">`+b('不搭乘',"act('travel',null)")+'</div>';
+ if(ph==='travel')return `<div><b>搭乘${c.name}：點選棋盤上任一格前往</b>（起點除外；向前移動，經過起點照樣領薪資、圈數 +1）　<span id="tm" class="mu"></span></div><div class="row">`+b('不搭乘',"act('travel',null)")+'</div>';
  if(ph==='deal'&&deal&&B[deal.ci]){const w=deal.r%2?deal.s:deal.b;
   return `<div class="ctl-head"><b>${ico('handshake')} 要約協商中</b><span class="mu">第 ${deal.r} / ${DEAL_ROUNDS} 輪</span></div>${dealSummary(deal)}<div class="mu" style="font-size:13px;margin-top:8px">等待 ${pc(P[w].color)}${esc(P[w].name)} ${deal.r>1?'回應還價':'回應要約'}…</div>`}
  if(ph!=='act')return '<span class="mu">處理中…</span>';
@@ -2228,7 +2228,7 @@ function render(){
  const bd=$('#board');bd.innerHTML='';
  B.forEach((c,i)=>{
   const g=gpos(i),d=document.createElement('div'),sb=synBy(c);
-  const fb=c.t==='s'||c.t==='u'?c.own:c.t==='o'?fullBy(c):-1,pk=ph==='travel'&&ctrl(T)&&i!==P[T].pos;
+  const fb=c.t==='s'||c.t==='u'?c.own:c.t==='o'?fullBy(c):-1,pk=ph==='travel'&&ctrl(T)&&i!==0&&i!==P[T].pos;
   const p7=(ph==='roll'||rolling)&&P[T]&&!P[T].jail&&(P[T].pos+7)%NB===i;
   d.className='cell'+(c.t==='c'?' k':'')+(c.t==='e'?' e':'')+(c.t==='h'?' h':'')+(c.t==='x'?' x':'')+(c.t==='J'||c.t==='g'?' j':'')+(c.t==='f'?' fp':'')+(c.t==='o'||c.t==='s'||c.t==='u'?' co':'')+(P[T]&&P[T].pos===i&&ph!=='over'?' cur':'')+(sb>=0?' syn':'')+(fb>=0?' full':'')+(pk?' pick':'')+(p7?' p7':'');
   if(pk){d.onclick=()=>act('travel',i);d.setAttribute('role','button');d.setAttribute('aria-label','前往 '+c.name);d.tabIndex=0;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')act('travel',i)}}
