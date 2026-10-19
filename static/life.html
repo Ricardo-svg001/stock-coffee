@@ -87,6 +87,10 @@ th{font-weight:500;color:var(--ink-2);font-size:.78rem;letter-spacing:.06em}
 .inline-in label{display:flex;flex-direction:column;gap:2px;font-size:.78rem;color:var(--ink-2);flex:1;min-width:110px}
 .inline-in input,.inline-in select{border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2);color:var(--ink);font-family:var(--f-num);padding:5px 8px;font-size:.95rem;width:100%}
 .inline-in select{font-family:var(--f-body)}
+.check{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--ink-2);cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.ledger .sub{color:var(--ink-2)}
+.ledger .div-head{border-top:1px dashed var(--rule);padding-top:6px}
 footer{font-size:.8rem;color:var(--ink-2);max-width:80ch;display:flex;flex-direction:column;gap:6px}
 footer p{margin:0}
 .famchip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.9rem}
@@ -210,6 +214,19 @@ footer p{margin:0}
         <div class="money"><span>NT$</span><input id="inc2" inputmode="numeric" value="700,000"></div>
       </div>
 
+      <div class="field" id="f-stock" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">持股與股利</span><span class="pill pro">專業版</span></div>
+        <div class="inline-in">
+          <label for="mv">持股總市值<input id="mv" inputmode="numeric" value="1,000,000"></label>
+          <label for="divAmt">預計每年現金股利<input id="divAmt" inputmode="numeric" value="40,000"></label>
+        </div>
+        <div class="inline-in">
+          <label for="divFreq">配息頻率<select id="divFreq"><option value="1">年配</option><option value="2">半年配</option><option value="4" selected>季配</option><option value="12">月配</option></select></label>
+        </div>
+        <label class="check" for="divUse"><input type="checkbox" id="divUse" checked>股利計入生活預算（取消代表全數再投入）</label>
+        <p class="note" id="stock-note"></p>
+      </div>
+
       <div class="ledger" id="ledger"></div>
 
       <div class="field">
@@ -306,7 +323,7 @@ footer p{margin:0}
 
   <footer>
     <p id="foot"></p>
-    <p id="foot-pro" hidden>房價：toestate.tw 各縣市與行政區近一年成交中位單價（內政部實價登錄，資料完整至 2026 年 7 月）。租金與建物型態價差：housetw.com 實價雷達、租屋雷達（內政部實價登錄，截至 2026 年第三季）。建物型態以各縣市的大樓、華廈、公寓中位價相對全市中位的比例推估，偏遠鄉鎮成交量少，數字僅供參考。</p>
+    <p id="foot-pro" hidden>股利：115 年度國內現金股利可選合併計稅（股利 × 8.5% 可抵減稅額，每戶上限 8 萬元，可退稅）或分開計稅 28%，本頁自動取稅額較低者；單次股利達 2 萬元另扣二代健保補充保費 2.11%，依配息頻率平均推估每次金額。房價：toestate.tw 各縣市與行政區近一年成交中位單價（內政部實價登錄，資料完整至 2026 年 7 月）。租金與建物型態價差：housetw.com 實價雷達、租屋雷達（內政部實價登錄，截至 2026 年第三季）。建物型態以各縣市的大樓、華廈、公寓中位價相對全市中位的比例推估，偏遠鄉鎮成交量少，數字僅供參考。</p>
   </footer>
 </div>
 
@@ -333,18 +350,20 @@ applyTheme();
 
 // ---------- 狀態 ----------
 const fam={married:0,dual:1,kids:0,u6:0};
-const st={mode:"gross",edition:"basic",transport:"moto",county:"臺北市",district:"",btype:"tower"};
+const st={mode:"gross",edition:"basic",transport:"car",county:"臺北市",district:"",btype:"tower"};
 
 // ---------- 115 年度稅制 ----------
 const EX=101000, EX_KID=151500, STD=136000, SAL=227000;
 const BR=[[610000,.05],[1380000,.12],[2770000,.20],[5190000,.30],[Infinity,.40]];
 function prog(n){if(n<=0)return 0;let t=0,p=0;for(const[c,r]of BR){if(n>p)t+=(Math.min(n,c)-p)*r;p=c;}return t;}
 function preschool(u){return u<=0?0:150000+(u-1)*225000;}
-function householdTax(g1,g2){
+// D：國內現金股利；m："comb" 合併計稅（8.5% 可抵減，每戶上限 8 萬，可退稅）或 "sep" 分開計稅 28%
+function householdTax(g1,g2,D=0,m="comb"){
   const sd=fam.married?STD*2:STD, exAll=EX*(1+fam.married)+EX_KID*fam.kids, ps=preschool(fam.u6), sal=x=>Math.min(SAL,x);
-  const A=prog(g1+g2-exAll-sd-ps-sal(g1)-sal(g2));
+  const T=n=>m==="sep"?prog(n)+D*0.28:prog(n+D)-Math.min(D*0.085,80000);
+  const A=T(g1+g2-exAll-sd-ps-sal(g1)-sal(g2));
   if(!(fam.married&&fam.dual&&g2>0)) return A;
-  const sep=(a,b)=>prog(b-EX-sal(b))+prog(a-(exAll-EX)-sd-ps-sal(a));
+  const sep=(a,b)=>prog(b-EX-sal(b))+T(a-(exAll-EX)-sd-ps-sal(a));
   return Math.min(A,sep(g1,g2),sep(g2,g1));
 }
 function insurance(g,deps){const m=g/12;return {labor:Math.min(m,45800)*0.025*12, health:Math.min(m,219500)*0.01551*12*(1+Math.min(deps,3))};}
@@ -354,7 +373,7 @@ function household(g1,g2){
   const i1=insurance(g1,d1), i2=dual?insurance(g2,d2):{labor:0,health:0};
   const tax=householdTax(g1,dual?g2:0), gross=g1+(dual?g2:0);
   const labor=i1.labor+i2.labor, health=i1.health+i2.health;
-  return {gross,labor,health,tax,net:gross-labor-health-tax};
+  return {g1,g2:dual?g2:0,gross,labor,health,tax,net:gross-labor-health-tax};
 }
 function fromNet(n1,n2){const tot=n1+n2; if(tot<=0) return household(0,0);
   let lo=1,hi=2.5;for(let i=0;i<60;i++){const k=(lo+hi)/2; household(n1*k,n2*k).net<tot?lo=k:hi=k;}return household(n1*lo,n2*lo);}
@@ -373,11 +392,11 @@ const CATS=[
 ];
 //            食  衣  住  行 進修 樂 育兒 投資 預備
 const PRESET={
-  single:[15,10,33,10,5,10, 0,12,5], couple:[15,8,33,10,4,10, 0,15,5],
-  kids1: [16, 7,30,10,3, 7,12,10,5], kids2: [17,6,28, 9,2, 6,18, 9,5], kids3:[18,5,27,8,2,5,22,8,5]
+  single:[20,8,30,12,5,8, 0,12,5], couple:[20,7,30,12,4,8, 0,14,5],
+  kids1: [20,5,30,12,2,6,12, 8,5], kids2: [20,4,30,12,2,5,16, 6,5], kids3:[20,3,30,12,1,4,20,5,5]
 };
-const MOVE={car:14,moto:6,transit:4};
-const TR_NOTE={car:"「行」預設 14%，含車貸、稅、保險、保養、油錢與停車。",moto:"「行」預設 6%，含機車稅、保險、保養與油錢。",transit:"「行」預設 4%，以 TPASS 等定期票為主，偶爾搭計程車。"};
+const MOVE={car:12,moto:6,transit:4};
+const TR_NOTE={car:"「行」預設 12%，含車貸、稅、保險、保養、油錢與停車。",moto:"「行」預設 6%，含機車稅、保險、保養與油錢。",transit:"「行」預設 4%，以 TPASS 等定期票為主，偶爾搭計程車。"};
 let P={};
 const presetKey=()=>fam.kids>0?"kids"+fam.kids:(fam.married?"couple":"single");
 function shiftMove(target){ // 調整「行」並由投資（不足再由樂）吸收差額
@@ -470,7 +489,8 @@ $("ed-basic").onclick=()=>{st.edition="basic";render();};$("ed-pro").onclick=()=
 ["car","moto","transit"].forEach(t=>$("tr-"+t).onclick=()=>{st.transport=t;shiftMove(MOVE[t]);syncSliders();render();});
 $("bt-tower").onclick=()=>{st.btype="tower";render();};$("bt-walk").onclick=()=>{st.btype="walk";render();};
 $("reset").onclick=()=>{applyPreset();syncSliders();render();};
-["inc1","inc2","fuel","park","carRate"].forEach(id=>{const el=$(id);el.addEventListener("input",render);
+$("divFreq").addEventListener("change",render);$("divUse").addEventListener("change",render);
+["inc1","inc2","fuel","park","carRate","mv","divAmt"].forEach(id=>{const el=$(id);el.addEventListener("input",render);
   if(id!=="carRate")el.addEventListener("blur",()=>{el.value=fmt(parse(el.value));});});
 
 const cSel=$("county"), dSel=$("district");
@@ -497,7 +517,14 @@ function render(){
   $("tr-note").textContent=TR_NOTE[st.transport];
   $("inc1-label").textContent=(dual?"本人":"")+kind;$("inc2-label").textContent="配偶"+kind;
   const a=parse($("inc1").value), b=dual?parse($("inc2").value):0;
-  const h=st.mode==="gross"?household(a,b):fromNet(a,b), net=st.mode==="gross"?h.net:a+b;
+  const h=st.mode==="gross"?household(a,b):fromNet(a,b), salNet=st.mode==="gross"?h.net:a+b;
+  // 專業版：持股與股利
+  const pro=st.edition==="pro"; $("f-stock").hidden=!pro;
+  const mv=pro?parse($("mv").value):0, D=pro?parse($("divAmt").value):0, freq=+$("divFreq").value, useDiv=$("divUse").checked;
+  const t0=householdTax(h.g1,h.g2), tC=householdTax(h.g1,h.g2,D,"comb"), tS=householdTax(h.g1,h.g2,D,"sep");
+  const divTax=D>0?Math.min(tC,tS)-t0:0, divMethod=tC<=tS?"合併計稅":"分開計稅 28%";
+  const nhi=D>0&&D/freq>=20000?D*0.0211:0, divNet=D-divTax-nhi;
+  const net=salNet+(D>0&&useDiv?divNet:0);
   const people=1+fam.married+fam.kids, adults=1+fam.married;
 
   $("ledger").innerHTML=
@@ -505,7 +532,16 @@ function render(){
      <div><span>－ 勞保自付</span><span class="num">${fmt(h.labor)}</span></div>
      <div><span>－ 健保自付${(fam.kids||(fam.married&&!fam.dual))?"（含眷屬）":""}</span><span class="num">${fmt(h.health)}</span></div>
      <div><span>－ 綜合所得稅</span><span class="num">${fmt(h.tax)}</span></div>
-     <div class="tot"><span>實領年收${dual?"合計":""}</span><span class="num">${fmt(net)}</span></div>`;
+     <div class="${D>0?"":"tot"}"><span>實領${D>0?"薪資":"年收"}${dual?"合計":""}</span><span class="num">${fmt(salNet)}</span></div>`+
+    (D>0?`<div class="div-head"><span>＋ 現金股利</span><span class="num">${fmt(D)}</span></div>
+     <div><span>${divTax<0?"＋ 股利可抵減退稅":"－ 股利增加的所得稅"}（${divMethod}）</span><span class="num">${fmt(Math.abs(divTax))}</span></div>
+     <div><span>－ 二代健保補充保費${nhi?"（2.11%）":"（單次未達 2 萬免扣）"}</span><span class="num">${fmt(nhi)}</span></div>
+     <div class="sub"><span>股利稅後實得</span><span class="num">${fmt(divNet)}</span></div>
+     <div class="tot"><span>${useDiv?"可支配年收（含股利）":"可支配年收（股利再投入）"}</span><span class="num">${fmt(net)}</span></div>`:"");
+  if(pro){
+    const y=mv>0?D/mv*100:0;
+    $("stock-note").textContent=(mv>0?`殖利率 ${y.toFixed(2)}%。`:"")+"市值請參考券商 App 顯示的總市值；只填現金股利，股票股利與資本利得不計。合併計稅與分開計稅會自動取較省的一種。";
+  }
 
   const active=CATS.filter(c=>c.k!=="child"||fam.kids>0), total=active.reduce((s,c)=>s+P[c.k],0);
   CATS.forEach(c=>$("p-"+c.k).textContent=P[c.k]+"%");
@@ -522,7 +558,8 @@ function render(){
   const M=pick("house")/12, loan=pmt2pv(M,.025,360), price=loan/0.7, down=price-loan, inv=pick("invest");
   $("house").textContent=wan(price);
   $("house-kv").innerHTML=`<span>每月房貸</span><span>${fmt(M)}</span><span>可貸金額</span><span>${wan(loan)}</span>
-     <span>頭期款（3 成）</span><span>${wan(down)}</span><span>只用投資預算存頭期</span><span>${inv>0?(down/inv).toFixed(1)+" 年":"—"}</span>`;
+     <span>頭期款（3 成）</span><span>${wan(down)}</span><span>只用投資預算存頭期</span><span>${inv>0?(down/inv).toFixed(1)+" 年":"—"}</span>`+
+     (pro&&mv>0?`<span>持股市值支付頭期款後</span><span>${mv>=down?"足夠，剩 "+wan(mv-down):"尚差 "+wan(down-mv)+(inv>0?"，約 "+((down-mv)/inv).toFixed(1)+" 年":"")}</span>`:"");
 
   // 專業版：區域
   $("pro-panel").hidden=st.edition!=="pro";$("foot-pro").hidden=st.edition!=="pro";
@@ -591,10 +628,10 @@ function render(){
   save();
 }
 
-function save(){try{localStorage.setItem("lqc4",JSON.stringify({fam,st,P,inc1:$("inc1").value,inc2:$("inc2").value,fuel:$("fuel").value,park:$("park").value,carRate:$("carRate").value}));}catch(e){}}
-try{const s=JSON.parse(localStorage.getItem("lqc4")||"null");
+function save(){try{localStorage.setItem("lqc5",JSON.stringify({fam,st,P,inc1:$("inc1").value,inc2:$("inc2").value,fuel:$("fuel").value,park:$("park").value,carRate:$("carRate").value,mv:$("mv").value,divAmt:$("divAmt").value,divFreq:$("divFreq").value,divUse:$("divUse").checked}));}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem("lqc5")||"null");
   if(s){Object.assign(fam,s.fam||{});Object.assign(st,s.st||{});if(!COUNTY[st.county])st.county="臺北市";
-    ["inc1","inc2","fuel","park","carRate"].forEach(k=>{if(s[k])$(k).value=s[k];});if(s.P)P=s.P;}
+    ["inc1","inc2","fuel","park","carRate","mv","divAmt","divFreq"].forEach(k=>{if(s[k])$(k).value=s[k];});if(s.divUse===false)$("divUse").checked=false;if(s.P)P=s.P;}
 }catch(e){}
 if(!Object.keys(P).length) applyPreset();
 syncSliders();fillDistricts();renderHome();
