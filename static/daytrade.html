@@ -374,6 +374,7 @@ td.nm{font-family:var(--f-ui)}
         <div class="su-step">
           <div class="su-lbl"><span class="su-n">4</span><span id="suTLbl">行情</span></div>
           <div class="pick text" id="suTemper"></div>
+          <div class="su-sub" id="suTDesc"></div>
         </div>
       </div>
       <aside class="card su-sum">
@@ -562,7 +563,7 @@ function addJump(a,i,j,R){const n=a.length-1;for(let t=i;t<=n;t++)a[t]+=j*Math.m
 const KEY='dtsim:v2';
 const DEF={market:'stock',capital:1000000,carry:true,
   stock:{quota:5000000,disc:.6,minFee:20,temper:'lively'},
-  fut:{contract:'MTX',dayTrade:true,temper:'trend'},
+  fut:{contract:'MTX',dayTrade:true,temper:'random'},
   fx:{pair:'EURUSD',lev:100,temper:'normal'}};
 function merge(d,s){const o={...d};for(const k in s){o[k]=(d[k]&&typeof d[k]==='object')?{...d[k],...s[k]}:s[k]}return o}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.cfg)return{cfg:merge(DEF,s.cfg),history:s.history||[],equity:s.equity??null}}catch(e){}return{cfg:merge(DEF,{}),history:[],equity:null}}
@@ -627,7 +628,9 @@ const NEWS=[
     eff:{mkt:-.007,semi:-.009,ems:-.006,fin:-.004,ship:-.005,chem:-.004},ccy:{JPY:.004,USD:.001,AUD:-.004,TWD:-.002,CNH:-.001}}];
 const CPI={k:'cpi',cat:'總經',up:'美國 CPI 年增率高於預期，升息疑慮再起',dn:'美國 CPI 低於預期，降息預期升溫',ind:{us2y:[.08,.15],us10y:[.05,.1]},
   eff:{mkt:-.01,semi:-.014,ems:-.01,fin:.004,ship:-.004,chem:-.004},ccy:{USD:.007,EUR:-.003,JPY:-.004,TWD:-.002,AUD:-.004,CNH:-.0015}};
-const SWAN={k:'swan',cat:'突發',up:'突發：重大貿易協議達成，全球股市急漲',dn:'突發：地緣政治衝突升級，全球股市重挫',eff:{mkt:-1},ccy:{}};
+const SWAN_T={dn:['地緣政治衝突升級，全球股市重挫','大型金融機構傳出流動性危機，亞股急殺','美國科技巨頭大幅下修財測，半導體股崩跌','主要產區強震，半導體供應鏈停工疑慮'],
+  up:['重大貿易協議達成，全球股市急漲','聯準會臨時會議宣布緊急降息兩碼','主要經濟體宣布大規模刺激方案，股市噴出']};
+const RUMOR={k:'rumor',cat:'突發',up:'盤中傳出不明利多，外資期貨空單快速回補',dn:'盤中傳出不明利空，外資期貨空單快速增加',eff:{mkt:-1},ccy:{}};
 
 function genNews(mk,r,scale,opts={}){
   const N=mk.N,out=[],used=new Set();
@@ -644,7 +647,16 @@ function genNews(mk,r,scale,opts={}){
   for(let j=0;j<pre;j++)out.push(mkN(j===0&&mk.id!=='fx'&&r()<.5?CPI:pick(),0,{mag:.5+r()*.5}));
   const fixed=[];
   if(mk.id==='fx'){const n=mkN(CPI,16200,{mag:1.2+r()*.6,big:true,R:20});n.sched='20:30 美國 CPI 公布';out.push(n);fixed.push(16200);used.add('cpi')}
-  if(opts.swan){const i=2400+Math.floor(r()*12000),d=r()<.7?-1:1,n=mkN(SWAN,i,{sign:d,mag:1,R:40});n.eff.mkt=d*(opts.swan[0]+r()*(opts.swan[1]-opts.swan[0]));n.big=true;out.push(n);fixed.push(i)}
+  if(opts.swan){
+    // 黑天鵝：盤中隨機時間、事前不一定有預兆；分「急殺→恐慌續跌→（可能）反彈」三段，掛單同時變薄
+    const i=1500+Math.floor(r()*(N-1500-4500)),d=r()<.72?-1:1,size=d*(opts.swan[0]+r()*(opts.swan[1]-opts.swan[0]));
+    const tpl={k:'swan',cat:'突發',up:SWAN_T.up[Math.floor(r()*SWAN_T.up.length)],dn:SWAN_T.dn[Math.floor(r()*SWAN_T.dn.length)],eff:{mkt:-1},ccy:{}};
+    const n=mkN(tpl,i,{sign:d,mag:1,R:90});n.eff.mkt=size*.6;n.big=true;n.swan={size,dir:d};
+    n.legs=[{at:i+180+Math.floor(r()*300),j:size*.4,R:420+Math.floor(r()*480)}];
+    if(r()<.7)n.legs.push({at:i+1800+Math.floor(r()*1500),j:-size*(.2+r()*.3),R:1200+Math.floor(r()*1200)});
+    out.push(n);fixed.push(i);
+    if(r()<.55){const ri=i-240-Math.floor(r()*900),rn=mkN(RUMOR,ri,{sign:d,mag:1,R:120});rn.eff.mkt=size*.06;out.push(rn);fixed.push(ri)}
+  }
   const cnt=5+Math.floor(r()*3),times=[];
   for(let g=0;g<200&&times.length<cnt;g++){
     const t=300+Math.floor(r()*(N-1500));
@@ -700,15 +712,17 @@ function genPath(seed,o){
   }
   return{px,lock,vol,sp};
 }
-function ladderBook(D,i,bq,up,dn,salt){
+function ladderBook(D,i,bq,up0,dn0,salt){
   const p=D.px[i],L=D.lock[i],r=mulberry32(((D.seed*31+i*7+salt)*2654435761)>>>0);
-  const q=k=>Math.max(1,Math.round(bq*(.25+r()*1.5)*(1+k*.2)));
+  const th=D.sp?D.sp[i]:1,g=Math.max(1,Math.round(th*.8));
+  const up=x=>{for(let k=0;k<g;k++)x=up0(x);return x},dn=x=>{for(let k=0;k<g;k++)x=dn0(x);return x};
+  const q=k=>Math.max(1,Math.round(bq*(.25+r()*1.5)*(1+k*.2)/th));
   const bids=[],asks=[];
   if(L===1){bids.push({p:D.up,q:Math.round(bq*(30+r()*60))});let b=D.up;for(let k=1;k<5;k++){b=dn(b);if(b<D.dn)break;bids.push({p:b,q:q(k)})}}
   else if(L===-1){asks.push({p:D.dn,q:Math.round(bq*(30+r()*60))});let a=D.dn;for(let k=1;k<5;k++){a=up(a);if(a>D.up)break;asks.push({p:a,q:q(k)})}}
   else{
     let b,a;
-    if(p>=D.up){a=p;b=dn(p)}else if(p<=D.dn||r()<.5){b=p;a=up(p)}else{a=p;b=dn(p)}
+    if(p>=D.up){a=p;b=dn0(p)}else if(p<=D.dn||r()<.5){b=p;a=up0(p)}else{a=p;b=dn0(p)}
     for(let k=0;k<5;k++){if(b>=D.dn)bids.push({p:b,q:q(k)});b=dn(b)}
     for(let k=0;k<5;k++){if(a<=D.up)asks.push({p:a,q:q(k)});a=up(a)}
   }
@@ -724,7 +738,9 @@ stock:{
   start:9*3600,N:16200,auction:15900,tLabel:'股性',defType:'LMT',
   T:{steady:{label:'穩健',vol:.016,trend:.008,jumps:1,jumpSize:.006,lockProb:.15,lockMean:500,gap:.006,qmul:1.4,scale:.6},
      lively:{label:'活潑',vol:.032,trend:.018,jumps:3,jumpSize:.012,lockProb:.35,lockMean:1200,gap:.014,qmul:1,scale:1},
-     wild:{label:'妖股',vol:.065,trend:.04,jumps:8,jumpSize:.022,lockProb:.6,lockMean:2400,gap:.03,qmul:.7,scale:1.6}},
+     wild:{label:'妖股',vol:.065,trend:.04,jumps:8,jumpSize:.022,lockProb:.6,lockMean:2400,gap:.03,qmul:.7,scale:1.6},
+     random:{label:'隨機',random:true,w:{steady:.35,lively:.45,wild:.2}}},
+  tDesc:'穩健：波動溫和；活潑：常見的熱門股；妖股：動不動就漲跌停；隨機：開盤前不告訴你是哪一種，收盤才揭曉。',
   gen(seed,c){
     const T=this.T[c.temper],r=mulberry32(seed^0x9e3779b9),N=this.N;
     const F={mkt:rw(r,N,T.vol*.4/Math.sqrt(N))};for(const s of SECTORS)F[s.k]=rw(r,N,T.vol*.32*s.vm/Math.sqrt(N));
@@ -763,19 +779,24 @@ fut:{
   start:8*3600+45*60,N:18000,auction:null,tLabel:'盤勢',defType:'LMT',
   T:{calm:{label:'盤整',vol:.009,trend:.004,jumps:.5,jumpSize:.004,gap:.004,lockProb:.2,lockMean:600,scale:.6},
      trend:{label:'趨勢',vol:.016,trend:.012,jumps:1.5,jumpSize:.007,gap:.008,lockProb:.3,lockMean:900,scale:1},
-     swan:{label:'黑天鵝',vol:.022,trend:.02,jumps:3,jumpSize:.01,gap:.012,lockProb:.5,lockMean:2400,scale:1.3,shock:[.045,.075]}},
+     swan:{label:'黑天鵝',vol:.016,trend:.012,jumps:1.5,jumpSize:.007,gap:.008,lockProb:.5,lockMean:2400,scale:1,shock:[.05,.085]},
+     random:{label:'隨機',random:true,w:{calm:.4,trend:.42,swan:.18}}},
+  tDesc:'盤整：區間震盪；趨勢：單邊行情；黑天鵝：盤中某個時間點突然崩跌（或急漲），掛單瞬間消失、滑價變大，之後可能反彈；隨機：開盤前不告訴你是哪一種，收盤才揭曉，最接近真實。',
   gen(seed,c){
     const T=this.T[c.temper],r=mulberry32(seed^0x51ed270b),N=this.N;
     const F={mkt:rw(r,N,T.vol*.35/Math.sqrt(N))};for(const s of SECTORS)F[s.k]=rw(r,N,T.vol*.25*s.vm/Math.sqrt(N));
     const news=genNews(this,r,T.scale*.25,{swan:T.shock});
-    for(const n of news)for(const k in n.eff)if(F[k])addJump(F[k],n.i,n.eff[k],n.R);
+    for(const n of news){for(const k in n.eff)if(F[k])addJump(F[k],n.i,n.eff[k],n.R);for(const L of n.legs||[])addJump(F.mkt,L.at,L.j,L.R)}
+    const swan=news.find(n=>n.swan);
     const sers={};let j=0;
     for(const [sk,SD] of Object.entries(FUT_SER)){
       const ref=Math.round(SD.lo+r()*(SD.hi-SD.lo)),K=Object.values(CONTRACTS).find(k=>k.ser===sk);
       const refS=fsnap(ref,K),up=fsnap(Math.floor(refS*1.1/K.tick)*K.tick,K),dn=fsnap(Math.ceil(refS*.9/K.tick)*K.tick,K);
       const ext=new Float32Array(N+1);for(let i=0;i<=N;i++){let v=0;for(const k in SD.w)v+=SD.w[k]*F[k][i];ext[i]=v}
       const sd=(seed+(++j)*104729)>>>0;
-      const P=genPath(sd,{...T,trend:T.trend*.35,vol:T.vol*SD.idio,N,ref:refS,up,dn,ext,events:evtsFor(news,n=>{let v=0;for(const k in SD.w)v+=SD.w[k]*(n.eff[k]||0);return v}),
+      const evs=evtsFor(news,n=>{let v=0;for(const k in SD.w)v+=SD.w[k]*(n.eff[k]||0);return v}).filter(e=>!swan||e.i!==swan.i);
+      if(swan)evs.push({i:swan.i,vm:4.5,spr:6,dur:1500});
+      const P=genPath(sd,{...T,trend:T.trend*.35,vol:T.vol*SD.idio,N,ref:refS,up,dn,ext,events:evs,
         snap:p=>fsnap(p,K),shape:u=>1+1.4*Math.exp(-u*12)+.5*Math.exp(-(1-u)*12),baseVol:SD.bv,openVol:30,closeVol:5});
       sers[sk]={...P,ref:refS,up,dn,seed:sd,snap:p=>fsnap(p,K),key:sk};
     }
@@ -805,7 +826,9 @@ fx:{
   start:16*3600,N:25200,auction:null,tLabel:'行情',defType:'MKT',
   T:{calm:{label:'平靜',vol:.0035,trend:.002,jumps:.5,jumpSize:.0008,spr:4,scale:.6},
      normal:{label:'一般',vol:.0055,trend:.003,jumps:1,jumpSize:.0012,spr:8,scale:1},
-     data:{label:'數據行情',vol:.008,trend:.005,jumps:2,jumpSize:.002,spr:18,scale:1.6}},
+     data:{label:'數據行情',vol:.008,trend:.005,jumps:2,jumpSize:.002,spr:18,scale:1.6},
+     random:{label:'隨機',random:true,w:{calm:.35,normal:.45,data:.2}}},
+  tDesc:'平靜：小區間波動；一般：正常交易日；數據行情：CPI 等數據造成大幅跳動；隨機：開盤前不告訴你是哪一種，收盤才揭曉。',
   gen(seed,c){
     const T=this.T[c.temper],r=mulberry32(seed^0x7f4a7c15),N=this.N;
     const C={};for(const k in CCYV)C[k]=rw(r,N,T.vol*.22*CCYV[k]/Math.sqrt(N));
@@ -863,14 +886,17 @@ const sel=()=>S.instMap[S.sel];
 const fp=(p,I=sel())=>p==null||isNaN(p)?'—':S.mk.fmt(I,p);
 const fpx=(p,I=sel())=>p==null||isNaN(p)?'—':S.mk.fmtAvg(I,p);
 const fq=q=>S.mk.step<1?Math.abs(q).toFixed(2):String(Math.abs(q));
+const tLabel=()=>S.hidden&&!S.ended?'？（隨機，收盤揭曉）':S.mk.T[S.key].label+(S.hidden?'（隨機）':'');
 const pos=I=>S.pos[I.id]||(S.pos[I.id]={qty:0,avg:0,sl:null,tp:null});
 const qtyOf=I=>S.pos[I.id]?.qty||0;
 const isMobile=()=>window.matchMedia('(max-width:1023.98px)').matches;
 
 function genPrevTail(ser){
   const r=mulberry32((ser.seed^0x2c1b3c6d)>>>0),n=PREV*60;
-  let ss=0,c=0;for(let i=1;i<Math.min(ser.px.length,3600);i++){const d=Math.log(ser.px[i]/ser.px[i-1]);ss+=d*d;c++}
-  const s=Math.max(Math.sqrt(ss/Math.max(1,c)),2e-5)*.8;
+  // 以前兩小時的 1 分鐘報酬估計波動，去掉最大的 20%（避免新聞、黑天鵝等跳動把昨日尾盤也放大）
+  const rs=[];for(let m=1;m*60<Math.min(ser.px.length-1,7200);m++)rs.push(Math.abs(Math.log(ser.px[m*60]/ser.px[(m-1)*60])));
+  rs.sort((a,b)=>a-b);const keep=rs.slice(0,Math.max(1,Math.floor(rs.length*.8)));
+  const s=Math.max(Math.sqrt(keep.reduce((a,x)=>a+x*x,0)/keep.length)/Math.sqrt(60),2e-5)*.9;
   const px=new Array(n+1);let x=Math.log(ser.ref);px[n]=ser.ref;const drift=gauss(r)*s*.05;
   for(let i=n-1;i>=0;i--){x-=drift+s*gauss(r);let p=ser.snap(Math.exp(x));if(ser.up!=null)p=Math.min(ser.up,Math.max(ser.dn,p));px[i]=p}
   let avg=0;const L=Math.min(ser.vol.length,3600);for(let i=1;i<L;i++)avg+=ser.vol[i];avg/=L;
@@ -881,8 +907,12 @@ function genPrevTail(ser){
 
 function newDay(){
   const mk=MK[S.cfg.market];S.mk=mk;
-  const seed=(Math.random()*2**31)>>>0;S.seed=seed;S.key=S.cfg[mk.id].temper;
-  const g=mk.gen(seed,S.cfg[mk.id]);
+  const seed=(Math.random()*2**31)>>>0;S.seed=seed;
+  let key=S.cfg[mk.id].temper;if(!mk.T[key])key=Object.keys(mk.T)[0];
+  S.hidden=!!mk.T[key].random;
+  if(S.hidden){const w=mk.T[key].w,rr=Math.random();let acc=0;key=Object.keys(w).find(k=>(acc+=w[k])>=rr)||Object.keys(w)[0]}
+  S.key=key;
+  const g=mk.gen(seed,{...S.cfg[mk.id],temper:key});
   S.series=g.series;S.inst=g.inst;S.instMap=Object.fromEntries(g.inst.map(I=>[I.id,I]));S.news=g.news;
   S.ind=genInd(mulberry32(seed^0x1234567),MINS()+1);
   S.sel=mk.defaultSel(S.cfg[mk.id]);if(!S.instMap[S.sel])S.sel=g.inst[0].id;
@@ -976,7 +1006,7 @@ function walk(I,side,q,cap,slip){
   let rem=q,cost=0,lastP=null;
   for(const L of lv){if(side==='B'?L.p>cap+1e-12:L.p<cap-1e-12)break;const take=Math.min(rem,L.q);cost+=take*L.p;rem=rq(rem-take);lastP=L.p;if(rem<=0)break}
   if(rem>0&&slip&&lastP!==null){
-    let p=lastP;for(let k=0;k<2;k++)p=side==='B'?mk.up(I,p):mk.dn(I,p);
+    const th=D.sp?D.sp[Math.min(S.t,mk.N)]:1;let p=lastP;for(let k=0;k<Math.ceil(2*th);k++)p=side==='B'?mk.up(I,p):mk.dn(I,p);
     if(D.up!=null)p=Math.min(D.up,Math.max(D.dn,p));
     if(side==='B'?p<=cap+1e-12:p>=cap-1e-12){cost+=rem*p;rem=0}
   }
@@ -1099,7 +1129,7 @@ function endDay(){
   S.eqCurve.push(equity());
   const eq=equity(),net=eq-S.capital,wins=S.rounds.filter(r=>r&&r.pnl>0).length;
   const traded=new Set(S.fills.map(f=>f.id)).size;
-  const rec={n:store.history.length+1,mkt:mk.id,name:traded?`${traded} 檔商品`:'未交易',sub:traded?`${traded} 檔`:'',temper:mk.T[S.key].label,capital:S.capital,net,gross:S.realized,fees:S.fees,taxes:S.taxes,slip:S.slip,rounds:S.rounds.length,wins,maxLev:S.maxLev,turnover:S.turnover,bankrupt:S.bankrupt,liqs:S.liqs.length,stops:S.stops,endEq:eq};
+  const rec={n:store.history.length+1,mkt:mk.id,name:traded?`${traded} 檔商品`:'未交易',sub:traded?`${traded} 檔`:'',temper:mk.T[S.key].label+(S.hidden?'（隨機）':''),capital:S.capital,net,gross:S.realized,fees:S.fees,taxes:S.taxes,slip:S.slip,rounds:S.rounds.length,wins,maxLev:S.maxLev,turnover:S.turnover,bankrupt:S.bankrupt,liqs:S.liqs.length,stops:S.stops,endEq:eq};
   store.history.push(rec);store.equity=eq;save();
   if(!S.silentEnd)S.pendingReport={rec,settle,eqBefore,traded};
   S.listDirty=true;render();
@@ -1212,7 +1242,7 @@ function render(){
   const mk=S.mk,I=sel(),D=I.ser,m=mark(I),ch=m-D.ref,N=mk.N;
   // quote
   $('qName').textContent=I.name;
-  $('qCode').textContent=`${I.code} · ${I.grp}${mk.id==='stock'?' · 虛構標的':' · 模擬報價'} · ${mk.tLabel}${mk.T[S.key].label}`;
+  $('qCode').textContent=`${I.code} · ${I.grp}${mk.id==='stock'?' · 虛構標的':' · 模擬報價'} · ${mk.tLabel}${tLabel()}`;
   const ql=$('qLast');ql.textContent=fp(m);ql.className='q-last '+cls(ch);
   const qc=$('qChg');qc.className='q-chg '+cls(ch);
   const chTxt=mk.id==='fx'?`${(Math.abs(ch)/I.PR.pip).toFixed(1)} pips`:fp(Math.abs(ch));
@@ -1557,11 +1587,19 @@ function showReport({rec:r,settle,eqBefore,traded}){
   const mk=S.mk,eq=r.endEq,cost=r.fees+r.taxes+(mk.id==='fx'?r.slip:0);
   $('repTitle').textContent=r.bankrupt?`第 ${r.n} 天・帳戶淨值歸零`:`第 ${r.n} 天・${mk.id==='fx'?'時段結算':'收盤結算'}`;
   const big=$('repNet');big.textContent=sgn(r.net);big.className='sheet-big num '+cls(r.net);
-  $('repSub').textContent=`${mk.tab}・${r.temper}・交易 ${traded} 檔　報酬率 ${pct(r.net/r.capital*100,2)}　結算後淨值 ${money(eq)} 元`;
+  $('repSub').textContent=`${mk.tab}・${mk.tLabel}${r.temper}・交易 ${traded} 檔　報酬率 ${pct(r.net/r.capital*100,2)}　結算後淨值 ${money(eq)} 元`;
   const costLbl=mk.id==='stock'?'手續費＋證交稅':mk.id==='fut'?'手續費＋期交稅':'點差＋滑價';
   const st=[['毛損益',sgn(r.gross),cls(r.gross)],[costLbl,money(cost),''],[mk.id==='stock'?'成交金額':'名目成交額',money(r.turnover),''],['交易趟數',`${r.rounds}`,''],['勝率',r.rounds?`${Math.round(r.wins/r.rounds*100)}%`:'—',''],['最高槓桿',r.maxLev>=999?'∞':r.maxLev.toFixed(1)+'×','']];
   $('repStats').innerHTML=st.map(([k,v,c])=>kv(k,v,c,false,k==='最高槓桿'&&r.maxLev>=10?'color:var(--danger)':'')).join('');
   const L=[];
+  const sw=S.news.find(n=>n.swan);
+  if(S.hidden)L.push([`今天的盤勢揭曉：${mk.T[S.key].label}。${sw?'':'沒有發生黑天鵝，但你在盤中無法確定，這正是風險。'}`,'']);
+  if(sw){
+    const ser=(S.inst.find(I=>I.ser.key==='idx')||S.inst[0]).ser,p0=ser.px[Math.max(0,sw.i-1)];
+    let ext=p0,et=sw.i;for(let t=sw.i;t<=Math.min(mk.N,sw.i+3600);t++){const v=ser.px[t];if(sw.swan.dir<0?v<ext:v>ext){ext=v;et=t}}
+    const mv=(ext/p0-1)*100,end=(ser.px[mk.N]/p0-1)*100;
+    L.push([`黑天鵝在 ${hm(sw.i)} 發生${S.news.some(n=>n.tpl.k==='rumor')?'（之前已有傳言）':'，事前沒有任何預兆'}：台指 ${Math.round((et-sw.i)/60)} 分鐘內${sw.swan.dir<0?'最多跌':'最多漲'} ${Math.abs(mv).toFixed(1)}%，收盤時${end>=0?'上漲':'下跌'} ${Math.abs(end).toFixed(1)}%。崩跌當下五檔掛單變薄、價差拉開，市價單和代沖銷都會成交在很差的價位。`,'hot']);
+  }
   if(!r.turnover)L.push(['今天沒有交易。看盤不出手，也是紀律的一部分。','']);
   else{
     L.push([`${mk.id==='stock'?'成交金額':'名目成交額'} ${money(r.turnover)} 元，是本金的 ${(r.turnover/r.capital).toFixed(1)} 倍；${costLbl}共 ${money(cost)} 元（本金的 ${(cost/r.capital*100).toFixed(2)}%）。`,'']);
@@ -1722,6 +1760,7 @@ function renderSetup(){
   $('suCond').innerHTML=cond;
   $('suTLbl').textContent=mk.tLabel;
   $('suTemper').innerHTML=Object.entries(mk.T).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===SU[m].temper}">${t.label}</button>`).join('');
+  $('suTDesc').textContent=mk.tDesc||'';
   $('suCarry').checked=SU.carry;
   renderSetupSum();
   const H=store.history;
@@ -1742,6 +1781,8 @@ function renderSetupSum(){
     rows=[['初始本金',money(cap)],['槓桿',`1 : ${lev}`],['最大名目部位',money(cap*lev),lev>=100],[`1 手 ${P.code} 名目`,`約 ${money(lotV)}`],['1 手保證金',`約 ${money(lotV/lev)}`],['交易時段','16:00–23:00，20:30 CPI']];
     warn=`滿倉時價格反向 ${(100/lev*.5).toFixed(2)}% 就觸發強制平倉（保證金水平 50%），數據公布時一跳就可能跳過。`;
   }
+  const tk=SU[m].temper,TT=MK[m].T[tk];
+  rows.push([MK[m].tLabel,TT?(TT.random?'隨機・收盤揭曉':TT.label):'—',!!(TT&&(TT.shock||TT.random))]);
   $('suSum').innerHTML=rows.map(([k,v,h])=>`<dt>${k}</dt><dd class="${h?'hot':''}">${v}</dd>`).join('');
   $('suWarn').textContent=warn;
 }

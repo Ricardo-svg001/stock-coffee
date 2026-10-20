@@ -70,3 +70,15 @@ def test_landing_links_to_daytrade():
     links = links[:links.index("</div>")]
     assert 'class="landing-game" href="/daytrade"' in links
     assert "當沖模擬器" in links
+
+
+def test_daytrade_random_temper_and_black_swan():
+    html = _get("/daytrade").get_data(as_text=True)
+    # 每個市場都有「隨機」盤勢，期貨預設隨機，收盤才揭曉
+    assert html.count("random:{label:'隨機',random:true") == 3
+    assert "fut:{contract:'MTX',dayTrade:true,temper:'random'}" in html
+    assert "收盤揭曉" in html
+    # 黑天鵝：盤中隨機時間、分段（急殺→續跌→可能反彈），崩跌時掛單變薄
+    assert "n.legs=" in html and "spr:6,dur:1500" in html
+    # 昨日尾盤波動排除跳動，不會提前反映黑天鵝
+    assert "去掉最大的 20%" in html
