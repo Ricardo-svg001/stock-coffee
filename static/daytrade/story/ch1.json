@@ -1,0 +1,70 @@
+{
+  "id": "ch1",
+  "title": "上市公司的新人",
+  "version": 2,
+  "days": 30,
+  "company": {"code": "SC21", "name": "雲杉電子", "sector": "電子代工", "hq": "台北內湖"},
+  "stats": {
+    "equity": {"label": "淨值", "shared": true},
+    "affinity": {"label": "好感度", "min": 0, "max": 100, "who": ["yuqing", "shuheng", "wu", "zheng", "mom"]},
+    "work": {"label": "工作表現", "min": 0, "max": 100, "start": 50},
+    "plan": {"label": "企劃力", "min": 0, "max": 100, "start": 10},
+    "stress": {"label": "壓力", "min": 0, "max": 100, "start": 20, "warn": 70, "insomnia": 90},
+    "integrity": {"label": "誠信", "flags": ["lied", "insider_d11", "insider_d28"]}
+  },
+  "routes": {
+    "m": {"label": "男性主角", "love": "yuqing", "friend": "shuheng", "confess": "雨後的公司頂樓"},
+    "f": {"label": "女性主角", "love": "shuheng", "friend": "yuqing", "confess": "河濱"}
+  },
+  "characters": {
+    "you": {"name": "你", "age": 26, "role": "產品企劃部", "custom": ["name", "gender"]},
+    "yuqing": {"name": "林予晴", "age": 27, "role": "財務部分析師", "faces": ["normal", "smile", "worried", "shy"]},
+    "shuheng": {"name": "沈書衡", "age": 29, "role": "業務部王牌業務", "faces": ["normal", "smug", "panic", "serious"]},
+    "wu": {"name": "吳正倫", "age": 52, "role": "採購部經理"},
+    "hao": {"name": "何建豪", "age": 26, "role": "專職當沖客"},
+    "zheng": {"name": "鄭雅文", "age": 41, "role": "產品企劃部經理"},
+    "kai": {"name": "張俊凱", "age": 31, "role": "研發處學長"},
+    "mom": {"name": "媽媽", "age": 55, "role": "早餐店老闆"}
+  },
+  "crash": {
+    "day": 21,
+    "tiers": [
+      {"key": "correction", "label": "修正", "lo": -0.04, "hi": -0.02, "p": 0.4},
+      {"key": "plunge", "label": "重挫", "lo": -0.07, "hi": -0.04, "p": 0.4},
+      {"key": "crash", "label": "崩跌", "lo": -0.10, "hi": -0.07, "p": 0.2}
+    ],
+    "aftershock": "與當天跌幅連動"
+  },
+  "schedule": [
+    {"day": 1, "week": 1, "market": "normal", "title": "報到", "choice": "open_account"},
+    {"day": 2, "week": 1, "market": "normal", "title": "買你看得懂的公司", "unlock": "lesson_revenue"},
+    {"day": 3, "week": 1, "market": "normal", "title": "當沖群組的邀請", "choice": "join_group"},
+    {"day": 4, "week": 1, "market": "bond_yield", "title": "會議中的通知", "choice": "meeting_phone"},
+    {"day": 5, "week": 1, "market": "normal", "title": "予晴父親的往事", "choice": "listen_or_money"},
+    {"day": 6, "week": 2, "market": "normal", "title": "大客戶來訪", "choice": "prep_or_trade"},
+    {"day": 7, "week": 2, "market": "fed_speech", "title": "茶杯裡的利率"},
+    {"day": 8, "week": 2, "market": "sc21_revenue_up", "title": "月營收年增 25%", "choice": "chase_or_wait"},
+    {"day": 9, "week": 2, "market": "normal", "title": "借我 20 萬", "choice": "lend_shuheng"},
+    {"day": 10, "week": 2, "market": "normal", "title": "週五晚上", "choice": "date", "route": {"m": "書店", "f": "屋頂酒吧"}},
+    {"day": 11, "week": 3, "market": "normal", "title": "喝醉的學長", "choice": "insider_d11"},
+    {"day": 12, "week": 3, "market": "sc21_rumor", "title": "轉單傳聞"},
+    {"day": 13, "week": 3, "market": "normal", "title": "新產品企劃", "choice": "overtime", "route": {"m": "跑客戶聽痛點", "f": "熬夜對帳發現異狀"}, "plan": 15},
+    {"day": 14, "week": 3, "market": "commodity", "title": "+60 萬的截圖"},
+    {"day": 15, "week": 3, "market": "normal", "title": "你最近壓力很大嗎", "choice": "honest_or_lie"},
+    {"day": 16, "week": 4, "market": "normal", "title": "法說會投影片"},
+    {"day": 17, "week": 4, "market": "sc21_call", "title": "法說會", "unlock": "lesson_call"},
+    {"day": 18, "week": 4, "market": "ex_dividend", "title": "除息日", "choice": "hold_ex_div", "unlock": "lesson_dividend"},
+    {"day": 19, "week": 4, "market": "normal", "title": "媽媽的店", "choice": "help_mom"},
+    {"day": 20, "week": 4, "market": "normal", "title": "存錢計畫與放手一搏", "choice": "talk", "route": {"m": "予晴的存錢計畫", "f": "書衡要你一起放手一搏"}},
+    {"day": 21, "week": 5, "market": "global_crash", "title": "全球急跌"},
+    {"day": 22, "week": 5, "market": "aftershock", "title": "爆倉的電話", "choice": "help_hao"},
+    {"day": 23, "week": 5, "market": "normal", "title": "違約交割", "choice": "help_shuheng"},
+    {"day": 24, "week": 5, "market": "sc21_client_loss", "title": "轉單成真"},
+    {"day": 25, "week": 5, "market": "normal", "title": "谷底", "choice": "take_project"},
+    {"day": 26, "week": 6, "market": "normal", "title": "企劃書", "choice": "team"},
+    {"day": 27, "week": 6, "market": "normal", "title": "提案日與告白", "choice": "pitch_and_confess"},
+    {"day": 28, "week": 6, "market": "normal", "title": "反轉", "choice": "insider_d28"},
+    {"day": 29, "week": 6, "market": "sc21_rally", "title": "升遷與獎金", "choice": "bonus_use"},
+    {"day": 30, "week": 6, "market": "settle", "title": "結局"}
+  ]
+}

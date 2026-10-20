@@ -19,6 +19,16 @@ def _get(path):
     return Client(gateway.app).get(path)
 
 
+ASSETS = ("daytrade/app.css", "daytrade/core.js", "daytrade/market.js",
+          "daytrade/engine.js", "daytrade/ui.js")
+
+
+def _src():
+    """網頁本體加上拆出去的樣式與程式，規則檢查看整份原始碼。"""
+    html = _get("/daytrade").get_data(as_text=True)
+    return html + "".join((gateway.ROOT / "static" / a).read_text(encoding="utf-8") for a in ASSETS)
+
+
 def test_daytrade_page_served():
     for path in ("/daytrade", "/daytrade/"):
         resp = _get(path)
@@ -38,7 +48,7 @@ def test_daytrade_page_not_long_cached():
 
 
 def test_daytrade_rules_present():
-    html = _get("/daytrade").get_data(as_text=True)
+    html = _src()
     assert "DT_TAX=0.0015" in html          # 現股當沖證交稅
     assert "FUT_TAX=0.00002" in html        # 期交稅十萬分之二
     assert "USDTWD:{" in html               # 美元／台幣
@@ -46,7 +56,7 @@ def test_daytrade_rules_present():
 
 
 def test_daytrade_multi_instrument_board():
-    html = _get("/daytrade").get_data(as_text=True)
+    html = _src()
     # 下方五鍵導覽：觀察清單、下單、持倉、帳戶、新聞
     for pane in ("watch", "trade", "pos", "acct", "news"):
         assert f'data-pane="{pane}"' in html
@@ -74,7 +84,7 @@ def test_landing_links_to_daytrade():
 
 
 def test_daytrade_random_temper_and_black_swan():
-    html = _get("/daytrade").get_data(as_text=True)
+    html = _src()
     # 每個市場都有「隨機」盤勢，期貨預設隨機，收盤才揭曉
     assert html.count("random:{label:'隨機',random:true") == 3
     assert "fut:{contract:'MTX',dayTrade:true,temper:'random'}" in html
@@ -86,7 +96,7 @@ def test_daytrade_random_temper_and_black_swan():
 
 
 def test_daytrade_orders_conditions_halt_journal():
-    html = _get("/daytrade").get_data(as_text=True)
+    html = _src()
     # 瞬間價格穩定措施：前 5 分鐘加權均價 ±3.5%、延緩 2 分鐘、只收 ROD 限價
     assert "const VW=300" in html and "Math.abs(p/vw-1)>.035" in html and "end:t+120" in html
     assert "延緩撮合中，只接受 ROD 限價委託" in html
@@ -101,13 +111,13 @@ def test_daytrade_orders_conditions_halt_journal():
 
 
 def test_daytrade_stock_price_range():
-    html = _get("/daytrade").get_data(as_text=True)
+    html = _src()
     # 股票參考價 20～8,000 元，以對數尺度平均分層
     assert "const PX_LO=20,PX_HI=8000;" in html and "function stockRefs(r)" in html
 
 
 def test_daytrade_quota_cap_and_odd_lot():
-    html = _get("/daytrade").get_data(as_text=True)
+    html = _src()
     # 當沖額度上限 1,000 萬
     assert "QUOTA_MAX=10000000" in html and 'max="10000000"' in html
     # 盤中零股：09:10 起每 5 秒撮合、只收限價 ROD、不能當沖、賣出稅 0.3%、庫存跨日
@@ -116,3 +126,40 @@ def test_daytrade_quota_cap_and_odd_lot():
     assert "盤中零股不能改價改量" in html
     assert "['R','整股（張）'],['O','零股（股）']" in html
     assert "store.hold" in html and "store.px" in html
+
+
+def test_daytrade_split_assets_served_in_order():
+    html = _get("/daytrade").get_data(as_text=True)
+    # 拆成樣式、共用工具、市場資料、交易引擎、介面；依序載入並帶版本號
+    idx = []
+    for a in ASSETS:
+        assert f'"/static/{a}?v=' in html, a
+        idx.append(html.index(f"/static/{a}?v="))
+        resp = _get(f"/static/{a}")
+        assert resp.status_code == 200, a
+    assert idx == sorted(idx)
+    assert "<style>" not in html and "<script>\n" not in html
+
+
+def test_daytrade_inline_build_matches_sources():
+    sys.path.insert(0, str(gateway.ROOT / "tools" / "daytrade"))
+    import inline
+    out = inline.build()
+    assert "/static/daytrade/" not in out
+    assert out.count("<script>") == 1 and "(()=>{" in out
+    for a in ASSETS[1:]:
+        body = (gateway.ROOT / "static" / a).read_text(encoding="utf-8").split("\n", 2)[2]
+        assert body.strip()[:200] in out, a
+
+
+def test_daytrade_story_ch1_data():
+    import json
+    d = json.loads((gateway.ROOT / "static" / "daytrade" / "story" / "ch1.json").read_text(encoding="utf-8"))
+    assert d["days"] == 30 and [x["day"] for x in d["schedule"]] == list(range(1, 31))
+    # 主角性別可自訂，男女走不同感情線
+    assert d["routes"]["m"]["love"] == "yuqing" and d["routes"]["f"]["love"] == "shuheng"
+    # 第 21 天全球急跌：日期固定、跌幅隨機
+    assert d["crash"]["day"] == 21 and abs(sum(t["p"] for t in d["crash"]["tiers"]) - 1) < 1e-9
+    assert d["schedule"][20]["market"] == "global_crash"
+    # 絕境與大反轉
+    assert d["schedule"][24]["title"] == "谷底" and d["schedule"][27]["title"] == "反轉"
