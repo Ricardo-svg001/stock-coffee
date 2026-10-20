@@ -50,8 +50,9 @@ def test_daytrade_multi_instrument_board():
     # 下方五鍵導覽：觀察清單、下單、持倉、帳戶、新聞
     for pane in ("watch", "trade", "pos", "acct", "news"):
         assert f'data-pane="{pane}"' in html
-    # 股票 5 產業 × 2 檔
-    assert html.count("['SC") == 10
+    # 股票 10 產業 × 3 檔，觀察清單可搜尋、篩選、自選、排序
+    assert html.count("['SC") == 30
+    assert 'id="wSearch"' in html and 'id="wSort"' in html and "data-star=" in html
     # 期貨含電子期、金融期（期交所 2026/8/12 保證金）
     assert "TE:{name:'電子期貨'" in html and "im:978000" in html
     assert "TF:{name:'金融期貨'" in html and "im:158000" in html
