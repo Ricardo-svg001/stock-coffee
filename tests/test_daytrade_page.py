@@ -45,6 +45,25 @@ def test_daytrade_rules_present():
     assert "GBPUSD" not in html
 
 
+def test_daytrade_multi_instrument_board():
+    html = _get("/daytrade").get_data(as_text=True)
+    # 下方五鍵導覽：觀察清單、下單、持倉、帳戶、新聞
+    for pane in ("watch", "trade", "pos", "acct", "news"):
+        assert f'data-pane="{pane}"' in html
+    # 股票 5 產業 × 2 檔
+    assert html.count("['SC") == 10
+    # 期貨含電子期、金融期（期交所 2026/8/12 保證金）
+    assert "TE:{name:'電子期貨'" in html and "im:978000" in html
+    assert "TF:{name:'金融期貨'" in html and "im:158000" in html
+    # 新聞涵蓋債券、利率、原物料
+    for cat in ("cat:'債券'", "cat:'利率'", "cat:'原物料'"):
+        assert cat in html
+    # 各市場下單介面：委託條件、開平倉、外匯停損停利
+    assert "['ROD','ROD'],['IOC','IOC'],['FOK','FOK']" in html
+    assert "['AUTO','自動'],['OPEN','新倉'],['CLOSE','平倉']" in html
+    assert 'id="f_sl"' in html and 'id="f_tp"' in html
+
+
 def test_landing_links_to_daytrade():
     html = (gateway.ROOT / "static" / "landing.html").read_text(encoding="utf-8")
     links = html[html.index('<div class="landing-links">'):]
