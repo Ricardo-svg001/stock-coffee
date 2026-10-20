@@ -104,3 +104,15 @@ def test_daytrade_stock_price_range():
     html = _get("/daytrade").get_data(as_text=True)
     # 股票參考價 20～8,000 元，以對數尺度平均分層
     assert "const PX_LO=20,PX_HI=8000;" in html and "function stockRefs(r)" in html
+
+
+def test_daytrade_quota_cap_and_odd_lot():
+    html = _get("/daytrade").get_data(as_text=True)
+    # 當沖額度上限 1,000 萬
+    assert "QUOTA_MAX=10000000" in html and 'max="10000000"' in html
+    # 盤中零股：09:10 起每 5 秒撮合、只收限價 ROD、不能當沖、賣出稅 0.3%、庫存跨日
+    assert "const ODD_TAX=0.003,ODD_START=600;" in html and "S.t%5" in html
+    assert "零股不能當沖：今天買的最快明天才能賣" in html
+    assert "盤中零股不能改價改量" in html
+    assert "['R','整股（張）'],['O','零股（股）']" in html
+    assert "store.hold" in html and "store.px" in html
