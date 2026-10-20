@@ -82,3 +82,18 @@ def test_daytrade_random_temper_and_black_swan():
     assert "n.legs=" in html and "spr:6,dur:1500" in html
     # 昨日尾盤波動排除跳動，不會提前反映黑天鵝
     assert "去掉最大的 20%" in html
+
+
+def test_daytrade_orders_conditions_halt_journal():
+    html = _get("/daytrade").get_data(as_text=True)
+    # 瞬間價格穩定措施：前 5 分鐘加權均價 ±3.5%、延緩 2 分鐘、只收 ROD 限價
+    assert "const VW=300" in html and "Math.abs(p/vw-1)>.035" in html and "end:t+120" in html
+    assert "延緩撮合中，只接受 ROD 限價委託" in html
+    # 委託書號與狀態、改單
+    assert "STATUS_N={working:'委託中',partial:'部分成交',filled:'完全成交',cancelled:'已刪單',rejected:'退單',expired:'已失效'}" in html
+    assert "function openMod(" in html and "改量只能減少" in html
+    # 條件單：觸價、STP／MIT、移動停損、二擇一
+    assert "['STP','觸價']" in html and "停損買（STP）" in html and "觸價買（MIT）" in html
+    assert "kind:'TRAIL'" in html and "二擇一" in html
+    # 交易日誌
+    assert 'data-tab="log"' in html and "曾浮盈卻虧損收場" in html

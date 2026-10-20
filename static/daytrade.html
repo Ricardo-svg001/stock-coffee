@@ -240,7 +240,12 @@ td{text-align:right;padding:6px;font-family:var(--f-num);font-variant-numeric:ta
 th:first-child,td:first-child{text-align:left}
 td.note{font-family:var(--f-ui);color:var(--muted);font-size:11.5px}
 td.nm{font-family:var(--f-ui)}
-.empty{color:var(--muted);font-size:13px;padding:14px 0}
+.empty{color:var(--muted);font-size:13px;padding:10px 0 14px}
+.lst-h{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em;margin:4px 0 2px}
+.lst-h:not(:first-child){margin-top:14px}
+.dlg-card{max-width:420px}
+.dlg-card .su-field input{background:var(--raise)}
+.dlg-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .x-btn{border:1px solid var(--line);background:transparent;border-radius:6px;font-size:11.5px;padding:3px 9px;font-family:var(--f-ui)}
 .x-btn:hover{background:var(--raise)}
 .pcards{display:grid;gap:8px}
@@ -450,11 +455,13 @@ td.nm{font-family:var(--f-ui)}
           <button role="tab" aria-selected="true" data-tab="pos">持倉<span class="cnt" id="cntPos">0</span></button>
           <button role="tab" aria-selected="false" data-tab="ord">委託<span class="cnt" id="cntOrd">0</span></button>
           <button role="tab" aria-selected="false" data-tab="fill">成交<span class="cnt" id="cntFill">0</span></button>
+          <button role="tab" aria-selected="false" data-tab="log">日誌<span class="cnt" id="cntLog">0</span></button>
           <button role="tab" aria-selected="false" data-tab="perf">績效</button>
         </div>
         <div class="panel" id="pnl-pos"></div>
         <div class="panel" id="pnl-ord" hidden></div>
         <div class="panel" id="pnl-fill" hidden></div>
+        <div class="panel" id="pnl-log" hidden></div>
         <div class="panel" id="pnl-perf" hidden></div>
       </section>
 
@@ -528,6 +535,13 @@ td.nm{font-family:var(--f-ui)}
       <div class="tut-out" id="tcOut"></div>
     </div>
     <div class="sheet-actions"><button class="btn-main" id="tutDone">我懂了，開始練習</button></div>
+  </div>
+</div>
+<div class="sheet" id="dlg" hidden>
+  <div class="sheet-card dlg-card" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h2 id="dlgTitle" style="color:var(--fg);font-weight:700">改單</h2>
+    <div id="dlgBody"></div>
+    <div class="sheet-actions" id="dlgActs"></div>
   </div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -919,20 +933,22 @@ function newDay(){
   S.t=0;S.acc=0;S.running=false;S.ended=false;S.bankrupt=false;S.spectate=false;S.bankruptAt=null;
   S.capital=S.cfg.carry&&store.equity>0?store.equity:S.cfg.capital;
   S.pos={};S.realized=0;S.fees=0;S.taxes=0;S.turnover=0;S.slip=0;S.maxSpread=0;
-  S.orders=[];S.fills=[];S.rounds=[];S.round={};S.liqs=[];S.pendingReport=null;S.stops=0;
+  S.orders=[];S.ords=[];S.conds=[];ordSeq=0;S.haltCount=0;S.fills=[];S.rounds=[];S.round={};S.liqs=[];S.pendingReport=null;S.stops=0;
   S.peak=S.capital;S.maxDD=0;S.maxLev=0;S.eqCurve=[S.capital];
-  for(const ser of S.series){const p0=ser.px[0];ser.hi=ser.lo=p0;ser.cumVol=ser.vol[0];ser.candles=new Array(MINS()).fill(null);ser.candles[0]={o:p0,h:p0,l:p0,c:p0,v:ser.vol[0]};ser.prev=genPrevTail(ser)}
+  for(const ser of S.series){const p0=ser.px[0];ser.hi=ser.lo=p0;ser.cumVol=ser.vol[0];ser.candles=new Array(MINS()).fill(null);ser.candles[0]={o:p0,h:p0,l:p0,c:p0,v:ser.vol[0]};ser.prev=genPrevTail(ser);
+    ser.halt=null;ser.halts=[];ser.last=p0;ser.pvA=new Float64Array(VW);ser.vA=new Float64Array(VW);ser.vwPV=0;ser.vwV=0;vwAdd(ser,0,p0,ser.vol[0])}
   for(const n of S.news){n.shown=false;n.title=null}
   S.newsUnread=0;revealNews(0);
-  Object.assign(S.form,{side:'B',type:mk.defType,tif:mk.defType==='MKT'?'IOC':'ROD',oc:'AUTO',lots:mk.dq,sl:'',tp:''});
+  Object.assign(S.form,{side:'B',type:mk.defType,tif:mk.defType==='MKT'?'IOC':'ROD',oc:'AUTO',lots:mk.dq,sl:'',tp:'',then:'MKT',trig:0});
   S.form.px=mark(sel());
   S.listDirty=true;S.newsDirty=true;
   buildWatch();buildTicket();syncMarketUI();hideSheet();render();
 }
 
 const inAuction=()=>S.mk.auction!=null&&S.t>=S.mk.auction&&S.t<S.mk.N;
-function mark(I){const N=S.mk.N,D=I.ser;if(S.mk.auction!=null&&S.t>=S.mk.auction&&S.t<N)return D.px[S.mk.auction-1];return D.px[Math.min(S.t,N)]}
-const bookOf=I=>S.mk.book(I,Math.min(S.t,S.mk.N));
+const halted=I=>!!(I.ser.halt&&S.t<I.ser.halt.end);
+function mark(I){const N=S.mk.N,D=I.ser;if(D.halt&&S.t<D.halt.end)return D.halt.last;if(S.mk.auction!=null&&S.t>=S.mk.auction&&S.t<N)return D.px[S.mk.auction-1];return D.px[Math.min(S.t,N)]}
+const bookOf=I=>{const D=I.ser;return S.mk.book(I,D.halt&&S.t<D.halt.end?D.halt.trialT:Math.min(S.t,S.mk.N))};
 function closePx(I,q){if(S.mk.id!=='fx')return mark(I);const b=bookOf(I);return q>0?b.bids[0].p:b.asks[0].p}
 function unrealOf(I){const P=S.pos[I.id];return P&&P.qty?S.mk.pnl(I,P.avg,closePx(I,P.qty),P.qty):0}
 function unreal(){let u=0;for(const I of S.inst)u+=unrealOf(I);return u}
@@ -943,14 +959,49 @@ function totals(over){
   return{ex,req,n};
 }
 const canTrade=()=>!S.ended&&!S.bankrupt&&S.t<S.mk.N;
+const instOfSer=ser=>S.inst.filter(I=>I.ser===ser);
 
 /* ---------- engine ---------- */
-function updCandle(ser,t){
-  const p=ser.px[t],m=Math.min(MINS()-1,Math.floor(t/60)),c=ser.candles[m],v=ser.vol[t];
+const VW=300; // 前 5 分鐘成交量加權平均價
+function vwAdd(ser,t,p,v){const k=t%VW;ser.vwPV-=ser.pvA[k];ser.vwV-=ser.vA[k];ser.pvA[k]=p*v;ser.vA[k]=v;ser.vwPV+=p*v;ser.vwV+=v}
+function updCandle(ser,t,pOver,vOver){
+  const p=pOver??ser.px[t],m=Math.min(MINS()-1,Math.floor(t/60)),c=ser.candles[m],v=vOver??ser.vol[t];
   if(c){c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);c.c=p;c.v+=v}else ser.candles[m]={o:p,h:p,l:p,c:p,v};
-  ser.hi=Math.max(ser.hi,p);ser.lo=Math.min(ser.lo,p);ser.cumVol+=v;
+  ser.hi=Math.max(ser.hi,p);ser.lo=Math.min(ser.lo,p);ser.cumVol+=v;ser.last=p;
+  if(ser.pvA)vwAdd(ser,t,p,v);
 }
-function closePrint(ser){const N=S.mk.N,p=ser.px[N],m=MINS()-1;ser.candles[m]={o:p,h:p,l:p,c:p,v:ser.vol[N]};ser.cumVol+=ser.vol[N];ser.hi=Math.max(ser.hi,p);ser.lo=Math.min(ser.lo,p)}
+function closePrint(ser){const N=S.mk.N,p=ser.px[N],m=MINS()-1;ser.candles[m]={o:p,h:p,l:p,c:p,v:ser.vol[N]};ser.cumVol+=ser.vol[N];ser.hi=Math.max(ser.hi,p);ser.lo=Math.min(ser.lo,p);ser.last=p}
+// 股票瞬間價格穩定措施：可能成交價偏離前 5 分鐘加權平均價 ±3.5%，延緩撮合 2 分鐘，期間每 5 秒揭示試撮，結束後集合競價
+function stockTick(ser,t){
+  const mk=S.mk;
+  if(ser.halt){
+    if(t<ser.halt.end&&t<mk.auction){ser.halt.vol+=ser.vol[t];vwAdd(ser,t,0,0);if((t-ser.halt.start)%5===0)ser.halt.trialT=t;return}
+    const p=ser.px[t],h=ser.halt;ser.halt=null;h.end=t;
+    updCandle(ser,t,p,h.vol+ser.vol[t]);
+    for(const I of instOfSer(ser))haltAuction(I,p);
+    toast(`${instOfSer(ser)[0].name} 延緩撮合結束，集合競價成交 ${fp(p,instOfSer(ser)[0])}`,'news');
+    return;
+  }
+  const p=ser.px[t],vw=ser.vwV>0?ser.vwPV/ser.vwV:p;
+  if(t>=60&&t<mk.auction&&!ser.lock[t]&&!ser.lock[t-1]&&p<ser.up&&p>ser.dn&&Math.abs(p/vw-1)>.035){
+    ser.halt={start:t,end:t+120,last:ser.last??ser.px[t-1],trialT:t,vol:ser.vol[t],vw};ser.halts.push(ser.halt);S.haltCount++;
+    for(const I of instOfSer(ser)){
+      for(const o of [...S.orders])if(o.inst===I.id&&o.mkt)ordClose(o,'cancelled','延緩撮合：留存的市價委託被刪除');
+      toast(`${I.name} 觸發瞬間價格穩定措施：試撮價偏離前 5 分鐘均價 ${pct((p/vw-1)*100,1)}，延緩撮合 2 分鐘`,'bad');
+    }
+    return;
+  }
+  updCandle(ser,t);
+}
+function haltAuction(I,price){
+  for(const o of [...S.orders]){
+    if(o.inst!==I.id)continue;
+    if(!(o.side==='B'?o.price>=price-1e-12:o.price<=price+1e-12))continue;
+    const nq=rq(qtyOf(I)+(o.side==='B'?o.qty:-o.qty));
+    if(grows(I,nq)){const err=S.mk.check(I,nq,price);if(err){ordClose(o,'rejected',err);toast(`委託回報 ${o.no} 退單：${err}`,'bad');continue}}
+    applyFill(I,o.side,o.qty,price,'延緩撮合後集合競價',o);
+  }
+}
 function newsTitle(n,t){
   const k=Object.keys(n.ind).find(x=>x!=='dxy');let v='',d='';
   if(k){const D=IND[k];v=indVal(k,t).toFixed(D.dig);d=Math.abs(n.ind[k]).toFixed(1)}
@@ -967,38 +1018,66 @@ function step(){
   const mk=S.mk,N=mk.N;
   if(S.t>=N)return;
   S.t++;const t=S.t;
-  for(const ser of S.series){if(mk.auction!=null){if(t<mk.auction)updCandle(ser,t);if(t===N)closePrint(ser)}else updCandle(ser,t)}
+  for(const ser of S.series){
+    if(mk.id==='stock'){if(t<mk.auction)stockTick(ser,t);else if(t===mk.auction&&ser.halt)stockTick(ser,t);if(t===N)closePrint(ser)}
+    else updCandle(ser,t);
+  }
   if(mk.id==='fx'){for(const I of S.inst)S.maxSpread=Math.max(S.maxSpread,mk.book(I,t).spread)}
   revealNews(t);
   if(S.spectate){if(t>=N)S.running=false;return}
   if(!inAuction())matchPending();
   if(mk.id==='fx')checkStops();
+  if(!inAuction())checkConds();
   if(t===N&&mk.auction!=null)auctionMatch();
+  trackRounds();
   checkRisk();
   if(t%60===0)S.eqCurve.push(equity());
   if(t===N&&!S.ended)endDay();
 }
 
-function applyFill(I,side,q,price,note){
+/* ---------- order records ---------- */
+let ordSeq=0;
+const TYPE_N={MKT:'市價',LMT:'限價',MWP:'範圍市價'};
+const STATUS_N={working:'委託中',partial:'部分成交',filled:'完全成交',cancelled:'已刪單',rejected:'退單',expired:'已失效'};
+function newOrd(I,side,q,o,extra={}){
+  const r={id:oid++,no:`${{stock:'S',fut:'F',fx:'X'}[S.mk.id]}${String(++ordSeq).padStart(4,'0')}`,inst:I.id,side,qty0:q,qty:q,filled:0,fillCost:0,
+    type:o.type||'MKT',price:o.price??null,tif:o.tif||'ROD',t:S.t,status:'working',note:'',src:o.src||'',sl:o.sl,tp:o.tp,...extra};
+  S.ords.push(r);S.listDirty=true;return r;
+}
+function ordClose(r,status,reason){r.status=status;r.reason=reason;r.tEnd=S.t;S.orders=S.orders.filter(x=>x!==r);S.listDirty=true}
+const ordTxt=r=>{const I=S.instMap[r.inst];return`${r.no} ${I.name} ${r.side==='B'?'買':'賣'} ${fq(r.qty0)} ${S.mk.unit} ${r.type==='LMT'?fp(r.price,I):TYPE_N[r.type]} ${r.tif}`};
+
+function applyFill(I,side,q,price,note,ord){
   const mk=S.mk,{fee,tax}=mk.costs(I,side,q,price),P=pos(I);
   const signed=side==='B'?q:-q,q0=P.qty;let realized=0;
+  let R=S.round[I.id];
+  if(q0===0){R=S.round[I.id]={id:I.id,dir:Math.sign(signed),start:S.t,pnl:0,inQ:0,inC:0,outQ:0,outC:0,maxQ:0,mae:0,mfe:0}}
   if(q0===0||Math.sign(q0)===Math.sign(signed)){
-    P.avg=(P.avg*Math.abs(q0)+price*q)/(Math.abs(q0)+q);P.qty=rq(q0+signed);
+    P.avg=(P.avg*Math.abs(q0)+price*q)/(Math.abs(q0)+q);P.qty=rq(q0+signed);R.inQ+=q;R.inC+=q*price;
   }else{
-    const cq=Math.min(Math.abs(q0),q);realized=mk.pnl(I,P.avg,price,cq*Math.sign(q0));
+    const cq=Math.min(Math.abs(q0),q);realized=mk.pnl(I,P.avg,price,cq*Math.sign(q0));R.outQ+=cq;R.outC+=cq*price;
     P.qty=rq(q0+signed);
     if(Math.abs(P.qty)<1e-9){P.qty=0;P.avg=0;P.sl=P.tp=null}else if(q>cq+1e-9){P.avg=price;P.sl=P.tp=null}
   }
   const ref=I.ser.px[Math.min(S.t,mk.N)];
   S.slip+=Math.abs(price-ref)*mk.uv(I,price)*q;
   S.realized+=realized;S.fees+=fee;S.taxes+=tax;S.turnover+=mk.value(I,price,q);
-  if(q0===0&&P.qty!==0)S.round[I.id]={start:S.t,pnl:0};
-  if(S.round[I.id])S.round[I.id].pnl+=realized-fee-tax;
-  if(q0!==0&&(P.qty===0||Math.sign(P.qty)!==Math.sign(q0))){S.rounds.push(S.round[I.id]);S.round[I.id]=P.qty!==0?{start:S.t,pnl:0}:null}
-  S.fills.push({t:S.t,id:I.id,side,qty:q,price,fee,tax,pnl:realized,note});
+  R.pnl+=realized-fee-tax;R.maxQ=Math.max(R.maxQ,Math.abs(P.qty));R.mae=Math.min(R.mae,R.pnl+unrealOf(I));R.mfe=Math.max(R.mfe,R.pnl+unrealOf(I));
+  if(q0!==0&&(P.qty===0||Math.sign(P.qty)!==Math.sign(q0))){
+    R.end=S.t;R.how=note;S.rounds.push(R);
+    S.round[I.id]=null;
+    if(P.qty!==0){const rem=Math.abs(P.qty);S.round[I.id]={id:I.id,dir:Math.sign(P.qty),start:S.t,pnl:0,inQ:rem,inC:rem*price,outQ:0,outC:0,maxQ:rem,mae:0,mfe:0}}
+    for(const c of S.conds)if(c.status==='armed'&&c.inst===I.id&&c.reduce&&P.qty===0){c.status='cancelled';c.reason='部位已平倉，自動取消'}
+  }
+  if(ord){ordFill(ord,q,price);if(ord.status==='filled')ordClose(ord,'filled','')}
+  S.fills.push({t:S.t,id:I.id,side,qty:q,price,fee,tax,pnl:realized,note,no:ord?.no||''});
   S.listDirty=true;
   const costTxt=mk.id==='fx'?'':`　手續費 ${money(fee)}${tax?`、${mk.taxName} ${money(tax)}`:''}`;
-  toast(`${I.name} ${side==='B'?'買進':'賣出'} ${fq(q)} ${mk.unit} @ ${fpx(price,I)}${costTxt}`,side==='B'?'b':'s');
+  toast(`成交回報${ord?' '+ord.no:''}　${I.name} ${side==='B'?'買進':'賣出'} ${fq(q)} ${mk.unit} @ ${fpx(price,I)}${costTxt}`,side==='B'?'b':'s');
+}
+function ordFill(r,q,price){r.filled=rq(r.filled+q);r.fillCost+=q*price;r.qty=rq(r.qty0-r.filled);r.status=r.qty<=1e-9?'filled':'partial'}
+function trackRounds(){
+  for(const I of S.inst){const R=S.round[I.id];if(!R||!qtyOf(I))continue;const cur=R.pnl+unrealOf(I);if(cur<R.mae)R.mae=cur;if(cur>R.mfe)R.mfe=cur}
 }
 
 function walk(I,side,q,cap,slip){
@@ -1013,6 +1092,7 @@ function walk(I,side,q,cap,slip){
   return{filled:rq(q-Math.max(0,rem)),cost,rem:Math.max(0,rq(rem)),lv};
 }
 const grows=(I,nq)=>Math.abs(nq)>Math.abs(qtyOf(I))+1e-9;
+function reject(r,msg){ordClose(r,'rejected',msg);toast(`委託回報 ${r.no} 退單：${msg}`,'bad');return false}
 
 function execute(I,side,q,o={}){
   if(!canTrade())return false;
@@ -1028,28 +1108,32 @@ function execute(I,side,q,o={}){
   const type=o.type||'MKT',tif=o.tif||(type==='MKT'?'IOC':'ROD');
   let limit=type==='LMT'?mk.snap(I,o.price):null;
   if(type==='MWP'){const ref=mark(I),band=Math.max(mk.tick(I,ref)*5,ref*.003);limit=mk.snap(I,side==='B'?ref+band:ref-band);if(D.up!=null)limit=Math.min(D.up,Math.max(D.dn,limit))}
-  if(limit!=null&&D.up!=null&&(limit>D.up||limit<D.dn)){toast(`價格須介於跌停 ${fp(D.dn,I)} 與漲停 ${fp(D.up,I)} 之間`,'bad');return false}
+  const r=newOrd(I,side,q,{...o,type,tif,price:limit});
+  if(limit!=null&&D.up!=null&&(limit>D.up||limit<D.dn))return reject(r,`價格須介於跌停 ${fp(D.dn,I)} 與漲停 ${fp(D.up,I)} 之間`);
+  if(halted(I)){
+    if(type!=='LMT'||tif!=='ROD')return reject(r,'延緩撮合中，只接受 ROD 限價委託；市價、IOC、FOK 一律退單');
+    if(grows(I,nq)){const err=mk.check(I,nq,limit);if(err)return reject(r,err)}
+    r.note='延緩撮合中，結束後集合競價';S.orders.push(r);toast(`委託回報 ${r.no}：委託成功，等待延緩撮合結束`);render();return true;
+  }
   if(inAuction()){
-    if(grows(I,nq)){const err=mk.check(I,nq,limit??mark(I));if(err){toast(err,'bad');return false}}
-    S.orders.push({id:oid++,inst:I.id,side,qty:q,type,price:limit,tif,t:S.t,note:'收盤集合競價，13:30 撮合'});
-    S.listDirty=true;toast('已送出，將於 13:30 收盤一次撮合');render();return true;
+    if(grows(I,nq)){const err=mk.check(I,nq,limit??mark(I));if(err)return reject(r,err)}
+    r.note='收盤集合競價，13:30 撮合';S.orders.push(r);toast(`委託回報 ${r.no}：委託成功，13:30 收盤一次撮合`);render();return true;
   }
   const isMkt=type==='MKT';
   const cap=isMkt?(side==='B'?(D.up??Infinity):(D.dn??-Infinity)):limit;
   const b=mk.book(I,S.t),lv=side==='B'?b.asks:b.bids;
   const est=lv.length?lv[0].p:(isFinite(cap)?cap:mark(I));
-  if(grows(I,nq)){const err=mk.check(I,nq,est);if(err){toast(err,'bad');return false}}
-  if(tif==='FOK'){const dry=walk(I,side,q,cap,isMkt);if(dry.rem>0){toast('FOK：無法立即全部成交，委託已取消','bad');return false}}
+  if(grows(I,nq)){const err=mk.check(I,nq,est);if(err)return reject(r,err)}
+  if(tif==='FOK'){const dry=walk(I,side,q,cap,isMkt);if(dry.rem>0)return reject(r,'FOK：無法立即全部成交，整筆取消')}
   const w=walk(I,side,q,cap,isMkt);
-  if(w.filled>0){applyFill(I,side,w.filled,w.cost/w.filled,{MKT:'市價',LMT:'限價',MWP:'範圍市價'}[type]+(tif!=='ROD'?' '+tif:''));setStops(I,o)}
+  if(w.filled>0){applyFill(I,side,w.filled,w.cost/w.filled,TYPE_N[type]+(tif!=='ROD'?' '+tif:'')+(o.src?`（${o.src}）`:''),r);setStops(I,o)}
   if(w.rem>0){
     if(tif==='ROD'){
-      const locked=isMkt;
-      S.orders.push({id:oid++,inst:I.id,side,qty:w.rem,type:'LMT',price:cap,tif,t:S.t,sl:o.sl,tp:o.tp,note:locked?(side==='B'?'漲停鎖死，排隊買進中':'跌停鎖死，排隊賣出中'):'限價掛單'});
-      S.listDirty=true;
-      if(locked)toast(side==='B'?'漲停鎖死，買不到，改以漲停價排隊':'跌停鎖死，賣不掉，改以跌停價排隊','bad');
-      else if(!w.filled)toast(`${I.name} 限價 ${fp(cap,I)} 已掛單，等待成交`);
-    }else toast(`${tif}：剩餘 ${fq(w.rem)} ${mk.unit}未成交，已自動取消`,'bad');
+      r.mkt=isMkt;r.price=cap;r.note=isMkt?(side==='B'?'漲停鎖死，以漲停價排隊':'跌停鎖死，以跌停價排隊'):'限價掛單';
+      S.orders.push(r);S.listDirty=true;
+      if(isMkt)toast(`委託回報 ${r.no}：${side==='B'?'漲停鎖死，買不到，改以漲停價排隊':'跌停鎖死，賣不掉，改以跌停價排隊'}`,'bad');
+      else if(!w.filled)toast(`委託回報 ${r.no}：委託成功，${I.name} ${side==='B'?'買':'賣'} ${fq(q)} @ ${fp(cap,I)} 掛單中`);
+    }else{ordClose(r,'cancelled',`${tif} 剩餘 ${fq(w.rem)} 未成交，自動取消`);toast(`委託回報 ${r.no}：${tif} 剩餘 ${fq(w.rem)} ${mk.unit}未成交，已自動取消`,'bad')}
   }
   checkRisk();render();return true;
 }
@@ -1058,62 +1142,84 @@ function setStops(I,o){
   const sl=parseFloat(o.sl),tp=parseFloat(o.tp);
   if(!isNaN(sl))P.sl=I.sn(sl);if(!isNaN(tp))P.tp=I.sn(tp);
 }
-function matchPending(){
-  if(!S.orders.length)return;
-  const mk=S.mk;
-  for(const o of [...S.orders]){
-    const I=S.instMap[o.inst],b=mk.book(I,S.t);let price=null;
-    if(o.side==='B'){const a=b.asks[0];if(a&&a.p<=o.price+1e-12)price=Math.min(o.price,a.p)}
-    else{const bb=b.bids[0];if(bb&&bb.p>=o.price-1e-12)price=Math.max(o.price,bb.p)}
-    if(price==null)continue;
-    S.orders=S.orders.filter(x=>x!==o);S.listDirty=true;
-    const nq=rq(qtyOf(I)+(o.side==='B'?o.qty:-o.qty));
-    if(grows(I,nq)){const err=mk.check(I,nq,price);if(err){toast('掛單觸價時'+err,'bad');continue}}
-    applyFill(I,o.side,o.qty,price,o.note.includes('鎖死')?'排隊成交':'限價');setStops(I,o);
-  }
+function tryMatch(o){
+  const mk=S.mk,I=S.instMap[o.inst];if(halted(I))return;
+  const b=mk.book(I,S.t);let price=null;
+  if(o.side==='B'){const a=b.asks[0];if(a&&a.p<=o.price+1e-12)price=Math.min(o.price,a.p)}
+  else{const bb=b.bids[0];if(bb&&bb.p>=o.price-1e-12)price=Math.max(o.price,bb.p)}
+  if(price==null)return;
+  const nq=rq(qtyOf(I)+(o.side==='B'?o.qty:-o.qty));
+  if(grows(I,nq)){const err=mk.check(I,nq,price);if(err){reject(o,'觸價時'+err);return}}
+  applyFill(I,o.side,o.qty,price,o.mkt?'排隊成交':'限價',o);setStops(I,o);
 }
+function matchPending(){for(const o of [...S.orders])tryMatch(o)}
 function checkStops(){
   for(const I of S.inst){
     const P=S.pos[I.id];if(!P||!P.qty||(P.sl==null&&P.tp==null))continue;
     const b=bookOf(I),px=P.qty>0?b.bids[0].p:b.asks[0].p;let hit=null;
     if(P.qty>0){if(P.sl!=null&&px<=P.sl)hit='停損 SL';else if(P.tp!=null&&px>=P.tp)hit='停利 TP'}
     else{if(P.sl!=null&&px>=P.sl)hit='停損 SL';else if(P.tp!=null&&px<=P.tp)hit='停利 TP'}
-    if(hit){const side=P.qty>0?'S':'B',q=Math.abs(P.qty),w=walk(I,side,q,side==='B'?Infinity:-Infinity,true);applyFill(I,side,q,w.cost/q,`${hit}觸發`);S.stops++}
+    if(hit){const side=P.qty>0?'S':'B',q=Math.abs(P.qty),r=newOrd(I,side,q,{type:'MKT',tif:'IOC',src:hit}),w=walk(I,side,q,side==='B'?Infinity:-Infinity,true);applyFill(I,side,q,w.cost/q,`${hit}觸發`,r);S.stops++}
   }
 }
+
+/* ---------- conditional orders ---------- */
+// kind: TOUCH（觸價／停損單）、TRAIL（移動停損）；then：觸發後送出的委託
+function addCond(I,c){
+  const r={id:oid++,no:`C${String(++ordSeq).padStart(4,'0')}`,inst:I.id,status:'armed',t:S.t,...c};
+  S.conds.push(r);S.listDirty=true;return r;
+}
+function condBasis(I,side){if(S.mk.id!=='fx')return mark(I);const b=bookOf(I);return side==='B'?b.asks[0].p:b.bids[0].p}
+function checkConds(){
+  for(const c of S.conds){
+    if(c.status!=='armed')continue;const I=S.instMap[c.inst];if(halted(I))continue;
+    const p=condBasis(I,c.side);
+    if(c.reduce){const q=qtyOf(I);if(!q||(c.side==='B')===(q>0)){c.status='cancelled';c.reason='部位已平倉，自動取消';S.listDirty=true;continue}}
+    if(c.kind==='TRAIL'){
+      if(c.side==='S'){c.ext=Math.max(c.ext,p);c.trig=S.mk.snap(I,c.ext-c.dist)}else{c.ext=Math.min(c.ext,p);c.trig=S.mk.snap(I,c.ext+c.dist)}
+    }
+    const hit=c.dir==='>='?p>=c.trig-1e-12:p<=c.trig+1e-12;
+    if(!hit)continue;
+    c.status='triggered';c.tHit=S.t;c.pHit=p;S.listDirty=true;
+    for(const x of S.conds)if(x!==c&&x.group&&x.group===c.group&&x.status==='armed'){x.status='cancelled';x.reason=`二擇一：${c.label}已觸發`}
+    let q=c.qty;if(c.reduce)q=Math.min(q,Math.abs(qtyOf(I)));
+    toast(`條件單 ${c.no} 觸發：${I.name} ${c.label}（${S.mk.id==='fx'?(c.side==='B'?'賣價':'買價'):'成交價'} ${fp(p,I)}）`,'news');
+    const n0=S.ords.length;execute(I,c.side,q,{type:c.then.type,price:c.then.price,tif:c.then.type==='LMT'?'ROD':'IOC',src:c.label});c.ord=S.ords[n0]||null;
+  }
+}
+function cancelCond(id,why='已刪除'){const c=S.conds.find(x=>x.id===id);if(c&&c.status==='armed'){c.status='cancelled';c.reason=why;S.listDirty=true}}
 function auctionMatch(){
-  const left=[];
-  for(const o of S.orders){
+  for(const o of [...S.orders]){
     const I=S.instMap[o.inst],close=I.ser.px[S.mk.N];
     const ok=o.type==='MKT'||(o.side==='B'?o.price>=close:o.price<=close);
-    if(ok)applyFill(I,o.side,o.qty,close,'收盤撮合');else left.push(o);
+    if(ok)applyFill(I,o.side,o.qty,close,'收盤撮合',o);else ordClose(o,'expired','收盤未成交');
   }
-  if(left.length)toast(`${left.length} 筆委託收盤未成交，已失效`);
-  S.orders=[];S.listDirty=true;
+  S.listDirty=true;
 }
 function forceCloseAll(note){
   for(const I of S.inst){
     const q0=qtyOf(I);if(!q0)continue;
-    const D=I.ser,side=q0>0?'S':'B',qq=Math.abs(q0);
+    const D=I.ser,side=q0>0?'S':'B',qq=Math.abs(q0),r=newOrd(I,side,qq,{type:'MKT',tif:'IOC',src:note});
     const w=walk(I,side,qq,side==='B'?(D.up??Infinity):(D.dn??-Infinity),true);
-    if(w.filled>0)applyFill(I,side,w.filled,w.cost/w.filled,note);
-    if(w.rem>0)applyFill(I,side,w.rem,side==='S'?D.dn:D.up,'鎖停板無法成交，以停板價結算（實際可能更差）');
+    if(w.filled>0)applyFill(I,side,w.filled,w.cost/w.filled,note,r);
+    if(w.rem>0)applyFill(I,side,w.rem,side==='S'?D.dn:D.up,'鎖停板無法成交，以停板價結算（實際可能更差）',r);
   }
 }
+function cancelAllOrders(why){for(const o of [...S.orders])ordClose(o,'cancelled',why);for(const c of S.conds)if(c.status==='armed'){c.status='cancelled';c.reason=why}S.listDirty=true}
 function checkRisk(){
   if(S.ended)return;
   const mk=S.mk,T=totals();let eq=equity();
   S.peak=Math.max(S.peak,eq);S.maxDD=Math.max(S.maxDD,S.peak>0?(S.peak-eq)/S.peak:0);
   if(T.ex>0)S.maxLev=Math.max(S.maxLev,eq>0?T.ex/eq:999);
   if(T.n&&mk.id!=='stock'&&eq<=mk.thr(T)){
-    S.orders=[];
+    cancelAllOrders('強制平倉前刪除');
     forceCloseAll(mk.id==='fut'?'代沖銷（風險指標低於 25%）':'強制平倉（保證金水平低於 50%）');
     S.liqs.push(S.t);S.listDirty=true;S.running=false;
     toast(`${hm(S.t)} ${mk.id==='fut'?'期貨商代沖銷所有部位':'平台強制平倉所有部位'}，已暫停模擬`,'bad');
     eq=equity();
   }
   if(eq<=0&&!S.bankrupt){
-    S.bankrupt=true;S.bankruptAt=S.t;S.orders=[];
+    S.bankrupt=true;S.bankruptAt=S.t;cancelAllOrders('淨值歸零');
     forceCloseAll('淨值歸零，強制平倉');
     endDay();
   }
@@ -1124,7 +1230,8 @@ function endDay(){
   const settle=[];
   for(const I of S.inst){const q=qtyOf(I);if(!q)continue;const close=I.ser.px[mk.N];settle.push({I,qty:q,close,notional:mk.value(I,close,q)})}
   const eqBefore=equity();
-  S.orders=[];
+  for(const o of [...S.orders])ordClose(o,'expired','收盤失效');
+  for(const c of S.conds)if(c.status==='armed'){c.status='cancelled';c.reason='收盤失效'}
   for(const s of settle)applyFill(s.I,s.qty>0?'S':'B',Math.abs(s.qty),s.close,mk.id==='stock'?'收盤留倉，示意結算':mk.id==='fut'?'收盤未平倉，示意結算':'時段結束，示意平倉');
   S.eqCurve.push(equity());
   const eq=equity(),net=eq-S.capital,wins=S.rounds.filter(r=>r&&r.pnl>0).length;
@@ -1138,18 +1245,42 @@ function endDay(){
 /* ---------- actions ---------- */
 function submit(sideOverride){
   const f=S.form,I=sel(),side=sideOverride||f.side;
+  if(f.type==='STP')return submitCond(I,side);
   return execute(I,side,f.lots,{type:f.type,price:f.px,tif:f.tif,oc:f.oc,sl:f.sl,tp:f.tp});
+}
+function condLabel(I,side,trig,now){
+  const up=trig>now;
+  if(S.mk.id==='fut')return side==='B'?(up?'停損買（STP）':'觸價買（MIT）'):(up?'觸價賣（MIT）':'停損賣（STP）');
+  if(S.mk.id==='fx')return side==='B'?'Buy Stop':'Sell Stop';
+  return side==='B'?(up?'突破買進':'拉回買進'):(up?'觸價賣出':'停損賣出');
+}
+function submitCond(I,side){
+  if(!canTrade())return false;
+  const mk=S.mk,f=S.form,trig=mk.snap(I,f.trig),now=condBasis(I,side);
+  if(!(trig>0))return toast('請輸入觸發價','bad'),false;
+  if(mk.id==='fx'){
+    if(side==='B'&&trig<=now)return toast(`Buy Stop 觸發價要高於目前賣價 ${fp(now,I)}`,'bad'),false;
+    if(side==='S'&&trig>=now)return toast(`Sell Stop 觸發價要低於目前買價 ${fp(now,I)}`,'bad'),false;
+  }
+  if(Math.abs(trig-now)<1e-12)return toast('觸發價等於現價，請直接下單','bad'),false;
+  const then=f.then==='LMT'?{type:'LMT',price:mk.snap(I,f.px)}:{type:'MKT'};
+  const label=condLabel(I,side,trig,now);
+  const c=addCond(I,{side,qty:f.lots,kind:'TOUCH',trig,dir:trig>now?'>=':'<=',then,label});
+  toast(`條件單 ${c.no} 已設定：${I.name} ${label}，${mk.id==='fx'?'價格':'成交價'} ${c.dir==='>='?'≥':'≤'} ${fp(trig,I)} 時送出${then.type==='LMT'?`限價 ${fp(then.price,I)}`:'市價'}${side==='B'?'買進':'賣出'} ${fq(f.lots)} ${mk.unit}`);
+  render();return true;
 }
 function flatten(I=sel()){
   if(!canTrade())return;
-  const had=S.orders.some(o=>o.inst===I.id);
-  if(had){S.orders=S.orders.filter(o=>o.inst!==I.id);S.listDirty=true}
+  let had=false;
+  for(const o of [...S.orders])if(o.inst===I.id){ordClose(o,'cancelled','平倉這檔：刪除掛單');had=true}
+  for(const c of S.conds)if(c.status==='armed'&&c.inst===I.id){c.status='cancelled';c.reason='平倉這檔：刪除';had=true}
+  S.listDirty=true;
   const q=qtyOf(I);
-  if(!q){toast(had?'已刪除這檔的掛單':'這檔目前沒有部位');render();return}
-  execute(I,q>0?'S':'B',Math.abs(q),{type:'MKT',tif:'IOC'});
+  if(!q){toast(had?'已刪除這檔的委託與條件單':'這檔目前沒有部位');render();return}
+  execute(I,q>0?'S':'B',Math.abs(q),{type:'MKT',tif:'IOC',src:'平倉'});
 }
-function flattenAll(){if(!canTrade())return;S.orders=[];S.listDirty=true;for(const I of S.inst)if(qtyOf(I))execute(I,qtyOf(I)>0?'S':'B',Math.abs(qtyOf(I)),{type:'MKT',tif:'IOC'});render()}
-function reverse(){const I=sel(),q=qtyOf(I);if(canTrade()&&q)execute(I,q>0?'S':'B',Math.abs(q)*2,{type:'MKT',tif:'IOC'})}
+function flattenAll(){if(!canTrade())return;cancelAllOrders('全部平倉：刪除');for(const I of S.inst)if(qtyOf(I))execute(I,qtyOf(I)>0?'S':'B',Math.abs(qtyOf(I)),{type:'MKT',tif:'IOC',src:'全部平倉'});render()}
+function reverse(){const I=sel(),q=qtyOf(I);if(canTrade()&&q)execute(I,q>0?'S':'B',Math.abs(q)*2,{type:'MKT',tif:'IOC',src:'反手'})}
 function togglePlay(){
   if(S.ended&&(!S.spectate||S.t>=S.mk.N)){newDay();return}
   S.running=!S.running;render();
@@ -1164,7 +1295,7 @@ function goSetup(){
 }
 function selectInst(id,goTrade){
   if(!S.instMap[id])return;
-  S.sel=id;const I=sel();S.form.px=mark(I);S.form.sl='';S.form.tp='';
+  S.sel=id;const I=sel();S.form.px=mark(I);S.form.trig=defTrig(I);S.form.sl='';S.form.tp='';
   buildTicket();renderWatch(true);render();
   if(goTrade&&isMobile())setPane('trade');
 }
@@ -1176,6 +1307,69 @@ function setPane(p){
   if(p==='pos')S.listDirty=true;
   window.scrollTo({top:0});render();
 }
+
+/* ---------- dialogs ---------- */
+let dlgCtx=null;
+function openDlg(title,body,acts,ctx){$('dlgTitle').textContent=title;$('dlgBody').innerHTML=body;$('dlgActs').innerHTML=acts;dlgCtx=ctx;$('dlg').hidden=false;S.dlgWasRunning=S.running;S.running=false;const f=$('dlgBody').querySelector('input');f&&f.focus({preventScroll:true})}
+function closeDlg(){$('dlg').hidden=true;dlgCtx=null;if(S.dlgWasRunning){S.running=true;S.dlgWasRunning=false}render()}
+function openMod(o){
+  const I=S.instMap[o.inst],mk=S.mk;
+  openDlg(`改單 ${o.no}`,`<p class="su-sub" style="margin:0 0 10px">${I.name}・${o.side==='B'?'買進':'賣出'}・已成交 ${fq(o.filled)}／原始 ${fq(o.qty0)} ${mk.unit}</p>
+    <div class="dlg-row"><label class="su-field"><span>委託價</span><input id="dlgPx" type="number" step="${mk.tick(I,o.price)}" value="${fp(o.price,I)}"></label>
+    <label class="su-field"><span>剩餘${mk.unit}數（只能減量）</span><input id="dlgQty" type="number" min="${mk.min}" max="${o.qty}" step="${mk.step}" value="${o.qty}"></label></div>
+    <p class="sltp-hint" style="margin-top:8px">改價後若已可成交，會立刻撮合；延緩撮合或收盤集合競價期間則等撮合時一起處理。</p>`,
+    `<button class="btn-main" data-d="modok">確認改單</button><button class="ghost" data-d="modcancel">刪單</button><button class="ghost" data-d="close">取消</button>`,{kind:'mod',o});
+}
+function applyMod(){
+  const o=dlgCtx.o,I=S.instMap[o.inst],mk=S.mk,D=I.ser;if(!S.orders.includes(o)){toast('這筆委託已成交或失效','bad');closeDlg();return}
+  let px=mk.snap(I,parseFloat($('dlgPx').value)),q=rq(parseFloat($('dlgQty').value));
+  if(!(px>0))return toast('請輸入委託價','bad');
+  if(D.up!=null&&(px>D.up||px<D.dn))return toast(`價格須介於跌停 ${fp(D.dn,I)} 與漲停 ${fp(D.up,I)} 之間`,'bad');
+  if(!(q>=mk.min))return toast('數量太小','bad');
+  if(q>o.qty+1e-9)return toast('改量只能減少，要加量請另外下單','bad');
+  const chg=[];if(Math.abs(px-o.price)>1e-12){o.price=px;o.mkt=false;chg.push(`改價 ${fp(px,I)}`)}
+  if(q<o.qty-1e-9){o.qty0=rq(o.filled+q);o.qty=q;chg.push(`減量為 ${fq(q)}`)}
+  if(chg.length){o.note=(o.note.includes('已改')?o.note:o.note+'・已改單');S.listDirty=true;toast(`委託回報 ${o.no}：改單成功（${chg.join('、')}）`);if(!halted(I)&&!inAuction())tryMatch(o)}
+  closeDlg();
+}
+function openOco(I){
+  const mk=S.mk,q=qtyOf(I);if(!q)return toast('這檔目前沒有部位','bad');
+  const m=mark(I),unit=mk.id==='fx'?'pips':mk.id==='fut'?'點':'檔',P=S.pos[I.id];
+  const cur=S.conds.filter(c=>c.status==='armed'&&c.inst===I.id&&c.reduce);
+  const val=k=>{const c=cur.find(x=>x.role===k);return c?fp(k==='trail'?c.n:c.trig,I):''};
+  const tpV=mk.id==='fx'&&P.tp!=null?fp(P.tp,I):val('tp'),slV=mk.id==='fx'&&P.sl!=null?fp(P.sl,I):val('sl');
+  openDlg(`${I.name} 停損停利`,`<p class="su-sub" style="margin:0 0 10px">${q>0?'多':'空'}單 ${fq(q)} ${mk.unit}・均價 ${fpx(P.avg,I)}・現價 ${fp(m,I)}。停利與停損互為二擇一（OCO），一邊觸發另一邊自動取消。</p>
+    <div class="dlg-row"><label class="su-field"><span>停利價（${q>0?'高於':'低於'}現價）</span><input id="dlgTp" type="number" step="${mk.tick(I,m)}" value="${tpV}" placeholder="不設"></label>
+    <label class="su-field"><span>停損價（${q>0?'低於':'高於'}現價）</span><input id="dlgSl" type="number" step="${mk.tick(I,m)}" value="${slV}" placeholder="不設"></label></div>
+    <label class="su-field" style="margin-top:8px"><span>移動停損：從最有利價回檔多少${unit}就出場</span><input id="dlgTrail" type="number" min="1" step="1" value="${val('trail')}" placeholder="不設"></label>
+    <p class="sltp-hint" style="margin-top:8px">${mk.id==='fx'?'停利停損以可平倉價（多單看買價、空單看賣價）觸發。':'停利觸價後送限價單、停損觸價後送市價單，都以成交價判斷。'}跳空、延緩撮合或流動性消失時，停損成交價可能比設定差很多。</p>`,
+    `<button class="btn-main" data-d="ocook">設定</button><button class="ghost" data-d="ococlear">全部取消</button><button class="ghost" data-d="close">關閉</button>`,{kind:'oco',I});
+}
+function applyOco(clear){
+  const I=dlgCtx.I,mk=S.mk,q=qtyOf(I),m=mark(I),P=S.pos[I.id];
+  for(const c of S.conds)if(c.status==='armed'&&c.inst===I.id&&c.reduce){c.status='cancelled';c.reason='重新設定停損停利'}
+  if(mk.id==='fx'){P.sl=null;P.tp=null}
+  S.listDirty=true;
+  if(clear||!q){toast(`${I.name} 的停損停利已全部取消`);closeDlg();return}
+  const tp=parseFloat($('dlgTp').value),sl=parseFloat($('dlgSl').value),n=parseInt($('dlgTrail').value,10);
+  const long=q>0,side=long?'S':'B',grp='G'+(oid++),done=[];
+  if(!isNaN(tp)){const v=mk.snap(I,tp);if(long?v<=m:v>=m)return toast(`停利價要${long?'高於':'低於'}現價 ${fp(m,I)}`,'bad');
+    if(mk.id==='fx')P.tp=v;else addCond(I,{side,qty:Math.abs(q),kind:'TOUCH',trig:v,dir:long?'>=':'<=',then:{type:'LMT',price:v},label:'停利',role:'tp',reduce:true,group:grp});done.push(`停利 ${fp(v,I)}`)}
+  if(!isNaN(sl)){const v=mk.snap(I,sl);if(long?v>=m:v<=m)return toast(`停損價要${long?'低於':'高於'}現價 ${fp(m,I)}`,'bad');
+    if(mk.id==='fx')P.sl=v;else addCond(I,{side,qty:Math.abs(q),kind:'TOUCH',trig:v,dir:long?'<=':'>=',then:{type:'MKT'},label:'停損',role:'sl',reduce:true,group:grp});done.push(`停損 ${fp(v,I)}`)}
+  if(n>0){let d=0,p=m;for(let k=0;k<n;k++){const p2=long?mk.dn(I,p):mk.up(I,p);d+=Math.abs(p2-p);p=p2}
+    addCond(I,{side,qty:Math.abs(q),kind:'TRAIL',dist:d,n,ext:m,trig:long?m-d:m+d,dir:long?'<=':'>=',then:{type:'MKT'},label:'移動停損',role:'trail',reduce:true,group:grp});done.push(`移動停損 ${n} ${mk.id==='fx'?'pips':mk.id==='fut'?'點':'檔'}`)}
+  toast(done.length?`${I.name} 已設定：${done.join('、')}`:'沒有設定任何條件');closeDlg();
+}
+$('dlg').addEventListener('click',e=>{
+  if(e.target===$('dlg')){closeDlg();return}
+  const d=e.target.closest('[data-d]')?.dataset.d;if(!d)return;
+  if(d==='close')closeDlg();
+  else if(d==='modok')applyMod();
+  else if(d==='modcancel'){const o=dlgCtx.o;if(S.orders.includes(o)){ordClose(o,'cancelled','使用者刪單');toast(`委託回報 ${o.no}：刪單成功`)}closeDlg()}
+  else if(d==='ocook')applyOco(false);
+  else if(d==='ococlear')applyOco(true);
+});
 
 /* ---------- build per-day UI ---------- */
 const wRows={};
@@ -1195,7 +1389,8 @@ function buildTicket(){
   const qty=`<div><div class="lbl"><span>${mk.unit}數</span><span>${mk.unitNote}</span></div>${stepper('lot',mk.unit+'數')}<div class="qchips">${mk.chips.map(c=>`<button type="button" data-q="${c}">${c}</button>`).join('')}</div></div>`;
   const acts=`<div class="sub-actions"><button class="ghost" type="button" data-act="flat">平倉這檔</button><button class="ghost" type="button" data-act="rev">反手</button></div>`;
   if(mk.id==='fx'){
-    h=`${segHTML('type',[['MKT','市價成交'],['LMT','限價掛單']])}
+    h=`${segHTML('type',[['MKT','市價成交'],['LMT','限價掛單'],['STP','停損掛單']])}
+      <div id="fTrigWrap"><div class="lbl"><span>觸發價</span><span id="trigLbl"></span></div>${stepper('trig','觸發價')}<div class="sltp-hint" id="trigHint"></div></div>
       <div id="fPxWrap"><div class="lbl"><span>掛單價格</span><span id="tickLbl"></span></div>${stepper('px','價格')}</div>
       ${qty}
       <div class="sltp"><label class="su-field"><span>停損 SL</span><input id="f_sl" inputmode="decimal" placeholder="不設"></label><label class="su-field"><span>停利 TP</span><input id="f_tp" inputmode="decimal" placeholder="不設"></label></div>
@@ -1205,12 +1400,15 @@ function buildTicket(){
       ${acts}
       <button class="ghost tut-btn" type="button" data-act="tut">新手教學：一手與倍率怎麼算</button>`;
   }else{
-    const types=mk.id==='fut'?[['LMT','限價'],['MKT','市價'],['MWP','範圍市價']]:[['LMT','限價'],['MKT','市價']];
+    const types=mk.id==='fut'?[['LMT','限價'],['MKT','市價'],['MWP','範圍'],['STP','觸價']]:[['LMT','限價'],['MKT','市價'],['STP','觸價']];
     const qp=mk.id==='stock'?[['dn','跌停','d'],['ref','平盤',''],['last','現價',''],['up','漲停','u']]:[['dn','跌停','d'],['last','現價',''],['up','漲停','u']];
     h=`${segHTML('side',[['B','買進'],['S','賣出']])}
       ${mk.id==='stock'?`<div class="ord-row"><span class="dt-chip">現股當沖</span><span class="su-sub">先賣後買須於收盤前回補</span></div>`:`<div class="ord-row"><span class="lbl-i">開平倉</span>${segHTML('oc',[['AUTO','自動'],['OPEN','新倉'],['CLOSE','平倉']],'sm')}</div>`}
       <div class="ord-row"><span class="lbl-i">委託</span>${segHTML('type',types,'sm')}</div>
-      <div class="ord-row"><span class="lbl-i">條件</span>${segHTML('tif',[['ROD','ROD'],['IOC','IOC'],['FOK','FOK']],'sm')}</div>
+      <div class="ord-row" id="tifRow"><span class="lbl-i">條件</span>${segHTML('tif',[['ROD','ROD'],['IOC','IOC'],['FOK','FOK']],'sm')}</div>
+      <div id="fTrigWrap"><div class="lbl"><span>觸發價</span><span id="trigLbl"></span></div>${stepper('trig','觸發價')}
+        <div class="ord-row" style="margin-top:6px"><span class="lbl-i">觸發後</span>${segHTML('then',[['MKT','市價'],['LMT','限價']],'sm')}</div>
+        <div class="sltp-hint" id="trigHint"></div></div>
       <div id="fPxWrap"><div class="lbl"><span>價格</span><span id="tickLbl"></span></div>${stepper('px','價格')}<div class="qp">${qp.map(([k,t,c])=>`<button type="button" class="${c}" data-qp="${k}">${t}</button>`).join('')}</div></div>
       ${qty}
       <dl class="preview" id="preview"></dl>
@@ -1256,7 +1454,8 @@ function render(){
   $('cBar').style.width=(S.t/N*100)+'%';
   $('btnPlay').textContent=S.ended&&(!S.spectate||S.t>=N)?'下一個交易日':S.running?'暫停 ❚❚':S.t===0?`${hm(0)} 開盤 ▶`:'繼續 ▶';
   const lk=D.lock[Math.min(S.t,N)];let tag='';
-  if(lk===1)tag='<span class="lock-tag u">漲停鎖死</span>';else if(lk===-1)tag='<span class="lock-tag d">跌停鎖死</span>';
+  if(halted(I)){const r=I.ser.halt.end-S.t;tag=`<span class="lock-tag w">延緩撮合中 剩 ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}</span>`}
+  else if(lk===1)tag='<span class="lock-tag u">漲停鎖死</span>';else if(lk===-1)tag='<span class="lock-tag d">跌停鎖死</span>';
   else if(ev&&S.t<ev.i&&S.t>=ev.i-1800)tag=`<span class="lock-tag w">${hm(ev.i)} 數據公布倒數 ${Math.ceil((ev.i-S.t)/60)} 分</span>`;
   else if(mk.id==='fx'&&D.sp[Math.min(S.t,N)]>1.5)tag='<span class="lock-tag w">點差擴大中</span>';
   $('lockTag').innerHTML=tag;
@@ -1277,7 +1476,7 @@ function renderWatch(){
     const R=wRows[I.id];if(!R)continue;
     const D=I.ser,p=mark(I),ch=(p-D.ref)/D.ref*100,lk=D.lock[Math.min(S.t,S.mk.N)];
     R.p.textContent=fp(p,I);R.p.className='w-p num '+(lk===1||(D.up!=null&&p>=D.up)?'lu':lk===-1||(D.dn!=null&&p<=D.dn)?'ld':cls(ch));
-    R.c.textContent=pct(ch,2);R.c.className='w-c num '+cls(ch);
+    R.c.textContent=halted(I)?'延緩撮合':pct(ch,2);R.c.className='w-c num '+(halted(I)?'':cls(ch));if(halted(I))R.c.style.color='var(--warn)';else R.c.style.color='';
     const q=qtyOf(I);R.pos.textContent=q?`${q>0?'多':'空'} ${fq(q)}`:'';R.pos.className='w-pos '+(q>0?'up':'down');
     R.el.setAttribute('aria-current',I.id===S.sel);
   }
@@ -1307,9 +1506,10 @@ function renderBook(){
   for(let i=0;i<5;i++)fill(askRows[i],asks[4-i]);
   for(let i=0;i<5;i++)fill(bidRows[i],bids[i]);
   const m=mark(I);
-  $('midLbl').textContent=b.lock===1?'漲停鎖死　賣方掛單 0':b.lock===-1?'跌停鎖死　買方掛單 0':inAuction()?'試撮價':mk.id==='fx'?`中價　點差 ${b.spread.toFixed(1)}`:'成交';
-  const mp=$('midPx');mp.textContent=fp(inAuction()?D.px[S.t]:m,I);mp.className='num '+cls(m-D.ref);
+  $('midLbl').textContent=halted(I)?`延緩撮合・試撮 剩 ${Math.max(0,I.ser.halt.end-S.t)} 秒`:b.lock===1?'漲停鎖死　賣方掛單 0':b.lock===-1?'跌停鎖死　買方掛單 0':inAuction()?'試撮價':mk.id==='fx'?`中價　點差 ${b.spread.toFixed(1)}`:'成交';
+  const mp=$('midPx');mp.textContent=fp(halted(I)?D.px[D.halt.trialT]:inAuction()?D.px[S.t]:m,I);mp.className='num '+cls(m-D.ref);
 }
+function defTrig(I){const mk=S.mk,m=mark(I),side=S.form.side;let p=m;const n=mk.id==='fx'?15:5;for(let k=0;k<n;k++)p=side==='B'?mk.up(I,p):mk.dn(I,p);return p}
 function setSeg(g,v,colorSide){
   const el=$('ticket').querySelector(`[data-g="${g}"]`);if(!el)return;
   for(const b of el.children){const on=b.dataset.v===v;b.className=on?(colorSide?(v==='B'?'on-b':'on-s'):'on'):''}
@@ -1318,13 +1518,20 @@ function renderTicket(){
   const f=S.form,mk=S.mk,I=sel(),D=I.ser,T0=$('ticket');
   if(!T0.firstChild)return;
   if(mk.id==='fut'&&f.type==='MKT'&&f.tif==='ROD')f.tif='IOC';
-  setSeg('side',f.side,true);setSeg('type',f.type);setSeg('tif',f.tif);setSeg('oc',f.oc);
+  setSeg('side',f.side,true);setSeg('type',f.type);setSeg('tif',f.tif);setSeg('oc',f.oc);setSeg('then',f.then);
+  const isStp=f.type==='STP',tw=$('fTrigWrap');
+  if(tw){tw.hidden=!isStp;const ti=$('f_trig');if(!(f.trig>0))f.trig=defTrig(I);if(document.activeElement!==ti)ti.value=fp(f.trig,I);
+    const now=condBasis(I,f.side),lbl=isStp?condLabel(I,f.side,f.trig,now):'';
+    $('trigLbl').textContent=lbl;
+    if(isStp){const dir=f.trig>now?'≥':'≤',then=mk.id==='fx'||f.then==='MKT'?'市價':`限價 ${fp(f.px,I)}`;
+      $('trigHint').textContent=`${mk.id==='fx'?(f.side==='B'?'賣價':'買價'):'成交價'} ${dir} ${fp(f.trig,I)} 時，送出${then}${f.side==='B'?'買進':'賣出'}。跳空或延緩撮合時，成交價可能比觸發價差很多。`}}
+  const tr=$('tifRow');if(tr)tr.hidden=isStp;
   const tifSeg=T0.querySelector('[data-g="tif"]');if(tifSeg)tifSeg.querySelector('[data-v="ROD"]').disabled=mk.id==='fut'&&f.type==='MKT';
-  const lmt=f.type==='LMT',pin=$('f_px');
+  const lmt=f.type==='LMT'||(f.type==='STP'&&f.then==='LMT'&&mk.id!=='fx'),pin=$('f_px');
   if(pin){
-    if(document.activeElement!==pin)pin.value=lmt?fp(f.px,I):f.type==='MWP'?'範圍市價':'市價';
+    if(document.activeElement!==pin)pin.value=lmt?fp(f.px,I):f.type==='MWP'?'範圍市價':f.type==='STP'?'觸發後市價':'市價';
     pin.disabled=!lmt;T0.querySelector('[data-act="px-"]').disabled=!lmt;T0.querySelector('[data-act="px+"]').disabled=!lmt;
-    if(mk.id==='fx')$('fPxWrap').hidden=!lmt;
+    $('fPxWrap').hidden=mk.id==='fx'?f.type!=='LMT':(f.type==='STP'&&f.then!=='LMT');
   }
   const lin=$('f_lot');if(document.activeElement!==lin)lin.value=mk.step<1?f.lots.toFixed(2):f.lots;
   const b=bookOf(I),m=mark(I);
@@ -1345,8 +1552,9 @@ function renderTicket(){
     const pv=mk.tickValue(I,price)*q,T=totals();
     rows=`<dt>名目價值</dt><dd>${money(amt)}</dd><dt>所需保證金</dt><dd>${money(mk.req(I,q,price))}</dd><dt>可用保證金</dt><dd>${money(eq-T.req)}</dd><dt>點差成本</dt><dd>${money(b.spread*pv)}</dd><dt>每 1 pip 損益</dt><dd>${money(pv)} 元</dd><dt>下單後槓桿 買／賣</dt><dd><span style="${levOf('B')>=10?'color:var(--danger)':''}">${levOf('B').toFixed(1)}×</span> / <span style="${levOf('S')>=10?'color:var(--danger)':''}">${levOf('S').toFixed(1)}×</span></dd>`;
     $('fxBid').textContent=fp(b.bids[0].p,I);$('fxAsk').textContent=fp(b.asks[0].p,I);$('fxSpr').textContent=b.spread.toFixed(1);
-    $('fxSellL').textContent=lmt?'賣出掛單':'賣出 SELL';$('fxBuyL').textContent=lmt?'買進掛單':'買進 BUY';
+    $('fxSellL').textContent=f.type==='STP'?'Sell Stop':lmt?'賣出掛單':'賣出 SELL';$('fxBuyL').textContent=f.type==='STP'?'Buy Stop':lmt?'買進掛單':'買進 BUY';
     if(lmt){$('fxBid').textContent=fp(f.px,I);$('fxAsk').textContent=fp(f.px,I)}
+    if(f.type==='STP'){$('fxBid').textContent=fp(f.trig,I);$('fxAsk').textContent=fp(f.trig,I)}
     const sl=$('f_sl'),tp=$('f_tp');if(document.activeElement!==sl)sl.value=f.sl;if(document.activeElement!==tp)tp.value=f.tp;
     const hint=[];const ref=lmt?f.px:null;
     const desc=(v,name)=>{const x=parseFloat(v);if(isNaN(x))return;const bp=ref??b.asks[0].p,sp=ref??b.bids[0].p;
@@ -1355,9 +1563,10 @@ function renderTicket(){
     $('sltpHint').textContent=hint.join('　')||'可選填停損、停利價；成交後掛在這筆部位上。';
     for(const k of ['sell','buy'])T0.querySelector(`[data-act="${k}"]`).disabled=!canTrade();
   }
+  if(halted(I))rows=`<dt style="color:var(--warn)">延緩撮合中</dt><dd style="color:var(--warn)">只收 ROD 限價</dd>`+rows;
   $('preview').innerHTML=rows;
   const sb=$('btnSubmit');
-  if(sb){sb.className='submit '+(side==='B'?'b':'s');sb.textContent=`${side==='B'?'買進':'賣出'} ${q} ${mk.unit}・${lmt?fp(f.px,I):f.type==='MWP'?'範圍市價':'市價'}・${f.tif}`;sb.disabled=!canTrade()}
+  if(sb){sb.className='submit '+(side==='B'?'b':'s');sb.textContent=f.type==='STP'?`設定條件單・${side==='B'?'買進':'賣出'} ${q} ${mk.unit}`:`${side==='B'?'買進':'賣出'} ${q} ${mk.unit}・${lmt?fp(f.px,I):f.type==='MWP'?'範圍市價':'市價'}・${f.tif}`;sb.disabled=!canTrade()}
   T0.querySelector('[data-act="flat"]').disabled=!canTrade();T0.querySelector('[data-act="rev"]').disabled=!canTrade()||!qtyOf(I);
 }
 function liqDistance(I){
@@ -1393,7 +1602,7 @@ function renderPositions(){
   const key=list.map(I=>I.id+':'+Math.sign(qtyOf(I))).join(',')+'|'+mk.id;
   if(key!==posKey||!box.firstChild){
     posKey=key;
-    box.innerHTML=list.length?`<div class="pcards">${list.map(I=>`<div class="pcard" data-id="${I.id}"><div class="pc-h"><b>${I.name}</b><span class="muted num" style="font-size:11px">${I.code}</span><span class="grow"></span><span class="pill" data-f="side"></span><button class="x-btn" data-close="${I.id}" type="button">平倉</button></div><div class="pc-g">${['均價','現價','未實現','報酬率','損益兩平',mk.id==='stock'?'反向多少歸零':mk.id==='fut'?'距離代沖銷':'距離強平'].map((k,i)=>`<div class="kv"><span>${k}</span><b data-f="v${i}"></b></div>`).join('')}${mk.id==='fx'?`<div class="kv"><span>停損 SL</span><b data-f="sl"></b></div><div class="kv"><span>停利 TP</span><b data-f="tp"></b></div>`:''}</div></div>`).join('')}</div>${list.length>1?'<div style="margin-top:10px"><button class="ghost" type="button" data-closeall="1">全部平倉</button></div>':''}`
+    box.innerHTML=list.length?`<div class="pcards">${list.map(I=>`<div class="pcard" data-id="${I.id}"><div class="pc-h"><b>${I.name}</b><span class="muted num" style="font-size:11px">${I.code}</span><span class="grow"></span><span class="pill" data-f="side"></span><button class="x-btn" data-oco="${I.id}" type="button">停損停利</button><button class="x-btn" data-close="${I.id}" type="button">平倉</button></div><div class="sltp-hint" data-f="conds"></div><div class="pc-g">${['均價','現價','未實現','報酬率','損益兩平',mk.id==='stock'?'反向多少歸零':mk.id==='fut'?'距離代沖銷':'距離強平'].map((k,i)=>`<div class="kv"><span>${k}</span><b data-f="v${i}"></b></div>`).join('')}${mk.id==='fx'?`<div class="kv"><span>停損 SL</span><b data-f="sl"></b></div><div class="kv"><span>停利 TP</span><b data-f="tp"></b></div>`:''}</div></div>`).join('')}</div>${list.length>1?'<div style="margin-top:10px"><button class="ghost" type="button" data-closeall="1">全部平倉</button></div>':''}`
       :'<div class="empty">目前沒有持倉。從觀察清單挑一檔、到下單頁送出委託。</div>';
   }
   for(const card of box.querySelectorAll('.pcard')){
@@ -1407,6 +1616,7 @@ function renderPositions(){
     f('v4').textContent=breakEven(I);
     const[dt,ds]=distText(I),v5=f('v5');v5.textContent=dt;v5.style.cssText=ds;
     if(mk.id==='fx'){f('sl').textContent=P.sl!=null?fp(P.sl,I):'—';f('tp').textContent=P.tp!=null?fp(P.tp,I):'—'}
+    const cs=S.conds.filter(c=>c.status==='armed'&&c.inst===I.id);f('conds').textContent=cs.length?'條件單：'+cs.map(c=>`${c.label} ${c.dir==='>='?'≥':'≤'} ${fp(c.trig,I)}`).join('；'):'';
   }
 }
 function kv(label,val,cl='',big=false,style=''){return`<div class="kv${big?' big':''}"><span>${label}</span><b class="${cl}" style="${style}">${val}</b></div>`}
@@ -1444,18 +1654,41 @@ function renderAcct(){
   }
   rk.className='risk'+(k?' '+k:'');rk.textContent=txt;
 }
+function ordStatus(r){if(r.status==='cancelled'&&r.filled>0)return'部分成交，餘量取消';return STATUS_N[r.status]}
 function renderLists(){
-  const mk=S.mk;
-  $('cntOrd').textContent=S.orders.length;$('cntFill').textContent=S.fills.length;
-  const po=$('pnl-ord');
-  if(!S.orders.length)po.innerHTML='<div class="empty">目前沒有掛單。點五檔價格可快速帶入限價。</div>';
-  else po.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>時間</th><th>商品</th><th>買賣</th><th>${mk.unit}</th><th>價格</th><th>條件</th><th>狀態</th><th></th></tr></thead><tbody>`+
-    S.orders.map(o=>{const I=S.instMap[o.inst];return`<tr><td>${hms(o.t)}</td><td class="nm">${I.name}</td><td class="${o.side==='B'?'up':'down'}">${o.side==='B'?'買':'賣'}</td><td>${fq(o.qty)}</td><td>${o.price==null?'市價':fp(o.price,I)}</td><td>${o.tif||'ROD'}</td><td class="note">${o.note}</td><td><button class="x-btn" data-cancel="${o.id}" type="button">刪單</button></td></tr>`}).join('')+'</tbody></table></div>';
+  const mk=S.mk,armed=S.conds.filter(c=>c.status==='armed');
+  $('cntOrd').textContent=S.orders.length+armed.length;$('cntFill').textContent=S.fills.length;
+  const po=$('pnl-ord');let h='';
+  h+=`<div class="lst-h">委託中 ${S.orders.length}</div>`+(S.orders.length?`<div class="tbl-wrap"><table><thead><tr><th>書號</th><th>商品</th><th>買賣</th><th>剩餘/原始</th><th>價格</th><th>條件</th><th>狀態</th><th></th></tr></thead><tbody>`+
+    S.orders.map(o=>{const I=S.instMap[o.inst];return`<tr><td>${o.no}</td><td class="nm">${I.name}</td><td class="${o.side==='B'?'up':'down'}">${o.side==='B'?'買':'賣'}</td><td>${fq(o.qty)}/${fq(o.qty0)}</td><td>${o.price==null?'市價':fp(o.price,I)}</td><td>${o.tif}</td><td class="note">${ordStatus(o)}・${o.note}</td><td><button class="x-btn" data-mod="${o.id}" type="button">改單</button> <button class="x-btn" data-cancel="${o.id}" type="button">刪單</button></td></tr>`}).join('')+'</tbody></table></div>':'<div class="empty">沒有掛單。點五檔價格可快速帶入限價。</div>');
+  h+=`<div class="lst-h">條件單 ${armed.length}</div>`+(armed.length?`<div class="tbl-wrap"><table><thead><tr><th>書號</th><th>商品</th><th>類型</th><th>觸發</th><th>觸發後</th><th>${mk.unit}</th><th></th></tr></thead><tbody>`+
+    armed.map(c=>{const I=S.instMap[c.inst];return`<tr><td>${c.no}</td><td class="nm">${I.name}</td><td class="note">${c.label}${c.group?'（二擇一）':''}</td><td>${mk.id==='fx'?'':'成交價 '}${c.dir==='>='?'≥':'≤'} ${fp(c.trig,I)}</td><td class="note">${c.then.type==='LMT'?'限價 '+fp(c.then.price,I):'市價'}${c.side==='B'?'買':'賣'}</td><td>${c.reduce?'全部':fq(c.qty)}</td><td><button class="x-btn" data-ccancel="${c.id}" type="button">刪除</button></td></tr>`}).join('')+'</tbody></table></div>':'<div class="empty">沒有條件單。下單區選「觸價」，或在持倉卡片設定停損停利。</div>');
+  const done=S.ords.filter(r=>!S.orders.includes(r)).slice(-60).reverse(),cdone=S.conds.filter(c=>c.status!=='armed').slice(-30).reverse();
+  h+=`<div class="lst-h">歷史委託</div>`+(done.length||cdone.length?`<div class="tbl-wrap"><table><thead><tr><th>書號</th><th>時間</th><th>商品</th><th>內容</th><th>成交</th><th>狀態</th></tr></thead><tbody>`+
+    done.map(r=>{const I=S.instMap[r.inst];return`<tr><td>${r.no}</td><td>${hms(r.t)}</td><td class="nm">${I.name}</td><td class="note">${r.side==='B'?'買':'賣'} ${fq(r.qty0)} ${r.type==='LMT'?fp(r.price,I):TYPE_N[r.type]} ${r.tif}${r.src?'・'+r.src:''}</td><td>${r.filled?`${fq(r.filled)} @ ${fpx(r.fillCost/r.filled,I)}`:'—'}</td><td class="note" style="${r.status==='rejected'?'color:var(--danger)':''}">${ordStatus(r)}${r.reason?'：'+r.reason:''}</td></tr>`}).join('')+
+    cdone.map(c=>{const I=S.instMap[c.inst];return`<tr><td>${c.no}</td><td>${hms(c.tHit??c.t)}</td><td class="nm">${I.name}</td><td class="note">${c.label} ${c.dir==='>='?'≥':'≤'} ${fp(c.trig,I)}</td><td>${c.pHit!=null?'觸發 @ '+fp(c.pHit,I):'—'}</td><td class="note">${c.status==='triggered'?'已觸發':'已取消'}${c.reason?'：'+c.reason:''}</td></tr>`}).join('')+'</tbody></table></div>':'<div class="empty">今天還沒有委託紀錄。</div>');
+  po.innerHTML=h;
   const pf=$('pnl-fill');
   if(!S.fills.length)pf.innerHTML='<div class="empty">今天還沒有成交。</div>';
-  else pf.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>時間</th><th>商品</th><th>買賣</th><th>${mk.unit}</th><th>價格</th>${mk.id==='fx'?'':`<th>手續費</th><th>${mk.taxName}</th>`}<th>損益(毛)</th><th>備註</th></tr></thead><tbody>`+
-    [...S.fills].reverse().map(f=>{const I=S.instMap[f.id];return`<tr><td>${hms(f.t)}</td><td class="nm">${I.name}</td><td class="${f.side==='B'?'up':'down'}">${f.side==='B'?'買':'賣'}</td><td>${fq(f.qty)}</td><td>${fpx(f.price,I)}</td>${mk.id==='fx'?'':`<td>${money(f.fee)}</td><td>${f.tax?money(f.tax):'—'}</td>`}<td class="${cls(f.pnl)}">${f.pnl?sgn(f.pnl):'—'}</td><td class="note">${f.note}</td></tr>`}).join('')+'</tbody></table></div>';
-  renderPerf();
+  else pf.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>時間</th><th>書號</th><th>商品</th><th>買賣</th><th>${mk.unit}</th><th>價格</th>${mk.id==='fx'?'':`<th>手續費</th><th>${mk.taxName}</th>`}<th>損益(毛)</th><th>備註</th></tr></thead><tbody>`+
+    [...S.fills].reverse().map(f=>{const I=S.instMap[f.id];return`<tr><td>${hms(f.t)}</td><td>${f.no||'—'}</td><td class="nm">${I.name}</td><td class="${f.side==='B'?'up':'down'}">${f.side==='B'?'買':'賣'}</td><td>${fq(f.qty)}</td><td>${fpx(f.price,I)}</td>${mk.id==='fx'?'':`<td>${money(f.fee)}</td><td>${f.tax?money(f.tax):'—'}</td>`}<td class="${cls(f.pnl)}">${f.pnl?sgn(f.pnl):'—'}</td><td class="note">${f.note}</td></tr>`}).join('')+'</tbody></table></div>';
+  renderLog();renderPerf();
+}
+const dur=s=>s<60?`${s} 秒`:s<3600?`${Math.floor(s/60)} 分 ${s%60} 秒`:`${Math.floor(s/3600)} 時 ${Math.floor(s%3600/60)} 分`;
+function journalStats(){
+  const R=S.rounds.filter(Boolean),w=R.filter(r=>r.pnl>0),l=R.filter(r=>r.pnl<=0);
+  const avg=a=>a.length?a.reduce((x,r)=>x+r.pnl,0)/a.length:0;
+  const giveBack=R.filter(r=>r.mfe>0&&r.pnl<0);
+  return{R,w,l,avgW:avg(w),avgL:avg(l),giveBack,hold:R.length?R.reduce((x,r)=>x+(r.end-r.start),0)/R.length:0};
+}
+function renderLog(){
+  const mk=S.mk,box=$('pnl-log'),open=S.inst.map(I=>S.round[I.id]).filter(r=>r&&qtyOf(S.instMap[r.id])),J=journalStats();
+  $('cntLog').textContent=J.R.length;
+  if(!J.R.length&&!open.length){box.innerHTML='<div class="empty">每完成一趟交易（從建立部位到全部平倉），這裡會記下進出場、持有時間，以及途中最大浮盈與最大浮虧。</div>';return}
+  const row=(r,isOpen)=>{const I=S.instMap[r.id],ai=r.inQ?r.inC/r.inQ:null,ao=r.outQ?r.outC/r.outQ:null,cur=isOpen?r.pnl+unrealOf(I):r.pnl;
+    return`<tr><td>${hm(r.start)}${isOpen?' → 持有中':' → '+hm(r.end)}</td><td class="nm">${I.name}</td><td class="${r.dir>0?'up':'down'}">${r.dir>0?'多':'空'} ${fq(r.maxQ)}</td><td>${ai!=null?fpx(ai,I):'—'}</td><td>${ao!=null?fpx(ao,I):'—'}</td><td>${dur((isOpen?S.t:r.end)-r.start)}</td><td class="${cls(cur)}">${sgn(cur)}</td><td class="up">${sgn(r.mfe)}</td><td class="down">${sgn(r.mae)}</td><td class="note">${isOpen?'—':r.how||''}</td></tr>`};
+  box.innerHTML=`<div class="hist-sum">${kv('完成趟數',`${J.R.length}（勝 ${J.w.length}）`)}${kv('平均獲利／平均虧損',`${sgn(J.avgW)} / ${sgn(J.avgL)}`,J.avgW<Math.abs(J.avgL)?'down':'')}${kv('曾浮盈卻虧損收場',`${J.giveBack.length} 趟`,'',false,J.giveBack.length?'color:var(--warn)':'')}${kv('平均持有',dur(Math.round(J.hold)))}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>進→出</th><th>商品</th><th>方向/最大量</th><th>均進</th><th>均出</th><th>持有</th><th>淨損益</th><th>最大浮盈</th><th>最大浮虧</th><th>結束方式</th></tr></thead><tbody>${open.map(r=>row(r,true)).join('')}${[...J.R].reverse().map(r=>row(r,false)).join('')}</tbody></table></div>`;
 }
 function renderPerf(){
   const H=store.history,pp=$('pnl-perf');
@@ -1516,6 +1749,7 @@ function drawChart(){
   const Pq=S.pos[I.id];
   if(Pq&&Pq.qty){lo=Math.min(lo,Pq.avg);hi=Math.max(hi,Pq.avg)}
   for(const o of S.orders)if(o.inst===I.id&&o.price!=null){lo=Math.min(lo,o.price);hi=Math.max(hi,o.price)}
+  for(const c of S.conds)if(c.status==='armed'&&c.inst===I.id){lo=Math.min(lo,c.trig);hi=Math.max(hi,c.trig)}
   const pd=(hi-lo)*.08;lo-=pd;hi+=pd;
   const y=p=>padT+(hi-p)/(hi-lo)*priceH;
   ctx.font=`10px ${NUMF}`;ctx.textBaseline='middle';
@@ -1538,6 +1772,8 @@ function drawChart(){
     ctx.fillStyle=C.muted;ctx.textBaseline='top';
     if(wx-padL>60){ctx.textAlign='right';ctx.fillText('昨日收盤前',wx-4,padT+priceH-14)}
     ctx.textAlign='left';ctx.fillText('今日',wx+4,padT+priceH-14)}
+  // 延緩撮合區段
+  for(const h of D.halts||[]){const x0=mx(h.start/60),x1=mx((h.end<=S.t?h.end:S.t)/60);if(x1<padL||x0>xr)continue;ctx.fillStyle=C.warn;ctx.globalAlpha=.14;ctx.fillRect(x0,padT,Math.max(2,x1-x0),priceH);ctx.globalAlpha=1;ctx.fillStyle=C.warn;ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText('延緩撮合',x0+2,padT+priceH-2)}
   // 新聞時間點
   for(const n of S.news){if(!n.shown||n.pre)continue;const xx=Math.round(mx(n.i/60))+.5;if(xx<padL||xx>xr)continue;
     ctx.save();ctx.strokeStyle=n.big?C.danger:C.warn;ctx.setLineDash([3,3]);ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(xx,padT);ctx.lineTo(xx,padT+priceH);ctx.stroke();ctx.restore();
@@ -1558,7 +1794,8 @@ function drawChart(){
     if(Pq.sl!=null)hline(Pq.sl,C.danger,[6,2],`SL ${fp(Pq.sl,I)}`);
     if(Pq.tp!=null)hline(Pq.tp,C.down,[6,2],`TP ${fp(Pq.tp,I)}`);
   }
-  for(const o of S.orders)if(o.inst===I.id&&o.price!=null)hline(o.price,o.side==='B'?C.up:C.down,[1,3],`${o.side==='B'?'買':'賣'}掛 ${fp(o.price,I)}`);
+  for(const o of S.orders)if(o.inst===I.id&&o.price!=null)hline(o.price,o.side==='B'?C.up:C.down,[1,3],`${o.no} ${o.side==='B'?'買':'賣'}掛 ${fp(o.price,I)}`);
+  for(const c of S.conds)if(c.status==='armed'&&c.inst===I.id)hline(c.trig,C.accent,[8,3,2,3],`${c.label} ${c.dir==='>='?'≥':'≤'} ${fp(c.trig,I)}`);
   for(const f of S.fills){if(f.id!==I.id)continue;const m=Math.min(MIN-1,Math.floor(f.t/60)),xx=bx(Math.floor(m/F)),yy=y(f.price);if(xx<padL||xx>xr)continue;ctx.fillStyle=f.side==='B'?C.up:C.down;ctx.strokeStyle=C.panel;ctx.lineWidth=1;ctx.beginPath();if(f.side==='B'){ctx.moveTo(xx,yy+3);ctx.lineTo(xx-5,yy+11);ctx.lineTo(xx+5,yy+11)}else{ctx.moveTo(xx,yy-3);ctx.lineTo(xx-5,yy-11);ctx.lineTo(xx+5,yy-11)}ctx.closePath();ctx.fill();ctx.stroke()}
   if(S.t<mk.N){ctx.strokeStyle=C.dim;ctx.setLineDash([1,2]);const nx=Math.round(mx(S.t/60))+.5;ctx.beginPath();ctx.moveTo(nx,padT);ctx.lineTo(nx,vb);ctx.stroke();ctx.setLineDash([])}
   ctx.restore();
@@ -1608,6 +1845,12 @@ function showReport({rec:r,settle,eqBefore,traded}){
   }
   const bigNews=S.news.filter(n=>n.shown&&!n.pre).sort((a,b)=>Math.abs(b.mag)-Math.abs(a.mag))[0];
   if(bigNews)L.push([`今天影響最大的消息：${hm(bigNews.i)}「${bigNews.title}」。總經新聞會讓同一類股、甚至整個市場同時往同一個方向動，分散持有也擋不住。`,'']);
+  if(S.haltCount)L.push([`今天觸發 ${S.haltCount} 次瞬間價格穩定措施：股價短時間偏離前 5 分鐘均價 3.5% 以上就延緩撮合 2 分鐘，這段時間市價單會被退單，想停損也出不去。`,'']);
+  {const J=journalStats();
+    if(J.giveBack.length){const b=[...J.giveBack].sort((a,b)=>b.mfe-a.mfe)[0];L.push([`有 ${J.giveBack.length} 趟交易一度是賺錢的，最後卻虧損出場；最明顯的一趟在 ${S.instMap[b.id].name}，最多浮盈 ${sgn(b.mfe)}，結果 ${sgn(b.pnl)}。`,'hot'])}
+    if(J.w.length&&J.l.length&&J.avgW<Math.abs(J.avgL))L.push([`平均每趟獲利 ${sgn(J.avgW)}、平均每趟虧損 ${sgn(J.avgL)}：賺小賠大，勝率再高也難以長期獲利。`,'hot'])}
+  {const sl=S.conds.filter(c=>c.status==='triggered'&&c.ord&&c.ord.filled&&c.then.type==='MKT').map(c=>({c,I:S.instMap[c.inst],gap:Math.abs(c.ord.fillCost/c.ord.filled-c.trig)})).sort((a,b)=>b.gap-a.gap)[0];
+    if(sl&&sl.gap>0)L.push([`條件單 ${sl.c.no}（${sl.c.label}）設在 ${fp(sl.c.trig,sl.I)}，實際成交在 ${fpx(sl.c.ord.fillCost/sl.c.ord.filled,sl.I)}，滑價 ${fp(sl.gap,sl.I)}。觸價後送出的是市價單，不保證成交在觸發價。`,''])}
   if(mk.id==='fx')L.push([`1:${S.cfg.fx.lev} 槓桿的意思是：滿倉時價格反向 ${(100/S.cfg.fx.lev).toFixed(2)}% 就吃掉全部保證金。今天點差最寬到 ${S.maxSpread.toFixed(1)} pips。`,S.cfg.fx.lev>=200?'hot':'']);
   if(r.maxLev>=3&&r.maxLev<999)L.push([`今天最高曝險是淨值的 ${r.maxLev.toFixed(1)} 倍。那一刻價格只要整體反向 ${(100/r.maxLev).toFixed(1)}%，本金就全部賠光。`,r.maxLev>=10?'hot':'']);
   if(r.liqs)L.push([mk.id==='fut'?`今天被期貨商代沖銷 ${r.liqs} 次（首次 ${hm(S.liqs[0])}）：風險指標跌破 25%，所有部位以市價砍掉，常常砍在最低點。`:`今天被強制平倉 ${r.liqs} 次（首次 ${hm(S.liqs[0])}）：保證金水平跌破 50%，平台以當下最差的報價替你平倉。`,'hot']);
@@ -1675,13 +1918,15 @@ $('ticket').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   const mk=S.mk,I=sel(),f=S.form,seg=b.closest('[data-g]');
   if(seg){const g=seg.dataset.g,v=b.dataset.v;f[g]=v;
-    if(g==='type'){if(v==='LMT')f.px=mark(I);if(v==='MKT'&&mk.id==='fut'&&f.tif==='ROD')f.tif='IOC';if(mk.id==='fx')f.tif=v==='MKT'?'IOC':'ROD'}
+    if(g==='type'){if(v==='STP')f.trig=defTrig(I);if(v==='LMT')f.px=mark(I);if(v==='MKT'&&mk.id==='fut'&&f.tif==='ROD')f.tif='IOC';if(mk.id==='fx')f.tif=v==='MKT'?'IOC':'ROD'}
     render();return}
   if(b.dataset.q){setLots(+b.dataset.q);return}
   if(b.dataset.qp){const D=I.ser,k=b.dataset.qp;f.type='LMT';if(mk.id==='fut'&&f.tif!=='ROD')f.tif='ROD';
     f.px=k==='up'?D.up:k==='dn'?D.dn:k==='ref'?D.ref:mark(I);render();return}
   const a=b.dataset.act;
-  if(a==='px+'){f.px=clampPx(I,mk.up(I,mk.snap(I,f.px)));render()}
+  if(a==='trig+'){f.trig=clampPx(I,mk.up(I,mk.snap(I,f.trig)));render()}
+  else if(a==='trig-'){f.trig=clampPx(I,mk.dn(I,mk.snap(I,f.trig)));render()}
+  else if(a==='px+'){f.px=clampPx(I,mk.up(I,mk.snap(I,f.px)));render()}
   else if(a==='px-'){f.px=clampPx(I,mk.dn(I,mk.snap(I,f.px)));render()}
   else if(a==='lot+')setLots(f.lots+(mk.step<1?.1:1));
   else if(a==='lot-')setLots(f.lots-(mk.step<1?.1:1));
@@ -1694,12 +1939,19 @@ $('ticket').addEventListener('click',e=>{
 $('ticket').addEventListener('change',e=>{
   const t=e.target,mk=S.mk,I=sel(),f=S.form;
   if(t.id==='f_px'){const v=parseFloat(t.value);if(!isNaN(v)&&v>0)f.px=clampPx(I,mk.snap(I,v));t.blur();render()}
+  else if(t.id==='f_trig'){const v=parseFloat(t.value);if(!isNaN(v)&&v>0)f.trig=clampPx(I,mk.snap(I,v));t.blur();render()}
   else if(t.id==='f_lot'){setLots(parseFloat(t.value));t.blur()}
   else if(t.id==='f_sl'||t.id==='f_tp'){f[t.id==='f_sl'?'sl':'tp']=t.value.trim();render()}
 });
-$('pnl-ord').addEventListener('click',e=>{const id=+e.target.dataset.cancel;if(id){S.orders=S.orders.filter(o=>o.id!==id);S.listDirty=true;toast('已刪單');render()}});
+$('pnl-ord').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cancel){const o=S.orders.find(x=>x.id===+b.dataset.cancel);if(o){ordClose(o,'cancelled','使用者刪單');toast(`委託回報 ${o.no}：刪單成功`);render()}}
+  else if(b.dataset.mod){const o=S.orders.find(x=>x.id===+b.dataset.mod);if(o)openMod(o)}
+  else if(b.dataset.ccancel){cancelCond(+b.dataset.ccancel,'使用者刪除');toast('條件單已刪除');render()}
+});
 $('pnl-pos').addEventListener('click',e=>{
   const c=e.target.closest('[data-close]');if(c){flatten(S.instMap[c.dataset.close]);return}
+  const oc=e.target.closest('[data-oco]');if(oc){openOco(S.instMap[oc.dataset.oco]);return}
   if(e.target.closest('[data-closeall]')){flattenAll();return}
   const card=e.target.closest('.pcard');if(card)selectInst(card.dataset.id,true);
 });
@@ -1707,11 +1959,12 @@ $('posMini').addEventListener('click',()=>setPane('pos'));
 $('posTabs').addEventListener('click',e=>{
   const t=e.target.closest('[data-tab]')?.dataset.tab;if(!t)return;S.ptab=t;
   for(const b of $('posTabs').children)b.setAttribute('aria-selected',b.dataset.tab===t);
-  for(const k of ['pos','ord','fill','perf'])$('pnl-'+k).hidden=k!==t;
+  for(const k of ['pos','ord','fill','log','perf'])$('pnl-'+k).hidden=k!==t;
   if(t==='perf')renderPerf();
 });
 document.addEventListener('keydown',e=>{
   if(!$('tut').hidden){if(e.key==='Escape')closeTut();return}
+  if(!$('dlg').hidden){if(e.key==='Escape')closeDlg();if(e.key==='Enter'&&dlgCtx){e.preventDefault();dlgCtx.kind==='mod'?applyMod():applyOco(false)}return}
   if($('game').hidden)return;
   if(e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
   if(!$('sheet').hidden){if(e.key==='Escape')hideSheet();return}
