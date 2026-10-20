@@ -98,3 +98,9 @@ def test_daytrade_orders_conditions_halt_journal():
     assert "kind:'TRAIL'" in html and "二擇一" in html
     # 交易日誌
     assert 'data-tab="log"' in html and "曾浮盈卻虧損收場" in html
+
+
+def test_daytrade_stock_price_range():
+    html = _get("/daytrade").get_data(as_text=True)
+    # 股票參考價 20～8,000 元，以對數尺度平均分層
+    assert "const PX_LO=20,PX_HI=8000;" in html and "function stockRefs(r)" in html
