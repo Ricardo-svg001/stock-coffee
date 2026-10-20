@@ -110,7 +110,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @media(min-width:1024px){
   .board{display:grid;grid-template-columns:270px minmax(0,1fr) 360px;grid-template-areas:"watch chart ticket" "news pos acct";align-items:start}
   .pane-trade{display:contents}
-  .pane-watch{grid-area:watch;align-self:stretch}
+  .pane-watch{grid-area:watch;align-self:stretch;height:0;min-height:100%}
+  .pane-watch .watch{flex:1;min-height:0}
   .trade-chart{grid-area:chart;align-self:stretch}
   .trade-ticket{grid-area:ticket}
   .pane-news{grid-area:news;align-self:stretch}
@@ -125,10 +126,21 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pane-watch{display:flex;flex-direction:column}
 .watch{padding:6px 6px 8px;display:flex;flex-direction:column;overflow:auto}
 .w-head,.w-row{display:grid;grid-template-columns:minmax(0,1fr) 78px 64px;gap:6px;align-items:center}
+.w-tools{display:flex;flex-wrap:wrap;gap:6px;padding:4px 4px 6px;position:sticky;top:-6px;z-index:2;background:var(--panel)}
+.w-tools input,.w-tools select{background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;color:var(--fg);min-width:0}
+.w-tools input{flex:1 1 120px}
+.w-filt{display:flex;gap:4px;overflow-x:auto;flex-basis:100%;padding-bottom:2px;scrollbar-width:thin}
+.w-filt button{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted);white-space:nowrap}
+.w-filt button[aria-pressed="true"]{border-color:var(--accent);color:var(--fg);background:var(--raise)}
+.w-list{display:flex;flex-direction:column}
+.w-item{position:relative}
+.w-star{position:absolute;left:2px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--dim);font-size:14px;padding:4px;line-height:1;z-index:1}
+.w-star[aria-pressed="true"]{color:var(--accent)}
+.w-star~.w-row,.w-item:has(.w-star) .w-row{padding-left:26px}
 .w-head{font-size:11px;color:var(--dim);padding:6px 8px 4px;letter-spacing:.04em}
 .w-head span:not(:first-child){text-align:right}
 .w-grp{font-size:11px;color:var(--accent);padding:10px 8px 4px;letter-spacing:.08em;font-weight:700}
-.w-row{border:0;background:transparent;border-radius:8px;padding:7px 8px;text-align:left;color:var(--fg);position:relative}
+.w-row{border:0;background:transparent;border-radius:8px;padding:7px 8px;text-align:left;color:var(--fg);position:relative;width:100%}
 .w-row:hover{background:var(--raise)}
 .w-row[aria-current="true"]{background:var(--raise);box-shadow:inset 3px 0 0 var(--accent)}
 .w-n{display:flex;flex-direction:column;min-width:0}
@@ -580,20 +592,35 @@ const DEF={market:'stock',capital:1000000,carry:true,
   fut:{contract:'MTX',dayTrade:true,temper:'random'},
   fx:{pair:'EURUSD',lev:100,temper:'normal'}};
 function merge(d,s){const o={...d};for(const k in s){o[k]=(d[k]&&typeof d[k]==='object')?{...d[k],...s[k]}:s[k]}return o}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.cfg)return{cfg:merge(DEF,s.cfg),history:s.history||[],equity:s.equity??null}}catch(e){}return{cfg:merge(DEF,{}),history:[],equity:null}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.cfg)return{cfg:merge(DEF,s.cfg),history:s.history||[],equity:s.equity??null,fav:s.fav||[]}}catch(e){}return{cfg:merge(DEF,{}),history:[],equity:null,fav:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 const store=load();
 
 /* ---------- instruments ---------- */
 const SECTORS=[
   {k:'semi',name:'半導體',lo:280,hi:1100,vm:1.1,beta:1.25},
+  {k:'ic',name:'IC 設計',lo:150,hi:1500,vm:1.3,beta:1.3},
   {k:'ems',name:'電子代工',lo:60,hi:300,vm:1.15,beta:1.15},
+  {k:'opto',name:'光電',lo:15,hi:80,vm:1.2,beta:1},
   {k:'fin',name:'金融',lo:18,hi:70,vm:.55,beta:.7},
   {k:'ship',name:'航運',lo:30,hi:220,vm:1.35,beta:.9},
-  {k:'chem',name:'塑化',lo:25,hi:90,vm:.75,beta:.8}];
-const SECN={mkt:'大盤',semi:'半導體',ems:'電子代工',fin:'金融',ship:'航運',chem:'塑化'};
-const STOCKS=[['SC11','青嵐半導體','semi'],['SC12','曜石晶圓','semi'],['SC21','雲杉電子','ems'],['SC22','松濤電腦','ems'],
-  ['SC31','金嶼金控','fin'],['SC32','長汀銀行','fin'],['SC41','北辰航運','ship'],['SC42','霧港海運','ship'],['SC51','白鷺化工','chem'],['SC52','赤岸塑膠','chem']];
+  {k:'chem',name:'塑化',lo:25,hi:90,vm:.75,beta:.8},
+  {k:'steel',name:'鋼鐵',lo:18,hi:60,vm:.8,beta:.8},
+  {k:'bio',name:'生技醫療',lo:40,hi:400,vm:1.4,beta:.7},
+  {k:'build',name:'營建',lo:25,hi:120,vm:.9,beta:.75}];
+const SECN={mkt:'大盤',...Object.fromEntries(SECTORS.map(x=>[x.k,x.name]))};
+// 10 大產業 × 3 檔，全部為虛構公司
+const STOCKS=[
+  ['SC11','青嵐半導體','semi'],['SC12','曜石晶圓','semi'],['SC13','星岩封測','semi'],
+  ['SC61','墨羽微電','ic'],['SC62','青禾聯芯','ic'],['SC63','晨曦矽智','ic'],
+  ['SC21','雲杉電子','ems'],['SC22','松濤電腦','ems'],['SC23','嵐峰科技','ems'],
+  ['SC71','琉璃顯示','opto'],['SC72','曜光面板','opto'],['SC73','雪鏡光學','opto'],
+  ['SC31','金嶼金控','fin'],['SC32','長汀銀行','fin'],['SC33','鷺洲壽險','fin'],
+  ['SC41','北辰航運','ship'],['SC42','霧港海運','ship'],['SC43','東溟航空','ship'],
+  ['SC51','白鷺化工','chem'],['SC52','赤岸塑膠','chem'],['SC53','澄湖石化','chem'],
+  ['SC81','玄鐵鋼業','steel'],['SC82','鑄岳鋼鐵','steel'],['SC83','銀川不鏽鋼','steel'],
+  ['SC91','赤松生技','bio'],['SC92','霧嶺製藥','bio'],['SC93','青檜醫材','bio'],
+  ['SC101','松嶺建設','build'],['SC102','河畔營造','build'],['SC103','湖光開發','build']];
 // 期交所 2026/8/12 起適用的原始／維持保證金；手續費為示意值
 const CONTRACTS={
   TX:{name:'臺股期貨',short:'大台',code:'TX',pv:200,im:701000,mm:538000,fee:50,tick:1,dig:0,bq:14,ser:'idx',grp:'指數期貨',mid:42000,salt:1},
@@ -625,23 +652,23 @@ const IND={
 // eff：股票類股／大盤的對數報酬衝擊；ccy：各貨幣強弱衝擊；ind：指標變動（abs＝百分點，pct＝%）
 const NEWS=[
   {k:'us10y',cat:'債券',up:'美國 10 年期公債殖利率升至 {v}%，科技股評價承壓',dn:'美國 10 年期公債殖利率回落至 {v}%，成長股鬆一口氣',ind:{us10y:[.06,.15]},
-    eff:{mkt:-.004,semi:-.010,ems:-.007,fin:.008,ship:-.002,chem:-.002},ccy:{USD:.003,JPY:-.002,TWD:-.0015,AUD:-.001,EUR:-.001}},
+    eff:{mkt:-.004,semi:-.010,ic:-.012,ems:-.007,opto:-.004,fin:.008,ship:-.002,chem:-.002,steel:-.002,bio:-.005,build:-.007},ccy:{USD:.003,JPY:-.002,TWD:-.0015,AUD:-.001,EUR:-.001}},
   {k:'us2y',cat:'債券',up:'美 2 年期公債殖利率跳升至 {v}%，市場押注升息',dn:'美 2 年期公債殖利率下滑至 {v}%，降息預期升溫',ind:{us2y:[.05,.12]},
-    eff:{mkt:-.005,semi:-.008,ems:-.006,fin:.004},ccy:{USD:.004,EUR:-.001,JPY:-.003,TWD:-.002,AUD:-.002,CNH:-.001}},
+    eff:{mkt:-.005,semi:-.008,ic:-.009,ems:-.006,fin:.004,bio:-.003,build:-.004},ccy:{USD:.004,EUR:-.001,JPY:-.003,TWD:-.002,AUD:-.002,CNH:-.001}},
   {k:'fed',cat:'利率',up:'聯準會官員：通膨仍高，不排除再升息',dn:'聯準會主席暗示最快下次會議降息',ind:{us2y:[.03,.08]},
-    eff:{mkt:-.008,semi:-.012,ems:-.009,fin:.004,ship:-.004,chem:-.003},ccy:{USD:.005,EUR:-.002,JPY:-.002,TWD:-.003,AUD:-.003,CNH:-.0015}},
+    eff:{mkt:-.008,semi:-.012,ic:-.014,ems:-.009,opto:-.004,fin:.004,ship:-.004,chem:-.003,steel:-.003,bio:-.004,build:-.006},ccy:{USD:.005,EUR:-.002,JPY:-.002,TWD:-.003,AUD:-.003,CNH:-.0015}},
   {k:'cbc',cat:'利率',up:'央行理監事會意外升息半碼，重貼現率升至 {v}%',dn:'央行宣布降息半碼，重貼現率降至 {v}%',ind:{tw:[.125,.125]},
-    eff:{mkt:-.005,fin:.006,semi:-.003,ems:-.003,ship:-.002,chem:-.002},ccy:{TWD:.004}},
+    eff:{mkt:-.005,fin:.006,semi:-.003,ic:-.003,ems:-.003,opto:-.002,ship:-.002,chem:-.002,steel:-.002,bio:-.002,build:-.012},ccy:{TWD:.004}},
   {k:'oil',cat:'原物料',up:'中東局勢升溫，布蘭特原油急漲 {d}%',dn:'OPEC+ 宣布擴大增產，油價重挫 {d}%',ind:{brent:[2,5]},
-    eff:{chem:.018,ship:-.008,mkt:-.002,semi:-.002},ccy:{JPY:-.0015,TWD:-.001,AUD:.001}},
+    eff:{chem:.018,ship:-.008,mkt:-.002,semi:-.002,opto:-.002},ccy:{JPY:-.0015,TWD:-.001,AUD:.001}},
   {k:'scfi',cat:'原物料',up:'航線受阻，SCFI 貨櫃運價指數單週大漲 {d}%',dn:'貨櫃運價連跌，SCFI 單週下滑 {d}%',ind:{scfi:[5,12]},
     eff:{ship:.032,mkt:.001}},
   {k:'copper',cat:'原物料',up:'LME 銅價大漲 {d}%，電子材料成本看升',dn:'LME 銅價回落 {d}%，電子材料成本壓力減輕',ind:{copper:[1.5,3.5]},
-    eff:{ems:-.006,semi:-.002,chem:.004},ccy:{AUD:.004,CNH:.001}},
+    eff:{ems:-.006,semi:-.002,ic:-.002,opto:-.003,chem:.004,steel:.006},ccy:{AUD:.004,CNH:.001}},
   {k:'gold',cat:'原物料',up:'避險需求升溫，金價大漲 {d}%',dn:'風險偏好回升，金價回落 {d}%',ind:{gold:[1,2.5]},
-    eff:{mkt:-.007,semi:-.009,ems:-.006,fin:-.004,ship:-.005,chem:-.004},ccy:{JPY:.004,USD:.001,AUD:-.004,TWD:-.002,CNH:-.001}}];
+    eff:{mkt:-.007,semi:-.009,ic:-.010,ems:-.006,opto:-.006,fin:-.004,ship:-.005,chem:-.004,steel:-.004,bio:-.002,build:-.004},ccy:{JPY:.004,USD:.001,AUD:-.004,TWD:-.002,CNH:-.001}}];
 const CPI={k:'cpi',cat:'總經',up:'美國 CPI 年增率高於預期，升息疑慮再起',dn:'美國 CPI 低於預期，降息預期升溫',ind:{us2y:[.08,.15],us10y:[.05,.1]},
-  eff:{mkt:-.01,semi:-.014,ems:-.01,fin:.004,ship:-.004,chem:-.004},ccy:{USD:.007,EUR:-.003,JPY:-.004,TWD:-.002,AUD:-.004,CNH:-.0015}};
+  eff:{mkt:-.01,semi:-.014,ic:-.015,ems:-.01,opto:-.005,fin:.004,ship:-.004,chem:-.004,steel:-.004,bio:-.004,build:-.007},ccy:{USD:.007,EUR:-.003,JPY:-.004,TWD:-.002,AUD:-.004,CNH:-.0015}};
 const SWAN_T={dn:['地緣政治衝突升級，全球股市重挫','大型金融機構傳出流動性危機，亞股急殺','美國科技巨頭大幅下修財測，半導體股崩跌','主要產區強震，半導體供應鏈停工疑慮'],
   up:['重大貿易協議達成，全球股市急漲','聯準會臨時會議宣布緊急降息兩碼','主要經濟體宣布大規模刺激方案，股市噴出']};
 const RUMOR={k:'rumor',cat:'突發',up:'盤中傳出不明利多，外資期貨空單快速回補',dn:'盤中傳出不明利空，外資期貨空單快速增加',eff:{mkt:-1},ccy:{}};
@@ -1373,14 +1400,47 @@ $('dlg').addEventListener('click',e=>{
 
 /* ---------- build per-day UI ---------- */
 const wRows={};
+const WF={q:'',f:'all',sort:'grp'};
+const favs=()=>store.fav||(store.fav=[]);
 function buildWatch(){
-  const groups={};for(const I of S.inst)(groups[I.grp]=groups[I.grp]||[]).push(I);
-  const mk=S.mk;
-  $('watch').innerHTML=`<div class="w-head"><span>商品</span><span>${mk.id==='fx'?'中價':'成交'}</span><span>漲跌%</span></div>`+
-    Object.entries(groups).map(([g,list])=>`<div class="w-grp">${g}</div>`+list.map(I=>`<button class="w-row" data-id="${I.id}" type="button"><span class="w-n"><b>${I.name}</b><small>${I.code}${I.tag?` · ${I.tag}`:''}</small></span><span class="w-p num"></span><span class="w-c num"></span><span class="w-pos"></span></button>`).join('')).join('');
+  const mk=S.mk,many=S.inst.length>8;
+  const groups=[...new Set(S.inst.map(I=>I.grp))];
+  if(!many){WF.q='';WF.f='all';WF.sort='grp'}
+  if(WF.f!=='all'&&WF.f!=='fav'&&!groups.includes(WF.f))WF.f='all';
+  $('watch').innerHTML=(many?`<div class="w-tools">
+      <input id="wSearch" type="search" placeholder="搜尋名稱或代號" value="${WF.q}" aria-label="搜尋股票">
+      <select id="wSort" aria-label="排序"><option value="grp">依產業</option><option value="up">漲幅</option><option value="dn">跌幅</option><option value="vol">成交量</option></select>
+      <div class="w-filt" id="wFilt">${[['all','全部'],['fav','★ 自選'],...groups.map(g=>[g,g])].map(([v,t])=>`<button type="button" data-f="${v}" aria-pressed="${WF.f===v}">${t}</button>`).join('')}</div>
+    </div>`:'')+
+    `<div class="w-head"><span>商品</span><span>${mk.id==='fx'?'中價':'成交'}</span><span>漲跌%</span></div><div class="w-list" id="wList">`+
+    groups.map(g=>`<div class="w-grp" data-g="${g}">${g}</div>`).join('')+
+    S.inst.map(I=>`<div class="w-item" data-id="${I.id}" data-g="${I.grp}"><button class="w-row" data-id="${I.id}" type="button"><span class="w-n"><b>${I.name}</b><small>${I.code}${I.tag?` · ${I.tag}`:''}</small></span><span class="w-p num"></span><span class="w-c num"></span><span class="w-pos"></span></button>${many?`<button class="w-star" type="button" data-star="${I.id}" aria-label="加入自選"></button>`:''}</div>`).join('')+`</div>`;
+  if(many)$('wSort').value=WF.sort;
   for(const k in wRows)delete wRows[k];
-  for(const el of $('watch').querySelectorAll('.w-row'))wRows[el.dataset.id]={el,p:el.querySelector('.w-p'),c:el.querySelector('.w-c'),pos:el.querySelector('.w-pos')};
-  $('watchSub').textContent=mk.id==='stock'?'5 大產業・各 2 檔':mk.id==='fut'?'指數與類股期貨':'主要貨幣對';
+  for(const el of $('watch').querySelectorAll('.w-item'))wRows[el.dataset.id]={item:el,el:el.querySelector('.w-row'),p:el.querySelector('.w-p'),c:el.querySelector('.w-c'),pos:el.querySelector('.w-pos'),star:el.querySelector('.w-star')};
+  $('watchSub').textContent=mk.id==='stock'?`${SECTORS.length} 大產業・${S.inst.length} 檔`:mk.id==='fut'?'指數與類股期貨':'主要貨幣對';
+  applyWatch();
+}
+let wSortTick=-1;
+function applyWatch(){
+  const list=$('wList');if(!list)return;
+  const q=WF.q.trim().toLowerCase(),fv=favs();
+  const vis=I=>(WF.f==='all'||(WF.f==='fav'?fv.includes(I.id):I.grp===WF.f))&&(!q||I.name.toLowerCase().includes(q)||I.code.toLowerCase().includes(q));
+  const items=S.inst.filter(vis);
+  const metric=I=>{const D=I.ser,p=mark(I);return WF.sort==='vol'?D.cumVol:(p-D.ref)/D.ref};
+  const frag=document.createDocumentFragment();
+  if(WF.sort==='grp'){
+    for(const g of [...new Set(S.inst.map(I=>I.grp))]){const its=items.filter(I=>I.grp===g);if(!its.length)continue;frag.appendChild([...list.querySelectorAll('.w-grp')].find(x=>x.dataset.g===g));for(const I of its)frag.appendChild(wRows[I.id].item)}
+  }else{
+    const sorted=[...items].sort((a,b)=>WF.sort==='dn'?metric(a)-metric(b):metric(b)-metric(a));
+    for(const I of sorted)frag.appendChild(wRows[I.id].item);
+  }
+  for(const el of list.children)el.hidden=true;
+  for(const el of frag.children)el.hidden=false;
+  list.prepend(frag);
+  let empty=list.querySelector('.w-empty');
+  if(!items.length){if(!empty){empty=document.createElement('div');empty.className='empty w-empty';list.prepend(empty)}empty.hidden=false;empty.textContent=WF.f==='fav'&&!q?'還沒有自選股。點股票名稱左邊的星號加入。':'找不到符合的股票。'}else if(empty)empty.hidden=true;
+  for(const f of $('watch').querySelectorAll('#wFilt button'))f.setAttribute('aria-pressed',f.dataset.f===WF.f);
 }
 function stepper(id,label){return `<div class="stepper"><button type="button" data-act="${id}-" aria-label="減少${label}">−</button><input id="f_${id}" inputmode="decimal" aria-label="${label}"><button type="button" data-act="${id}+" aria-label="增加${label}">＋</button></div>`}
 function segHTML(g,items,cls=''){return `<div class="seg ${cls}" data-g="${g}">${items.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join('')}</div>`}
@@ -1479,7 +1539,9 @@ function renderWatch(){
     R.c.textContent=halted(I)?'延緩撮合':pct(ch,2);R.c.className='w-c num '+(halted(I)?'':cls(ch));if(halted(I))R.c.style.color='var(--warn)';else R.c.style.color='';
     const q=qtyOf(I);R.pos.textContent=q?`${q>0?'多':'空'} ${fq(q)}`:'';R.pos.className='w-pos '+(q>0?'up':'down');
     R.el.setAttribute('aria-current',I.id===S.sel);
+    if(R.star){const on=favs().includes(I.id);R.star.textContent=on?'★':'☆';R.star.setAttribute('aria-pressed',on)}
   }
+  const m=Math.floor(S.t/60);if(WF.sort!=='grp'&&m!==wSortTick){wSortTick=m;applyWatch()}
 }
 const askRows=[],bidRows=[];
 function buildBook(){
@@ -1902,7 +1964,13 @@ function toast(msg,kind=''){
 $('btnPlay').addEventListener('click',togglePlay);
 $('btnSetup').addEventListener('click',goSetup);
 $('qSwitch').addEventListener('click',()=>{if(isMobile())setPane('watch');else $('watch').querySelector('.w-row')?.focus()});
-$('watch').addEventListener('click',e=>{const r=e.target.closest('.w-row');if(r)selectInst(r.dataset.id,true)});
+$('watch').addEventListener('click',e=>{
+  const st=e.target.closest('[data-star]');if(st){const f=favs(),id=st.dataset.star,i=f.indexOf(id);if(i>=0)f.splice(i,1);else f.push(id);save();renderWatch();if(WF.f==='fav')applyWatch();return}
+  const fb=e.target.closest('#wFilt button');if(fb){WF.f=fb.dataset.f;applyWatch();return}
+  const r=e.target.closest('.w-row');if(r)selectInst(r.dataset.id,true);
+});
+$('watch').addEventListener('input',e=>{if(e.target.id==='wSearch'){WF.q=e.target.value;applyWatch()}});
+$('watch').addEventListener('change',e=>{if(e.target.id==='wSort'){WF.sort=e.target.value;wSortTick=-1;applyWatch()}});
 $('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b)setPane(b.dataset.pane)});
 function syncSpeed(){
   S.speed=SPEEDS[S.si]*S.tf;
@@ -1980,7 +2048,7 @@ window.matchMedia('(max-width:1023.98px)').addEventListener?.('change',()=>{if(S
 const SU=JSON.parse(JSON.stringify(S.cfg));SU.useBal=false;
 const wan=n=>n>=10000&&n%10000===0?`${nf.format(n/10000)} 萬`:money(n);
 const CAPS=[100000,500000,1000000,3000000,10000000],QUOTAS=[1000000,3000000,5000000,10000000,20000000],LEVS=[20,50,100,200,500];
-const MDESC={stock:{t:'股票',s:'現股當沖',d:'5 大產業 10 檔，可先賣後買',lev:'槓桿＝額度 ÷ 本金'},
+const MDESC={stock:{t:'股票',s:'現股當沖',d:'10 大產業 30 檔，可先賣後買',lev:'槓桿＝額度 ÷ 本金'},
   fut:{t:'期貨',s:'台指期當沖',d:'大台、小台、微台、電子期、金融期',lev:'先天約 10–25 倍'},
   fx:{t:'外匯',s:'保證金交易',d:'EUR/USD、AUD/USD、USD/JPY、USD/CNH、USD/TWD',lev:'最高 1:500'}};
 function pickHTML(items,cur,fmt=x=>x){return items.map(v=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(cur)}">${fmt(v)}</button>`).join('')}
@@ -1994,7 +2062,7 @@ function renderSetup(){
   let cond='';
   if(m==='stock'){
     $('suCondLbl').textContent='當沖額度與手續費';
-    cond=`<div class="su-sub">券商核給的當沖額度決定你最多能買多少，和本金無關；10 檔股票共用這個額度。</div>
+    cond=`<div class="su-sub">券商核給的當沖額度決定你最多能買多少，和本金無關；30 檔股票共用這個額度。</div>
       <div class="pick" data-k="stock.quota">${pickHTML(QUOTAS,SU.stock.quota,wan)}</div>
       <div class="row"><label class="su-field"><span>自訂額度（元）</span><input type="number" id="suQuota" min="100000" step="100000" value="${SU.stock.quota}"></label>
       <label class="su-field"><span>手續費折扣</span><select id="suDisc">${[[1,'無折扣'],[.6,'6 折'],[.38,'3.8 折'],[.28,'2.8 折']].map(([v,t])=>`<option value="${v}" ${+SU.stock.disc===v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -2023,7 +2091,7 @@ function renderSetupSum(){
   const m=SU.market,cap=SU.useBal&&store.equity>0?store.equity:SU.capital;let rows=[],warn='';
   if(m==='stock'){
     const q=SU.stock.quota,lev=q/cap,c=(2*FEE*SU.stock.disc+DT_TAX)*100;
-    rows=[['初始本金',money(cap)],['當沖額度',money(q)],['最大槓桿',lev.toFixed(1)+'×',lev>=3],['來回成本',`約 ${c.toFixed(3)}%`],['商品','5 產業 × 2 檔'],['交易時段','09:00–13:30']];
+    rows=[['初始本金',money(cap)],['當沖額度',money(q)],['最大槓桿',lev.toFixed(1)+'×',lev>=3],['來回成本',`約 ${c.toFixed(3)}%`],['商品','10 產業 × 3 檔'],['交易時段','09:00–13:30']];
     warn=`額度用滿時，持股整體只要反向 ${(100/lev).toFixed(1)}%，本金就全部賠光；利空新聞常讓同類股一起跌停。`;
   }else if(m==='fut'){
     const K=CONTRACTS[SU.fut.contract],req=K.im*(SU.fut.dayTrade?.5:1),lots=Math.floor(cap/req),cv=K.mid*K.pv,lev=lots*cv/cap;
