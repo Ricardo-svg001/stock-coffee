@@ -608,6 +608,16 @@ const SECTORS=[
   {k:'steel',name:'鋼鐵',lo:18,hi:60,vm:.8,beta:.8},
   {k:'bio',name:'生技醫療',lo:40,hi:400,vm:1.4,beta:.7},
   {k:'build',name:'營建',lo:25,hi:120,vm:.9,beta:.75}];
+// 參考價落在 20～8,000 元，以對數尺度平均分層：30 檔各占一層、層內隨機；
+// 產業典型價位只用來排順序（加大雜訊），所以高價股多半是半導體、IC 設計，但每天都會洗牌
+const PX_LO=20,PX_HI=8000;
+function stockRefs(r){
+  const n=STOCKS.length,slots=[];
+  for(let k=0;k<n;k++)slots.push(PX_LO*Math.pow(PX_HI/PX_LO,(k+.15+r()*.7)/n));
+  const key=STOCKS.map(([code,,sk])=>{const SC=SECTORS.find(x=>x.k===sk);return{code,v:Math.log(Math.sqrt(SC.lo*SC.hi))+gauss(r)*1.1}}).sort((a,b)=>a.v-b.v);
+  const out={};key.forEach((x,i)=>{out[x.code]=Math.min(PX_HI,Math.max(PX_LO,sSnap(slots[i])))});
+  return out;
+}
 const SECN={mkt:'大盤',...Object.fromEntries(SECTORS.map(x=>[x.k,x.name]))};
 // 10 大產業 × 3 檔，全部為虛構公司
 const STOCKS=[
@@ -787,9 +797,9 @@ stock:{
     const F={mkt:rw(r,N,T.vol*.4/Math.sqrt(N))};for(const s of SECTORS)F[s.k]=rw(r,N,T.vol*.32*s.vm/Math.sqrt(N));
     const news=genNews(this,r,T.scale);
     for(const n of news)for(const k in n.eff)if(F[k])addJump(F[k],n.i,n.eff[k],n.R);
-    const series=[],inst=[];
+    const series=[],inst=[],refs=stockRefs(r);
     STOCKS.forEach(([code,name,sk],j)=>{
-      const SC=SECTORS.find(x=>x.k===sk),ref=sSnap(SC.lo*Math.pow(SC.hi/SC.lo,r())),up=limUp(ref),dn=limDn(ref);
+      const SC=SECTORS.find(x=>x.k===sk),ref=refs[code],up=limUp(ref),dn=limDn(ref);
       const ext=new Float32Array(N+1);for(let i=0;i<=N;i++)ext[i]=SC.beta*F.mkt[i]+F[sk][i];
       const sd=(seed+j*7919)>>>0;
       const P=genPath(sd,{...T,vol:T.vol*SC.vm*.45,N,ref,up,dn,ext,events:evtsFor(news,n=>(n.eff[sk]||0)+SC.beta*(n.eff.mkt||0)),snap:sSnap,
