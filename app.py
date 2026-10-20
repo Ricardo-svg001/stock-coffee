@@ -350,9 +350,21 @@ def daytrade_simulator():
     )
     html = html.replace("<title>當沖模擬器</title>", "<title>當沖模擬器｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    html = _DAYTRADE_ASSET_RE.sub(_daytrade_asset_versioned, html)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
+
+
+_DAYTRADE_ASSET_RE = re.compile(r'"/static/(daytrade/[\w./-]+\.(?:js|css))"')
+
+
+def _daytrade_asset_versioned(m):
+    """拆分後的當沖模擬器檔案加上修改時間版本號，部署後瀏覽器會抓新版。"""
+    name = m.group(1)
+    path = ROOT / "static" / name
+    ver = int(path.stat().st_mtime) if path.exists() else 0
+    return f'"/static/{name}?v={ver}"'
 
 
 _CLAW_BUNDLE_RE = re.compile(r"^claw\.[0-9a-f]{8,}\.js$")
