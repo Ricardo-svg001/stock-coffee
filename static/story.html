@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>股市物語</title>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+<style>
+/* 版面：手機直式單欄 App，桌機置中成一支手機寬；劇情以全螢幕視覺小說層蓋在上面 */
+:root{
+  --bg:#F2EEE6; --surface:#FFFFFF; --ink:#22252B; --muted:#5E5A54; --line:#E4DED3;
+  --spruce:#2F6F6A; --spruce-ink:#1F4F4B; --spruce-soft:#DCE8E6;
+  --up:#C0303A; --down:#1F8A5B; --warn:#B0502E; --warn-soft:#FBEDE3;
+  --stage:#1B1E2C;
+  --f-body:'Noto Sans TC',system-ui,sans-serif; --f-display:'Noto Serif TC','Noto Sans TC',serif; --f-num:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--f-body);font-size:15px}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #E4B84A;outline-offset:2px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)}
+.app{height:100%;max-width:440px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border-bottom:1px solid var(--line);padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.topbar h1{margin:0;font-size:17px;font-weight:700}
+.topbar small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.clockbox{display:flex;align-items:center;gap:6px}
+.mkt{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#EDE7DC;color:var(--muted)}
+.mkt.open{background:#FBE3E3;color:#9A2028}
+.iconbtn{min-width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:700;color:var(--ink)}
+main{flex:1;overflow-y:auto;padding-block:14px 18px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lbl{font-size:12px;color:var(--muted)}
+.big{font-size:26px;font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bar{display:flex;flex-direction:column;gap:4px}
+.track{height:6px;border-radius:3px;background:#ECE6DB;overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px}
+.next{background:var(--spruce);color:#fff;border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.next b{display:block;font-size:16px;margin-top:2px}
+.next .lbl{color:#CFE3E0}
+.btn{min-height:46px;border-radius:12px;border:none;padding:0 16px;font-size:15px;font-weight:700}
+.btn.primary{background:var(--spruce);color:#fff}
+.btn.light{background:#fff;color:var(--spruce-ink)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.alert{background:var(--warn-soft);border:1.5px solid #E8B89A;border-radius:14px;padding:11px 14px;font-size:13px;color:#6A3A24;line-height:1.55}
+.alert b{display:block;font-size:14px;color:#4A2A18}
+.msg{display:flex;gap:10px;align-items:center;padding:8px 4px;border:none;background:transparent;text-align:left;width:100%;border-radius:12px}
+.msg:hover{background:#F6F2EA}
+.av{width:40px;height:40px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.msg .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.msg .t span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{min-width:20px;height:20px;border-radius:10px;background:var(--up);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabbar button{min-height:54px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#6A665E;font-size:12px;font-weight:500;position:relative}
+.tabbar button[aria-current="page"]{color:var(--spruce-ink);font-weight:700}
+.tabbar button[aria-current="page"]::before{content:"";position:absolute;top:2px;width:26px;height:3px;border-radius:2px;background:var(--spruce)}
+.tabbar svg{width:22px;height:22px}
+.badge{position:absolute;top:6px;right:calc(50% - 20px);min-width:16px;height:16px;border-radius:8px;background:var(--up);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+/* trade */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:500;min-height:38px}
+.chip[aria-pressed="true"]{border-color:var(--spruce);background:var(--spruce-soft);color:var(--spruce-ink);font-weight:700}
+.quote{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.quote .px{font-size:34px;font-weight:600;line-height:1}
+.spark{width:100%;height:110px;display:block}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:20px}
+.stepper output{flex:1;text-align:center;font-size:20px;font-weight:600}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.buy{background:var(--up);color:#fff}
+.sell{background:var(--down);color:#fff}
+.toggle{display:flex;align-items:center;gap:10px;font-size:14px}
+.toggle input{width:22px;height:22px;accent-color:var(--spruce)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:var(--muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:8px 4px;border-bottom:1px solid #F0EBE2}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.kv div{display:flex;flex-direction:column;gap:2px}
+.kv b{font-size:15px}
+/* people */
+.person{display:flex;gap:12px;align-items:stretch}
+.thumb{width:84px;height:100px;border-radius:12px;overflow:hidden;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center}
+.thumb svg{width:100%;height:100%}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 8%}
+.person .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.person p{margin:0;font-size:13px;line-height:1.6;color:#3C3A36}
+.quoteline{font-size:13px;color:var(--muted)}
+/* calendar */
+.day{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid #F0EBE2;font-size:14px}
+.day .d{width:62px;flex-shrink:0;font-weight:700;color:var(--muted);font-size:13px}
+.day.now .d{color:var(--spruce)}
+.day.now{font-weight:700}
+.day.lock{color:#A8A296}
+/* revenue chart */
+.rev{width:100%;height:150px;display:block}
+.quiz{display:flex;flex-direction:column;gap:8px}
+/* VN */
+.vn{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;background:rgba(10,10,16,.72)}
+.vn-in{width:100%;height:100%;position:relative;overflow:hidden;background:#111}
+.bgblur{position:absolute;inset:-30px;filter:blur(22px) brightness(.55);display:none}
+.vn.cgmode .bgblur{display:block}
+.cgbtn{display:none;border:none;background:rgba(16,14,24,.72);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;min-height:32px}
+@media (orientation:portrait){
+  .vn.cgmode .bg{background-size:100% auto!important;background-position:center 18%!important}
+  .vn.cgmode .bg::after{display:none}
+  .vn.cgmode .cgbtn{display:inline-block}
+}
+.cgfull{position:fixed;inset:0;z-index:80;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cgfull img{width:100vh;height:100vw;object-fit:contain;transform:rotate(90deg);flex-shrink:0}
+.cgfull span{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#ccc;font-size:12px}
+@media (orientation:landscape){.cgfull img{width:100vw;height:100vh;transform:none}}
+.bg{position:absolute;inset:0;transition:background .6s}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 60%,rgba(10,8,16,.5))}
+.who{position:absolute;left:0;right:0;bottom:96px;height:64%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;transition:opacity .35s}
+.who img.bust{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.who svg.bust{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.vn-top{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pill{background:rgba(16,14,24,.72);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px}
+.vn-bottom{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+.box{position:relative;background:rgba(255,255,255,.96);border-radius:18px;padding:24px 18px 14px;min-height:118px;border:none;text-align:left;width:100%;box-shadow:0 10px 28px rgba(0,0,0,.3);font-size:16px;line-height:1.75;color:var(--ink)}
+.box .tag{position:absolute;left:16px;top:-14px;color:#fff;border-radius:10px;padding:3px 14px;font-family:var(--f-display);font-size:15px;font-weight:700}
+.box.narr{background:rgba(24,22,34,.88);color:#F4F0FA}
+.box.sys{background:rgba(31,79,75,.94);color:#fff}
+.box .more{position:absolute;right:16px;bottom:8px;font-size:12px;opacity:.6}
+.choice{min-height:50px;border-radius:14px;border:1.5px solid rgba(255,255,255,.85);background:rgba(18,16,28,.72);color:#fff;font-size:15px;font-weight:500;padding:10px 16px;text-align:left}
+.choice:hover{background:rgba(47,111,106,.9)}
+.fx{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(56px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.fx span{background:rgba(16,14,24,.8);color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;animation:pop 2.6s forwards}
+@keyframes pop{0%{opacity:0;transform:translateY(-6px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx span{animation:none}.bg,.who{transition:none}}
+/* start + summary */
+.sheet{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:var(--stage)}
+.sheet-in{width:100%;max-width:440px;height:100%;overflow-y:auto;background:var(--bg);padding-block:28px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.hero{border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#46507E 0%,#C88088 62%,#F2BC8C 100%);height:260px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-top:12px;box-sizing:border-box}
+.hero svg,.hero img{height:100%;width:50%;object-fit:contain;object-position:center bottom}
+.hero img{-webkit-mask-image:radial-gradient(ellipse 58% 80% at 50% 30%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 58% 80% at 50% 30%,#000 62%,transparent 100%)}
+.title{font-family:var(--f-display);font-size:34px;margin:0;text-wrap:balance}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:700}
+.field input{height:46px;border-radius:12px;border:1.5px solid var(--line);padding:0 14px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:64px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink)}
+.seg button small{font-size:12px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{border-color:var(--spruce);background:var(--spruce-soft)}
+.note{font-size:13px;line-height:1.65;color:var(--muted);margin:0}
+.homeback{align-self:flex-start;font-size:14px;font-weight:700;color:var(--spruce-ink);text-decoration:none;padding:6px 0}
+.homeback:hover{text-decoration:underline}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;background:#22252B;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;max-width:min(400px,calc(100% - 32px));box-shadow:0 8px 20px rgba(0,0,0,.25)}
+/* 電腦與橫向：16:9 舞台 */
+@media (orientation:landscape) and (min-width:700px){
+  .vn{align-items:center}
+  .vn-in{width:min(100vw,177.78vh);height:min(100vh,56.25vw);border-radius:12px}
+  .who{height:86%;bottom:0}
+  .vn-bottom{left:50%;right:auto;transform:translateX(-50%);width:min(820px,calc(100% - 48px))}
+  .box{font-size:18px;min-height:128px}
+}
+</style>
+
+</head><body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div><h1 id="tDay">第 1 天（一）</h1><small id="tSub">雲杉電子 · 產品企劃部</small></div>
+    <div class="clockbox">
+      <span class="mkt" id="tMkt">盤前</span>
+      <span class="num" id="tClock" style="font-size:17px;font-weight:600">08:30</span>
+      <button class="iconbtn" id="bSpeed" type="button" aria-label="切換時間速度">1×</button>
+    </div>
+  </header>
+  <main id="view"></main>
+  <nav class="tabbar" id="tabs" aria-label="主選單"></nav>
+</div>
+
+<div class="vn" id="vn" hidden>
+  <div class="vn-in">
+    <div class="bgblur" id="vnBlur"></div>
+    <div class="bg" id="vnBg"></div>
+    <div class="who" id="vnWho"></div>
+    <div class="vn-top"><span class="pill" id="vnPlace"></span><span style="display:flex;gap:6px;align-items:center"><button class="cgbtn" id="vnRot" type="button">↻ 橫看全圖</button><span class="pill" id="vnAff"></span></span></div>
+    <div class="fx" id="vnFx" aria-live="polite"></div>
+    <div class="vn-bottom">
+      <button class="box" id="vnBox" type="button"><span class="tag" id="vnTag" hidden></span><span id="vnText"></span><span class="more">點一下繼續</span></button>
+      <div id="vnChoices" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="start" hidden><div class="sheet-in" id="startIn"></div></div>
+<div class="sheet" id="sum" hidden><div class="sheet-in" id="sumIn"></div></div>
+<div class="cgfull" id="cgFull" hidden><img id="cgImg" alt="事件 CG"><span>點一下回到劇情</span></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+'use strict';
+const SVG={"mc": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"主角半身像，瀏海遮住眼睛，代表可自訂\"><defs><linearGradient id=\"hMC\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7A8696\"/><stop offset=\"1\" stop-color=\"#434C58\"/></linearGradient><linearGradient id=\"cMC\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E4ECF2\"/><stop offset=\"1\" stop-color=\"#B9C8D6\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 96 C60 52 140 52 134 96 L136 124 L64 124 Z\" fill=\"url(#hMC)\"/><path d=\"M20 240 C24 204 52 186 86 180 L114 180 C148 186 176 204 180 240 Z\" fill=\"url(#cMC)\"/><path d=\"M86 180 L100 200 L114 180\" fill=\"#FFFFFF\"/><path d=\"M91 138 L109 138 L110 182 L90 182 Z\" fill=\"#FCE6D6\"/><path d=\"M70 92 C70 66 130 66 130 92 L130 110 C130 130 116 148 100 153 C84 148 70 130 70 110 Z\" fill=\"#FCE6D6\"/></g><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#EFC7B2\"/><path d=\"M72 104 L128 104 L128 122 Q100 114 72 122 Z\" fill=\"#E9C1AC\"/><path d=\"M100 124 L99 127\" stroke=\"#D49C88\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M95 135 Q100 138 105 135\" stroke=\"#B0605A\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M66 104 C60 56 140 56 134 104 L128 118 L124 96 L116 120 L110 92 L102 120 L96 92 L88 120 L82 96 L74 118 Z\" fill=\"url(#hMC)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M80 70 Q100 62 120 70\" stroke=\"#C6D0DC\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.8\"/><path d=\"M88 182 L116 210 M112 182 L124 208\" stroke=\"#2F6F6A\" stroke-width=\"2.6\" fill=\"none\"/><rect x=\"112\" y=\"206\" width=\"26\" height=\"32\" rx=\"3\" fill=\"#FFFFFF\" stroke=\"#2F6F6A\" stroke-width=\"2\"/><rect x=\"112\" y=\"206\" width=\"26\" height=\"8\" fill=\"#2F6F6A\"/></svg>"}, "yq": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"林予晴 平常表情\"><defs><linearGradient id=\"hYQa\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A3E66\"/><stop offset=\"0.5\" stop-color=\"#2C2440\"/><stop offset=\"1\" stop-color=\"#1C1626\"/></linearGradient><linearGradient id=\"iYQa\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2A1838\"/><stop offset=\"0.6\" stop-color=\"#7A5A9A\"/><stop offset=\"1\" stop-color=\"#C4A8E0\"/></linearGradient><linearGradient id=\"cYQa\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F1E4CC\"/><stop offset=\"1\" stop-color=\"#D6C09C\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 90 C58 46 142 46 134 90 L144 150 L150 222 L132 214 L124 230 L76 230 L68 214 L50 222 L56 150 Z\" fill=\"url(#hYQa)\"/><path d=\"M20 240 C24 204 52 186 86 180 L114 180 C148 186 176 204 180 240 Z\" fill=\"url(#cYQa)\"/><path d=\"M86 180 L100 212 L114 180 Z\" fill=\"#FFFFFF\"/><path d=\"M92 192 Q100 198 108 192 L104 206 L100 200 L96 206 Z\" fill=\"#7A5A9A\"/><path d=\"M91 138 L109 138 L110 182 L90 182 Z\" fill=\"#FCE6D6\"/><path d=\"M70 92 C70 66 130 66 130 92 L130 110 C130 130 116 148 100 153 C84 148 70 130 70 110 Z\" fill=\"#FCE6D6\"/></g><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#EFC7B2\"/><path d=\"M72 96 Q100 86 128 96 L128 102 Q100 92 72 102 Z\" fill=\"#EFC7B2\"/><path d=\"M77 111 Q87 104 97 109 Q96 117 88 119 Q80 118 77 111 Z M123 111 Q113 104 103 109 Q104 117 112 119 Q120 118 123 111 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"88\" cy=\"112\" rx=\"5.2\" ry=\"6.4\" fill=\"url(#iYQa)\"/><ellipse cx=\"88\" cy=\"112.6\" rx=\"2.4\" ry=\"3.4\" fill=\"#170E1E\"/><circle cx=\"90\" cy=\"109.5\" r=\"1.8\" fill=\"#FFFFFF\"/><circle cx=\"86\" cy=\"115.2\" r=\"0.9\" fill=\"#FFFFFF\"/><ellipse cx=\"112\" cy=\"112\" rx=\"5.2\" ry=\"6.4\" fill=\"url(#iYQa)\"/><ellipse cx=\"112\" cy=\"112.6\" rx=\"2.4\" ry=\"3.4\" fill=\"#170E1E\"/><circle cx=\"114\" cy=\"109.5\" r=\"1.8\" fill=\"#FFFFFF\"/><circle cx=\"110\" cy=\"115.2\" r=\"0.9\" fill=\"#FFFFFF\"/><path d=\"M75 111 Q86 101 99 108 M75 111 L72 109 M125 111 Q114 101 101 108 M125 111 L128 109\" stroke=\"#22161E\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M78 99 Q87 95 96 98 M122 99 Q113 95 104 98\" stroke=\"#2C2440\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z M99 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z\" fill=\"none\" stroke=\"#C9A24A\" stroke-width=\"1.3\"/><path d=\"M100 124 L99 127\" stroke=\"#D49C88\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M95 134 Q100 136.5 105 134\" stroke=\"#C0606A\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"80\" cy=\"126\" rx=\"8\" ry=\"4\" fill=\"#F59A9A\" opacity=\"0.3\"/><ellipse cx=\"120\" cy=\"126\" rx=\"8\" ry=\"4\" fill=\"#F59A9A\" opacity=\"0.3\"/><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\" fill=\"url(#hYQa)\"><path d=\"M66 104 C60 56 140 54 134 100 L128 86 L124 100 L116 78 L110 96 L102 74 L96 94 L88 80 L84 98 L76 86 Z\"/><path d=\"M68 98 L62 160 L70 190 L76 150 L74 110 Z\"/><path d=\"M132 98 L138 160 L130 190 L124 150 L126 110 Z\"/></g><path d=\"M78 66 Q100 56 122 66\" stroke=\"#9E8EC8\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/></svg>", "smile": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"林予晴 微笑表情\"><defs><linearGradient id=\"hYQb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A3E66\"/><stop offset=\"0.5\" stop-color=\"#2C2440\"/><stop offset=\"1\" stop-color=\"#1C1626\"/></linearGradient><linearGradient id=\"cYQb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F1E4CC\"/><stop offset=\"1\" stop-color=\"#D6C09C\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 90 C58 46 142 46 134 90 L144 150 L150 222 L132 214 L124 230 L76 230 L68 214 L50 222 L56 150 Z\" fill=\"url(#hYQb)\"/><path d=\"M20 240 C24 204 52 186 86 180 L114 180 C148 186 176 204 180 240 Z\" fill=\"url(#cYQb)\"/><path d=\"M86 180 L100 212 L114 180 Z\" fill=\"#FFFFFF\"/><path d=\"M92 192 Q100 198 108 192 L104 206 L100 200 L96 206 Z\" fill=\"#7A5A9A\"/><path d=\"M91 138 L109 138 L110 182 L90 182 Z\" fill=\"#FCE6D6\"/><path d=\"M70 92 C70 66 130 66 130 92 L130 110 C130 130 116 148 100 153 C84 148 70 130 70 110 Z\" fill=\"#FCE6D6\"/></g><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#EFC7B2\"/><path d=\"M72 96 Q100 86 128 96 L128 102 Q100 92 72 102 Z\" fill=\"#EFC7B2\"/><path d=\"M77 114 Q87 105 98 113 M123 114 Q113 105 102 113\" stroke=\"#22161E\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M80 116 Q87 118 94 115 M120 116 Q113 118 106 115\" stroke=\"#5A3A40\" stroke-width=\"0.8\" fill=\"none\" opacity=\"0.6\"/><path d=\"M78 98 Q87 94 96 97 M122 98 Q113 94 104 97\" stroke=\"#2C2440\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z M99 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z\" fill=\"none\" stroke=\"#C9A24A\" stroke-width=\"1.3\"/><path d=\"M100 124 L99 127\" stroke=\"#D49C88\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M93 133 Q100 140 107 133\" stroke=\"#C0606A\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"80\" cy=\"126\" rx=\"10\" ry=\"4.5\" fill=\"#F59A9A\" opacity=\"0.55\"/><ellipse cx=\"120\" cy=\"126\" rx=\"10\" ry=\"4.5\" fill=\"#F59A9A\" opacity=\"0.55\"/><path d=\"M75 127 L78 124 M80 128 L83 125 M117 128 L120 125 M122 127 L125 124\" stroke=\"#E07A70\" stroke-width=\"1.1\" stroke-linecap=\"round\"/><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\" fill=\"url(#hYQb)\"><path d=\"M66 104 C60 56 140 54 134 100 L128 86 L124 100 L116 78 L110 96 L102 74 L96 94 L88 80 L84 98 L76 86 Z\"/><path d=\"M68 98 L62 160 L70 190 L76 150 L74 110 Z\"/><path d=\"M132 98 L138 160 L130 190 L124 150 L126 110 Z\"/></g><path d=\"M78 66 Q100 56 122 66\" stroke=\"#9E8EC8\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/><path d=\"M152 62 L154 68 L160 70 L154 72 L152 78 L150 72 L144 70 L150 68 Z\" fill=\"#F2B8C6\"/></svg>", "worried": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"林予晴 擔心表情\"><defs><linearGradient id=\"hYQc\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A3E66\"/><stop offset=\"0.5\" stop-color=\"#2C2440\"/><stop offset=\"1\" stop-color=\"#1C1626\"/></linearGradient><linearGradient id=\"iYQc\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2A1838\"/><stop offset=\"0.6\" stop-color=\"#7A5A9A\"/><stop offset=\"1\" stop-color=\"#C4A8E0\"/></linearGradient><linearGradient id=\"cYQc\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F1E4CC\"/><stop offset=\"1\" stop-color=\"#D6C09C\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 90 C58 46 142 46 134 90 L144 150 L150 222 L132 214 L124 230 L76 230 L68 214 L50 222 L56 150 Z\" fill=\"url(#hYQc)\"/><path d=\"M20 240 C24 204 52 186 86 180 L114 180 C148 186 176 204 180 240 Z\" fill=\"url(#cYQc)\"/><path d=\"M86 180 L100 212 L114 180 Z\" fill=\"#FFFFFF\"/><path d=\"M92 192 Q100 198 108 192 L104 206 L100 200 L96 206 Z\" fill=\"#7A5A9A\"/><path d=\"M91 138 L109 138 L110 182 L90 182 Z\" fill=\"#FCE6D6\"/><path d=\"M70 92 C70 66 130 66 130 92 L130 110 C130 130 116 148 100 153 C84 148 70 130 70 110 Z\" fill=\"#FCE6D6\"/></g><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#EFC7B2\"/><path d=\"M72 96 Q100 86 128 96 L128 102 Q100 92 72 102 Z\" fill=\"#EFC7B2\"/><path d=\"M77 112 Q87 106 97 110 Q96 117 88 119 Q80 118 77 112 Z M123 112 Q113 106 103 110 Q104 117 112 119 Q120 118 123 112 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"88\" cy=\"113\" rx=\"4.6\" ry=\"5.6\" fill=\"url(#iYQc)\"/><ellipse cx=\"88\" cy=\"113.5\" rx=\"2.1\" ry=\"3\" fill=\"#170E1E\"/><circle cx=\"89.8\" cy=\"111\" r=\"1.5\" fill=\"#FFFFFF\"/><ellipse cx=\"112\" cy=\"113\" rx=\"4.6\" ry=\"5.6\" fill=\"url(#iYQc)\"/><ellipse cx=\"112\" cy=\"113.5\" rx=\"2.1\" ry=\"3\" fill=\"#170E1E\"/><circle cx=\"113.8\" cy=\"111\" r=\"1.5\" fill=\"#FFFFFF\"/><path d=\"M75 112 Q86 103 99 109 M125 112 Q114 103 101 109\" stroke=\"#22161E\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M78 101 Q88 100 96 95 M122 101 Q112 100 104 95\" stroke=\"#2C2440\" stroke-width=\"1.7\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z M99 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z\" fill=\"none\" stroke=\"#C9A24A\" stroke-width=\"1.3\"/><path d=\"M100 124 L99 127\" stroke=\"#D49C88\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M95 136 Q97.5 134 100 136 Q102.5 138 105 136\" stroke=\"#C0606A\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\" fill=\"url(#hYQc)\"><path d=\"M66 104 C60 56 140 54 134 100 L128 86 L124 100 L116 78 L110 96 L102 74 L96 94 L88 80 L84 98 L76 86 Z\"/><path d=\"M68 98 L62 160 L70 190 L76 150 L74 110 Z\"/><path d=\"M132 98 L138 160 L130 190 L124 150 L126 110 Z\"/></g><path d=\"M78 66 Q100 56 122 66\" stroke=\"#9E8EC8\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/><path d=\"M146 92 Q153 103 146 108 Q139 103 146 92 Z\" fill=\"#B8DCF0\" stroke=\"#4A6A80\" stroke-width=\"1.2\"/></svg>", "shy": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"林予晴 害羞表情，視線移開、臉紅\"><defs><linearGradient id=\"hYQd\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A3E66\"/><stop offset=\"0.5\" stop-color=\"#2C2440\"/><stop offset=\"1\" stop-color=\"#1C1626\"/></linearGradient><linearGradient id=\"iYQd\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2A1838\"/><stop offset=\"0.6\" stop-color=\"#7A5A9A\"/><stop offset=\"1\" stop-color=\"#C4A8E0\"/></linearGradient><linearGradient id=\"cYQd\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F1E4CC\"/><stop offset=\"1\" stop-color=\"#D6C09C\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 90 C58 46 142 46 134 90 L144 150 L150 222 L132 214 L124 230 L76 230 L68 214 L50 222 L56 150 Z\" fill=\"url(#hYQd)\"/><path d=\"M20 240 C24 204 52 186 86 180 L114 180 C148 186 176 204 180 240 Z\" fill=\"url(#cYQd)\"/><path d=\"M86 180 L100 212 L114 180 Z\" fill=\"#FFFFFF\"/><path d=\"M92 192 Q100 198 108 192 L104 206 L100 200 L96 206 Z\" fill=\"#7A5A9A\"/><path d=\"M91 138 L109 138 L110 182 L90 182 Z\" fill=\"#FCE6D6\"/><path d=\"M70 92 C70 66 130 66 130 92 L130 110 C130 130 116 148 100 153 C84 148 70 130 70 110 Z\" fill=\"#FCE6D6\"/></g><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#EFC7B2\"/><path d=\"M72 96 Q100 86 128 96 L128 102 Q100 92 72 102 Z\" fill=\"#EFC7B2\"/><path d=\"M77 111 Q87 104 97 109 Q96 117 88 119 Q80 118 77 111 Z M123 111 Q113 104 103 109 Q104 117 112 119 Q120 118 123 111 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"84.5\" cy=\"113\" rx=\"5.2\" ry=\"6.4\" fill=\"url(#iYQd)\"/><ellipse cx=\"84.5\" cy=\"113.6\" rx=\"2.4\" ry=\"3.4\" fill=\"#170E1E\"/><circle cx=\"86.5\" cy=\"110.5\" r=\"1.8\" fill=\"#FFFFFF\"/><ellipse cx=\"108.5\" cy=\"113\" rx=\"5.2\" ry=\"6.4\" fill=\"url(#iYQd)\"/><ellipse cx=\"108.5\" cy=\"113.6\" rx=\"2.4\" ry=\"3.4\" fill=\"#170E1E\"/><circle cx=\"110.5\" cy=\"110.5\" r=\"1.8\" fill=\"#FFFFFF\"/><path d=\"M75 111 Q86 101 99 108 M75 111 L72 109 M125 111 Q114 101 101 108 M125 111 L128 109\" stroke=\"#22161E\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M78 97 Q87 93 96 96 M122 97 Q113 93 104 96\" stroke=\"#2C2440\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z M99 106 h27 v12 a6 6 0 0 1 -6 6 h-15 a6 6 0 0 1 -6 -6 Z\" fill=\"none\" stroke=\"#C9A24A\" stroke-width=\"1.3\"/><path d=\"M100 124 L99 127\" stroke=\"#D49C88\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><ellipse cx=\"100\" cy=\"135\" rx=\"2.4\" ry=\"3\" fill=\"#C0606A\"/><ellipse cx=\"80\" cy=\"126\" rx=\"12\" ry=\"5.5\" fill=\"#F08A8A\" opacity=\"0.7\"/><ellipse cx=\"120\" cy=\"126\" rx=\"12\" ry=\"5.5\" fill=\"#F08A8A\" opacity=\"0.7\"/><path d=\"M72 127 L76 122 M78 128 L82 123 M84 129 L88 124 M112 129 L116 124 M118 128 L122 123 M124 127 L128 122\" stroke=\"#D85A5A\" stroke-width=\"1.3\" stroke-linecap=\"round\"/><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\" fill=\"url(#hYQd)\"><path d=\"M66 104 C60 56 140 54 134 100 L128 86 L124 100 L116 78 L110 96 L102 74 L96 94 L88 80 L84 98 L76 86 Z\"/><path d=\"M68 98 L62 160 L70 190 L76 150 L74 110 Z\"/><path d=\"M132 98 L138 160 L130 190 L124 150 L126 110 Z\"/></g><path d=\"M78 66 Q100 56 122 66\" stroke=\"#9E8EC8\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/><path d=\"M146 58 Q152 50 158 58 Q152 64 146 58 Z M154 74 Q158 68 162 74 Q158 78 154 74 Z\" fill=\"#F2B8C6\"/></svg>"}, "sh": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"沈書衡 平常表情\"><defs><linearGradient id=\"hSHa\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9C6A42\"/><stop offset=\"1\" stop-color=\"#4E2E1A\"/></linearGradient><linearGradient id=\"iSHa\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3E2210\"/><stop offset=\"0.6\" stop-color=\"#A8682E\"/><stop offset=\"1\" stop-color=\"#E8B870\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 96 C58 50 142 50 134 96 Z\" fill=\"url(#hSHa)\"/><path d=\"M14 240 C18 200 50 182 86 176 L114 176 C150 182 182 200 186 240 Z\" fill=\"#F4F4F0\"/><path d=\"M96 186 L104 186 L109 228 L100 240 L91 228 Z\" fill=\"#26386A\"/><path d=\"M95 178 L105 178 L104 188 L96 188 Z\" fill=\"#1C2A52\"/><path d=\"M84 176 L100 188 L92 200 Z M116 176 L100 188 L108 200 Z\" fill=\"#FFFFFF\"/><path d=\"M90 136 L110 136 L111 180 L89 180 Z\" fill=\"#F6D8C4\"/><path d=\"M69 92 C69 64 131 64 131 92 L131 110 C131 132 117 149 100 154 C83 149 69 132 69 110 Z\" fill=\"#F6D8C4\"/></g><path d=\"M91 150 Q100 161 109 150 L110 164 Q100 170 90 164 Z\" fill=\"#E6BCA4\"/><path d=\"M71 96 Q100 86 129 96 L129 102 Q100 92 71 102 Z\" fill=\"#E6BCA4\"/><path d=\"M77 112 Q87 106 97 110 Q96 117 88 118.5 Q80 118 77 112 Z M123 112 Q113 106 103 110 Q104 117 112 118.5 Q120 118 123 112 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"88\" cy=\"112.5\" rx=\"5\" ry=\"5.6\" fill=\"url(#iSHa)\"/><ellipse cx=\"88\" cy=\"113\" rx=\"2.3\" ry=\"3\" fill=\"#170E0A\"/><circle cx=\"90\" cy=\"110.5\" r=\"1.6\" fill=\"#FFFFFF\"/><ellipse cx=\"112\" cy=\"112.5\" rx=\"5\" ry=\"5.6\" fill=\"url(#iSHa)\"/><ellipse cx=\"112\" cy=\"113\" rx=\"2.3\" ry=\"3\" fill=\"#170E0A\"/><circle cx=\"114\" cy=\"110.5\" r=\"1.6\" fill=\"#FFFFFF\"/><path d=\"M75 111 Q86 103 99 109 M125 111 Q114 103 101 109\" stroke=\"#22161E\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M76 100 Q86 94 97 98 M124 100 Q114 94 103 98\" stroke=\"#4A2A18\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 123 L98.5 127 L101 127.5\" stroke=\"#CC9278\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M91 134 Q100 142 109 134\" stroke=\"#9A4A40\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M93 135 Q100 139 107 135\" stroke=\"#FFFFFF\" stroke-width=\"2\" fill=\"none\"/><path d=\"M64 102 C54 54 90 40 106 46 C134 44 152 66 136 102 L132 86 L126 96 L122 76 L112 92 L108 70 L98 90 L90 70 L84 92 L76 80 L72 98 Z\" fill=\"url(#hSHa)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M98 48 L108 32 L112 50\" fill=\"url(#hSHa)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M80 60 Q100 50 122 60\" stroke=\"#D8A87A\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/></svg>", "smug": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"沈書衡 得意表情，眨眼\"><defs><linearGradient id=\"hSHb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9C6A42\"/><stop offset=\"1\" stop-color=\"#4E2E1A\"/></linearGradient><linearGradient id=\"iSHb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3E2210\"/><stop offset=\"0.6\" stop-color=\"#A8682E\"/><stop offset=\"1\" stop-color=\"#E8B870\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 96 C58 50 142 50 134 96 Z\" fill=\"url(#hSHb)\"/><path d=\"M14 240 C18 200 50 182 86 176 L114 176 C150 182 182 200 186 240 Z\" fill=\"#F4F4F0\"/><path d=\"M96 186 L104 186 L109 228 L100 240 L91 228 Z\" fill=\"#26386A\"/><path d=\"M95 178 L105 178 L104 188 L96 188 Z\" fill=\"#1C2A52\"/><path d=\"M84 176 L100 188 L92 200 Z M116 176 L100 188 L108 200 Z\" fill=\"#FFFFFF\"/><path d=\"M90 136 L110 136 L111 180 L89 180 Z\" fill=\"#F6D8C4\"/><path d=\"M69 92 C69 64 131 64 131 92 L131 110 C131 132 117 149 100 154 C83 149 69 132 69 110 Z\" fill=\"#F6D8C4\"/></g><path d=\"M91 150 Q100 161 109 150 L110 164 Q100 170 90 164 Z\" fill=\"#E6BCA4\"/><path d=\"M71 96 Q100 86 129 96 L129 102 Q100 92 71 102 Z\" fill=\"#E6BCA4\"/><path d=\"M76 114 Q87 106 98 114\" stroke=\"#22161E\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M123 112 Q113 106 103 110 Q104 117 112 118.5 Q120 118 123 112 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"112\" cy=\"112.5\" rx=\"5\" ry=\"5.6\" fill=\"url(#iSHb)\"/><ellipse cx=\"112\" cy=\"113\" rx=\"2.3\" ry=\"3\" fill=\"#170E0A\"/><circle cx=\"114\" cy=\"110.5\" r=\"1.6\" fill=\"#FFFFFF\"/><path d=\"M125 111 Q114 103 101 109\" stroke=\"#22161E\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M76 103 Q86 99 97 101 M124 96 Q114 88 103 94\" stroke=\"#4A2A18\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 123 L98.5 127 L101 127.5\" stroke=\"#CC9278\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M89 132 Q101 146 112 130 Z\" fill=\"#9A3A34\" stroke=\"#3E3036\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M91 133 Q101 137 110 131\" stroke=\"#FFFFFF\" stroke-width=\"2.4\" fill=\"none\"/><path d=\"M64 102 C54 54 90 40 106 46 C134 44 152 66 136 102 L132 86 L126 96 L122 76 L112 92 L108 70 L98 90 L90 70 L84 92 L76 80 L72 98 Z\" fill=\"url(#hSHb)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M98 48 L108 32 L112 50\" fill=\"url(#hSHb)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M80 60 Q100 50 122 60\" stroke=\"#D8A87A\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/><path d=\"M150 68 L153 77 L162 80 L153 83 L150 92 L147 83 L138 80 L147 77 Z\" fill=\"#F2C24A\" stroke=\"#3E3036\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg>", "panic": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"沈書衡 慌張表情，瞪大眼睛冒冷汗\"><defs><linearGradient id=\"hSHc\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9C6A42\"/><stop offset=\"1\" stop-color=\"#4E2E1A\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 96 C58 50 142 50 134 96 Z\" fill=\"url(#hSHc)\"/><path d=\"M14 240 C18 200 50 182 86 176 L114 176 C150 182 182 200 186 240 Z\" fill=\"#F4F4F0\"/><path d=\"M96 186 L104 186 L109 228 L100 240 L91 228 Z\" fill=\"#26386A\"/><path d=\"M95 178 L105 178 L104 188 L96 188 Z\" fill=\"#1C2A52\"/><path d=\"M84 176 L100 188 L92 200 Z M116 176 L100 188 L108 200 Z\" fill=\"#FFFFFF\"/><path d=\"M90 136 L110 136 L111 180 L89 180 Z\" fill=\"#F6D8C4\"/><path d=\"M69 92 C69 64 131 64 131 92 L131 110 C131 132 117 149 100 154 C83 149 69 132 69 110 Z\" fill=\"#F6D8C4\"/></g><path d=\"M91 150 Q100 161 109 150 L110 164 Q100 170 90 164 Z\" fill=\"#E6BCA4\"/><path d=\"M71 96 Q100 86 129 96 L129 102 Q100 92 71 102 Z\" fill=\"#E6BCA4\"/><circle cx=\"88\" cy=\"112\" r=\"7\" fill=\"#FFFFFF\" stroke=\"#22161E\" stroke-width=\"2\"/><circle cx=\"88\" cy=\"112\" r=\"2.2\" fill=\"#170E0A\"/><circle cx=\"112\" cy=\"112\" r=\"7\" fill=\"#FFFFFF\" stroke=\"#22161E\" stroke-width=\"2\"/><circle cx=\"112\" cy=\"112\" r=\"2.2\" fill=\"#170E0A\"/><path d=\"M76 100 Q86 99 97 93 M124 100 Q114 99 103 93\" stroke=\"#4A2A18\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 123 L98.5 127 L101 127.5\" stroke=\"#CC9278\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M90 138 Q95 132 100 138 Q105 144 110 138\" stroke=\"#9A3A34\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M78 122 L78 132 M82 124 L82 134 M118 124 L118 134 M122 122 L122 132\" stroke=\"#7A9CC8\" stroke-width=\"1.4\" stroke-linecap=\"round\" opacity=\"0.8\"/><path d=\"M64 102 C54 54 90 40 106 46 C134 44 152 66 136 102 L132 86 L126 96 L122 76 L112 92 L108 70 L98 90 L90 70 L84 92 L76 80 L72 98 Z\" fill=\"url(#hSHc)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M98 48 L108 32 L112 50\" fill=\"url(#hSHc)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M80 60 Q100 50 122 60\" stroke=\"#D8A87A\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/><path d=\"M146 88 Q154 101 146 108 Q138 101 146 88 Z M52 80 Q58 90 52 95 Q46 90 52 80 Z M154 114 Q159 122 154 126 Q149 122 154 114 Z\" fill=\"#B8DCF0\" stroke=\"#4A6A80\" stroke-width=\"1.2\"/></svg>", "serious": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"沈書衡 認真表情\"><defs><linearGradient id=\"hSHd\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9C6A42\"/><stop offset=\"1\" stop-color=\"#4E2E1A\"/></linearGradient><linearGradient id=\"iSHd\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3E2210\"/><stop offset=\"0.6\" stop-color=\"#A8682E\"/><stop offset=\"1\" stop-color=\"#E8B870\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 96 C58 50 142 50 134 96 Z\" fill=\"url(#hSHd)\"/><path d=\"M14 240 C18 200 50 182 86 176 L114 176 C150 182 182 200 186 240 Z\" fill=\"#F4F4F0\"/><path d=\"M96 186 L104 186 L109 228 L100 240 L91 228 Z\" fill=\"#26386A\"/><path d=\"M95 178 L105 178 L104 188 L96 188 Z\" fill=\"#1C2A52\"/><path d=\"M84 176 L100 188 L92 200 Z M116 176 L100 188 L108 200 Z\" fill=\"#FFFFFF\"/><path d=\"M90 136 L110 136 L111 180 L89 180 Z\" fill=\"#F6D8C4\"/><path d=\"M69 92 C69 64 131 64 131 92 L131 110 C131 132 117 149 100 154 C83 149 69 132 69 110 Z\" fill=\"#F6D8C4\"/></g><path d=\"M91 150 Q100 161 109 150 L110 164 Q100 170 90 164 Z\" fill=\"#E6BCA4\"/><path d=\"M71 96 Q100 86 129 96 L129 102 Q100 92 71 102 Z\" fill=\"#E6BCA4\"/><path d=\"M77 113 Q87 109 97 111 Q96 116 88 117.5 Q80 117 77 113 Z M123 113 Q113 109 103 111 Q104 116 112 117.5 Q120 117 123 113 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"88\" cy=\"113.5\" rx=\"4.6\" ry=\"4.4\" fill=\"url(#iSHd)\"/><ellipse cx=\"88\" cy=\"113.8\" rx=\"2.1\" ry=\"2.5\" fill=\"#170E0A\"/><circle cx=\"89.8\" cy=\"112\" r=\"1.3\" fill=\"#FFFFFF\"/><ellipse cx=\"112\" cy=\"113.5\" rx=\"4.6\" ry=\"4.4\" fill=\"url(#iSHd)\"/><ellipse cx=\"112\" cy=\"113.8\" rx=\"2.1\" ry=\"2.5\" fill=\"#170E0A\"/><circle cx=\"113.8\" cy=\"112\" r=\"1.3\" fill=\"#FFFFFF\"/><path d=\"M75 112 Q86 106 99 110 M125 112 Q114 106 101 110\" stroke=\"#22161E\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M76 96 L97 103 M124 96 L103 103\" stroke=\"#4A2A18\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 123 L98.5 127 L101 127.5\" stroke=\"#CC9278\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M94 136 L106 136\" stroke=\"#9A4A40\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M64 102 C54 54 90 40 106 46 C134 44 152 66 136 102 L132 86 L126 96 L122 76 L112 92 L108 70 L98 90 L90 70 L84 92 L76 80 L72 98 Z\" fill=\"url(#hSHd)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M98 48 L108 32 L112 50\" fill=\"url(#hSHd)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M80 60 Q100 50 122 60\" stroke=\"#D8A87A\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.85\"/></svg>"}, "wu": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"吳正倫半身像，銀色後梳髮、玳瑁圓框眼鏡、八字鬍、針織背心\"><defs><linearGradient id=\"hWU\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E4E4E0\"/><stop offset=\"1\" stop-color=\"#9C9C96\"/></linearGradient><linearGradient id=\"vWU\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8A6A4C\"/><stop offset=\"1\" stop-color=\"#5E4430\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M16 240 C20 200 52 182 86 176 L114 176 C148 182 180 200 184 240 Z\" fill=\"#D4E2EC\"/><path d=\"M16 240 C20 204 46 188 80 180 L100 240 Z M184 240 C180 204 154 188 120 180 L100 240 Z\" fill=\"url(#vWU)\"/><path d=\"M86 176 L100 192 L92 202 Z M114 176 L100 192 L108 202 Z\" fill=\"#FFFFFF\"/><path d=\"M90 136 L110 136 L111 180 L89 180 Z\" fill=\"#F2D0B8\"/><path d=\"M68 90 C68 62 132 62 132 90 L132 112 C132 134 118 150 100 156 C82 150 68 134 68 112 Z\" fill=\"#F2D0B8\"/></g><path d=\"M40 222 L56 212 M44 232 L60 222 M160 222 L144 212 M156 232 L140 222\" stroke=\"#4A3424\" stroke-width=\"1\" opacity=\"0.6\"/><circle cx=\"100\" cy=\"214\" r=\"2.2\" fill=\"#3E2C1E\"/><circle cx=\"100\" cy=\"228\" r=\"2.2\" fill=\"#3E2C1E\"/><path d=\"M78 114 Q87 108 96 114 M122 114 Q113 108 104 114\" stroke=\"#22161E\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73 112 L70 110 M73 116 L70 118 M127 112 L130 110 M127 116 L130 118 M84 122 Q88 124 92 122 M108 122 Q112 124 116 122\" stroke=\"#C89478\" stroke-width=\"1\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"87\" cy=\"113\" r=\"10\" fill=\"none\" stroke=\"#7A4E2A\" stroke-width=\"2.2\"/><circle cx=\"113\" cy=\"113\" r=\"10\" fill=\"none\" stroke=\"#7A4E2A\" stroke-width=\"2.2\"/><path d=\"M97 112 L103 112\" stroke=\"#7A4E2A\" stroke-width=\"2\"/><path d=\"M78 100 Q87 96 96 99 M122 100 Q113 96 104 99\" stroke=\"#9A9A94\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 124 L99 128\" stroke=\"#C89478\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M88 135 Q100 129 112 135 Q100 139 88 135 Z\" fill=\"#B4B4AE\" stroke=\"#7E7E78\" stroke-width=\"1\"/><path d=\"M95 143 Q100 146 105 143\" stroke=\"#A85A52\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\" fill=\"url(#hWU)\"><path d=\"M68 98 C64 112 66 126 72 132 L74 100 Z M132 98 C136 112 134 126 128 132 L126 100 Z\"/><path d=\"M68 94 C66 62 94 54 114 56 C134 58 136 74 132 94 C124 78 112 70 98 70 C84 70 74 80 68 94 Z\"/></g><path d=\"M80 66 Q98 58 120 64 M84 74 Q100 66 122 72\" stroke=\"#FFFFFF\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.8\"/></svg>"}, "hao": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"何建豪半身像，深色髮根的漂金髮、耳環、寬版紫色帽T、半瞇眼壞笑\"><defs><linearGradient id=\"hHJ\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"0\"><stop offset=\"0\" stop-color=\"#5A4426\"/><stop offset=\"0.3\" stop-color=\"#D6A04A\"/><stop offset=\"1\" stop-color=\"#FBE2A0\"/></linearGradient><linearGradient id=\"iHJ\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#173A22\"/><stop offset=\"0.6\" stop-color=\"#3E8A58\"/><stop offset=\"1\" stop-color=\"#9AD8A8\"/></linearGradient><linearGradient id=\"cHJ\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7C5CB2\"/><stop offset=\"1\" stop-color=\"#4E3684\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M14 240 C18 200 50 182 86 176 L114 176 C150 182 182 200 186 240 Z\" fill=\"url(#cHJ)\"/><path d=\"M56 190 C58 166 142 166 144 190 L130 200 C120 182 80 182 70 200 Z\" fill=\"#4A3278\"/><path d=\"M91 136 L109 136 L110 180 L90 180 Z\" fill=\"#F6D8C4\"/><path d=\"M70 92 C70 66 130 66 130 92 L130 110 C130 130 116 148 100 153 C84 148 70 130 70 110 Z\" fill=\"#F6D8C4\"/></g><path d=\"M90 198 L88 226 M110 198 L112 226\" stroke=\"#EDE6F6\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M86 180 Q100 198 114 180\" stroke=\"#E4C04A\" stroke-width=\"2.2\" fill=\"none\"/><path d=\"M50 220 Q64 210 74 222 M150 220 Q136 210 126 222\" stroke=\"#3A2466\" stroke-width=\"1\" fill=\"none\"/><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#E6BCA4\"/><path d=\"M70 98 C68 106 70 114 72 120 L74 92 Z M130 98 C132 106 130 114 128 120 L126 92 Z\" fill=\"#3A2C22\"/><circle cx=\"70\" cy=\"118\" r=\"2\" fill=\"none\" stroke=\"#D8D8D8\" stroke-width=\"1.4\"/><circle cx=\"71\" cy=\"113\" r=\"1.2\" fill=\"#D8D8D8\"/><path d=\"M77 113 Q87 109 97 111 Q96 117 88 118.5 Q80 118 77 113 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"88\" cy=\"114\" rx=\"5\" ry=\"4.8\" fill=\"url(#iHJ)\"/><ellipse cx=\"88\" cy=\"114.5\" rx=\"2.2\" ry=\"2.8\" fill=\"#0E1A12\"/><circle cx=\"90\" cy=\"112.4\" r=\"1.4\" fill=\"#FFFFFF\"/><path d=\"M123 113 Q113 109 103 111 Q104 117 112 118.5 Q120 118 123 113 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"112\" cy=\"114\" rx=\"5\" ry=\"4.8\" fill=\"url(#iHJ)\"/><ellipse cx=\"112\" cy=\"114.5\" rx=\"2.2\" ry=\"2.8\" fill=\"#0E1A12\"/><circle cx=\"114\" cy=\"112.4\" r=\"1.4\" fill=\"#FFFFFF\"/><path d=\"M75 113 Q86 106 99 110 M125 113 Q114 106 101 110\" stroke=\"#22161E\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M78 104 Q87 102 96 103\" stroke=\"#7A5A2A\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 99 Q114 93 123 98\" stroke=\"#7A5A2A\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 124 L99 127\" stroke=\"#CC9278\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M93 136 Q102 139 109 131\" stroke=\"#9A3A34\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M68 98 C58 64 70 30 102 26 C138 22 150 60 132 98 L128 80 L120 92 L118 64 L108 84 L104 54 L94 82 L86 60 L80 86 L74 72 L72 92 Z\" fill=\"url(#hHJ)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M84 42 Q102 32 122 40\" stroke=\"#FFF4CC\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M92 60 L98 48 M112 62 L118 50\" stroke=\"#FFF4CC\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>"}, "zheng": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"鄭雅文半身像，不對稱黑色鮑伯頭、冷艷杏眼、紅唇、珍珠耳環、黑色西裝外套\"><defs><linearGradient id=\"hYW\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3A3C50\"/><stop offset=\"1\" stop-color=\"#101016\"/></linearGradient><linearGradient id=\"iYW\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#121826\"/><stop offset=\"0.6\" stop-color=\"#4A6A8E\"/><stop offset=\"1\" stop-color=\"#A8C4E0\"/></linearGradient><linearGradient id=\"cYW\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3C404C\"/><stop offset=\"1\" stop-color=\"#1E2028\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M62 96 C56 48 144 48 138 96 L142 150 C130 158 120 152 118 142 L82 142 C80 152 70 158 58 150 Z\" fill=\"url(#hYW)\"/><path d=\"M18 240 C22 202 52 184 86 178 L114 178 C148 184 178 202 182 240 Z\" fill=\"#F2EEE6\"/><path d=\"M18 240 C22 204 50 186 84 180 L96 240 Z M182 240 C178 204 150 186 116 180 L104 240 Z\" fill=\"url(#cYW)\"/><path d=\"M84 180 L94 214 L78 208 Z M116 180 L106 214 L122 208 Z\" fill=\"#2A2C36\"/><path d=\"M91 138 L109 138 L110 182 L90 182 Z\" fill=\"#FCE6D6\"/><path d=\"M71 92 C71 66 129 66 129 92 L129 110 C129 130 115 147 100 152 C85 147 71 130 71 110 Z\" fill=\"#FCE6D6\"/></g><circle cx=\"71\" cy=\"122\" r=\"2.6\" fill=\"#F4F0E8\" stroke=\"#B8B0A0\" stroke-width=\"0.8\"/><circle cx=\"129\" cy=\"122\" r=\"2.6\" fill=\"#F4F0E8\" stroke=\"#B8B0A0\" stroke-width=\"0.8\"/><path d=\"M92 150 Q100 159 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#EFC7B2\"/><path d=\"M78 112 Q88 106 97 110 Q96 116 88 117.5 Q81 117 78 112 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"88\" cy=\"112\" rx=\"4.8\" ry=\"5.4\" fill=\"url(#iYW)\"/><ellipse cx=\"88\" cy=\"112.4\" rx=\"2.2\" ry=\"3\" fill=\"#0A0C12\"/><circle cx=\"90\" cy=\"110\" r=\"1.5\" fill=\"#FFFFFF\"/><path d=\"M122 112 Q112 106 103 110 Q104 116 112 117.5 Q119 117 122 112 Z\" fill=\"#FFFFFF\"/><ellipse cx=\"112\" cy=\"112\" rx=\"4.8\" ry=\"5.4\" fill=\"url(#iYW)\"/><ellipse cx=\"112\" cy=\"112.4\" rx=\"2.2\" ry=\"3\" fill=\"#0A0C12\"/><circle cx=\"114\" cy=\"110\" r=\"1.5\" fill=\"#FFFFFF\"/><path d=\"M75 112 Q87 102 99 108 M75 112 L70 107 M125 112 Q113 102 101 108 M125 112 L130 107\" stroke=\"#120C12\" stroke-width=\"2.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M78 99 L96 96 M122 99 L104 96\" stroke=\"#1E1E26\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 123 L99 126\" stroke=\"#D49C88\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M94.5 133.5 Q97 132 100 133 Q103 132 105.5 133.5 Q100 137.5 94.5 133.5 Z\" fill=\"#B8323A\"/><path d=\"M97.5 135.5 L99.5 135.5\" stroke=\"#F0A0A0\" stroke-width=\"0.8\"/><path d=\"M64 104 C58 54 144 50 140 98 C126 74 104 66 84 72 L88 86 C78 88 70 94 64 104 Z\" fill=\"url(#hYW)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M90 62 Q112 56 132 68\" stroke=\"#6E7290\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.9\"/><path d=\"M140 98 L142 132 M136 92 L138 140\" stroke=\"#4A4C64\" stroke-width=\"1\" fill=\"none\"/></svg>"}, "kai": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"張俊凱半身像，亂翹黑髮、反光的粗框眼鏡、格子襯衫外搭灰色連帽外套、冒冷汗\"><defs><pattern id=\"plaid\" width=\"14\" height=\"14\" patternUnits=\"userSpaceOnUse\"><rect width=\"14\" height=\"14\" fill=\"#B9533F\"/><rect width=\"14\" height=\"4\" fill=\"#7E3326\" opacity=\"0.6\"/><rect width=\"4\" height=\"14\" fill=\"#E7C9A0\" opacity=\"0.4\"/></pattern><linearGradient id=\"hKA\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A4440\"/><stop offset=\"1\" stop-color=\"#1E1A18\"/></linearGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M64 98 C56 50 144 50 136 98 Z\" fill=\"url(#hKA)\"/><path d=\"M16 240 C20 200 52 182 86 176 L114 176 C148 182 180 200 184 240 Z\" fill=\"url(#plaid)\"/><path d=\"M16 240 C20 204 46 188 76 180 L88 240 Z M184 240 C180 204 154 188 124 180 L112 240 Z\" fill=\"#8A9098\"/><path d=\"M86 176 L100 192 L114 176 Z\" fill=\"#F1E6DA\"/><path d=\"M91 136 L109 136 L110 180 L90 180 Z\" fill=\"#FCE6D6\"/><path d=\"M70 92 C70 66 130 66 130 92 L130 110 C130 130 116 148 100 153 C84 148 70 130 70 110 Z\" fill=\"#FCE6D6\"/></g><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#EFC7B2\"/><ellipse cx=\"88\" cy=\"113\" rx=\"2.8\" ry=\"3.4\" fill=\"#22161E\"/><ellipse cx=\"112\" cy=\"113\" rx=\"2.8\" ry=\"3.4\" fill=\"#22161E\"/><rect x=\"75\" y=\"103\" width=\"25\" height=\"19\" rx=\"3\" fill=\"#DCEAF4\" fill-opacity=\"0.3\" stroke=\"#1E1E1E\" stroke-width=\"3\"/><rect x=\"100\" y=\"103\" width=\"25\" height=\"19\" rx=\"3\" fill=\"#DCEAF4\" fill-opacity=\"0.3\" stroke=\"#1E1E1E\" stroke-width=\"3\"/><path d=\"M80 119 L90 106 M86 120 L95 108 M105 119 L115 106 M111 120 L120 108\" stroke=\"#FFFFFF\" stroke-width=\"1.8\" stroke-linecap=\"round\" opacity=\"0.9\"/><path d=\"M78 98 Q87 95 96 99 M122 98 Q113 95 104 99\" stroke=\"#2E2A28\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 125 L99 128\" stroke=\"#D49C88\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M92 136 Q96 139 100 136 Q104 133 108 136\" stroke=\"#A85A52\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M78 128 L81 125 M83 129 L86 126 M114 129 L117 126 M119 128 L122 125\" stroke=\"#E07A70\" stroke-width=\"1.2\" stroke-linecap=\"round\"/><path d=\"M64 100 C56 58 144 58 136 100 L132 84 L124 94 L120 72 L110 88 L102 64 L94 86 L86 70 L80 90 L72 78 L68 94 Z\" fill=\"url(#hKA)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M66 66 L56 58 M136 70 L148 64 M100 64 L98 52\" stroke=\"#3E3036\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M84 70 Q100 64 118 70\" stroke=\"#8A8480\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.7\"/><path d=\"M144 88 Q152 100 144 106 Q136 100 144 88 Z\" fill=\"#B8DCF0\" stroke=\"#4A6A80\" stroke-width=\"1.2\"/></svg>"}, "mom": {"normal": "<svg class=\"bust\" preserveAspectRatio=\"xMidYMax meet\" viewBox=\"0 0 200 240\" role=\"img\" aria-label=\"媽媽半身像，低盤髮夾著髮夾、紅色圍裙、瞇眼溫柔笑\"><defs><linearGradient id=\"hMO\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#6A4C3C\"/><stop offset=\"1\" stop-color=\"#3A2A22\"/></linearGradient><radialGradient id=\"bMO\"><stop offset=\"0\" stop-color=\"#F59A8A\" stop-opacity=\"0.55\"/><stop offset=\"1\" stop-color=\"#F59A8A\" stop-opacity=\"0\"/></radialGradient></defs><g stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M66 96 C58 54 142 54 134 96 L138 132 C128 140 112 138 100 136 C88 138 72 140 62 132 Z\" fill=\"url(#hMO)\"/><ellipse cx=\"128\" cy=\"134\" rx=\"14\" ry=\"10\" fill=\"url(#hMO)\"/><path d=\"M16 240 C20 200 52 182 86 176 L114 176 C148 182 180 200 184 240 Z\" fill=\"#F2E8D6\"/><path d=\"M60 240 L64 196 Q100 206 136 196 L140 240 Z\" fill=\"#C8553D\"/><path d=\"M90 136 L110 136 L111 180 L89 180 Z\" fill=\"#F6D8C4\"/><path d=\"M69 92 C69 66 131 66 131 92 L131 112 C131 132 116 149 100 154 C84 149 69 132 69 112 Z\" fill=\"#F6D8C4\"/></g><path d=\"M64 196 L76 178 M136 196 L124 178\" stroke=\"#C8553D\" stroke-width=\"5\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"214\" width=\"24\" height=\"14\" rx=\"2\" fill=\"#A9432F\"/><path d=\"M92 150 Q100 160 108 150 L109 164 Q100 170 91 164 Z\" fill=\"#E6BCA4\"/><path d=\"M78 114 Q87 107 96 114 M122 114 Q113 107 104 114\" stroke=\"#22161E\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M76 118 L73 120 M124 118 L127 120\" stroke=\"#C89478\" stroke-width=\"1\" stroke-linecap=\"round\"/><path d=\"M78 101 Q87 97 96 100 M122 101 Q113 97 104 100\" stroke=\"#4A3428\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M100 124 L99 128\" stroke=\"#C89478\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M91 134 Q100 144 109 134 Z\" fill=\"#B0564C\" stroke=\"#3E3036\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><ellipse cx=\"80\" cy=\"126\" rx=\"10\" ry=\"5\" fill=\"url(#bMO)\"/><ellipse cx=\"120\" cy=\"126\" rx=\"10\" ry=\"5\" fill=\"url(#bMO)\"/><path d=\"M66 100 C68 70 96 60 100 66 C104 60 132 70 134 100 C122 80 112 74 100 76 C88 74 78 80 66 100 Z\" fill=\"url(#hMO)\" stroke=\"#3E3036\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M112 68 Q124 72 132 88\" stroke=\"#B0A49C\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M82 66 Q100 58 118 66\" stroke=\"#9A7A66\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\"0.8\"/><rect x=\"118\" y=\"78\" width=\"14\" height=\"5\" rx=\"2\" fill=\"#E4B84A\" stroke=\"#3E3036\" stroke-width=\"1\" transform=\"rotate(-30 125 80)\"/></svg>"}};
+const IMG={"yq": "/static/story/img/p_yq.webp", "sh": "/static/story/img/p_sh.webp", "kai": "/static/story/img/p_kai.webp", "wu": "/static/story/img/p_wu.webp", "hao": "/static/story/img/p_hao.webp", "mom": "/static/story/img/p_mom.webp", "zheng": "/static/story/img/p_zheng.webp", "mc_m": "/static/story/img/p_mc_m.webp", "mc_f": "/static/story/img/p_mc_f.webp"};
+const NAMEOF={yq:'林予晴',sh:'沈書衡',kai:'張俊凱',wu:'吳正倫',hao:'何建豪',zheng:'鄭雅文',mom:'媽媽',mc_m:'主角（男）',mc_f:'主角（女）'};
+const FACES={"yq": {"smile": "/static/story/img/f_yq_smile.webp", "worried": "/static/story/img/f_yq_worried.webp", "shy": "/static/story/img/f_yq_shy.webp"}, "sh": {"smug": "/static/story/img/f_sh_smug.webp", "panic": "/static/story/img/f_sh_panic.webp", "serious": "/static/story/img/f_sh_serious.webp"}};
+const SCALE={sh:{smug:.92,serious:.86,panic:.62},yq:{smile:.8}};
+const portrait=(k,f)=>{const src=(FACES[k]||{})[f]||IMG[k];if(!src)return uniq((SVG[k]||{})[f||'normal']||(SVG[k]||{}).normal);
+  const sc=(SCALE[k]||{})[f]||1;return `<img class="bust" src="${src}" alt="${NAMEOF[k]}" style="height:${sc*100}%">`};
+const $=id=>document.getElementById(id);
+let U=0;const uniq=x=>{if(!x)return '';U++;return x.replace(/id="([^"]+)"/g,'id="$1_'+U+'"').replace(/url\(#([^)]+)\)/g,'url(#$1_'+U+')')};
+const nf=new Intl.NumberFormat('zh-TW');
+const money=n=>nf.format(Math.round(n));
+const sgn=n=>(n>0?'+':n<0?'−':'')+nf.format(Math.abs(Math.round(n)));
+const pct=n=>(n>=0?'+':'−')+Math.abs(n*100).toFixed(2)+'%';
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const WD=['一','二','三','四','五'];const wd=d=>WD[(d-1)%5];
+const OPEN=540,CLOSE=810;
+const FULL_SIM='/daytrade';
+
+/* ---------- 人物 ---------- */
+const P={
+  yq:{name:'林予晴',color:'#7A5A9A',ini:'予',role:'財務部分析師',tint:'#ECE4EF',
+      pers:'細心、慢熱、外冷內暖。討厭說謊，數字很準，對人比較笨拙。父親曾融資斷頭，她只買 ETF、每月記帳。',
+      catch:'「先看數字。」',likes:'書店、熱美式、試算表、雨天'},
+  sh:{name:'沈書衡',color:'#B0702E',ini:'書',role:'業務部王牌業務',tint:'#F2E5D3',
+      pers:'開朗、敢衝、很會照顧人，業績常年第一。自信用在交易上就變成自負，最怕讓人失望。',
+      catch:'「相信我，穩的。」',likes:'屋頂酒吧、籃球、獲利截圖'},
+  wu:{name:'吳正倫',color:'#6E5A44',ini:'吳',role:'採購部經理・導師',tint:'#E3EAE1',
+      pers:'慢條斯理、愛喝茶、愛用比喻。年輕時也賠過大錢，所以不說教，只講故事。',
+      catch:'「市場會一直在，你要先讓自己一直在。」',likes:'烏龍茶、會配息的公司'},
+  zheng:{name:'鄭雅文',color:'#3B3F4A',ini:'鄭',role:'產品企劃部經理',tint:'#E3E5EE',
+      pers:'嚴格但公平，看結果也看態度。稱讚時只會說「可以。」',
+      catch:'「手機收起來。」',likes:'準時、一頁式報告'},
+  hao:{name:'何建豪',color:'#6E4FA0',ini:'豪',role:'大學同學・專職當沖客',tint:'#F1E8C6',
+      pers:'誇張、愛炫耀、怕寂寞。群組裡是大神，私下其實很焦慮。',
+      catch:'「這波會噴！」',likes:'截圖、名牌、被崇拜'},
+  kai:{name:'張俊凱',color:'#8A6A60',ini:'凱',role:'研發處學長',tint:'#ECE2DE',
+      pers:'老實、不擅拒絕、技術很強。喝醉會說太多，清醒後非常後悔。',
+      catch:'「這個……」',likes:'電路圖、珍奶'},
+  mom:{name:'媽媽',color:'#C8553D',ini:'媽',role:'早餐店老闆',tint:'#F3E0D8',
+      pers:'嘴硬心軟、報喜不報憂。早餐店做了二十年，最怕拖累孩子。',
+      catch:'「吃飽沒？」',likes:'早起、熱豆漿'}
+};
+const STATN={yq:'予晴 好感',sh:'書衡 好感',wu:'吳正倫 好感',zheng:'鄭經理 好感',hao:'建豪 好感',mom:'媽媽 好感',work:'工作表現',plan:'企劃力',stress:'壓力'};
+
+/* ---------- 場景背景 ---------- */
+const BGIMG={"tower": "/static/story/img/b_tower.webp", "office": "/static/story/img/b_office.webp", "meeting": "/static/story/img/b_meeting.webp", "pantry": "/static/story/img/b_pantry.webp", "market": "/static/story/img/b_market.webp", "books": "/static/story/img/b_books.webp", "room": "/static/story/img/b_room.webp", "cafeteria": "/static/story/img/b_cafeteria.webp", "shop": "/static/story/img/b_shop.webp", "cg_books": "/static/story/img/b_cg_books.webp", "cg_izakaya": "/static/story/img/b_cg_izakaya.webp", "cg_bar": "/static/story/img/b_cg_bar.webp", "cg_crash": "/static/story/img/b_cg_crash.webp", "river": "/static/story/img/b_river.webp", "roof": "/static/story/img/b_roof.webp", "cg_conf_f": "/static/story/img/b_cg_conf_f.webp", "cg_conf_m": "/static/story/img/b_cg_conf_m.webp", "cg_pitch_m": "/static/story/img/b_cg_pitch_m.webp", "cg_retire": "/static/story/img/b_cg_retire.webp", "cg_steps_f": "/static/story/img/b_cg_steps_f.webp", "cg_steps_m": "/static/story/img/b_cg_steps_m.webp", "cg_call_m": "/static/story/img/b_cg_call_m.webp", "cg_call_f": "/static/story/img/b_cg_call_f.webp"};
+const BGMAP={tower:'tower',office:'office',officeDay:'office',meeting:'meeting',pantry:'pantry',room:'room',market:'market',books:'books',cafe:'cafeteria',shop:'shop',crash:'cg_crash',steps:'cg_steps',call:'cg_call',river:'river',roof:'roof',conf:'cg_conf',pitch:'cg_pitch',retire:'cg_retire',izakaya:'cg_izakaya',cgBooks:'cg_books',cgBar:'cg_bar'};
+const BGPOS={cg_izakaya:'37% center',cg_books:'33% center',cg_bar:'43% center',cg_steps_f:'30% center',cg_steps_m:'62% center',cg_call_m:'52% center',cg_call_f:'50% center',cg_crash:'50% center',cg_conf_f:'53% center',cg_conf_m:'36% center',cg_pitch_m:'33% center',cg_retire:'51% center'};
+const bgOf=k=>{if(k==='pitch'&&st.gender==='f')k='meeting';let i=BGMAP[k];if(i&&BGIMG[i+'_'+st.gender])i=i+'_'+st.gender;return BGIMG[i]?`url(${BGIMG[i]}) ${BGPOS[i]||'center'}/cover no-repeat`:(BG[k]||BG.office)};
+const BG={
+  tower:'linear-gradient(180deg,#9CC6DE 0%,#D8ECF2 58%,#9AA6A2 58%,#7E8A86 100%)',
+  office:'repeating-linear-gradient(90deg,transparent 0 30%,rgba(42,40,64,.35) 30% 31%),linear-gradient(180deg,#46507E 0%,#C88088 60%,#F2BC8C 100%)',
+  officeDay:'repeating-linear-gradient(90deg,transparent 0 30%,rgba(60,70,80,.25) 30% 31%),linear-gradient(180deg,#BFD8E6 0%,#EEF4F6 62%,#D8D2C6 62%)',
+  meeting:'linear-gradient(180deg,#DDE6EC 0%,#F4F6F7 50%,#B49A7A 50%,#8E7458 100%)',
+  pantry:'linear-gradient(180deg,#F2E4CC 0%,#FBF4E8 55%,#C9B496 55%,#A8916E 100%)',
+  cafe:'linear-gradient(180deg,#F6EAD6 0%,#FFF8EC 60%,#E4D2B4 60%)',
+  izakaya:'radial-gradient(circle at 30% 30%,rgba(255,190,110,.55),transparent 40%),radial-gradient(circle at 75% 25%,rgba(255,150,90,.45),transparent 35%),linear-gradient(180deg,#3A2418 0%,#6A3E26 60%,#2A1A12 100%)',
+  room:'radial-gradient(circle at 70% 70%,rgba(120,160,255,.25),transparent 40%),linear-gradient(180deg,#141A30 0%,#262C48 70%,#1A1E30 100%)',
+  phone:'linear-gradient(180deg,#20263A 0%,#384060 100%)',
+  karaoke:'radial-gradient(circle at 25% 30%,rgba(255,80,200,.45),transparent 30%),radial-gradient(circle at 75% 20%,rgba(80,160,255,.45),transparent 30%),linear-gradient(180deg,#1A1030 0%,#2A1848 60%,#120A20 100%)',
+  bar:'radial-gradient(circle at 20% 20%,rgba(255,220,150,.5),transparent 18%),radial-gradient(circle at 60% 15%,rgba(255,220,150,.45),transparent 15%),radial-gradient(circle at 85% 25%,rgba(255,220,150,.45),transparent 16%),linear-gradient(180deg,#0E1430 0%,#2A2E5A 65%,#5A3A5E 100%)',
+  shop:'radial-gradient(circle at 70% 30%,rgba(255,230,180,.6),transparent 40%),linear-gradient(180deg,#F2DDB8 0%,#E8C99A 55%,#B48A5E 55%,#8E6A44 100%)'
+};
+
+/* ---------- 第一週劇本（台詞與選項見專案文件 script-ch1-w1） ---------- */
+const S=[
+ {id:'d1a',day:1,time:520,place:'雲杉電子總部外觀',bg:'tower',lines:[
+   {t:'內湖的捷運從頭頂開過。你抬頭看著玻璃大樓頂端的杉樹商標。'},
+   {t:'從今天起，你不再是產線的人了。'}]},
+ {id:'d1b',day:1,time:545,place:'產品企劃部',bg:'officeDay',lines:[
+   {w:'zheng',t:'你就是從桃園廠調來的？位子在那邊。九點半開週會，手機收起來。'},
+   {t:'她說完就走了。隔壁桌傳來一聲輕笑。'},
+   {w:'sh',f:'normal',t:'欸，別怕，她對誰都這樣。我業務部的，沈書衡，叫我書衡就好。'},
+   {w:'sh',f:'normal',r:'m',t:'同期的吧？以後午餐一起，我知道哪家便當最划算。'},
+   {w:'sh',f:'smug',r:'f',t:'新來的？有什麼不懂的來業務部找我，我罩你。'}]},
+ {id:'d1c',day:1,time:730,place:'員工餐廳',bg:'cafe',lines:[
+   {t:'財務部的林予晴端著餐盤經過，被書衡叫住。'},
+   {w:'sh',f:'normal',t:'予晴！這是新來的企劃，{name}。'},
+   {w:'yq',f:'normal',t:'……你好。林予晴，財務部。'},
+   {t:'她的視線在你的工作證上停了一秒。'},
+   {w:'yq',f:'normal',t:'桃園廠？那你知道我們的良率報表其實……算了，之後再說。'}]},
+ {id:'d1d',day:1,time:810,place:'收盤・產品企劃部',bg:'office',lines:[
+   {w:'sh',f:'smug',t:'你看，今天當沖 +8 萬，一個早上。'},
+   {w:'sh',f:'smug',t:'你薪水多少？三萬八？我一個早上就賺你兩個月。'},
+   {t:'螢幕上的數字是紅色的。紅色，在台股是漲的意思。'}],
+  choices:[
+   {t:'「怎麼做到的？教我。」',fx:{sh:3},after:[{w:'sh',f:'smug',t:'早說嘛！先開個證券戶，我再教你。'}]},
+   {t:'「看起來很刺激，但我先觀察。」',fx:{yq:1},after:[{w:'sh',f:'normal',t:'保守派喔？行，等你想通再來找我。'},{t:'走廊另一頭，予晴好像聽到了，回頭看了你一眼。'}]},
+   {t:'「當沖不是九成的人都賠錢嗎？」',fx:{sh:-1,wu:2},after:[{w:'sh',f:'serious',t:'……那是他們不會。'},{t:'茶水間門口，一個銀髮大叔笑了一下。'}]}]},
+ {id:'d1e',day:1,time:1260,place:'租屋處',bg:'room',lines:[
+   {t:'證券公司的開戶頁面在螢幕上亮著。'},
+   {t:'帳戶裡有你存了三年的 {eq} 元。'}],
+  choices:[
+   {t:'今晚就開戶',set:{account:true},after:[{w:'sys',t:'開戶完成。明天起盤中可以在「交易」下單。'}]},
+   {t:'明天再說',fx:{stress:-5},set:{accountTomorrow:true},after:[{t:'你闔上筆電。不急，先睡一覺。'}]}]},
+
+ {id:'d2a',day:2,time:740,place:'茶水間',bg:'pantry',lines:[
+   {t:'一個銀髮的大叔正在等熱水，手上的茶杯冒著白煙。'},
+   {w:'wu',t:'年輕人，新來的？採購部，吳正倫。'},
+   {w:'wu',t:'聽說你昨天看書衡的手機看得很入迷。'},
+   {w:'wu',t:'我只問你一個問題：雲杉電子靠什麼賺錢？'}],
+  choices:[
+   {t:'「幫客戶代工伺服器主機板。」',fx:{wu:3,plan:2},after:[{w:'wu',t:'嗯，在工廠待過的人，答得出來。'}]},
+   {t:'「……我不太確定。」',fx:{wu:1},after:[{w:'wu',t:'老實。這比裝懂好。'}]}],
+  end:[{w:'wu',t:'買你看得懂的公司。看不懂的，漲了你不敢抱，跌了你不知道為什麼。'},
+       {w:'wu',t:'每個月 10 號前，公司會公布月營收。你先把雲杉過去一年的數字看一遍。'},
+       {w:'sys',t:'解鎖任務「財報入門：讀懂月營收」（到「公司」頁完成，企劃力 +5）'}],
+  set:{taskRevenue:true}},
+
+ {id:'d3a',day:3,time:540,place:'開盤',bg:'officeDay',lines:[
+   {w:'sys',t:'09:00 開盤。到「交易」頁就能下第一張單：選股票、選張數、按買進。'},
+   {t:'第一次下單的時候，心跳快得像第一天上產線。'}]},
+ {id:'d3b',day:3,time:815,place:'書衡的訊息',bg:'phone',lines:[
+   {w:'sh',f:'smug',t:'欸，我拉你進一個群組，裡面都是當沖高手，每天分享進場點。'},
+   {w:'sh',f:'normal',t:'群主是你大學同學喔，何建豪，你認識吧？'}],
+  choices:[
+   {t:'加入群組',fx:{sh:2},set:{group:true},after:[{w:'sys',t:'已加入「當沖戰神群（38）」。之後每天盤中都會收到群組訊息（壓力 +2／天）。'}]},
+   {t:'婉拒',fx:{sh:-1},after:[{w:'sh',f:'normal',t:'好啦，不勉強。'}]}]},
+
+ {id:'d4a',day:4,time:510,place:'通勤・捷運上',bg:'phone',lines:[
+   {w:'sys',t:'新聞：美國 10 年期公債殖利率升破 4.62%，科技股盤前承壓。'}]},
+ {id:'d4b',day:4,time:600,place:'會議室',bg:'meeting',lines:[
+   {w:'zheng',t:'這季的新產品方向，每個人給我一個想法。'},
+   {t:'口袋裡的手機一直震動。是群組——何建豪貼了一張截圖：「這波會噴！」'}],
+  choices:[
+   {t:'偷看手機',cb:'peek'},
+   {t:'專心開會，說出你在工廠看到的問題',fx:{work:5,plan:3,zheng:3},after:[{t:'你說了產線上主機板常被退貨的原因。會議室安靜了幾秒。'},{w:'zheng',t:'……可以。寫成一頁給我。'}]}],
+  set:{meeting:[600,660]}},
+ {id:'d4c',day:4,time:820,place:'何建豪的訊息',bg:'phone',lines:[
+   {w:'hao',t:'同學！！好久不見！我現在全職當沖，月入六位數。'},
+   {w:'hao',t:'跟著我進場，保證比你上班賺得多。'}],
+  choices:[
+   {t:'「保證？市場哪有保證。」',fx:{hao:-2,wu:1},after:[{w:'hao',t:'哈，你等著看。'}]},
+   {t:'「真的假的？下次報給我。」',fx:{hao:3,stress:3},after:[{w:'hao',t:'這才是我同學！'}]}]},
+
+ {id:'d5a',day:5,time:1170,place:'居酒屋・部門聚餐',bg:'izakaya',cg:true,lines:[
+   {t:'聚餐散得差不多了，只剩你和予晴坐在角落。書衡被業務部的人拉去續攤。'},
+   {w:'yq',f:'normal',t:'你最近有在買股票？'},
+   {w:'yq',f:'worried',t:'……我爸以前也很會。至少他是這麼覺得的。'},
+   {w:'yq',f:'worried',t:'我大二那年，他融資買了一檔「這次不一樣」的股票。一個禮拜，維持率跌破，斷頭。'},
+   {w:'yq',f:'worried',t:'房子賣了，還不夠還。我媽到現在聽到「穩賺」兩個字還會發抖。'}],
+  choices:[
+   {t:'安靜聽她說完',fx:{yq:5},after:[{t:'她第一次在你面前把眼鏡拿下來擦。'},{w:'yq',f:'shy',t:'……謝謝你沒有打斷我。'}]},
+   {t:'「那妳現在怎麼投資？」',fx:{yq:2},after:[{w:'yq',f:'smile',t:'ETF，每月固定買，然後記帳。很無聊吧。'},{w:'yq',f:'normal',t:'但無聊的錢，晚上睡得著。'}]},
+   {t:'「但現在行情很好，不一樣吧？」',fx:{yq:-4},after:[{w:'yq',f:'worried',t:'……嗯。大家都這麼說。'}]}]},
+ {id:'d5b',day:5,time:1320,place:'租屋處・媽媽來電',bg:'room',lines:[
+   {w:'mom',t:'吃飽沒？'},
+   {w:'mom',t:'沒事啦，就是……房東說下個月要漲租，漲八千。'},
+   {w:'mom',t:'我自己撐得住，你別擔心，你剛換部門要好好做。'},
+   {t:'電話掛了。你看著帳戶的數字——{eq} 元。'}],
+  choices:[
+   {t:'設定目標：第 19 天前準備 30 萬給媽媽',set:{goalMom:true},after:[{w:'sys',t:'新目標已加入首頁。'}]},
+   {t:'先不管，媽媽說她撐得住',fx:{mom:-3},after:[{t:'你把手機翻過來蓋在桌上。'}]}]}
+ ,
+ {id:'d6a',day:6,time:530,place:'產品企劃部',bg:'officeDay',lines:[
+   {w:'zheng',t:'十點半 A 客戶來訪。簡報由你開場，講你在桃園廠怎麼把主機板退貨率壓下來。'},
+   {w:'sh',f:'normal',r:'m',t:'A 客戶是我的客戶，兄弟，別讓我丟臉啊。'},
+   {w:'sh',f:'normal',r:'f',t:'放心，我會在旁邊幫你接話。準備一下就好。'},
+   {t:'離開盤只剩半小時。'}],
+  choices:[
+   {t:'立刻準備簡報',fx:{work:3,plan:3},set:{prepared:true},after:[{t:'你把產線的退貨數據整理成三張圖。'}]},
+   {t:'先看一下盤，簡報應該很快',fx:{stress:2},after:[{t:'你打開看盤 App，告訴自己只看五分鐘。'}]}]},
+ {id:'d6b',day:6,time:630,place:'會議室・A 客戶來訪',bg:'meeting',lines:[
+   {t:'A 客戶的採購總監坐在長桌另一頭，旁邊是書衡。'},
+   {if:s=>s.flags.prepared,t:'你講了退貨率從 3.2% 降到 1.1% 的做法。總監一直在筆記。'},
+   {if:s=>s.flags.prepared,w:'zheng',t:'……可以。',fx:{work:5,zheng:3}},
+   {if:s=>s.flags.prepared,w:'sh',f:'smug',t:'（在桌下比了一個讚）'},
+   {if:s=>!s.flags.prepared,t:'你的投影片還停在第二頁，數字講錯了一次。總監看了一下錶。'},
+   {if:s=>!s.flags.prepared,w:'zheng',t:'……下次不要這樣。',fx:{work:-5,zheng:-3}},
+   {if:s=>!s.flags.prepared,w:'sh',f:'panic',t:'（拼命幫你圓場）'}]},
+ {id:'d6c',day:6,time:820,place:'書衡的訊息',bg:'phone',lines:[
+   {if:s=>s.flags.prepared,w:'sh',f:'smug',t:'總監說你講得很清楚，下次大案子點名要你！',fx:{sh:2}},
+   {if:s=>!s.flags.prepared,w:'sh',f:'serious',t:'今天有點驚險……下次我們先對一下稿。',fx:{sh:-1}}],
+  set:{clientMet:true}},
+
+ {id:'d7a',day:7,time:510,place:'通勤・捷運上',bg:'phone',lines:[
+   {w:'sys',t:'新聞：聯準會官員表示通膨仍高，不排除再升息。美股科技股收黑，台股開盤可能承壓。'}]},
+ {id:'d7b',day:7,time:740,place:'茶水間',bg:'pantry',lines:[
+   {w:'wu',t:'早上的新聞看了？利率又要升。'},
+   {w:'wu',t:'茶剛泡好太燙，你得等它涼。利率就像溫度。'},
+   {w:'wu',t:'利率越高，「未來才會賺到的錢」折回現在就越不值錢。所以那些故事很大、現在還不太賺的公司，最怕升息。'}],
+  choices:[
+   {t:'「所以雲杉這種公司也會受影響？」',fx:{plan:3,wu:2},after:[{w:'wu',t:'雲杉現在就賺錢，影響小一點。本益比六十倍的，就難說了。'}]},
+   {t:'「那我現在該賣股票嗎？」',fx:{wu:1},after:[{w:'wu',t:'我不告訴你買賣。我只告訴你它為什麼會漲、為什麼會跌。'}]}],
+  set:{lessonRate:true}},
+
+ {id:'d8a',day:8,time:510,place:'通勤・捷運上',bg:'phone',lines:[
+   {w:'sys',t:'新聞：雲杉電子昨晚公布月營收，年增 25%，創同期新高。'},
+   {t:'群組和公司群組同時炸開。今天的雲杉，可能會一路衝到漲停。'}]},
+ {id:'d8b',day:8,time:550,place:'產品企劃部',bg:'officeDay',lines:[
+   {w:'sh',f:'smug',t:'看到沒！開盤十分鐘就快漲停了！'},
+   {w:'sh',f:'smug',t:'這種時候就是要開槓桿，融資買下去，一天就是 10%。'}],
+  choices:[
+   {t:'「好，我也融資追！」',fx:{sh:3,stress:4},after:[{w:'sys',t:'到「交易」頁就能下單。漲停價附近，買得到不一定賣得掉。'}]},
+   {t:'「漲停了才追？我先觀望。」',fx:{yq:2,wu:1},after:[{w:'sh',f:'normal',t:'嘖，等你想通都收盤了。'}]},
+   {t:'「我只買一張試試看。」',fx:{plan:1},after:[{w:'sh',f:'normal',t:'一張？好啦，總比沒有好。'}]}]},
+ {id:'d8c',day:8,time:815,place:'收盤後・茶水間',bg:'pantry',lines:[
+   {w:'yq',f:'normal',t:'年增 25% 是事實。'},
+   {w:'yq',f:'normal',t:'但市場早就在等這個數字了。漲停的價格裡，已經放進下個月、下下個月的期待。'},
+   {w:'yq',f:'worried',t:'我不是叫你不要買。我是想問——你知道你在買的是什麼嗎？'},
+   {r:'m',w:'yq',f:'shy',t:'……抱歉，我又講太多了。'}]},
+
+ {id:'d9a',day:9,time:1180,place:'夜市',bg:'market',lines:[
+   {t:'書衡約你吃宵夜。他點了一桌，卻幾乎沒動筷子。'},
+   {w:'sh',f:'serious',t:'欸……我有件事想拜託你。'},
+   {w:'sh',f:'panic',t:'昨天雲杉我融資加碼太多，明天要繳交割款，還差 20 萬。'},
+   {w:'sh',f:'panic',t:'週五獎金就下來了，一定還你。拜託。'}],
+  choices:[
+   {t:'借他 20 萬',cb:'lend',amt:200000},
+   {t:'只借 10 萬',cb:'lend',amt:100000},
+   {t:'不借',fx:{sh:-3},after:[{w:'sh',f:'serious',t:'……好，我懂。我再想辦法。'},{t:'他笑了一下，但那個笑容很勉強。'}]}]},
+
+ {id:'d10a',day:10,time:1060,place:'下班前・產品企劃部',bg:'office',lines:[
+   {r:'m',w:'yq',f:'shy',t:'那個……你今晚有空嗎？我想去一間書店，聽說財經書區很大。'},
+   {r:'f',w:'sh',f:'smug',t:'下班一起去屋頂酒吧？我請客，就當慶祝第二週。'},
+   {t:'手機跳出媽媽的訊息：「這週末回家吃飯嗎？」'}],
+  choices:[
+   {t:'赴約',set:{date10:'love'}},
+   {t:'回家陪媽媽',fx:{mom:5},set:{date10:'mom'}}]},
+ {id:'d10b',day:10,time:1140,place:'書店',bg:'cgBooks',cg:true,when:s=>s.gender==='m'&&s.flags.date10==='love',lines:[
+   {t:'夕陽從書店的大窗戶照進來。予晴在財經書區停了很久。'},
+   {w:'yq',f:'smile',t:'這本是我第一次存錢時看的。講的是怎麼讓自己晚上睡得著。'},
+   {w:'yq',f:'normal',t:'我爸以前書架上都是《三個月翻倍》那種書。我後來全部捐掉了。'}],
+  choices:[
+   {t:'「妳推薦一本給我吧。」',fx:{yq:4},after:[{w:'yq',f:'shy',t:'……那就這本。看完要跟我說心得喔。'}]},
+   {t:'「我想學看財報，妳可以教我嗎？」',fx:{yq:3,plan:3},after:[{w:'yq',f:'smile',t:'可以啊。下週午休，帶你的筆電來。'}]}]},
+ {id:'d10c',day:10,time:1170,place:'屋頂酒吧',bg:'cgBar',cg:true,when:s=>s.gender==='f'&&s.flags.date10==='love',lines:[
+   {t:'城市的燈一盞一盞亮起來。書衡把手機螢幕轉給你看，是一整排紅字。'},
+   {w:'sh',f:'smug',t:'這兩週我賺的，比一整年獎金還多。'},
+   {w:'sh',f:'serious',t:'……其實我很怕。怕哪天賺不到錢，大家就不理我了。'}],
+  choices:[
+   {t:'「我不是因為你會賺錢才來的。」',fx:{sh:5},after:[{w:'sh',f:'serious',t:'……'},{w:'sh',f:'normal',t:'你這樣講，我會當真喔。'}]},
+   {t:'「那你要不要少開一點槓桿？」',fx:{sh:2,yq:1},after:[{w:'sh',f:'normal',t:'哈，你講話越來越像予晴了。'}]}]},
+ {id:'d10d',day:10,time:1140,place:'媽媽的早餐店',bg:'shop',when:s=>s.flags.date10==='mom',lines:[
+   {w:'mom',t:'吃飽沒？我煮了你愛吃的。'},
+   {w:'mom',t:'房租的事你別煩，我跟房東談過了，先漲五千。'}],
+  choices:[
+   {t:'「媽，我會想辦法。」',fx:{mom:3},after:[{w:'mom',t:'傻孩子，你顧好自己就好。'}]},
+   {t:'「我最近在投資，應該很快能幫上忙。」',fx:{mom:1,stress:2},after:[{w:'mom',t:'投資？你可別學你那個姓何的同學……'}]}]}
+ ,
+ /* ===== 第 3 週　傳聞 ===== */
+ {id:'d11a',day:11,time:1290,place:'KTV・部門續攤',bg:'karaoke',lines:[
+   {t:'部門聚餐續攤到了 KTV。張俊凱喝得滿臉通紅，突然把你拉到包廂角落。'},
+   {w:'kai',t:'這個……你聽聽就好，別說是我講的。'},
+   {w:'kai',t:'A 客戶下個月要把伺服器的單，轉給我們的對手。研發這邊已經接到通知，要停掉兩條產線。'},
+   {w:'kai',t:'消息還沒公告。我、我只是覺得你剛進來，應該知道……'},
+   {w:'sys',t:'這是「未公開的重大消息」。知道消息的人在公告前買賣該公司股票，就是內線交易，有刑事責任。'}],
+  choices:[
+   {t:'明天開盤就融券放空雲杉 5 張',cb:'short'},
+   {t:'假裝沒聽到，什麼都不做',fx:{stress:3},after:[{t:'你把那句話吞回肚子裡。回家的捷運上，你一路都在想。'}]},
+   {t:'提醒他：這種話不能亂講，該去找法遵',fx:{kai:6,work:2},set:{compliance:true},after:[{w:'kai',t:'……你說得對。我明天就去找法遵。謝謝你。'}]}]},
+ {id:'d12a',day:12,time:560,place:'盤中・產品企劃部',bg:'officeDay',lines:[
+   {w:'sys',t:'盤中傳聞：雲杉電子大客戶可能轉單。雲杉開盤急殺，一度觸發延緩撮合。'},
+   {if:s=>s.flags.group,w:'hao',t:'全力放空雲杉！！我消息很準！！'},
+   {if:s=>s.short,t:'你盯著帳戶裡那筆融券。股價每跌一點，你的手心就更冷一點。'},
+   {if:s=>!s.short,t:'公司群組裡一片安靜，沒有人敢討論自家的股價。'}]},
+ {id:'d12b',day:12,time:815,place:'收盤後・茶水間',bg:'pantry',lines:[
+   {w:'wu',t:'傳聞就是傳聞。公司沒公告之前，市場在猜，你也在猜。'},
+   {w:'wu',t:'猜對了不代表你厲害，猜錯了也不代表你笨。重點是你押了多少。'}],fxEnd:{wu:1}},
+ {id:'d13a',day:13,time:560,place:'產品企劃部',bg:'officeDay',lines:[
+   {w:'zheng',t:'下週法說會之前，我要一份新產品方向的企劃。'},
+   {w:'zheng',t:'{name}，你在工廠待過，這份你來寫。'}],fxEnd:{work:2}},
+ {id:'d13b',day:13,time:1140,place:'下班後・產品企劃部',bg:'office',lines:[
+   {r:'m',t:'書衡拉你一起去 A 客戶的辦公室送樣品。'},
+   {r:'m',w:'sh',f:'serious',t:'他們一直抱怨我們的主機板散熱不夠，每次都被我用價格擋下來。'},
+   {r:'f',t:'予晴留下來對帳，你陪著她。'},
+   {r:'f',w:'yq',f:'worried',t:'你看，這幾個月 A 客戶的訂單每個月都少一點，只是總額被別的客戶補上了。'},
+   {t:'這可能是企劃的關鍵。但現在已經七點了。'}],
+  choices:[
+   {t:'留下來加班，把問題全部記下來',fx:{plan:15,work:3,stress:6},set:{foreshadow:true},after:[{t:'你寫滿了三頁筆記。產線上那些被退貨的主機板，一張張浮現在腦海裡。'}]},
+   {t:'準時下班，明天再說',fx:{stress:-3},after:[{t:'你回家睡了個好覺。筆記本上只寫了一行字。'}]}]},
+ {id:'d14a',day:14,time:820,place:'何建豪的訊息',bg:'phone',lines:[
+   {w:'hao',t:'今天 +60 萬！截圖給你看！'},
+   {w:'hao',t:'跟著我，下週帶你飛。'}],
+  choices:[
+   {t:'「你槓桿開多少？」',fx:{plan:1},after:[{w:'hao',t:'期貨 20 口啊，怕什麼！跌下來我加碼攤平就好。'},{t:'20 口小台，名目價值超過四百萬。他的本金，你記得只有八十萬。'}]},
+   {t:'「……恭喜。」',fx:{hao:1,stress:2},after:[{w:'hao',t:'恭喜什麼，下次換你！'}]}]},
+ {id:'d15a',day:15,time:1060,place:'下班前・產品企劃部',bg:'office',lines:[
+   {r:'m',w:'yq',f:'worried',t:'你這週上班一直在看手機……螢幕上是看盤 App 對吧？'},
+   {r:'m',w:'yq',f:'worried',t:'最近是不是壓力很大？'},
+   {r:'f',w:'sh',f:'serious',t:'欸，你這週怎麼都心不在焉？一直在看盤喔？'},
+   {r:'f',w:'sh',f:'serious',t:'是不是虧錢了？跟我說沒關係。'}],
+  choices:[
+   {t:'誠實說：帳戶目前 {ret}',love:6,after:[
+     {r:'m',w:'yq',f:'smile',t:'……謝謝你願意告訴我。虧損不可怕，可怕的是一個人硬撐。'},
+     {r:'m',w:'yq',f:'normal',t:'週末我陪你把部位整理一遍，先從停損開始。'},
+     {r:'f',w:'sh',f:'serious',t:'……你願意跟我講，我很開心。'},
+     {r:'f',w:'sh',f:'smug',t:'下次我們一起看盤，我教你停損——雖然我自己也常常做不到。'}]},
+   {t:'敷衍：沒事啦，只是在看新聞',love:-4,set:{lied:true},after:[
+     {r:'m',w:'yq',f:'worried',t:'……嗯。'},{r:'m',t:'她看了一眼你螢幕上的數字，沒有再問。'},
+     {r:'f',w:'sh',f:'serious',t:'……好喔。'},{r:'f',t:'他笑了一下，但沒有再說話。'}]}]},
+
+ /* ===== 第 4 週　法說會與除息 ===== */
+ {id:'d16a',day:16,time:560,place:'會議室',bg:'meeting',lines:[
+   {w:'zheng',t:'後天法說會，投影片由我們部門準備。'},
+   {w:'zheng',t:'這些展望數字，公告之前一個字都不能外流。'},
+   {t:'你看著投影片上的數字。你比市場早兩天知道這些。'},
+   {w:'sys',t:'法說會資料屬於未公開資訊，公告前不得據以交易。'}],fxEnd:{work:3,plan:3}},
+ {id:'d17a',day:17,time:815,place:'收盤後・茶水間',bg:'pantry',lines:[
+   {if:s=>s.callUp,w:'sys',t:'雲杉法說會：經營層表示新客戶開始送樣，展望優於市場預期，股價收紅。'},
+   {if:s=>!s.callUp,w:'sys',t:'雲杉法說會：經營層對下季展望保守，股價收黑。'},
+   {w:'wu',t:'法說會要聽的不是數字，是用詞。「審慎樂觀」就是不樂觀，「持續觀察」就是有問題。'},
+   {w:'wu',t:'今天經營層說了三次「客戶組合調整」。你覺得是什麼意思？'}],
+  choices:[
+   {t:'「有大客戶要走了。」',fx:{plan:3,wu:2},after:[{w:'wu',t:'……你很敏銳。這是你自己讀出來的，不是誰偷偷告訴你的。這就是差別。'}]},
+   {t:'「產品線在轉型？」',fx:{plan:1},after:[{w:'wu',t:'也有可能。多聽幾次，你就聽得出來了。'}]}]},
+ {id:'d18a',day:18,time:740,place:'茶水間',bg:'pantry',lines:[
+   {w:'wu',t:'今天是我那檔老股票除息。股價少了 1.5 元，帳戶多了 1.5 元的股息。'},
+   {w:'wu',t:'除息不是賺錢，是把錢從左口袋移到右口袋。之後股價漲回來，叫填息，那才是真的賺。'}],
+  choices:[
+   {t:'「那為什麼大家搶著參加除息？」',fx:{plan:2,wu:2},after:[{w:'wu',t:'因為「領股息」聽起來，比「股價變少」好聽多了。'}]},
+   {t:'「我還是比較喜歡當沖。」',after:[{w:'wu',t:'……也是一種選擇。只是時間會站在誰那邊，你要想清楚。'}]}]},
+ {id:'d19a',day:19,time:1110,place:'下班後・租屋處',bg:'call',cg:true,lines:[
+   {t:'你剛到家，媽媽就打來了。'},
+   {w:'mom',t:'……我跟房東談不攏了。他說要嘛多付三個月押金，要嘛下個月搬走。'},
+   {w:'mom',t:'加上店面要整修，大概要 30 萬。'},
+   {w:'mom',t:'我自己再想辦法，你別擔心。'}],
+  choices:[
+   {t:'從投資帳戶拿 30 萬給媽媽',cb:'mom',amt:300000},
+   {t:'「我這個月多加班，下個月給妳。」',fx:{work:4,stress:10,mom:3},after:[{w:'mom',t:'傻孩子，別把自己累壞了。'}]},
+   {t:'「再等我兩週，等股票賺回來。」',fx:{mom:-2,stress:5},after:[{w:'mom',t:'……股票的事，你自己小心。'}]}]},
+ {id:'d20a',day:20,time:1170,place:'夜市',bg:'market',when:s=>s.gender==='m',lines:[
+   {t:'予晴約你在夜市散步。她手上拿著一杯沒加糖的豆漿。'},
+   {w:'yq',f:'smile',t:'我每個月固定存薪水的三成，五年後想付頭期款。'},
+   {w:'yq',f:'normal',t:'你呢？你存錢是為了什麼？'}],
+  choices:[
+   {t:'「為了讓我媽不用再那麼辛苦。」',love:5,after:[{w:'yq',f:'shy',t:'……那我們的目標，好像有點像。'}]},
+   {t:'「為了快點賺到第一桶金，越快越好。」',love:-2,after:[{w:'yq',f:'worried',t:'……越快來的錢，通常走得也越快。'}]}]},
+ {id:'d20b',day:20,time:1170,place:'屋頂酒吧',bg:'cgBar',cg:true,when:s=>s.gender==='f',lines:[
+   {w:'sh',t:'我跟你說實話。我融資開了很大，上週雲杉那一波還加碼了。'},
+   {w:'sh',t:'要不要跟我一起放手一搏？這次真的是機會。'}],
+  choices:[
+   {t:'「好，我跟你一起。」',fx:{sh:4,stress:8},set:{allIn:true},after:[{w:'sh',t:'這才是我認識的你！'},{w:'sys',t:'你答應了。下週一，你打算把融資也開起來。'}]},
+   {t:'「我不跟，你也該減碼了。」',fx:{sh:-2,yq:2},after:[{w:'sh',t:'……你講話越來越像予晴了。不過，我會想想。'}]}]},
+
+ /* ===== 第 5 週　絕境 ===== */
+ {id:'d21a',day:21,time:545,place:'全球股市急跌',bg:'crash',cg:true,lines:[
+   {w:'sys',t:'新聞：美國聯準會意外升息兩碼，地緣政治衝突同時升溫。美股重挫，台股開盤跳空大跌。'},
+   {t:'辦公室裡沒有人說話。每一台螢幕上的數字都在往下掉。'},
+   {t:'大量個股一開盤就鎖在跌停。掛了賣單，也賣不掉。'},
+   {w:'sys',t:'接下來三天，大盤會連續下跌。高槓桿的部位，可能在幾天內歸零。'}]},
+ {id:'d21b',day:21,time:815,place:'收盤後・產品企劃部',bg:'office',lines:[
+   {w:'sh',f:'panic',t:'……跌停鎖死了，我整天都賣不掉。'},
+   {r:'m',w:'yq',f:'worried',t:'你還好嗎？先不要在恐慌的時候做決定。'},
+   {r:'f',w:'yq',f:'worried',t:'書衡的臉色很難看。你也是。先不要在恐慌的時候做決定。'}],fxEnd:{stress:6}},
+ {id:'d22a',day:22,time:510,place:'通勤・捷運上',bg:'phone',lines:[
+   {w:'sys',t:'急跌第 2 天：昨天的跌停打開後又再往下跌。券商開始大量發出融資追繳通知。'},
+   {if:s=>Object.values(s.pos).some(p=>p.loan),t:'你的手機跳出券商簡訊：「您的融資維持率偏低，請留意追繳。」'}]},
+ {id:'d22b',day:22,time:1380,place:'深夜・何建豪來電',bg:'room',lines:[
+   {w:'hao',t:'喂……你睡了嗎？'},
+   {w:'hao',t:'我期貨被代沖銷了。保證金全沒了，還倒欠期貨商八十幾萬。'},
+   {w:'hao',t:'群組我解散了。大家都在罵我。'},
+   {w:'hao',t:'你可以先借我十萬嗎？拜託，我真的沒有別人可以問了。'}],
+  choices:[
+   {t:'借他 10 萬',cb:'lendHao',amt:100000},
+   {t:'「錢我沒辦法，但我明天陪你去處理。」',fx:{hao:5,stress:3},after:[{w:'hao',t:'……謝謝。我以為你也會掛我電話。'}]},
+   {t:'「我現在也很慘，抱歉。」',fx:{hao:-5,stress:2},after:[{t:'電話那頭沉默了很久，然後掛斷了。'}]}]},
+ {id:'d23a',day:23,time:815,place:'收盤後・業務部',bg:'office',when:s=>s.gender==='m',lines:[
+   {w:'sh',f:'panic',t:'兄弟……我完了。交割款差六十萬，明天補不出來，就是違約交割。'},
+   {if:s=>s.lent>0,w:'sh',f:'serious',t:'之前跟你借的 {lent} 元……我也還不出來了。對不起。'},
+   {w:'sys',t:'違約交割會被券商停權、留下信用紀錄，還可能被求償。'}],
+  choices:[
+   {t:'「我陪你去券商處理。」',fx:{sh:8,stress:4},set:{shHelped:true},after:[{w:'sh',f:'serious',t:'……好。有你在，我比較不怕。'}]},
+   {t:'幫他付 20 萬',cb:'paySh',amt:200000},
+   {t:'保持距離',fx:{sh:-6},after:[{t:'你說了句「加油」，就先下班了。'}]}]},
+ {id:'d23b',day:23,time:815,place:'收盤後・產品企劃部',bg:'office',when:s=>s.gender==='f',lines:[
+   {t:'書衡今天沒來上班。下午，予晴走到你的位子旁邊。'},
+   {w:'yq',f:'worried',t:'你知道書衡的事嗎？他交割款補不出來，明天會被列為違約交割。'},
+   {w:'yq',f:'worried',t:'他不敢跟你說。他怕你看不起他。'},
+   {if:s=>s.lent>0,w:'yq',f:'normal',t:'他之前跟你借的 {lent} 元，應該也……'},
+   {w:'sys',t:'違約交割會被券商停權、留下信用紀錄，還可能被求償。'}],
+  choices:[
+   {t:'去找他，陪他去券商處理',fx:{sh:8,stress:4},set:{shHelped:true},after:[{t:'你在券商門口找到他。他看到你，愣了很久。'},{w:'sh',f:'serious',t:'……你怎麼來了。'}]},
+   {t:'幫他付 20 萬',cb:'paySh',amt:200000},
+   {t:'先不要介入',fx:{sh:-6},after:[{t:'你把訊息打好又刪掉，最後什麼都沒傳。'}]}]},
+ {id:'d24a',day:24,time:545,place:'通勤・捷運上',bg:'phone',lines:[
+   {w:'sys',t:'重大訊息：雲杉電子公告，主要客戶 A 將於下季起轉單，預估營收減少四成。'},
+   {t:'雲杉開盤直接跌停。第 11 天聽到的那句話，成真了。'},
+   {if:s=>s.flags.compliance,w:'kai',t:'（訊息）法遵說我做得對。謝謝你那天提醒我。',fx:{kai:3}}]},
+ {id:'d24b',day:24,time:1140,place:'租屋處',bg:'room',when:s=>s.flags.insider,lines:[
+   {w:'sys',t:'你收到證交所的「異常交易查核通知」：你在重大消息公告前，融券放空了雲杉 5 張。'},
+   {t:'帳戶裡多了 {shortpnl} 元的獲利。你一點也開心不起來。'}],fxEnd:{stress:15}},
+ {id:'d25a',day:25,time:815,place:'會議室',bg:'meeting',lines:[
+   {w:'zheng',t:'……公司決定重整。A 客戶走了，產品企劃部可能會被裁撤。'},
+   {w:'zheng',t:'我爭取到一週。一週內拿出能讓客戶回來的企劃，部門就留下。'}]},
+ {id:'d25b',day:25,time:1150,place:'新明證券門口',bg:'steps',cg:true,lines:[
+   {t:'你在券商門口的台階坐了很久。手上是這個月的對帳單：{eq} 元。'},
+   {if:s=>equity()<900000,t:'一個月前，這裡面是你存了三年的 100 萬。'},
+   {t:'帳戶、家裡、朋友、部門，全部在同一週出事。'},
+   {t:'口袋裡的手機震了一下。是吳正倫：「茶涼了，可以喝了。明天早上來茶水間找我。」'}],
+  choices:[
+   {t:'接下企劃，賭上你在工廠學到的一切',fx:{plan:5,stress:-5},set:{project:true},after:[{t:'你把手上的紙摺好，站了起來。'}]},
+   {t:'「算了，部門沒了就沒了。」',fx:{stress:5},set:{giveUp:true},after:[{t:'你回到家，一整晚都沒有打開電腦。'}]}]},
+
+ /* ===== 第 6 週　大反轉 ===== */
+ {id:'d26a',day:26,time:740,place:'茶水間',bg:'pantry',lines:[
+   {w:'wu',t:'我聽說了。年輕人，你在工廠待了三年，看過幾千片主機板被退貨，對吧？'},
+   {w:'wu',t:'別人看到的是客戶要走。你看到的是什麼？'}],
+  choices:[
+   {t:'「散熱。客戶一直在抱怨散熱。」',cb:'insight',after:[{w:'wu',t:'那就從這裡寫起。'}]},
+   {t:'「……我不知道。」',after:[{w:'wu',t:'那就回去想。想到為止。'}]}]},
+ {id:'d26b',day:26,time:1140,place:'下班後・產品企劃部',bg:'office',lines:[
+   {t:'你把企劃攤在桌上。缺技術驗證，也缺打進客戶的門路。'}],
+  choices:[
+   {t:'請張俊凱和{buddy}一起幫忙',cb:'team'},
+   {t:'自己一個人做完',fx:{plan:2,stress:10},set:{team:0},after:[{t:'你一路寫到凌晨三點。'}]}]},
+ {id:'d27a',day:27,time:600,place:'會議室・提案日',bg:'pitch',cg:s=>s.gender==='m',lines:[
+   {t:'A 客戶的採購總監、鄭經理，還有一整排你沒見過的高層。'},
+   {w:'zheng',t:'開始吧。'}],
+  choices:[
+   {t:'從產線退貨數據講起，提出散熱改良方案',cb:'pitch',strong:true},
+   {t:'強調我們願意降價留住訂單',cb:'pitch',strong:false}]},
+ {id:'d27b',day:27,time:1140,place:'雨後的公司頂樓',bg:'conf',cg:true,when:s=>s.gender==='m'&&s.aff.yq>=55,lines:[
+   {t:'雨剛停。予晴撐著透明傘站在頂樓，夕陽從雲縫裡照下來，遠處掛著一道彩虹。'},
+   {w:'yq',f:'normal',t:'我爸那件事之後，我一直覺得，喜歡一個會碰槓桿的人很危險。'},
+   {w:'yq',f:'shy',t:'可是這一個月，我看著你從谷底爬回來。不是靠賭，是靠你自己。'},
+   {w:'yq',f:'shy',t:'……我可以喜歡你嗎？'}],
+  choices:[
+   {t:'「我也喜歡妳。」',fx:{yq:10},set:{together:true},after:[{w:'yq',f:'smile',t:'……嗯。'},{t:'她把傘收起來，站到你旁邊。'}]},
+   {t:'「我們先當朋友吧。」',fx:{yq:-5},after:[{w:'yq',f:'smile',t:'……好。謝謝你誠實告訴我。'}]}]},
+ {id:'d27c',day:27,time:1140,place:'夕陽下的河濱',bg:'conf',cg:true,when:s=>s.gender==='f'&&s.aff.sh>=55,lines:[
+   {t:'夕陽下的河濱，風很大。書衡說他把股票全賣了，券商的對帳單上，庫存是 0 張。'},
+   {w:'sh',f:'serious',t:'我把股票全賣了。欠的錢，我會一點一點還。'},
+   {w:'sh',f:'serious',t:'這次，我想把力氣用在你身上。'},
+   {w:'sh',f:'normal',t:'……可以嗎？'}],
+  choices:[
+   {t:'「可以。」',fx:{sh:10},set:{together:true},after:[{w:'sh',f:'smug',t:'……太好了。我剛剛緊張到手都在抖。'}]},
+   {t:'「我們先當朋友吧。」',fx:{sh:-5},after:[{w:'sh',f:'normal',t:'……嗯，我懂。謝謝你。'}]}]},
+ {id:'d27d',day:27,time:1140,place:'租屋處',bg:'room',when:s=>s.aff[s.gender==='m'?'yq':'sh']<55,lines:[
+   {t:'提案結束後，你一個人回到家。'},
+   {t:'手機很安靜。這一個月，你好像錯過了某些人。'}]},
+ {id:'d28a',day:28,time:540,place:'產品企劃部',bg:'officeDay',when:s=>s.flags.pitchOK,lines:[
+   {w:'zheng',t:'A 客戶答應了。新一代伺服器的散熱合作，明天正式公告。'},
+   {w:'zheng',t:'這件事在公告前，絕對保密。'},
+   {t:'你是少數知道的人。明天，雲杉的股價會怎麼走，你心裡很清楚。'}],
+  choices:[
+   {t:'不碰雲杉。這是內線消息',fx:{work:2,wu:2},after:[{t:'你關掉看盤 App，回去寫工程時程。'}]},
+   {t:'用全部現金買進雲杉',cb:'insiderBuy'}]},
+ {id:'d28b',day:28,time:540,place:'產品企劃部',bg:'officeDay',when:s=>!s.flags.pitchOK,lines:[
+   {t:'A 客戶一直沒有回覆。'},
+   {w:'zheng',t:'……再等等吧。'}]},
+ {id:'d28c',day:28,time:1140,place:'歡送會',bg:'retire',cg:true,lines:[
+   {t:'吳正倫的退休歡送會。大家一起鼓掌，他眼眶紅了，手上還是那杯茶。'},
+   {w:'wu',t:'這一個月，你看過有人一夜致富，也看過有人一夜之間什麼都沒了。'},
+   {w:'wu',t:'市場會一直在，你要先讓自己一直在。'},
+   {w:'wu',t:'茶涼了。去吧。'}],fxEnd:{wu:5}},
+ {id:'d29a',day:29,time:815,place:'收盤後・產品企劃部',bg:'office',when:s=>s.flags.pitchOK,lines:[
+   {w:'sys',t:'雲杉公告與 A 客戶的新合作，股價漲停。'},
+   {w:'zheng',t:'部門保住了。人事命令下週發布，你升組長。'},
+   {w:'zheng',t:'還有，專案獎金 30 萬，這是你應得的。',do:s=>{s.cash+=300000;s.bonus=300000}}],
+  choices:[
+   {t:'拿 20 萬給媽媽',cb:'mom',amt:200000},
+   {t:'全部存起來',fx:{stress:-5},after:[{t:'你把獎金轉進另一個帳戶，不打算拿來交易。'}]},
+   {t:'全部投入股市',fx:{stress:5},after:[{t:'你看著獎金，心裡已經在想明天要買哪一檔。'}]}]},
+ {id:'d29b',day:29,time:815,place:'收盤後・產品企劃部',bg:'office',when:s=>!s.flags.pitchOK,lines:[
+   {w:'zheng',t:'……對不起。產品企劃部下個月裁撤。'},
+   {w:'zheng',t:'公司會給資遣費。你是個好企劃，不要因為這次就否定自己。',do:s=>{s.cash+=100000;s.bonus=100000}},
+   {w:'sys',t:'資遣費 10 萬元已入帳。'}]},
+ {id:'d30a',day:30,time:815,place:'第一章最後一天',bg:'office',lines:[
+   {t:'第一章的最後一天。你收拾好桌面，看了一眼窗外。'},
+   {if:s=>s.flags.together&&s.gender==='m',w:'yq',f:'smile',t:'週末要不要一起去書店？這次換我請你喝咖啡。'},
+   {if:s=>s.flags.together&&s.gender==='f',w:'sh',f:'smug',t:'下班一起吃飯？這次我請——用薪水，不是用股票賺的。'},
+   {if:s=>!s.flags.together,t:'辦公室的燈一盞一盞熄了。'}]}
+];
+
+
+
+/* ---------- 市場 ---------- */
+const STK=[
+  {c:'SC21',n:'雲杉電子',s:'電子代工',ref:186.5,vol:.022,tech:1},
+  {c:'SC11',n:'青嵐半導體',s:'半導體',ref:612,vol:.018,tech:1},
+  {c:'SC22',n:'松濤電腦',s:'電子代工',ref:94.6,vol:.016,tech:1}
+];
+const DAYDRIFT={1:.006,2:.003,3:.004,4:-.016,5:.002,6:.002,7:-.009,8:.004,9:-.004,10:.005,11:.003,12:-.006,13:.004,14:.006,15:-.002,16:.003,17:.002,18:-.003,19:.002,20:.004,24:.012,25:.006,26:.008,27:.005,28:.006,29:.004,30:.003};
+function dayDrift(day,i){
+  if(day>=21&&day<=23)return -st.crash.d[day-21];
+  const SD={8:{0:.095},12:{0:-.045},17:{0:st.callUp?.04:-.05},24:{0:-.095},29:{0:st.flags.pitchOK?.095:-.02}};
+  const sp=(SD[day]||{})[i];if(sp!=null)return sp;
+  return (DAYDRIFT[day]||0)*(STK[i].tech?1:.4);
+}
+const volMul=(day,i)=>day>=21&&day<=23?1.1:(day===24||day===12)&&i===0?1.6:1;
+const tickOf=p=>p<10?.01:p<50?.05:p<100?.1:p<500?.5:p<1000?1:5;
+const snap=p=>{const t=tickOf(p);return Math.round(Math.round(p/t)*t*100)/100};
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+const PATHS={};
+function pathOf(day,i){
+  const k=day+':'+i;if(PATHS[k])return PATHS[k];
+  const s=STK[i],r=rng(day*7919+i*104729+st.seed),ref=st.ref[i];
+  const D=dayDrift(day,i);
+  const N=CLOSE-OPEN,sig=s.vol*volMul(day,i)/Math.sqrt(N),dr=D*.7/N;
+  const a=new Float64Array(N+1);let x=Math.log(ref)+gauss(r)*.004+D*.3;a[0]=x;
+  for(let t=1;t<=N;t++){x+=dr+sig*gauss(r);a[t]=x}
+  const lo=Math.log(ref*.9),hi=Math.log(ref*1.1);
+  return PATHS[k]=Array.from(a,v=>snap(Math.exp(Math.min(hi,Math.max(lo,v)))));
+}
+const pxAt=(i,m=st.min)=>{const p=pathOf(st.day,i);return m<OPEN?st.ref[i]:p[Math.min(CLOSE,m)-OPEN]};
+const isOpen=()=>st.min>=OPEN&&st.min<CLOSE;
+const inMeeting=()=>st.flags.meeting&&st.day===4&&st.min>=600&&st.min<660;
+
+/* ---------- 狀態 ---------- */
+const KEY='ch1life:v1';
+function mkCrash(){const r=Math.random(),T=r<.4?[.15,.18]:r<.8?[.18,.22]:[.22,.25],tot=T[0]+Math.random()*(T[1]-T[0]);const w=[.42,.33,.25];return{tot,tier:r<.4?'重挫':r<.8?'崩跌':'股災',d:w.map(x=>-Math.log(1-tot)*x)}}
+function fresh(name,gender){return{week:1,crash:mkCrash(),callUp:Math.random()<.5,minEq:1000000,lent:0,base:{aff:{yq:30,sh:30,wu:20,zheng:20,hao:20,mom:60,kai:20},work:50,plan:10,stress:20,eq:1000000},name,gender,seed:Math.floor(Math.random()*1e6),day:1,min:510,cash:1000000,start:1000000,
+  pos:{},ref:STK.map(s=>s.ref),aff:{yq:30,sh:30,wu:20,zheng:20,hao:20,mom:60,kai:20},work:50,plan:10,stress:20,
+  flags:{},done:{},msgs:[],choices:[],eqHist:[1000000],dayStartEq:1000000,fees:0,taxes:0,realized:0,levWarnDay:0,taskDone:false,weekDone:false}}
+let st=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.name)return s}catch(e){}return null}
+const exposure=()=>{let v=0;for(const c in st.pos){const p=st.pos[c];v+=p.qty*pxAt(p.i)}return v};
+const loans=()=>{let v=0;for(const c in st.pos)v+=st.pos[c].loan;return v};
+const shortPnl=()=>st.short?(st.short.px-pxAt(0))*st.short.qty:0;
+const equity=()=>st.cash+exposure()-loans()+shortPnl();
+const lev=()=>{const e=equity();return e>0?exposure()/e:0};
+const love=()=>st.gender==='m'?'yq':'sh';
+
+/* ---------- 效果 ---------- */
+function apply(fx,silent){
+  const shown=[];
+  for(const k in fx){const d=fx[k];
+    if(k in st.aff)st.aff[k]=Math.max(0,Math.min(100,st.aff[k]+d));
+    else st[k]=Math.max(0,Math.min(100,st[k]+d));
+    if(d)shown.push(`${STATN[k]} ${d>0?'+':'−'}${Math.abs(d)}`)}
+  if(!silent)for(const s of shown){const e=document.createElement('span');e.textContent=s;$('vnFx').appendChild(e);setTimeout(()=>e.remove(),2700)}
+  return shown;
+}
+function msg(from,text){st.msgs.unshift({from,text,day:st.day,time:st.min,unread:true})}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2600)}
+
+/* ---------- 視覺小說 ---------- */
+let vn=null;
+const fill=t=>t.replace('{name}',st.name).replace('{eq}',money(equity())).replace('{ret}',pct((equity()-st.start)/st.start)).replace('{lent}',money(st.lent||0)).replace('{shortpnl}',money(st.shortGain||shortPnl())).replace('{buddy}',st.gender==='m'?'書衡':'予晴');
+const okLine=l=>(!l.r||l.r===st.gender)&&(!l.if||l.if(st));
+function openScene(sc){
+  running=false;$('toast').hidden=true;clearTimeout(toast.h);
+  [...sc.lines,...(sc.end||[]),...(sc.choices||[]).flatMap(c=>c.after||[])].forEach(l=>delete l._done);
+  const lines=sc.lines.filter(okLine);
+  vn={sc,q:lines,i:0,stage:'lines'};
+  const bgk=sc.bg,isCg=typeof sc.cg==='function'?sc.cg(st):!!sc.cg,bgs=bgOf(bgk);
+  $('vnBg').style.background=bgs;$('vnBlur').style.background=bgs;$('vn').classList.toggle('cgmode',isCg&&/url\(/.test(bgs));
+  const m=bgs.match(/url\(([^)]+)\)/);$('cgImg').src=m?m[1]:'';
+  $('vnPlace').textContent=`第 ${st.day} 天 ${hm(sc.time)}・${sc.place}`;
+  $('vnWho').innerHTML='';$('vnFx').innerHTML='';
+  $('vn').hidden=false;showLine();$('vnBox').focus();
+}
+function showLine(){
+  const l=vn.q[vn.i];$('vnChoices').innerHTML='';
+  const box=$('vnBox'),tag=$('vnTag');box.className='box';
+  if(!l.w){box.classList.add('narr');tag.hidden=true}
+  else if(l.w==='sys'){box.classList.add('sys');tag.hidden=false;tag.textContent='系統';tag.style.background='#123C39'}
+  else{const p=P[l.w];tag.hidden=false;tag.textContent=p.name;tag.style.background=p.color;
+    if(!(typeof vn.sc.cg==='function'?vn.sc.cg(st):vn.sc.cg)&&(SVG[l.w]||IMG[l.w])){$('vnWho').innerHTML=portrait(l.w,l.f)}
+    $('vnAff').textContent=`${p.name} ♥ ${st.aff[l.w]}`}
+  if(!l.w||l.w==='sys'){const lv=love();$('vnAff').textContent=`${P[lv].name} ♥ ${st.aff[lv]}`}
+  $('vnText').textContent=fill(l.t);
+  if(!l._done&&(l.fx||l.do)){l._done=1;if(l.fx)apply(l.fx);if(l.do)l.do(st)}
+  box.querySelector('.more').hidden=false;
+}
+function advance(){
+  if(!vn||vn.stage==='choose')return;
+  if(vn.i<vn.q.length-1){vn.i++;showLine();return}
+  if(vn.stage==='lines'&&vn.sc.choices){vn.stage='choose';showChoices();return}
+  if(vn.stage!=='end'&&vn.sc.end){vn.stage='end';vn.q=vn.sc.end.filter(okLine);vn.i=0;showLine();return}
+  closeScene();
+}
+function showChoices(){
+  $('vnBox').querySelector('.more').hidden=true;
+  const wrap=$('vnChoices');wrap.innerHTML='';
+  vn.sc.choices.filter(c=>!c.if||c.if(st)).forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=fill(c.t);
+    b.addEventListener('click',()=>choose(c));wrap.appendChild(b);if(!k)setTimeout(()=>b.focus(),0)});
+}
+function choose(c){
+  $('vnChoices').innerHTML='';
+  let after=c.after||[];
+  if(c.cb==='peek'){
+    if(Object.keys(st.pos).length){after=[{t:'你偷偷打開看盤 App。抬頭時，鄭經理正看著你。'},{w:'zheng',t:'手機收起來。我說過一次了。'}];c={...c,fx:{work:-5,zheng:-3,stress:3}}}
+    else{after=[{t:'你瞄了一眼就收起來。截圖上的數字讓你分心了一整場會議。'}];c={...c,fx:{work:-2}}}
+  }
+  if(c.love)c={...c,fx:{...(c.fx||{}),[love()]:c.love}};
+  const take=(amt,okFx,okAfter,noAfter)=>{if(st.cash>=amt){st.cash-=amt;st.out=(st.out||0)+amt;c={...c,fx:okFx};after=okAfter;return true}c={...c,fx:{stress:4}};after=noAfter||[{t:`你打開帳戶：現金只剩 ${money(st.cash)} 元，拿不出來。`}];return false};
+  if(c.cb==='short'){
+    if(!st.flags.account){after=[{t:'你還沒開證券戶。你鬆了一口氣，又有點失落。'}]}
+    else{const px=pathOf(st.day,0)[CLOSE-OPEN];st.short={qty:5000,px};st.flags.insider=true;c={...c,fx:{stress:8}};
+      after=[{t:'隔天一開盤，你打開券商 App，手指停在「融券賣出」上很久，最後還是按了下去。'},{w:'sys',t:`以 ${px} 元融券賣出雲杉電子 5 張。`}]}}
+  if(c.cb==='mom'){if(take(c.amt,{mom:10,stress:-3},[{w:'mom',t:'你……你哪來這麼多錢？'},{w:'mom',t:'……謝謝你。媽一定會還你。'}]))st.flags.momHelped=true}
+  if(c.cb==='lendHao'){if(take(c.amt,{hao:6,stress:4},[{w:'hao',t:'……謝謝。我一定會還。'},{w:'sys',t:`現金減少 ${money(c.amt)} 元。`}]))st.lentHao=c.amt}
+  if(c.cb==='paySh'){if(take(c.amt,{sh:10,stress:6},[{w:'sh',f:'serious',t:'……你為什麼要做到這樣。'},{w:'sys',t:`你幫書衡補了 ${money(c.amt)} 元交割款。`}]))st.flags.shPaid=true}
+  if(c.cb==='insight'){c={...c,fx:st.flags.foreshadow?{plan:10,wu:3}:{plan:3}};if(st.flags.foreshadow)after=[{t:'你想起第 13 天那三頁筆記。所有線索，突然連在一起了。'},{w:'wu',t:'……看來你早就知道答案了。'}]}
+  if(c.cb==='team'){if(st.flags.insider){st.flags.team=1;c={...c,fx:{plan:3}};after=[{w:'kai',t:'……對不起，我不想再跟這間公司的股票扯上關係。'},{t:'張俊凱拒絕了。只有{buddy}答應幫忙。'}]}
+    else{st.flags.team=2;c={...c,fx:{plan:5,kai:3}};after=[{w:'kai',t:'這個……我可以幫你做散熱驗證。這次，我想做對的事。'},{r:'m',w:'sh',f:'serious',t:'我欠你一次。A 客戶的總監，我幫你約。'},{r:'f',w:'yq',f:'smile',t:'成本交給我。數字我最會。'}]}}
+  if(c.cb==='pitch'){const sc=st.plan+st.work*.5+(st.flags.team||0)*8+(st.flags.prepared?5:0)+(c.strong?10:0)-(st.flags.giveUp?10:0);
+    st.pitchScore=Math.round(sc);st.flags.pitchOK=sc>=75;
+    after=st.flags.pitchOK?[{t:'總監看完散熱測試數據，沉默了很久。'},{t:'「……下週，帶你們的工程團隊來我們公司。」'},{w:'zheng',t:'……可以。'}]
+      :[{t:'總監禮貌地點頭，說會帶回去評估。'},{t:c.strong?'你知道，你的準備還差一點。':'降價，是對手也做得到的事。'},{w:'zheng',t:'……我們盡力了。'}];
+    c={...c,fx:st.flags.pitchOK?{work:10,zheng:8}:{stress:6}}}
+  if(c.cb==='insiderBuy'){const p=st.ref[0],lots=Math.floor(st.cash*.95/(p*1000));
+    if(lots<1){after=[{t:'你的現金連一張都買不起。也許這是好事。'}]}
+    else{const amt=p*lots*1000,fee=Math.max(20,Math.floor(amt*.001425));st.cash-=amt+fee;st.fees+=fee;
+      const pos=st.pos.SC21||(st.pos.SC21={i:0,qty:0,avg:0,loan:0,today:0});pos.avg=(pos.avg*pos.qty+amt)/(pos.qty+lots*1000);pos.qty+=lots*1000;pos.today+=lots*1000;
+      st.flags.insider28=true;c={...c,fx:{stress:10}};after=[{w:'sys',t:`以 ${p} 元買進雲杉電子 ${lots} 張。`},{t:'下單的那一刻，你想起了吳正倫的茶。'}]}}
+  if(c.cb==='lend'){
+    if(st.cash>=c.amt){st.cash-=c.amt;st.out=(st.out||0)+c.amt;st.lent=(st.lent||0)+c.amt;c={...c,fx:{sh:c.amt>=200000?5:2,stress:3}};
+      after=[{w:'sh',f:'serious',t:'……謝了。我欠你一次。'},{w:'sys',t:`現金減少 ${money(c.amt)} 元。書衡說週五還。`}]}
+    else{c={...c,fx:{sh:-1}};after=[{t:`你打開帳戶：現金只剩 ${money(st.cash)} 元，借不出來。`},{w:'sh',f:'serious',t:'……沒關係，是我不好意思開口。'}]}
+  }
+  if(c.fx)apply(c.fx);
+  if(c.set)Object.assign(st.flags,c.set);
+  st.choices.push({day:st.day,place:vn.sc.place,t:c.t});
+  vn.stage='after';vn.q=after.filter(okLine);
+  if(!vn.q.length){vn.q=[{t:'……'}]}
+  vn.i=0;showLine();
+}
+function closeScene(){
+  const sc=vn.sc;st.done[sc.id]=true;if(sc.set)Object.assign(st.flags,sc.set);
+  if(sc.fxEnd){const sh=apply(sc.fxEnd,true);if(sh.length)setTimeout(()=>toast(sh.join('　')),50)}
+  vn=null;$('vn').hidden=true;
+  if(sc.id==='d5b'){endDay();return}
+  save();render();
+  if(isOpen()&&!pendingNow())running=true;
+}
+$('vnBox').addEventListener('click',advance);
+$('vnRot').addEventListener('click',e=>{e.stopPropagation();$('cgFull').hidden=false});
+$('cgFull').addEventListener('click',()=>{$('cgFull').hidden=true});
+/* 背景圖預先載入 */
+setTimeout(()=>{const q=[...Object.values(BGIMG),...Object.values(IMG),...Object.values(FACES).flatMap(o=>Object.values(o))];let n=0;const go=()=>{if(n>=q.length)return;const i=new Image();i.onload=i.onerror=go;i.src=q[n++]};go();go()},1500);
+document.addEventListener('keydown',e=>{if($('vn').hidden||!vn||vn.stage==='choose')return;if(e.key===' '||e.key==='Enter'){e.preventDefault();advance()}});
+
+/* ---------- 時間 ---------- */
+let running=false,speed=1,acc=0;
+const todays=()=>S.filter(s=>s.day===st.day&&(!s.when||s.when(st)));
+const nextScene=()=>todays().find(s=>!st.done[s.id]);
+const pendingNow=()=>{const n=nextScene();return n&&n.time<=st.min?n:null};
+function goTo(m){
+  st.min=m;const n=pendingNow();if(n){running=false;openScene(n)}render();
+}
+function jumpNext(){
+  const n=nextScene();if(!n){endDay();return}
+  if(st.min<OPEN&&n.time>OPEN&&st.flags.account){st.min=OPEN;running=true;toast('09:00 開盤。行情開始跳動，劇情會在時間到時自動開始。');render();return}
+  goTo(Math.max(st.min,n.time));
+}
+function endDay(){
+  running=false;
+  const e=equity();
+  // 收盤價帶到明天
+  const close=STK.map((s,i)=>pathOf(st.day,i)[CLOSE-OPEN]);
+  for(const c in st.pos){const P=st.pos[c];if(!P.loan)continue;const ratio=P.qty*close[P.i]/P.loan;
+    if(ratio<1.3&&(P.call||ratio<1.1)){st.cash+=P.qty*close[P.i]-P.loan;delete st.pos[c];st.flags.liquidated=true;apply({stress:20},true);msg('sys',`斷頭通知：${STK[P.i].n} 融資維持率 ${(ratio*100).toFixed(0)}%，追繳後仍未回到 130%，券商已強制賣出。`)}
+    else if(ratio<1.3){P.call=true;st.flags.marginCall=true;apply({stress:8},true);msg('sys',`追繳通知：${STK[P.i].n} 融資維持率 ${(ratio*100).toFixed(0)}%，低於 130%。明天收盤前沒有回到 130% 以上（可以賣出部分持股），就會被斷頭。`)}
+    else P.call=false}
+  if(st.short&&st.day>=24){const g=(st.short.px-close[0])*st.short.qty;st.cash+=g;st.shortGain=g;st.short=null}
+  st.ref=close;
+  for(const c in st.pos)st.pos[c].today=0;
+  const dayRet=(e-st.dayStartEq)/st.dayStartEq;
+  if(dayRet<-.1){apply({stress:15},true);msg(love(),love()==='yq'?'今天看到大盤……你還好嗎？想聊的話我在。':'欸，今天還撐得住嗎？晚點打給你。')}
+  if(st.flags.group)apply({stress:2},true);
+  st.eqHist.push(equity());st.minEq=Math.min(st.minEq||st.start,equity()+(st.out||0)-(st.bonus||0));
+  if(st.day%5===0){st.weekDone=st.day/5;save();if(st.day===30)showEnding();else showSummary();return}
+  st.day++;st.min=510;st.dayStartEq=e;
+  if(st.flags.accountTomorrow){st.flags.account=true;st.flags.accountTomorrow=false;msg('sys','證券戶開戶完成，今天起可以下單。')}
+  if(st.flags.group)msg('hao',['今天這檔會噴，跟上！！','早盤先空再多，懂的就懂','群組今天戰績 +32%，你還在上班？'][st.day%3]);
+  save();toast(`第 ${st.day} 天（${wd(st.day)}）早安。`);render();
+}
+function tick(dt){
+  if(!running||!$('vn').hidden||!isOpen())return;
+  acc+=dt*speed;
+  while(acc>=500){acc-=500;st.min++;
+    const n=pendingNow();if(n){running=false;openScene(n);break}
+    if(st.min>=CLOSE){running=false;break}}
+  if(view==='trade'||view==='home')renderLive();
+}
+let last=performance.now();
+function frame(now){tick(now-last);last=now;requestAnimationFrame(frame)}
+$('bSpeed').addEventListener('click',()=>{speed=speed===1?5:speed===5?15:1;$('bSpeed').textContent=speed+'×';toast(`時間速度 ${speed}×（每 0.5 秒前進 ${speed} 分鐘）`)});
+
+/* ---------- 交易 ---------- */
+let sel=0,lots=1,margin=false;
+function trade(side){
+  if(!st.flags.account){toast('還沒開戶，第 1 天晚上可以開。');return}
+  if(!isOpen()){toast('現在不是交易時間（09:00–13:30）。');return}
+  const s=STK[sel],p=pxAt(sel),sh=lots*1000,amt=p*sh,fee=Math.max(20,Math.floor(amt*.001425));
+  const pos=st.pos[s.c]||(st.pos[s.c]={i:sel,qty:0,avg:0,loan:0,today:0});
+  if(side==='B'){
+    const loan=margin?Math.round(amt*.6):0,need=amt-loan+fee;
+    if(need>st.cash){toast(`現金不足：需要 ${money(need)} 元。`);return}
+    st.cash-=need;pos.avg=(pos.avg*pos.qty+amt)/(pos.qty+sh);pos.qty+=sh;pos.loan+=loan;pos.today+=sh;st.fees+=fee;
+    toast(`${margin?'融資':'現股'}買進 ${s.n} ${lots} 張 @ ${p}　手續費 ${fee}`);
+  }else{
+    if(pos.qty<sh){toast(`庫存不足：${s.n} 只有 ${pos.qty/1000} 張。`);if(!pos.qty)delete st.pos[s.c];return}
+    const dt=Math.min(sh,pos.today),tax=Math.floor(dt*p*.0015+(sh-dt)*p*.003);
+    const repay=Math.round(pos.loan*sh/pos.qty);
+    st.cash+=amt-fee-tax-repay;st.realized+=(p-pos.avg)*sh;st.fees+=fee;st.taxes+=tax;
+    pos.loan-=repay;pos.qty-=sh;pos.today=Math.max(0,pos.today-sh);
+    toast(`賣出 ${s.n} ${lots} 張 @ ${p}　費稅 ${fee+tax}`);
+    if(!pos.qty)delete st.pos[s.c];
+  }
+  if(inMeeting()){apply({work:-5,zheng:-3},true);toast('會議中下單，被鄭經理看到了：工作表現 −5');msg('zheng','開會的時候，手機收起來。')}
+  const L=lev();
+  if(L>1.6&&st.levWarnDay!==st.day){st.levWarnDay=st.day;
+    if(st.gender==='m'){apply({yq:-2,sh:1},true);msg('yq','你現在的部位……是不是有點大？')}
+    else{apply({sh:2,yq:-1},true);msg('sh','這才對嘛！有魄力！')}
+    msg(st.gender==='m'?'sh':'yq',st.gender==='m'?'這才對嘛！有魄力！':'融資的維持率記得每天看。我不想再看到誰被斷頭。')}
+  save();render();
+}
+
+/* ---------- 畫面 ---------- */
+let view='home';
+const TABS=[['home','首頁','<path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z"/>'],['trade','交易','<path d="M4 18 L9 12 L13 15 L20 7"/><path d="M15 7 H20 V12"/>'],['co','公司','<path d="M5 20 V6 L12 3 L19 6 V20 Z M9 10 H10 M14 10 H15 M9 14 H10 M14 14 H15"/>'],['people','人物','<circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19 C3 15 6 13 9 13 C12 13 15 15 15 19 M14 19 C14 16 16 14.5 18 14.5 C20 14.5 21.5 16 21.5 18.5"/>'],['cal','行事曆','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10 H20 M9 3 V7 M15 3 V7"/>']];
+function renderTabs(){
+  const unread=st.msgs.filter(m=>m.unread).length;
+  $('tabs').innerHTML=TABS.map(([k,l,d])=>`<button type="button" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${l}${k==='home'&&unread?`<span class="badge">${unread}</span>`:''}</button>`).join('');
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render()}});
+function header(){
+  $('tDay').textContent=`第 ${st.day} 天（${wd(st.day)}）`;
+  $('tClock').textContent=hm(st.min);
+  const m=$('tMkt');
+  if(inMeeting()){m.textContent='開會中';m.className='mkt open'}
+  else if(isOpen()){m.textContent=running?'盤中 ▶':'盤中 ‖';m.className='mkt open'}
+  else{m.textContent=st.min<OPEN?'盤前':'收盤';m.className='mkt'}
+}
+function eqSpark(){
+  const h=[...st.eqHist];if(isOpen()||st.min>=CLOSE)h.push(equity());
+  if(h.length<2)h.push(h[0]);
+  const lo=Math.min(...h),hi=Math.max(...h),span=hi-lo||1,W=330,H=44;
+  const pts=h.map((v,i)=>`${(i/(h.length-1)*W).toFixed(1)},${(H-4-(v-lo)/span*(H-8)).toFixed(1)}`).join(' ');
+  const up=h[h.length-1]>=h[0];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px" role="img" aria-label="淨值走勢"><polyline points="${pts}" fill="none" stroke="${up?'#C0303A':'#1F8A5B'}" stroke-width="2"/></svg>`;
+}
+function bar(label,v,color){return `<div class="bar"><span class="lbl">${label} ${v}</span><div class="track"><i style="width:${v}%;background:${color}"></i></div></div>`}
+function home(){
+  const e=equity(),r=(e-st.start)/st.start,n=nextScene(),L=lev();
+  const msgs=st.msgs.slice(0,6);
+  return `
+  <section class="card">
+    <div class="row"><div><span class="lbl">帳戶淨值（練習與人生共用）</span><div class="big num" id="hEq">${money(e)}</div></div>
+    <span class="num ${r>=0?'up':'down'}" style="font-weight:700" id="hRet">${pct(r)}</span></div>
+    ${eqSpark()}
+    <div class="bars">${bar('壓力',st.stress,'#D9822B')}${bar('工作表現',st.work,'#2F6F6A')}${bar('企劃力',st.plan,'#4A6AA8')}</div>
+    <div class="row lbl"><span>現金 <b class="num" style="color:var(--ink)">${money(st.cash)}</b></span><span>槓桿 <b class="num" style="color:${L>1.6?'var(--up)':'var(--ink)'}">${L.toFixed(2)}×</b></span></div>
+  </section>
+  ${inMeeting()?`<div class="alert"><b>10:00–11:00　部門會議進行中</b>這段時間下單，鄭經理會注意到（工作表現 −5）。</div>`:''}
+  <section class="next">
+    <div><span class="lbl">${n?'下一段 '+hm(n.time):'今天的事件都結束了'}</span><b>${n?n.place:'結束第 '+st.day+' 天'}</b></div>
+    <button class="btn light" type="button" id="bNext">${n?(n.time<=st.min?'開始':'前往'):'結束今天'}</button>
+  </section>
+  ${isOpen()?`<button class="btn ghost" type="button" id="bRun">${running?'暫停盤中時間':'讓盤中時間繼續走'}</button>`:''}
+  ${st.flags.goalMom?goalCard():''}
+  ${st.short?`<div class="alert"><b>融券放空雲杉 5 張</b>目前損益 ${sgn(shortPnl())} 元。這筆交易建立在未公開消息上。</div>`:''}
+  ${st.lent?`<div class="alert"><b>借給書衡 ${money(st.lent)} 元</b>他說週五獎金下來就還。這筆錢不算在你的淨值裡。</div>`:''}
+  <section class="card"><h2>訊息</h2>${msgs.length?msgs.map(msgRow).join(''):'<p class="note">還沒有新訊息。開戶、加入群組或交易後，同事和朋友會傳訊息給你。</p>'}</section>
+  <p class="note">展示版用「前往」推進時間；正式版的遊戲日與現實的台股交易日同步，只有真的開盤時行情才會動。<a href="${FULL_SIM}" >完整當沖盤面</a></p>`;
+}
+function goalCard(){const e=equity(),v=Math.min(1,e/1300000);return `<section class="card"><div class="row"><h2>目標：給媽媽 30 萬</h2><span class="lbl">期限第 19 天</span></div><div class="track" style="height:8px"><i style="width:${(v*100).toFixed(0)}%;background:#C8553D"></i></div><span class="lbl">淨值超過 130 萬，才不會動到原本的生活費</span></section>`}
+function msgRow(m,i){const p=m.from==='sys'?{name:'系統',color:'#2F6F6A',ini:'系'}:P[m.from];
+  return `<button class="msg" type="button" data-m="${i}"><span class="av" style="background:${p.color}">${p.ini}</span><span class="t"><b style="font-size:14px">${p.name}</b><span>${m.text}</span></span>${m.unread?'<span class="dot">1</span>':''}</button>`}
+
+function tradeView(){
+  const s=STK[sel],p=pxAt(sel),ref=st.ref[sel],ch=(p-ref)/ref;
+  const pos=st.pos[s.c];
+  return `
+  <div class="chips" role="group" aria-label="選擇股票">${STK.map((x,i)=>`<button class="chip" type="button" data-s="${i}" aria-pressed="${i===sel}">${x.n} ${x.c}</button>`).join('')}</div>
+  <section class="card">
+    <div class="quote"><div><span class="lbl">${s.c} · ${s.s} · 參考價 <span class="num">${ref}</span></span><div class="px num ${ch>0?'up':ch<0?'down':''}" id="qPx">${p}</div></div>
+    <span class="num ${ch>0?'up':ch<0?'down':''}" style="font-weight:700" id="qCh">${pct(ch)}</span></div>
+    <svg class="spark" id="qSpark" viewBox="0 0 330 110" role="img" aria-label="今日走勢">${sparkPath()}</svg>
+    <div class="row lbl"><span>09:00</span><span>${isOpen()?'盤中':st.min<OPEN?'尚未開盤':'已收盤'}</span><span>13:30</span></div>
+  </section>
+  ${inMeeting()?`<div class="alert"><b>現在在開會</b>下單會被鄭經理看到。</div>`:''}
+  <section class="card">
+    <div class="row"><span class="lbl">張數（1 張 = 1,000 股）</span><span class="lbl">約 <b class="num" style="color:var(--ink)">${money(p*lots*1000)}</b> 元</span></div>
+    <div class="stepper"><button type="button" data-l="-1" aria-label="減少一張">−</button><output class="num">${lots}</output><button type="button" data-l="1" aria-label="增加一張">+</button></div>
+    <label class="toggle"><input type="checkbox" id="cMargin" ${margin?'checked':''}> 融資買進（自備 4 成，借 6 成）</label>
+    <div class="split"><button class="btn buy" type="button" data-t="B" ${!st.flags.account?'disabled':''}>買進</button><button class="btn sell" type="button" data-t="S" ${!st.flags.account?'disabled':''}>賣出</button></div>
+    ${!st.flags.account?'<p class="note">還沒開戶。第 1 天晚上的劇情可以開戶。</p>':''}
+  </section>
+  <section class="card"><h2>庫存與帳戶</h2>${posTable()}
+    <div class="kv"><div><span class="lbl">淨值</span><b class="num" id="aEq">${money(equity())}</b></div><div><span class="lbl">現金</span><b class="num">${money(st.cash)}</b></div>
+    <div><span class="lbl">融資借款</span><b class="num">${money(loans())}</b></div><div><span class="lbl">槓桿</span><b class="num" id="aLev">${lev().toFixed(2)}×</b></div>
+    <div><span class="lbl">已付手續費</span><b class="num">${money(st.fees)}</b></div><div><span class="lbl">已付證交稅</span><b class="num">${money(st.taxes)}</b></div></div>
+  </section>
+  ${isOpen()?`<button class="btn ghost" type="button" id="bRun">${running?'暫停盤中時間':'讓盤中時間繼續走'}</button>`:''}
+  <p class="note">手續費 0.1425%（最低 20 元）；證交稅賣出 0.3%，當天買賣的部分 0.15%。<a href="${FULL_SIM}" >完整當沖盤面（期貨、外匯、條件單）</a></p>`;
+}
+function sparkPath(){
+  const p=pathOf(st.day,sel),ref=st.ref[sel],end=Math.max(0,Math.min(CLOSE,st.min)-OPEN);
+  const lo=ref*.96,hi=ref*1.04,W=330,H=110,N=CLOSE-OPEN,y=v=>(H-6-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*(H-12)).toFixed(1);
+  let s=`<line x1="0" x2="${W}" y1="${y(ref)}" y2="${y(ref)}" stroke="#C9C2B6" stroke-dasharray="3 3"/>`;
+  if(st.min>=OPEN){const pts=[];for(let t=0;t<=end;t+=2)pts.push(`${(t/N*W).toFixed(1)},${y(p[t])}`);
+    const last=p[end];s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${last>=ref?'#C0303A':'#1F8A5B'}" stroke-width="1.8"/><circle cx="${(end/N*W).toFixed(1)}" cy="${y(last)}" r="3.5" fill="${last>=ref?'#C0303A':'#1F8A5B'}"/>`}
+  return s;
+}
+function posTable(){
+  const rows=Object.values(st.pos);if(!rows.length)return '<p class="note">目前沒有庫存。</p>';
+  return `<div style="overflow-x:auto"><table><thead><tr><th>股票</th><th>張數</th><th>均價</th><th>現價</th><th>損益</th></tr></thead><tbody>${rows.map(p=>{const s=STK[p.i],px=pxAt(p.i),pl=(px-p.avg)*p.qty;
+    return `<tr><td>${s.n}${p.loan?' <span class="lbl">融資</span>':''}</td><td class="num">${p.qty/1000}</td><td class="num">${p.avg.toFixed(2)}</td><td class="num">${px}</td><td class="num ${pl>=0?'up':'down'}">${sgn(pl)}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+const REV=[[3.12,3.05,3.40,3.36,3.52,3.48,3.61,3.70,3.66,3.82,3.90,4.10],[3.20,3.15,3.55,3.58,3.83,3.86,4.08,4.27,4.30,4.58,4.76,5.13]];
+const MON=['11月','12月','1月','2月','3月','4月','5月','6月','7月','8月','9月','10月'];
+function coView(){
+  const yoy=REV[1].map((v,i)=>v/REV[0][i]-1);
+  const W=330,H=150,mx=5.4,bw=W/12;
+  const bars=REV[1].map((v,i)=>`<rect x="${(i*bw+3).toFixed(1)}" y="${(H-22-v/mx*(H-34)).toFixed(1)}" width="${(bw-6).toFixed(1)}" height="${(v/mx*(H-34)).toFixed(1)}" rx="2" fill="${i>=9?'#2F6F6A':'#9CC0BB'}"/>`).join('')
+   +MON.map((m,i)=>i%2===1?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H-6}" font-size="10" text-anchor="middle" fill="#5E5A54">${m}</text>`:'').join('');
+  const task=st.flags.taskRevenue&&!st.taskDone;
+  return `
+  <section class="card"><div class="row"><h2 style="font-family:var(--f-display);font-size:22px">雲杉電子</h2><span class="lbl">SC21 · 電子代工 · 總部內湖</span></div>
+    <p class="note" style="color:#3C3A36">替雲端客戶代工伺服器主機板。最大客戶「A 客戶」占營收約四成，是公司最大的機會，也是最大的風險。</p></section>
+  <section class="card"><h2>月營收（億元，近 12 個月）</h2>
+    <svg class="rev" viewBox="0 0 ${W} ${H}" role="img" aria-label="雲杉電子近 12 個月月營收，逐月走高">${bars}</svg>
+    <div style="overflow-x:auto"><table><thead><tr><th>月份</th><th>今年</th><th>去年</th><th>年增率</th></tr></thead><tbody>${[9,10,11].map(i=>`<tr><td>${MON[i]}</td><td class="num">${REV[1][i].toFixed(2)}</td><td class="num">${REV[0][i].toFixed(2)}</td><td class="num up">${pct(yoy[i])}</td></tr>`).join('')}</tbody></table></div>
+  </section>
+  ${task?`<section class="card"><h2>任務：讀懂月營收</h2><p class="note" style="color:#3C3A36">吳正倫問你：雲杉最近三個月的年增率，是什麼趨勢？</p>
+    <div class="quiz">${[['a','持續加速：一個月比一個月成長得更快'],['b','持續減速：成長越來越慢'],['c','差不多持平']].map(([k,t])=>`<button class="btn ghost" type="button" data-q="${k}" style="text-align:left">${t}</button>`).join('')}</div></section>`
+   :st.taskDone?`<section class="card"><h2>任務完成</h2><p class="note">年增率從 ${pct(yoy[9])} 加速到 ${pct(yoy[11])}。吳正倫：「營收加速，市場也看得到。好消息常常早就在股價裡了。」</p></section>`
+   :`<p class="note">第 2 天中午遇到吳正倫後，會解鎖「讀懂月營收」任務。</p>`}`;
+}
+function peopleView(){
+  const keys=st.gender==='m'?['yq','sh','wu','zheng','hao','kai','mom']:['sh','yq','wu','zheng','hao','kai','mom'];
+  const me=`<section class="card"><div class="person"><div class="thumb" style="background:#E6EAEE">${portrait(st.gender==='m'?'mc_m':'mc_f')}</div><div class="info"><div class="row"><b style="font-size:16px">${st.name}（你）</b><span class="lbl">產品企劃部</span></div><p>26 歲，剛從桃園廠調到總部。在產線待了三年，看得懂製程和客戶真正的痛點；對股票還一竅不通。</p><span class="quoteline">工作表現 ${st.work}　企劃力 ${st.plan}　壓力 ${st.stress}</span></div></div></section>`;
+  return `<h2 style="margin:2px 2px 0;font-size:18px">人物</h2>`+me+keys.map(k=>{const p=P[k],lv=k===love();
+    return `<section class="card"><div class="person"><div class="thumb" style="background:${p.tint}">${portrait(k)}</div>
+    <div class="info"><div class="row"><b style="font-size:16px">${p.name}</b><span class="lbl">${p.role}${lv?' · 攻略':''}</span></div>
+    <div class="row" style="align-items:center"><div class="track" style="flex:1"><i style="width:${st.aff[k]}%;background:${p.color}"></i></div><b class="num" style="color:${p.color};font-size:13px">♥ ${st.aff[k]}</b></div>
+    <p>${p.pers}</p><span class="quoteline">口頭禪 ${p.catch}　喜歡：${p.likes}</span></div></div></section>`}).join('');
+}
+const SCHED=['報到','買你看得懂的公司','當沖群組的邀請','會議中的通知','予晴父親的往事','大客戶來訪','茶杯裡的利率','月營收年增 25%','借我 20 萬','週五晚上','喝醉的學長','轉單傳聞','新產品企劃','+60 萬的截圖','你最近壓力很大嗎','法說會投影片','法說會','除息日','媽媽的店','存錢計畫與放手一搏','全球急跌','爆倉的電話','違約交割','轉單成真','谷底','企劃書','提案日與告白','反轉','升遷與獎金','結局'];
+function calView(){
+  let h='';for(let w=0;w<6;w++){h+=`<section class="card"><h2>第 ${w+1} 週</h2>`;
+    for(let d=w*5+1;d<=w*5+5;d++){const lock=d>st.day+2,now=d===st.day;
+      h+=`<div class="day ${now?'now':''} ${lock?'lock':''}"><span class="d">第 ${d} 天</span><span>${lock?'？？？':SCHED[d-1]}${d===8&&!lock?'　<span class="lbl">月營收公布</span>':''}</span></div>`}
+    h+='</section>'}
+  return `<p class="note">第一章共 30 天。日期越近的事件越早揭曉。</p>`+h;
+}
+function render(){
+  header();renderTabs();
+  const v=$('view');
+  v.innerHTML=view==='home'?home():view==='trade'?tradeView():view==='co'?coView():view==='people'?peopleView():calView();
+}
+function renderLive(){
+  header();
+  if(view==='trade'){const p=pxAt(sel),ref=st.ref[sel],ch=(p-ref)/ref,c=ch>0?'up':ch<0?'down':'';
+    const a=$('qPx');if(a){a.textContent=p;a.className='px num '+c;$('qCh').textContent=pct(ch);$('qCh').className='num '+c;$('qSpark').innerHTML=sparkPath();$('aEq').textContent=money(equity());$('aLev').textContent=lev().toFixed(2)+'×'}}
+  if(view==='home'){const a=$('hEq');if(a){const e=equity(),r=(e-st.start)/st.start;a.textContent=money(e);$('hRet').textContent=pct(r);$('hRet').className='num '+(r>=0?'up':'down')}}
+}
+$('view').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='bNext')return jumpNext();
+  if(t.id==='bRun'){running=!running;return render()}
+  if(t.dataset.s!=null){sel=+t.dataset.s;return render()}
+  if(t.dataset.l){lots=Math.max(1,Math.min(50,lots+ +t.dataset.l));return render()}
+  if(t.dataset.t)return trade(t.dataset.t);
+  if(t.dataset.m!=null){const m=st.msgs[+t.dataset.m];m.unread=false;const p=m.from==='sys'?'系統':P[m.from].name;toast(`${p}：${m.text}`);save();return render()}
+  if(t.dataset.q){if(t.dataset.q==='a'){st.taskDone=true;apply({plan:5,wu:2},true);toast('答對了！企劃力 +5、吳正倫 好感 +2')}else toast('再看一次年增率那一欄：數字一個月比一個月大。');save();return render()}
+});
+$('view').addEventListener('change',e=>{if(e.target.id==='cMargin'){margin=e.target.checked}});
+
+/* ---------- 開場與週報 ---------- */
+let pickG='m';
+const DEFNAME={m:'陳柏宇',f:'林若瑄'};
+function heroHTML(){return `${portrait(pickG==='m'?'mc_m':'mc_f')}${portrait(pickG==='m'?'yq':'sh')}`}
+function showStart(){
+  $('start').hidden=false;
+  $('startIn').innerHTML=`
+   <a href="/" class="homeback">← 回 Stock Coffee</a>
+   <div class="hero" id="hero">${heroHTML()}</div>
+   <div><span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">股市物語　第一章</span><h1 class="title">上市公司的新人</h1></div>
+   <p class="note" style="color:#3C3A36">你剛從工廠調到上市公司「雲杉電子」的總部，第一次開了證券戶。身邊有人靠槓桿暴富，也有人因此失去一切。這六週，你會認識改變你人生的人，也會經歷一場股災。</p>
+   <form id="fStart" style="display:flex;flex-direction:column;gap:14px">
+     <div class="field"><label for="iName">你的名字</label><input id="iName" maxlength="8" value="${DEFNAME[pickG]}" autocomplete="off"></div>
+     <div class="field"><label>性別（會走不同的劇情路線）</label><div class="seg" role="group">
+       <button type="button" data-g="m" aria-pressed="${pickG==='m'}">男性<small>林予晴路線</small></button>
+       <button type="button" data-g="f" aria-pressed="${pickG==='f'}">女性<small>沈書衡路線</small></button></div></div>
+     <button class="btn primary" type="submit">開始第一章</button>
+   </form>
+   <p class="note">完整收錄第一章 30 天。所有公司與人物皆為虛構，不構成投資建議。</p>`;
+  $('startIn').querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{pickG=b.dataset.g;
+    $('startIn').querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===pickG));
+    $('hero').innerHTML=heroHTML();
+    const n=$('iName');if(Object.values(DEFNAME).includes(n.value))n.value=DEFNAME[pickG]}));
+  $('fStart').addEventListener('submit',e=>{e.preventDefault();const name=($('iName').value||'').trim()||DEFNAME[pickG];
+    st=fresh(name,pickG);for(const k in PATHS)delete PATHS[k];save();$('start').hidden=true;$('startIn').innerHTML='';view='home';render();jumpNext()});
+}
+const WEEKT={1:'報到與開戶',2:'月營收',3:'傳聞',4:'法說會與除息',5:'絕境'};
+const PREV={1:'大客戶 A 要來公司，簡報由你開場。雲杉即將公布月營收，而有人會開口跟你借錢。',2:'部門聚餐後，喝醉的張俊凱說出一個不該說的消息。',3:'法說會、除息，還有媽媽打來的一通電話。',4:'全球股市即將連跌三天。你的帳戶，撐得住嗎？',5:'最後一週。部門只剩七天，你手上只有你在工廠學到的東西。'};
+function snapshot(){return{aff:{...st.aff},work:st.work,plan:st.plan,stress:st.stress,eq:equity()}}
+function showSummary(){
+  running=false;const w=st.weekDone,b=st.base,e=equity(),r=(e-b.eq)/b.eq,lv=love();
+  const d=(k)=>{const now=k in st.aff?st.aff[k]:st[k],was=k in st.aff?b.aff[k]:b[k],v=now-was;return `<b class="num ${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v}</b><span class="lbl">目前 ${now}</span>`};
+  const ch=st.choices.filter(c=>c.day>(w-1)*5&&c.day<=w*5);
+  $('sum').hidden=false;
+  $('sumIn').innerHTML=`
+   <span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">第 ${w} 週結束</span>
+   <h1 class="title" style="font-size:28px">${WEEKT[w]}</h1>
+   <section class="card"><span class="lbl">淨值（本週變化）</span><div class="row"><span class="big num">${money(e)}</span><span class="num ${r>=0?'up':'down'}" style="font-weight:700">${pct(r)}</span></div>${eqSpark()}
+     <div class="row lbl"><span>累計手續費＋證交稅</span><b class="num" style="color:var(--ink)">${money(st.fees+st.taxes)}</b></div>
+     ${st.lent?`<div class="row lbl"><span>借給書衡、還沒拿回來</span><b class="num" style="color:var(--up)">${money(st.lent)}</b></div>`:''}</section>
+   <section class="card"><h2>這一週的變化</h2><div class="kv">
+     <div><span class="lbl">${P[lv].name} 好感</span>${d(lv)}</div><div><span class="lbl">${P[lv==='yq'?'sh':'yq'].name} 好感</span>${d(lv==='yq'?'sh':'yq')}</div>
+     <div><span class="lbl">工作表現</span>${d('work')}</div><div><span class="lbl">企劃力</span>${d('plan')}</div>
+     <div><span class="lbl">壓力</span>${d('stress')}</div><div><span class="lbl">媽媽 好感</span>${d('mom')}</div></div></section>
+   <section class="card"><h2>你的選擇</h2>${ch.map(c=>`<div class="day"><span class="d">第 ${c.day} 天</span><span>${c.t}</span></div>`).join('')}</section>
+   <section class="card"><h2>第 ${w+1} 週預告</h2><p class="note" style="color:#3C3A36">${PREV[w]}</p></section>
+   <button class="btn primary" type="button" id="bCont">繼續第 ${w+1} 週</button>
+   <button class="btn ghost" type="button" id="bReplay">從第 1 天重玩（可換性別）</button>
+   <button class="btn ghost" type="button" id="bBack">回到首頁看看</button>`;
+  if($('bCont'))$('bCont').addEventListener('click',()=>{$('sum').hidden=true;st.weekDone=0;st.base=snapshot();st.day=w*5+1;st.min=510;st.dayStartEq=equity();
+    if(st.flags.group&&st.day<22)msg('hao',['新的一週！準備噴！','這週大盤會漲，跟上！','我加碼了，你呢？','這週一定要賺回來！'][w-1]||'衝！');save();toast(`第 ${st.day} 天（一）早安。`);render()});
+  $('bReplay').addEventListener('click',()=>{$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}pickG=st.gender;showStart()});
+  $('bBack').addEventListener('click',()=>{$('sum').hidden=true;render()});
+}
+
+/* ---------- 結局 ---------- */
+function pickEnding(){
+  const e=equity(),r=(e-st.start)/st.start,f=st.flags,m=st.gender==='m',ok=f.pitchOK,low=(st.minEq-st.start)/st.start;
+  if(f.insider||f.insider28)return{k:'被傳喚',d:'證交所與檢調的約談通知寄到了家裡。你用未公開消息做的那筆交易，成了起訴書上的證據。內線交易可處三年以上、十年以下有期徒刑，賺到的每一塊錢都要吐回來。'};
+  if((f.liquidated||e<200000)&&!ok)return{k:'斷頭',d:'券商強制賣出的那天，你終於懂了予晴父親的故事。部門也沒了。你得從頭開始，而這次，你知道槓桿的代價。'};
+  if(ok&&low<=-.2)return{k:'谷底的企劃書',d:'帳戶曾經跌到谷底，是工作讓你站了回來。救了你的不是哪一筆交易，是你在工廠看過的那幾千片主機板。'};
+  if(m&&f.together&&ok)return{k:'雨後的第一份存款',d:'你們一起把每個月的存款畫成一條線。那條線上升得很慢，但從來沒有斷頭過。'};
+  if(!m&&f.together&&(f.shHelped||f.shPaid))return{k:'一起把債還完',d:'不是童話。書衡還有一筆債要還，你們每個月都在記帳。但兩個人，比一個人撐得久。'};
+  if(!m&&f.together)return{k:'把力氣用在對的地方',d:'書衡把股票全賣了，你們約好：以後下班不看盤，只吃飯。'};
+  if(m&&(f.shHelped||f.shPaid))return{k:'兄弟',d:'書衡把最後一張股票賣掉，請你吃了一碗麵。他說：「欠你的，我一定還。」你相信他。'};
+  if(r>=.1&&!ok)return{k:'數字之外',d:'帳戶很漂亮，部門卻沒了。週五晚上，你發現沒有人可以分享。'};
+  if(ok)return{k:'安靜的升遷',d:'沒有大起大落。你在公司站穩了腳步，帳戶也還在。市場會一直在，而你也還在。'};
+  return{k:'重新開始',d:'部門沒了，但你還在。你決定先找份工作，再慢慢存。這一次，你會從看懂一家公司開始。'};
+}
+function showEnding(){
+  running=false;const E=pickEnding(),e=equity(),r=(e-st.start)/st.start,f=st.flags,lv=love(),fr=lv==='yq'?'sh':'yq';
+  const row=(a,b)=>`<div class="day"><span class="d" style="width:56px">${a}</span><span>${b}</span></div>`;
+  $('sum').hidden=false;
+  $('sumIn').innerHTML=`
+   <span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">第一章　結局</span>
+   <h1 class="title" style="font-size:32px">${E.k}</h1>
+   <p class="note" style="color:#3C3A36;font-size:15px">${E.d}</p>
+   <section class="card"><span class="lbl">最終淨值</span><div class="row"><span class="big num">${money(e)}</span><span class="num ${r>=0?'up':'down'}" style="font-weight:700">${pct(r)}</span></div>${eqSpark()}
+     <div class="row lbl"><span>交易最低點（不含借出、贈與）</span><b class="num" style="color:var(--ink)">${money(st.minEq)}</b></div>
+     <div class="row lbl"><span>手續費＋證交稅</span><b class="num" style="color:var(--ink)">${money(st.fees+st.taxes)}</b></div>
+     <div class="row lbl"><span>第 21–23 天股災</span><b class="num" style="color:var(--down)">${st.crash.tier}　−${(st.crash.tot*100).toFixed(1)}%</b></div></section>
+   <section class="card"><h2>五個面向</h2>
+     ${row('財務',r>=.1?'成長':r>-.1?'平穩':r>-.3?'受傷':'重傷')}${f.liquidated?row('','曾被斷頭'):''}
+     ${row('職場',f.pitchOK?(st.work>=60?'提案成功，升組長':'提案成功，部門保住'):'提案失敗，部門裁撤')}
+     ${row('感情',f.together?`和${P[lv].name}交往`:st.aff[lv]>=45?`和${P[lv].name}曖昧`:`和${P[lv].name}疏遠`)}
+     ${row('友情',`${P[fr].name} 好感 ${st.aff[fr]}${(f.shHelped||f.shPaid)&&fr==='sh'?'，你陪他度過違約交割':''}`)}
+     ${row('誠信',f.insider||f.insider28?'使用內線消息':f.lied?'曾經說謊':'乾淨')}</section>
+   <section class="card"><h2>提案分數</h2><p class="note" style="color:#3C3A36">${st.pitchScore??'—'} 分（75 分過關）。企劃力 ${st.plan}、工作表現 ${st.work}、團隊 ${f.team||0} 人。</p></section>
+   <section class="card"><h2>關鍵抉擇</h2>${st.choices.filter((c,i,a)=>[1,9,11,15,19,22,23,25,27,28].includes(c.day)).map(c=>row(`第 ${c.day} 天`,c.t)).join('')}</section>
+   <button class="btn primary" type="button" id="bReplay">從第 1 天重玩（可換性別）</button>
+   <button class="btn ghost" type="button" id="bBack">回到首頁看看</button>`;
+  $('bReplay').addEventListener('click',()=>{$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}pickG=st.gender;showStart()});
+  $('bBack').addEventListener('click',()=>{$('sum').hidden=true;render()});
+}
+
+/* ---------- 啟動 ---------- */
+st=load();
+if(st&&(!st.base||!st.crash))st=null;
+if(!st)showStart();else{render();if(st.weekDone)(st.weekDone===6?showEnding():showSummary());else{const n=pendingNow();if(n)openScene(n)}}
+requestAnimationFrame(frame);
+</script>
+
+</body></html>
