@@ -356,6 +356,24 @@ def daytrade_simulator():
     return resp
 
 
+@gateway.get("/story")
+@gateway.get("/story/")
+def stock_story():
+    """股市物語：在虛構上市公司上班 30 天的戀愛＋職場劇情遊戲，交易與劇情共用帳戶。"""
+    html = (ROOT / "static" / "story.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/story"
+    head = (
+        '<meta name="description" content="股市物語：在虛構上市公司雲杉電子上班 30 天，經歷內線誘惑、三天股災、融資斷頭與職場大反轉。戀愛＋職場劇情，交易與人生共用一個帳戶。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="股市物語｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>股市物語</title>", "<title>股市物語｜Stock Coffee</title>\n" + head, 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 _DAYTRADE_ASSET_RE = re.compile(r'"/static/(daytrade/[\w./-]+\.(?:js|css))"')
 
 
