@@ -58,7 +58,7 @@ main{flex:1;overflow-y:auto;padding-block:14px 18px;padding-left:max(14px,env(sa
 .msg .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .msg .t span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dot{min-width:20px;height:20px;border-radius:10px;background:var(--up);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
-.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 .tabbar button{min-height:54px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#6A665E;font-size:12px;font-weight:500;position:relative}
 .tabbar button[aria-current="page"]{color:var(--spruce-ink);font-weight:700}
 .tabbar button[aria-current="page"]::before{content:"";position:absolute;top:2px;width:26px;height:3px;border-radius:2px;background:var(--spruce)}
@@ -154,6 +154,9 @@ td{text-align:right;padding:8px 4px;border-bottom:1px solid #F0EBE2}
 .note{font-size:13px;line-height:1.65;color:var(--muted);margin:0}
 .homeback{align-self:flex-start;font-size:14px;font-weight:700;color:var(--spruce-ink);text-decoration:none;padding:6px 0}
 .homeback:hover{text-decoration:underline}
+.kcard{border:1.5px solid #CFE3E0}
+.klist{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.7;color:#2E3236}
+#kSheet .sheet-in{width:min(440px,calc(100% - 24px))}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;background:#22252B;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;max-width:min(400px,calc(100% - 32px));box-shadow:0 8px 20px rgba(0,0,0,.25)}
 /* 電腦與橫向：16:9 舞台 */
 @media (orientation:landscape) and (min-width:700px){
@@ -196,6 +199,7 @@ td{text-align:right;padding:8px 4px;border-bottom:1px solid #F0EBE2}
 <div class="sheet" id="start" hidden><div class="sheet-in" id="startIn"></div></div>
 <div class="sheet" id="sum" hidden><div class="sheet-in" id="sumIn"></div></div>
 <div class="cgfull" id="cgFull" hidden><img id="cgImg" alt="事件 CG"><span>點一下回到劇情</span></div>
+<div class="sheet" id="kSheet" hidden style="background:rgba(10,10,16,.6);z-index:65"><div class="sheet-in" id="kIn" style="height:auto;max-height:100%;margin:auto;border-radius:20px;background:var(--bg)"></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -816,9 +820,8 @@ function closeScene(){
   const sc=vn.sc;st.done[sc.id]=true;if(sc.set)Object.assign(st.flags,sc.set);
   if(sc.fxEnd){const sh=apply(sc.fxEnd,true);if(sh.length)setTimeout(()=>toast(sh.join('　')),50)}
   vn=null;$('vn').hidden=true;
-  if(sc.id==='d5b'){endDay();return}
-  save();render();
-  if(isOpen()&&!pendingNow())running=true;
+  const fin=()=>{if(sc.id==='d5b'){endDay();return}save();render();if(isOpen()&&!pendingNow())running=true};
+  const cd=cardFor(sc.id);if(cd)showCard(cd,fin);else fin();
 }
 $('vnBox').addEventListener('click',advance);
 $('vnRot').addEventListener('click',e=>{e.stopPropagation();$('cgFull').hidden=false});
@@ -856,7 +859,7 @@ function endDay(){
   if(dayRet<-.1){apply({stress:15},true);msg(love(),love()==='yq'?'今天看到大盤……你還好嗎？想聊的話我在。':'欸，今天還撐得住嗎？晚點打給你。')}
   if(st.flags.group)apply({stress:2},true);
   st.eqHist.push(equity());st.minEq=Math.min(st.minEq||st.start,equity()+(st.out||0)-(st.bonus||0));
-  if(st.day%5===0){st.weekDone=st.day/5;save();if(st.day===30)showEnding();else showSummary();return}
+  if(st.day%5===0){st.weekDone=st.day/5;save();if(st.day===30)showEnding();else showQuiz(st.day,showSummary);return}
   st.day++;st.min=510;st.dayStartEq=e;
   if(st.flags.accountTomorrow){st.flags.account=true;st.flags.accountTomorrow=false;msg('sys','證券戶開戶完成，今天起可以下單。')}
   if(st.flags.group)msg('hao',['今天這檔會噴，跟上！！','早盤先空再多，懂的就懂','群組今天戰績 +32%，你還在上班？'][st.day%3]);
@@ -906,7 +909,8 @@ function trade(side){
 
 /* ---------- 畫面 ---------- */
 let view='home';
-const TABS=[['home','首頁','<path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z"/>'],['trade','交易','<path d="M4 18 L9 12 L13 15 L20 7"/><path d="M15 7 H20 V12"/>'],['co','公司','<path d="M5 20 V6 L12 3 L19 6 V20 Z M9 10 H10 M14 10 H15 M9 14 H10 M14 14 H15"/>'],['people','人物','<circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19 C3 15 6 13 9 13 C12 13 15 15 15 19 M14 19 C14 16 16 14.5 18 14.5 C20 14.5 21.5 16 21.5 18.5"/>'],['cal','行事曆','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10 H20 M9 3 V7 M15 3 V7"/>']];
+const TABS0=[['book','手冊','<path d="M5 4 H11 C12 4 12 5 12 5 V20 C12 19 11 19 11 19 H5 Z M19 4 H13 C12 4 12 5 12 5 V20 C12 19 13 19 13 19 H19 Z"/>'],['home','首頁','<path d="M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z"/>'],['trade','交易','<path d="M4 18 L9 12 L13 15 L20 7"/><path d="M15 7 H20 V12"/>'],['co','公司','<path d="M5 20 V6 L12 3 L19 6 V20 Z M9 10 H10 M14 10 H15 M9 14 H10 M14 14 H15"/>'],['people','人物','<circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19 C3 15 6 13 9 13 C12 13 15 15 15 19 M14 19 C14 16 16 14.5 18 14.5 C20 14.5 21.5 16 21.5 18.5"/>'],['cal','行事曆','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10 H20 M9 3 V7 M15 3 V7"/>']];
+const TABS=[TABS0[1],TABS0[2],TABS0[3],TABS0[4],TABS0[0],TABS0[5]];
 function renderTabs(){
   const unread=st.msgs.filter(m=>m.unread).length;
   $('tabs').innerHTML=TABS.map(([k,l,d])=>`<button type="button" data-v="${k}" ${view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${l}${k==='home'&&unread?`<span class="badge">${unread}</span>`:''}</button>`).join('');
@@ -1036,7 +1040,7 @@ function calView(){
 function render(){
   header();renderTabs();
   const v=$('view');
-  v.innerHTML=view==='home'?home():view==='trade'?tradeView():view==='co'?coView():view==='people'?peopleView():calView();
+  v.innerHTML=view==='home'?home():view==='trade'?tradeView():view==='co'?coView():view==='people'?peopleView():view==='book'?bookView():calView();
 }
 function renderLive(){
   header();
@@ -1066,7 +1070,7 @@ function showStart(){
    <a href="/" class="homeback">← 回 Stock Coffee</a>
    <div class="hero" id="hero">${heroHTML()}</div>
    <div><span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">股市物語　第一章</span><h1 class="title">上市公司的新人</h1></div>
-   <p class="note" style="color:#3C3A36">你剛從工廠調到上市公司「雲杉電子」的總部，第一次開了證券戶。身邊有人靠槓桿暴富，也有人因此失去一切。這六週，你會認識改變你人生的人，也會經歷一場股災。</p>
+   <p class="note" style="color:#3C3A36">你剛從工廠調到上市公司「雲杉電子」的總部，第一次開了證券戶。身邊有人靠槓桿暴富，也有人因此失去一切。這六週，你會認識改變你人生的人，也會經歷一場股災。一路上收集 20 張理財知識卡，學會看懂市場。</p>
    <form id="fStart" style="display:flex;flex-direction:column;gap:14px">
      <div class="field"><label for="iName">你的名字</label><input id="iName" maxlength="8" value="${DEFNAME[pickG]}" autocomplete="off"></div>
      <div class="field"><label>性別（會走不同的劇情路線）</label><div class="seg" role="group">
@@ -1109,6 +1113,63 @@ function showSummary(){
     if(st.flags.group&&st.day<22)msg('hao',['新的一週！準備噴！','這週大盤會漲，跟上！','我加碼了，你呢？','這週一定要賺回來！'][w-1]||'衝！');save();toast(`第 ${st.day} 天（一）早安。`);render()});
   $('bReplay').addEventListener('click',()=>{$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}pickG=st.gender;showStart()});
   $('bBack').addEventListener('click',()=>{$('sum').hidden=true;render()});
+}
+
+/* ---------- 理財知識卡 ---------- */
+const CARDS=[
+ {id:'k1',after:['d1e'],who:'sys',title:'證券戶與交割戶',lines:['開戶會同時開兩個戶頭：證券戶記錄你有哪些股票，交割戶是綁定的銀行帳戶，用來付款和收錢。','台股是 T+2 交割：今天買進，後天上午 10 點前交割戶裡要有足夠的錢。','錢不夠還下單，就會變成違約交割。']},
+ {id:'k2',after:['d3a'],who:'sh',title:'交易成本',lines:['手續費：成交金額 × 0.1425%，買、賣各收一次，最低 20 元（券商常有折扣）。','證交稅：賣出時收 0.3%；當天買賣同一檔的現股當沖減半為 0.15%（優惠到 2027 年底）。','算一下：買賣一次 10 萬元，一般約 585 元，當沖約 435 元。每天當沖一次，20 個交易日光成本就約 8,700 元。']},
+ {id:'k3',after:['d4b'],who:'sh',title:'看盤三件事：漲跌停、檔位、紅綠',lines:['台股個股每天漲跌幅上限是前一天收盤價的 ±10%，到頂叫漲停、到底叫跌停。','股價有固定的跳動單位（檔位），例如 100～500 元的股票一次跳 0.5 元。','台股紅色代表漲、綠色代表跌，和美股相反。']},
+ {id:'k4',after:['d5a'],who:'yq',title:'槓桿是什麼',lines:['槓桿就是借錢投資：自己出 40 萬、借 60 萬，買 100 萬的股票。','股價漲 10%，你賺 10 萬，本金報酬是 25%；跌 10%，本金就虧 25%。','槓桿不會讓你更會選股，只會讓賺和賠一起變大。']},
+ {id:'k5',after:['d7b'],who:'wu',title:'利率為什麼影響股價',lines:['利率上升時，存款和債券的收益變高，股票的吸引力相對下降。','「未來才會賺到的錢」折回現在的價值會變低，所以成長股通常最怕升息。','這就是為什麼聯準會一句話，台股也會跟著跳。']},
+ {id:'k6',after:['d8a'],who:'yq',title:'月營收怎麼看',lines:['上市櫃公司每月 10 日前公布上個月的營收。','年增率和去年同月比，可以排除季節影響，最常用；月增率和上個月比，容易受淡旺季、工作天數影響。','營收成長不等於賺錢，還要看毛利率和費用。']},
+ {id:'k7',after:['d8c'],who:'yq',title:'市場預期與「利多出盡」',lines:['股價反映的是市場對未來的預期，不只是已經發生的事。','如果大家早就預期營收會大好，公布當天股價可能不漲反跌，俗稱「利多出盡」。','買進前先問自己：這個好消息，市場已經知道多久了？']},
+ {id:'k8',after:['d9a'],who:'wu',title:'借錢投資的風險',lines:['借錢投資時，虧損是你的，利息也是你的。','借來的錢有還款期限，市場不會等你。急著還錢時，往往被迫在低點賣出。','只用「虧光也不影響生活」的錢投資；把錢借給別人投資，也是同樣的風險。']},
+ {id:'k9',after:['d11a'],who:'sys',title:'內線交易',lines:['公司內部人，或從他們口中得知「重大且尚未公開」消息的人，在消息公開前或公開後 18 小時內買賣該公司股票，就構成內線交易（證券交易法第 157 條之 1）。','刑責是 3 年以上、10 年以下有期徒刑，可併科 1,000 萬元以上、2 億元以下罰金，犯罪所得沒收。','「我只是聽說」不能免責。']},
+ {id:'k10',after:['d14a'],who:'wu',title:'當沖的真實勝率',lines:['一份研究台灣當沖客的學術論文發現：扣除交易成本後，超過八成的當沖客是虧損的，能長期穩定獲利的只是極少數。','群組裡只看得到賺錢的截圖，虧錢的人不會貼，這叫倖存者偏差。','交易越頻繁，成本越高，勝率也越難維持。']},
+ {id:'k11',after:['d15a'],who:'love',title:'停損與部位大小',lines:['停損：進場前就決定「跌到哪裡就認錯出場」，而且真的執行。','部位大小：單筆交易的最大虧損，最好控制在總資金的 1～2%。','例如本金 100 萬、停損設 5%，那一筆最多買 20～40 萬。']},
+ {id:'k12',after:['d17a'],who:'wu',title:'法說會怎麼聽',lines:['法說會是公司向法人說明營運的會議，通常會講營收、毛利率和下一季展望。','重點常藏在用詞裡：「審慎樂觀」「持續觀察」「客戶組合調整」都可能是保守的訊號。','簡報和相關資料會公告在公開資訊觀測站，任何人都能看。']},
+ {id:'k13',after:['d18a'],who:'wu',title:'除權息與填息',lines:['除息：公司發放現金股利，除息日股價會先扣掉股利金額，股東則拿到等額的現金。','所以除息本身不賺不賠；之後股價漲回除息前的價格，才叫「填息」。','股利要併入所得課稅，單筆股利超過 2 萬元還會扣 2.11% 的二代健保補充保費。']},
+ {id:'k14',after:['d19a'],who:'wu',title:'緊急預備金',lines:['投資之前，先存好 3～6 個月的生活費當緊急預備金，放在隨時能領的存款裡。','意外總在最不方便的時候發生：家人需要錢、搬家、失業。','沒有預備金，一遇到急用就只能賣股票，常常剛好賣在低點。']},
+ {id:'k15',after:['d20a','d20b'],who:'yq',title:'ETF 與定期定額',lines:['ETF 把一籃子股票打包成一檔，買一張就等於分散投資幾十家公司。','定期定額：每月固定日期、固定金額買進，不用猜高低點，長期下來成本會被平均。','要留意的是內扣的管理費，以及它追蹤的是哪個指數。']},
+ {id:'k16',after:['d21b'],who:'wu',title:'系統性風險',lines:['單一公司出事是「個別風險」，可以靠分散投資降低。','升息、戰爭、金融危機讓整個市場一起跌，是「系統性風險」，再怎麼分散也躲不掉。','能做的是控制槓桿、保留現金，讓自己撐得過去。']},
+ {id:'k17',after:['d22a'],who:'sys',title:'融資維持率、追繳與斷頭',lines:['融資：上市股票自備 4 成、向券商借 6 成。維持率 = 股票市值 ÷ 融資金額，一開始約 167%。','股價跌超過約 22%，維持率就會低於 130%，券商發出追繳通知，要在 2 個營業日內補足。','沒有補足，券商會賣掉你的股票，俗稱斷頭。（遊戲裡簡化成隔天收盤就處理）']},
+ {id:'k18',after:['d22b'],who:'sys',title:'期貨保證金與代沖銷',lines:['期貨只要繳保證金就能交易，例如一口小型台指的原始保證金約 17.5 萬元（期交所 2026 年 8 月公告），控制的部位卻是保證金的十幾倍。','權益低於維持保證金會被追繳；盤中風險指標低於 25%，期貨商會直接代為沖銷，把部位平掉。','跳空大跌時，可能虧到保證金不夠扣，還倒欠期貨商錢。']},
+ {id:'k19',after:['d23a','d23b'],who:'sys',title:'違約交割的後果',lines:['買進後在交割日拿不出錢，就是違約交割。','券商會求償並收違約金；紀錄會進聯合徵信、保留 3 年，影響開戶、貸款和辦信用卡；情節重大、影響市場秩序時，還可能有刑事責任。','無本當沖、超過自己資金下單，是最常見的原因。']},
+ {id:'k20',after:['d29a','d29b'],who:'wu',title:'複利與長期投資',lines:['複利就是「利息再生利息」：每年 6%，大約 12 年翻一倍（72 法則：72 ÷ 年報酬率 ≈ 翻倍年數）。','複利最需要時間，最怕中斷。虧 50% 要賺 100% 才能回本。','這就是吳正倫說「先讓自己一直在」的原因。']}
+];
+const QUIZ={
+ 5:{q:'現股當沖（同一天買賣同一檔）的證交稅率是多少？',o:['0.15%','0.3%','0.1425%'],a:0,ex:'一般賣出收 0.3%，現股當沖減半為 0.15%，優惠到 2027 年底。0.1425% 是手續費。'},
+ 10:{q:'公司公布營收大好，股價卻下跌，最可能的原因是？',o:['好消息市場早已預期，「利多出盡」','公司一定在作假','證交所出手干預'],a:0,ex:'股價反映的是預期。消息公布前大家就買好了，公布時反而有人獲利了結。'},
+ 15:{q:'從朋友口中聽到未公開的客戶轉單消息，隔天放空那家公司，算內線交易嗎？',o:['算','不算，我不是那家公司的員工','只要沒賺錢就不算'],a:0,ex:'從內部人口中得知重大未公開消息而交易，同樣構成內線交易，與是否獲利無關。'},
+ 20:{q:'除息當天股價下跌，原本持有股票的人？',o:['不賺不賠，股利以現金拿回','賠掉了股利的金額','同時賺到股利和價差'],a:0,ex:'除息是把股利從股價移到你的現金裡。之後漲回原價（填息）才是真的賺。'},
+ 25:{q:'融資維持率低於多少時，券商會發出追繳通知？',o:['130%','100%','167%'],a:0,ex:'低於 130% 會追繳，2 個營業日內沒補足就會被斷頭。167% 是剛融資買進時的維持率。'}
+};
+function cardFor(id){return CARDS.find(c=>c.after.includes(id)&&!(st.cards||{})[c.id])}
+function cardWho(w){const k=w==='love'?love():w;return k==='sys'?{name:'理財小教室',color:'#2F6F6A',ini:'知'}:P[k]}
+function cardHTML(c,i){const p=cardWho(c.who);return `<section class="card kcard"><div class="row" style="align-items:center;justify-content:flex-start;gap:10px"><span class="av" style="background:${p.color}">${p.ini}</span><div><span class="lbl">知識卡 ${i}／${CARDS.length}・${p.name}</span><h2 style="font-size:18px;margin-top:2px">${c.title}</h2></div></div><ol class="klist">${c.lines.map(l=>`<li>${l}</li>`).join('')}</ol></section>`}
+function showCard(c,done){
+  st.cards=st.cards||{};st.cards[c.id]=st.day;save();
+  const i=CARDS.indexOf(c)+1;$('kSheet').hidden=false;
+  $('kIn').innerHTML=cardHTML(c,i)+`<button class="btn primary" type="button" id="kOk">收進知識手冊</button><p class="note" style="text-align:center">隨時可以在下方「手冊」重看</p>`;
+  $('kOk').addEventListener('click',()=>{$('kSheet').hidden=true;done()});$('kOk').focus();
+}
+function showQuiz(day,done){
+  const Q=QUIZ[day];if(!Q||(st.quiz||{})[day]!=null){done();return}
+  $('kSheet').hidden=false;
+  $('kIn').innerHTML=`<section class="card"><span class="lbl">第 ${day/5} 週小測驗</span><h2 style="font-size:18px">${Q.q}</h2><div class="quiz" id="qOpts">${Q.o.map((o,k)=>`<button class="btn ghost" type="button" data-k="${k}" style="text-align:left">${o}</button>`).join('')}</div><p class="note" id="qEx" hidden></p></section><button class="btn primary" type="button" id="qNext" hidden>看本週週報</button>`;
+  $('qOpts').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||st.quiz?.[day]!=null)return;const ok=+b.dataset.k===Q.a;
+    st.quiz=st.quiz||{};st.quiz[day]=ok;if(ok)apply({plan:3},true);save();
+    $('qOpts').querySelectorAll('button').forEach(x=>{x.disabled=true;if(+x.dataset.k===Q.a)x.style.borderColor='#2F6F6A',x.style.background='#DCE8E6'});
+    if(!ok)b.style.borderColor='#C0303A';
+    const ex=$('qEx');ex.hidden=false;ex.innerHTML=`<b>${ok?'答對了！企劃力 +3。':'差一點。'}</b>${Q.ex}`;$('qNext').hidden=false;$('qNext').focus()});
+  $('qNext').addEventListener('click',()=>{$('kSheet').hidden=true;done()});
+}
+function bookView(){
+  const seen=st.cards||{},n=Object.keys(seen).length,qs=Object.values(st.quiz||{});
+  return `<h2 style="margin:2px 2px 0;font-size:18px">知識手冊</h2><p class="note">已收集 ${n}／${CARDS.length} 張　測驗答對 ${qs.filter(x=>x).length}／${Object.keys(QUIZ).length} 題。劇情走到相關的地方，就會解鎖新的知識卡。</p>`+
+   CARDS.map((c,i)=>seen[c.id]?cardHTML(c,i+1):`<section class="card" style="opacity:.55"><span class="lbl">知識卡 ${i+1}／${CARDS.length}</span><b>？？？</b></section>`).join('')+
+   `<p class="note">內容為一般理財知識，不構成投資建議；稅率與法規以主管機關最新公告為準。</p>`;
 }
 
 /* ---------- 結局 ---------- */

@@ -56,3 +56,13 @@ def test_landing_links_to_story():
     links = html[html.index('<div class="landing-links">'):]
     links = links[:links.index("</div>")]
     assert 'class="landing-game" href="/story"' in links and "股市物語" in links
+
+
+def test_story_knowledge_cards_and_quiz():
+    html = _get("/story").get_data(as_text=True)
+    # 20 張理財知識卡、5 題每週測驗、知識手冊頁
+    assert html.count("{id:'k") == 20
+    for day in (5, 10, 15, 20, 25):
+        assert f"{day}:{{q:" in html
+    assert "function bookView()" in html and "['book','手冊'" in html
+    assert "0.15%" in html and "130%" in html and "157 條之 1" in html
