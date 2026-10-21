@@ -60,8 +60,9 @@ def test_landing_links_to_story():
 
 def test_story_knowledge_cards_and_quiz():
     html = _get("/story").get_data(as_text=True)
-    # 20 張理財知識卡、5 題每週測驗、知識手冊頁
-    assert html.count("{id:'k") == 20
+    # 23 張理財知識卡（含融券、客戶集中度、好消息內線）、5 題每週測驗、知識手冊頁
+    assert html.count("{id:'k") == 23
+    assert "融券賣出（放空）" in html and "客戶集中度" in html and "好消息也是內線消息" in html
     for day in (5, 10, 15, 20, 25):
         assert f"{day}:{{q:" in html
     assert "function bookView()" in html and "['book','手冊'" in html
