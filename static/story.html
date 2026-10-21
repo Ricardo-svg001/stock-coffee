@@ -1125,6 +1125,12 @@ function pickEnding(){
   if(ok)return{k:'安靜的升遷',d:'沒有大起大落。你在公司站穩了腳步，帳戶也還在。市場會一直在，而你也還在。'};
   return{k:'重新開始',d:'部門沒了，但你還在。你決定先找份工作，再慢慢存。這一次，你會從看懂一家公司開始。'};
 }
+function nextCh(k){
+  const f=st.flags;
+  if(k==='被傳喚')return{t:'第二章　審判',d:'你得面對檢調、律師與失去的工作。予晴和書衡會不會出現在法庭外？'};
+  if(f.pitchOK)return{t:'第二章　量產',d:'新產線開工，雲杉股價創新高。升上組長的你，第一次手上握有員工認股與年終分紅——還有更大的誘惑。'};
+  return{t:'第二章　重新出發',d:'部門沒了，你帶著在雲杉學到的一切去面試新工作。市場還在，你也還在。'};
+}
 function showEnding(){
   running=false;const E=pickEnding(),e=equity(),r=(e-st.start)/st.start,f=st.flags,lv=love(),fr=lv==='yq'?'sh':'yq';
   const row=(a,b)=>`<div class="day"><span class="d" style="width:56px">${a}</span><span>${b}</span></div>`;
@@ -1145,7 +1151,9 @@ function showEnding(){
      ${row('誠信',f.insider||f.insider28?'使用內線消息':f.lied?'曾經說謊':'乾淨')}</section>
    <section class="card"><h2>提案分數</h2><p class="note" style="color:#3C3A36">${st.pitchScore??'—'} 分（75 分過關）。企劃力 ${st.plan}、工作表現 ${st.work}、團隊 ${f.team||0} 人。</p></section>
    <section class="card"><h2>關鍵抉擇</h2>${st.choices.filter((c,i,a)=>[1,9,11,15,19,22,23,25,27,28].includes(c.day)).map(c=>row(`第 ${c.day} 天`,c.t)).join('')}</section>
-   <button class="btn primary" type="button" id="bReplay">從第 1 天重玩（可換性別）</button>
+   <section class="card" style="background:var(--spruce);color:#fff"><span class="lbl" style="color:#CFE3E0;letter-spacing:.12em">第二章　製作中</span><h2 style="font-family:var(--f-display);font-size:22px">${nextCh(E.k).t}</h2><p class="note" style="color:#E6F1EF">${nextCh(E.k).d}</p><p class="note" style="color:#CFE3E0">第二章會沿用這次的結局、帳戶與好感度。</p></section>
+   <a class="btn ghost" href="${FULL_SIM}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">到當沖模擬器練習（股票、期貨、外匯）</a>
+   <button class="btn primary" type="button" id="bReplay">從第 1 天重玩（可換性別，試其他結局）</button>
    <button class="btn ghost" type="button" id="bBack">回到首頁看看</button>`;
   $('bReplay').addEventListener('click',()=>{$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}pickG=st.gender;showStart()});
   $('bBack').addEventListener('click',()=>{$('sum').hidden=true;render()});
