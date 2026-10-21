@@ -476,8 +476,8 @@ const S=[
    {t:'留下來加班，把問題全部記下來',fx:{plan:15,work:3,stress:6},set:{foreshadow:true},after:[{t:'你寫滿了三頁筆記。產線上那些被退貨的主機板，一張張浮現在腦海裡。'}]},
    {t:'準時下班，明天再說',fx:{stress:-3},after:[{t:'你回家睡了個好覺。筆記本上只寫了一行字。'}]}]},
  {id:'d14a',day:14,time:820,place:'何建豪的訊息',bg:'phone',lines:[
-   {w:'hao',t:'今天 +60 萬！截圖給你看！'},
-   {w:'hao',t:'跟著我，下週帶你飛。'}],
+   {w:'hao',t:'今天 +60 萬！鋒芒光電連三根漲停，截圖給你看！'},
+   {w:'hao',t:'跟著我，下週還會再噴。'}],
   choices:[
    {t:'「你槓桿開多少？」',fx:{plan:1},after:[{w:'hao',t:'期貨 20 口啊，怕什麼！跌下來我加碼攤平就好。'},{t:'20 口小台，名目價值超過四百萬。他的本金，你記得只有八十萬。'}]},
    {t:'「……恭喜。」',fx:{hao:1,stress:2},after:[{w:'hao',t:'恭喜什麼，下次換你！'}]}]},
@@ -673,18 +673,19 @@ const S=[
 
 /* ---------- 市場 ---------- */
 const STK=[
-  {c:'SC21',n:'雲杉電子',s:'電子代工',ref:186.5,vol:.022,tech:1},
-  {c:'SC11',n:'青嵐半導體',s:'半導體',ref:612,vol:.018,tech:1},
-  {c:'SC22',n:'松濤電腦',s:'電子代工',ref:94.6,vol:.016,tech:1}
+  {c:'SC21',n:'雲杉電子',s:'電子代工',ref:186.5,vol:.032,tech:1},
+  {c:'SC11',n:'青嵐半導體',s:'半導體',ref:612,vol:.026,tech:1},
+  {c:'SC22',n:'松濤電腦',s:'電子代工',ref:94.6,vol:.028,tech:1},
+  {c:'SC31',n:'鋒芒光電',s:'光電・題材股',ref:42.8,vol:.05,tech:1,hot:1}
 ];
 const DAYDRIFT={1:.006,2:.003,3:.004,4:-.016,5:.002,6:.002,7:-.009,8:.004,9:-.004,10:.005,11:.003,12:-.006,13:.004,14:.006,15:-.002,16:.003,17:.002,18:-.003,19:.002,20:.004,24:.012,25:.006,26:.008,27:.005,28:.006,29:.004,30:.003};
 function dayDrift(day,i){
   if(day>=21&&day<=23)return -st.crash.d[day-21];
-  const SD={8:{0:.095},12:{0:-.045},17:{0:st.callUp?.04:-.05},24:{0:-.095},29:{0:st.flags.pitchOK?.095:-.02}};
+  const SD={3:{3:.06},6:{3:-.05},8:{0:.095},11:{3:.07},12:{0:-.045,3:.095},13:{3:.095},14:{3:.08},15:{3:-.03},16:{3:-.095},17:{0:st.callUp?.04:-.05,3:-.095},18:{3:-.06},24:{0:-.095},29:{0:st.flags.pitchOK?.095:-.02}};
   const sp=(SD[day]||{})[i];if(sp!=null)return sp;
   return (DAYDRIFT[day]||0)*(STK[i].tech?1:.4);
 }
-const volMul=(day,i)=>day>=21&&day<=23?1.1:(day===24||day===12)&&i===0?1.6:1;
+const volMul=(day,i)=>day>=21&&day<=23?(STK[i].hot?.6:1.1):(day===24||day===12)&&i===0?1.6:1;
 const tickOf=p=>p<10?.01:p<50?.05:p<100?.1:p<500?.5:p<1000?1:5;
 const snap=p=>{const t=tickOf(p);return Math.round(Math.round(p/t)*t*100)/100};
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -716,7 +717,8 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&
 const exposure=()=>{let v=0;for(const c in st.pos){const p=st.pos[c];v+=p.qty*pxAt(p.i)}return v};
 const loans=()=>{let v=0;for(const c in st.pos)v+=st.pos[c].loan;return v};
 const shortPnl=()=>st.short?(st.short.px-pxAt(0))*st.short.qty:0;
-const equity=()=>st.cash+exposure()-loans()+shortPnl();
+const shortsVal=()=>{let v=0;for(const c in st.shorts||{}){const T=st.shorts[c];v+=T.mg+(2*T.px-pxAt(T.i))*T.qty-T.px*T.qty}return v};
+const equity=()=>st.cash+exposure()-loans()+shortPnl()+shortsVal();
 const lev=()=>{const e=equity();return e>0?exposure()/e:0};
 const love=()=>st.gender==='m'?'yq':'sh';
 
@@ -852,6 +854,9 @@ function endDay(){
     if(ratio<1.3&&(P.call||ratio<1.1)){st.cash+=P.qty*close[P.i]-P.loan;delete st.pos[c];st.flags.liquidated=true;apply({stress:20},true);msg('sys',`斷頭通知：${STK[P.i].n} 融資維持率 ${(ratio*100).toFixed(0)}%，追繳後仍未回到 130%，券商已強制賣出。`)}
     else if(ratio<1.3){P.call=true;st.flags.marginCall=true;apply({stress:8},true);msg('sys',`追繳通知：${STK[P.i].n} 融資維持率 ${(ratio*100).toFixed(0)}%，低於 130%。明天收盤前沒有回到 130% 以上（可以賣出部分持股），就會被斷頭。`)}
     else P.call=false}
+  for(const c in st.shorts||{}){const T=st.shorts[c],r=(T.mg+T.px*T.qty)/(T.qty*close[T.i]);
+    if(r<1.3&&(T.call||r<1.1)){st.cash+=T.mg+T.px*T.qty-T.qty*close[T.i];delete st.shorts[c];st.flags.liquidated=true;apply({stress:20},true);msg('sys',`融券斷頭：${STK[T.i].n} 融券維持率 ${(r*100).toFixed(0)}%，券商已強制回補。`)}
+    else if(r<1.3){T.call=true;apply({stress:8},true);msg('sys',`融券追繳：${STK[T.i].n} 融券維持率 ${(r*100).toFixed(0)}%，股價漲太多了。明天沒回到 130% 以上就會被強制回補。`)}else T.call=false}
   if(st.short&&st.day>=24){const g=(st.short.px-close[0])*st.short.qty;st.cash+=g;st.shortGain=g;st.short=null}
   st.ref=close;
   for(const c in st.pos)st.pos[c].today=0;
@@ -878,11 +883,22 @@ function frame(now){tick(now-last);last=now;requestAnimationFrame(frame)}
 $('bSpeed').addEventListener('click',()=>{speed=speed===1?5:speed===5?15:1;$('bSpeed').textContent=speed+'×';toast(`時間速度 ${speed}×（每 0.5 秒前進 ${speed} 分鐘）`)});
 
 /* ---------- 交易 ---------- */
-let sel=0,lots=1,margin=false;
+let sel=0,lots=1,margin=false,mode='cash';
 function trade(side){
   if(!st.flags.account){toast('還沒開戶，第 1 天晚上可以開。');return}
   if(!isOpen()){toast('現在不是交易時間（09:00–13:30）。');return}
   const s=STK[sel],p=pxAt(sel),sh=lots*1000,amt=p*sh,fee=Math.max(20,Math.floor(amt*.001425));
+  if(mode==='short'){st.shorts=st.shorts||{};const S=st.shorts[s.c];
+    if(side==='S'){const tax=Math.floor(amt*.003),bf=Math.floor(amt*.0008),mg=Math.round(amt*.9);
+      if(mg+fee+tax+bf>st.cash){toast(`現金不足：融券要先付 9 成保證金 ${money(mg)} 元。`);return}
+      st.cash-=mg+fee+tax+bf;st.fees+=fee+bf;st.taxes+=tax;
+      const T=S||(st.shorts[s.c]={i:sel,qty:0,px:0,mg:0});T.px=(T.px*T.qty+amt)/(T.qty+sh);T.qty+=sh;T.mg+=mg;
+      toast(`融券賣出（放空）${s.n} ${lots} 張 @ ${p}　費稅 ${fee+tax+bf}`);if(!st.cards?.k23)setTimeout(()=>{const c=CARDS.find(x=>x.id==='k23');if(c&&!st.cards?.k23)showCard(c,()=>{})},300)}
+    else{if(!S||S.qty<sh){toast(`沒有可以回補的融券：${s.n} 目前放空 ${S?S.qty/1000:0} 張。`);return}
+      const back=Math.round(S.mg*sh/S.qty),pl=(S.px-p)*sh;st.cash+=back+S.px*sh-amt-fee;st.realized+=pl;st.fees+=fee;
+      S.mg-=back;S.qty-=sh;if(!S.qty)delete st.shorts[s.c];toast(`融券回補 ${s.n} ${lots} 張 @ ${p}　損益 ${sgn(pl)}`)}
+    if(inMeeting()){apply({work:-5,zheng:-3},true);toast('會議中下單，被鄭經理看到了：工作表現 −5')}
+    save();render();return}
   const pos=st.pos[s.c]||(st.pos[s.c]={i:sel,qty:0,avg:0,loan:0,today:0});
   if(side==='B'){
     const loan=margin?Math.round(amt*.6):0,need=amt-loan+fee;
@@ -975,8 +991,9 @@ function tradeView(){
   <section class="card">
     <div class="row"><span class="lbl">張數（1 張 = 1,000 股）</span><span class="lbl">約 <b class="num" style="color:var(--ink)">${money(p*lots*1000)}</b> 元</span></div>
     <div class="stepper"><button type="button" data-l="-1" aria-label="減少一張">−</button><output class="num">${lots}</output><button type="button" data-l="1" aria-label="增加一張">+</button></div>
-    <label class="toggle"><input type="checkbox" id="cMargin" ${margin?'checked':''}> 融資買進（自備 4 成，借 6 成）</label>
-    <div class="split"><button class="btn buy" type="button" data-t="B" ${!st.flags.account?'disabled':''}>買進</button><button class="btn sell" type="button" data-t="S" ${!st.flags.account?'disabled':''}>賣出</button></div>
+    <div class="chips" role="group" aria-label="交易方式">${[['cash','現股'],['margin','融資（借 6 成）'],['short','融券（放空）']].map(([k,l])=>`<button class="chip" type="button" data-mode="${k}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>
+    ${mode==='short'?'<p class="note">融券：先借股票賣出，之後買回還券。股價下跌才賺錢，上漲沒有上限地虧。要付 9 成保證金與 0.08% 借券費。</p>':''}
+    <div class="split"><button class="btn buy" type="button" data-t="B" ${!st.flags.account?'disabled':''}>${mode==='short'?'回補（買回）':'買進'}</button><button class="btn sell" type="button" data-t="S" ${!st.flags.account?'disabled':''}>${mode==='short'?'放空（融券賣出）':'賣出'}</button></div>
     ${!st.flags.account?'<p class="note">還沒開戶。第 1 天晚上的劇情可以開戶。</p>':''}
   </section>
   <section class="card"><h2>庫存與帳戶</h2>${posTable()}
@@ -996,9 +1013,10 @@ function sparkPath(){
   return s;
 }
 function posTable(){
-  const rows=Object.values(st.pos);if(!rows.length)return '<p class="note">目前沒有庫存。</p>';
+  const rows=Object.values(st.pos),sr=Object.values(st.shorts||{});if(!rows.length&&!sr.length)return '<p class="note">目前沒有庫存。</p>';
+  const srows=sr.map(T=>{const s=STK[T.i],px=pxAt(T.i),pl=(T.px-px)*T.qty;return `<tr><td>${s.n} <span class="lbl">融券</span></td><td class="num">−${T.qty/1000}</td><td class="num">${T.px.toFixed(2)}</td><td class="num">${px}</td><td class="num ${pl>=0?'up':'down'}">${sgn(pl)}</td></tr>`}).join('');
   return `<div style="overflow-x:auto"><table><thead><tr><th>股票</th><th>張數</th><th>均價</th><th>現價</th><th>損益</th></tr></thead><tbody>${rows.map(p=>{const s=STK[p.i],px=pxAt(p.i),pl=(px-p.avg)*p.qty;
-    return `<tr><td>${s.n}${p.loan?' <span class="lbl">融資</span>':''}</td><td class="num">${p.qty/1000}</td><td class="num">${p.avg.toFixed(2)}</td><td class="num">${px}</td><td class="num ${pl>=0?'up':'down'}">${sgn(pl)}</td></tr>`}).join('')}</tbody></table></div>`;
+    return `<tr><td>${s.n}${p.loan?' <span class="lbl">融資</span>':''}</td><td class="num">${p.qty/1000}</td><td class="num">${p.avg.toFixed(2)}</td><td class="num">${px}</td><td class="num ${pl>=0?'up':'down'}">${sgn(pl)}</td></tr>`}).join('')}${srows}</tbody></table></div>`;
 }
 const REV=[[3.12,3.05,3.40,3.36,3.52,3.48,3.61,3.70,3.66,3.82,3.90,4.10],[3.20,3.15,3.55,3.58,3.83,3.86,4.08,4.27,4.30,4.58,4.76,5.13]];
 const MON=['11月','12月','1月','2月','3月','4月','5月','6月','7月','8月','9月','10月'];
@@ -1059,6 +1077,7 @@ $('view').addEventListener('click',e=>{
   if(t.dataset.q){if(t.dataset.q==='a'){st.taskDone=true;apply({plan:5,wu:2},true);toast('答對了！企劃力 +5、吳正倫 好感 +2')}else toast('再看一次年增率那一欄：數字一個月比一個月大。');save();return render()}
 });
 $('view').addEventListener('change',e=>{if(e.target.id==='cMargin'){margin=e.target.checked}});
+$('view').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;margin=mode==='margin';render()}},true);
 
 /* ---------- 開場與週報 ---------- */
 let pickG='m';
@@ -1070,7 +1089,7 @@ function showStart(){
    <a href="/" class="homeback">← 回 Stock Coffee</a>
    <div class="hero" id="hero">${heroHTML()}</div>
    <div><span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">股市物語　第一章</span><h1 class="title">上市公司的新人</h1></div>
-   <p class="note" style="color:#3C3A36">你剛從工廠調到上市公司「雲杉電子」的總部，第一次開了證券戶。身邊有人靠槓桿暴富，也有人因此失去一切。這六週，你會認識改變你人生的人，也會經歷一場股災。一路上收集 20 張理財知識卡，學會看懂市場。</p>
+   <p class="note" style="color:#3C3A36">你剛從工廠調到上市公司「雲杉電子」的總部，第一次開了證券戶。身邊有人靠槓桿暴富，也有人因此失去一切。這六週，你會認識改變你人生的人，也會經歷一場股災。一路上收集 23 張理財知識卡，學會看懂市場。</p>
    <form id="fStart" style="display:flex;flex-direction:column;gap:14px">
      <div class="field"><label for="iName">你的名字</label><input id="iName" maxlength="8" value="${DEFNAME[pickG]}" autocomplete="off"></div>
      <div class="field"><label>性別（會走不同的劇情路線）</label><div class="seg" role="group">
@@ -1136,6 +1155,9 @@ const CARDS=[
  {id:'k17',after:['d22a'],who:'sys',title:'融資維持率、追繳與斷頭',lines:['融資：上市股票自備 4 成、向券商借 6 成。維持率 = 股票市值 ÷ 融資金額，一開始約 167%。','股價跌超過約 22%，維持率就會低於 130%，券商發出追繳通知，要在 2 個營業日內補足。','沒有補足，券商會賣掉你的股票，俗稱斷頭。（遊戲裡簡化成隔天收盤就處理）']},
  {id:'k18',after:['d22b'],who:'sys',title:'期貨保證金與代沖銷',lines:['期貨只要繳保證金就能交易，例如一口小型台指的原始保證金約 17.5 萬元（期交所 2026 年 8 月公告），控制的部位卻是保證金的十幾倍。','權益低於維持保證金會被追繳；盤中風險指標低於 25%，期貨商會直接代為沖銷，把部位平掉。','跳空大跌時，可能虧到保證金不夠扣，還倒欠期貨商錢。']},
  {id:'k19',after:['d23a','d23b'],who:'sys',title:'違約交割的後果',lines:['買進後在交割日拿不出錢，就是違約交割。','券商會求償並收違約金；紀錄會進聯合徵信、保留 3 年，影響開戶、貸款和辦信用卡；情節重大、影響市場秩序時，還可能有刑事責任。','無本當沖、超過自己資金下單，是最常見的原因。']},
+ {id:'k21',after:['d24a'],who:'yq',title:'客戶集中度',lines:['客戶集中度是指公司營收有多少來自少數幾個大客戶。年報與財報附註會揭露占營收 10% 以上的主要客戶。','雲杉的 A 客戶占營收四成：生意好時成長很快，客戶一走，營收就少四成，股價直接跌停。','看一家公司時，除了營收成長，也要問：它的錢靠誰付？']},
+ {id:'k22',after:['d28a'],who:'sys',title:'好消息也是內線消息',lines:['內線交易不分利多利空：知道公司「即將公告的好消息」而先買進，一樣違法。','員工、經理人與參與專案的人，最容易在公告前接觸到重大消息，例如簽約、合併、財報數字。','公司通常會規定內部人在財報公布前的「靜默期」不得交易。最安全的做法是：公告前不碰自家股票。']},
+ {id:'k23',after:[],who:'sys',title:'融券放空',lines:['融券是先向券商借股票來賣，之後再買回來還。股價下跌才賺錢。','要先付成交金額 9 成的保證金，加上 0.08% 借券費；賣出時也要繳 0.3% 證交稅。','股價下跌最多跌到 0，但上漲沒有上限，所以放空的虧損理論上沒有上限。維持率低於 130% 一樣會被追繳、強制回補。']},
  {id:'k20',after:['d29a','d29b'],who:'wu',title:'複利與長期投資',lines:['複利就是「利息再生利息」：每年 6%，大約 12 年翻一倍（72 法則：72 ÷ 年報酬率 ≈ 翻倍年數）。','複利最需要時間，最怕中斷。虧 50% 要賺 100% 才能回本。','這就是吳正倫說「先讓自己一直在」的原因。']}
 ];
 const QUIZ={
@@ -1223,6 +1245,7 @@ function showEnding(){
 /* ---------- 啟動 ---------- */
 st=load();
 if(st&&(!st.base||!st.crash))st=null;
+if(st){while(st.ref.length<STK.length)st.ref.push(STK[st.ref.length].ref);st.shorts=st.shorts||{}}
 if(!st)showStart();else{render();if(st.weekDone)(st.weekDone===6?showEnding():showSummary());else{const n=pendingNow();if(n)openScene(n)}}
 requestAnimationFrame(frame);
 </script>
