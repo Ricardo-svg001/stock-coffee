@@ -134,7 +134,7 @@
     flex-direction: column;
     align-items: center;
     gap: 5px;
-    width: min(320px, calc(100% - 32px));
+    width: min(380px, calc(100% - 24px));
     opacity: 0;
     pointer-events: none;
     transition: opacity .25s ease;
@@ -163,12 +163,26 @@
     outline-offset: 2px;
   }
   .landing-account button:disabled { cursor: not-allowed; opacity: .7; }
-  /* 小工具入口列：股市大富翁與生活品質計算器並排，窄螢幕自動換行。 */
+  /* 小工具入口列：手機三欄等寬，電腦一排。 */
   .landing-links {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .landing-account .landing-links .landing-game {
     justify-content: center;
-    gap: 8px;
+    min-width: 0;
+    padding: 7px 6px;
+    font-size: 12px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  /* 橫向（電腦）：入口一排放完，不再擠成三排壓到店內人物。 */
+  @media (orientation: landscape) and (min-width: 700px) {
+    .landing-account { width: min(760px, calc(100% - 32px)); }
+    .landing-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .landing-account .landing-links .landing-game { padding: 8px 14px; font-size: 13px; }
   }
   /* 股市大富翁遊戲入口：與登入鈕同一組膠囊樣式，跟著登陸舞台淡入。 */
   .landing-account .landing-game {
