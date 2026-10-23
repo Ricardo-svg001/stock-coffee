@@ -257,7 +257,7 @@ const BGF={factory:'b2_factory_line',factoryPlain:'b2_factory_line_plain',cfo:'b
 const CGS2=Object.fromEntries(['opening', 'first_order', 'first_night', 'whiteboard', 'date_bookstore_m', 'date_market_f', 'three_lines', 'livestream', 'squeeze', 'margin_call', 'hedge_cancel', 'bottom', 'backtest_m', 'backtest_f', 'pitch', 'two_curves', 'repay', 'dawn_m', 'dawn_f', 'ending', 'wu_call', 'banquet', 'red_packet'].map(n=>['cg2_'+n,'cg2_'+n]));/* 事件 CG 圖檔（cg2_*.webp）完成後在這裡登錄，例如 {cg2_opening:'cg2_opening'} */
 const FALL={room:'linear-gradient(180deg,#141A30 0%,#262C48 70%,#1A1E30 100%)',office:'linear-gradient(180deg,#BFD8E6 0%,#EEF4F6 62%,#D8D2C6 62%)'};
 const GRAD='linear-gradient(180deg,#232A3E 0%,#3A4260 100%)';
-const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp) center/cover no-repeat,${GRAD}`;
+const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp?v=2) center/cover no-repeat,${GRAD}`;
   const f=BGF[sc.bg];return f?`url(${IM}${f}.webp) center/cover no-repeat,${GRAD}`:FALL.office};
 
 /* ---------- 規格與數值 ---------- */
