@@ -174,3 +174,14 @@ def test_daytrade_real_stock_mode_wired():
     assert "default_date" in html
     # 資料載入失敗時仍保留原本的虛構股票
     assert html.count("['SC") == 30
+
+
+def test_daytrade_swing_mode_and_daily_k():
+    html = _src()
+    # 波段投資：留倉、不能槓桿／先賣後買、證交稅 0.3%、持股隔天接續、可跳到收盤
+    assert "store.swing" in html and "store.swingBase" in html
+    assert "波段模式不能先賣後買" in html and "波段模式不能槓桿" in html
+    assert "r.tax=Math.floor(p*q*1000*.003)" in html
+    assert 'id="btnSkip"' in html and "function realNextDay" in html
+    # 日K（含均線）與日線折線
+    assert 'data-view="dayk"' in html and "MA5" in html and "MA20" in html
