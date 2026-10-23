@@ -44,15 +44,26 @@ function newDay(){
   S.ind=genInd(mulberry32(seed^0x1234567),MINS()+1);
   S.sel=mk.defaultSel(S.cfg[mk.id]);if(!S.instMap[S.sel])S.sel=g.inst[0].id;
   S.t=0;S.acc=0;S.running=false;S.ended=false;S.bankrupt=false;S.spectate=false;S.bankruptAt=null;
-  S.capital=S.cfg.carry&&store.equity>0?store.equity:S.cfg.capital;
+  const swingOn=mk.id==='stock'&&REAL.on&&!!S.cfg.stock.swing&&S.cfg.carry;
+  if(!swingOn)store.swing=null;
+  S.capital=S.cfg.carry&&store.equity>0?(store.swing&&store.swingBase!=null?store.swingBase:store.equity):S.cfg.capital;
   S.pos={};S.realized=0;S.fees=0;S.taxes=0;S.turnover=0;S.slip=0;S.maxSpread=0;
   S.orders=[];S.ords=[];S.conds=[];ordSeq=0;S.haltCount=0;S.fills=[];S.rounds=[];S.round={};S.liqs=[];S.pendingReport=null;S.stops=0;
-  S.peak=S.capital;S.maxDD=0;S.maxLev=0;S.eqCurve=[S.capital];
   S.hold={};S.oddBuys=0;
+  // 波段投資：昨天留倉的整股部位接續到今天（成本價不變，未實現損益跟著今天的真實開盤跳空）
+  if(swingOn&&store.swing&&store.equity>0)for(const id in store.swing){
+    const h=store.swing[id],I=S.instMap[id];
+    if(!I){toast(`${id} 今天沒有交易資料，持股暫以成本計價並移出盤面`,'bad');continue}
+    S.pos[id]={qty:h.qty,avg:h.avg,sl:null,tp:null};
+    S.round[id]={id,dir:1,start:0,pnl:0,inQ:h.qty,inC:h.qty*h.avg,outQ:0,outC:0,maxQ:h.qty,mae:0,mfe:0};
+  }
+  S.startEq=S.capital;S.peak=S.capital;S.maxDD=0;S.maxLev=0;S.eqCurve=[S.capital];
   if(mk.id==='stock'&&S.cfg.carry&&store.equity>0)for(const id in store.hold||{}){const h=store.hold[id],I=S.instMap[id];if(I&&h.qty>0)S.hold[id]={qty:h.qty,avg:h.avg,dayRef:I.ser.ref,fq:0,fc:0}}
   for(const ser of S.series){const p0=ser.px[0];ser.hi=ser.lo=p0;ser.cumVol=ser.vol[0];ser.candles=new Array(MINS()).fill(null);ser.candles[0]={o:p0,h:p0,l:p0,c:p0,v:ser.vol[0]};ser.prev=genPrevTail(ser);
     ser.halt=null;ser.halts=[];ser.last=p0;ser.pvA=new Float64Array(VW);ser.vA=new Float64Array(VW);ser.vwPV=0;ser.vwV=0;vwAdd(ser,0,p0,ser.vol[0])}
   for(const n of S.news){n.shown=false;n.title=null}
+  S.startEq=swingOn&&store.swing&&store.equity>0?store.equity:equity();   // 波段：以昨天收盤淨值為起點，開盤跳空也算今天的損益
+  S.peak=S.startEq;S.eqCurve=[S.startEq];
   S.newsUnread=0;revealNews(0);
   Object.assign(S.form,{lt:'R',side:'B',type:mk.defType,tif:mk.defType==='MKT'?'IOC':'ROD',oc:'AUTO',lots:mk.dq,sl:'',tp:'',then:'MKT',trig:0});
   S.form.px=mark(sel());
@@ -386,22 +397,30 @@ function checkRisk(){
 function endDay(){
   if(S.ended)return;
   const mk=S.mk;S.ended=true;S.running=false;
-  const settle=[];
-  for(const I of S.inst){const q=qtyOf(I);if(!q)continue;const close=I.ser.px[mk.N];settle.push({I,qty:q,close,notional:mk.value(I,close,q)})}
+  const settle=[],swing=isSwing();
+  for(const I of S.inst){const q=qtyOf(I);if(!q||swing)continue;const close=I.ser.px[mk.N];settle.push({I,qty:q,close,notional:mk.value(I,close,q)})}
   const eqBefore=equity();
   for(const o of [...S.orders])ordClose(o,'expired','收盤失效');
   for(const c of S.conds)if(c.status==='armed'){c.status='cancelled';c.reason='收盤失效'}
   for(const s of settle)applyFill(s.I,s.qty>0?'S':'B',Math.abs(s.qty),s.close,mk.id==='stock'?'收盤留倉，示意結算':mk.id==='fut'?'收盤未平倉，示意結算':'時段結束，示意平倉');
   S.eqCurve.push(equity());
-  const eq=equity(),net=eq-S.capital,wins=S.rounds.filter(r=>r&&r.pnl>0).length;
+  const eq=equity(),net=eq-S.startEq,wins=S.rounds.filter(r=>r&&r.pnl>0).length;
   const traded=new Set(S.fills.map(f=>f.id)).size;
-  const rec={n:store.history.length+1,mkt:mk.id,name:traded?`${traded} 檔商品`:'未交易',sub:traded?`${traded} 檔`:'',temper:mk.T[S.key].label+(S.hidden?'（隨機）':''),capital:S.capital,net,gross:S.realized,fees:S.fees,taxes:S.taxes,slip:S.slip,rounds:S.rounds.length,wins,maxLev:S.maxLev,turnover:S.turnover,bankrupt:S.bankrupt,liqs:S.liqs.length,stops:S.stops,endEq:eq};
+  const rec={n:store.history.length+1,mkt:mk.id,name:traded?`${traded} 檔商品`:'未交易',sub:traded?`${traded} 檔`:'',temper:mk.T[S.key].label+(S.hidden?'（隨機）':''),capital:S.startEq,net,gross:S.realized,fees:S.fees,taxes:S.taxes,slip:S.slip,rounds:S.rounds.length,wins,maxLev:S.maxLev,turnover:S.turnover,bankrupt:S.bankrupt,liqs:S.liqs.length,stops:S.stops,endEq:eq};
   if(mk.id==='stock'){
     if(S.cfg.carry&&eq>0){store.px=Object.fromEntries(S.inst.map(I=>[I.id,I.ser.px[mk.N]]));store.hold={};for(const id in S.hold){const H=S.hold[id];const q=H.qty+H.fq;if(q>0)store.hold[id]={qty:q,avg:H.avg}}}
     else{store.hold={};store.px={}}
   }
+  if(swing){
+    const held=S.inst.filter(I=>qtyOf(I)>0);
+    store.swing=Object.fromEntries(held.map(I=>[I.id,{qty:qtyOf(I),avg:S.pos[I.id].avg}]));
+    store.swingBase=eq>0?eq-unreal():null;store.swingDay=mk.realDay;
+    rec.swing=true;rec.held=held.length;rec.heldVal=held.reduce((a,I)=>a+mk.value(I,mark(I),qtyOf(I)),0);
+    if(eq<=0)store.swing=null;
+  }else store.swing=null;
   rec.holdVal=mk.id==='stock'?holdVal():0;
   store.history.push(rec);store.equity=eq;save();
+  if(typeof syncSwingUI==='function')syncSwingUI();
   if(!S.silentEnd)S.pendingReport={rec,settle,eqBefore,traded};
   S.listDirty=true;render();
 }
@@ -447,12 +466,12 @@ function flatten(I=sel()){
 function flattenAll(){if(!canTrade())return;cancelAllOrders('全部平倉：刪除');for(const I of S.inst)if(qtyOf(I))execute(I,qtyOf(I)>0?'S':'B',Math.abs(qtyOf(I)),{type:'MKT',tif:'IOC',src:'全部平倉'});render()}
 function reverse(){const I=sel(),q=qtyOf(I);if(canTrade()&&q)execute(I,q>0?'S':'B',Math.abs(q)*2,{type:'MKT',tif:'IOC',src:'反手'})}
 function togglePlay(){
-  if(S.ended&&(!S.spectate||S.t>=S.mk.N)){newDay();return}
+  if(S.ended&&(!S.spectate||S.t>=S.mk.N)){realNextDay();return}
   S.running=!S.running;render();
 }
 function goSetup(){
   if(S.day!==undefined||S.mk){
-    if(!S.ended&&totals().n){toast('請先平倉，才能回到設定','bad');return}
+    if(!S.ended&&totals().n&&!isSwing()){toast('請先平倉，才能回到設定','bad');return}
     if(!S.ended&&S.fills.length){S.silentEnd=true;endDay();S.silentEnd=false;toast(`已結算今天的${S.mk.tab}交易，紀錄在績效裡`)}
   }
   S.running=false;hideSheet();
