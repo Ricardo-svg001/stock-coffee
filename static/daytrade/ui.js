@@ -768,13 +768,13 @@ function renderSetup(){
   $('suBal').innerHTML=bal>0&&(Math.round(bal)!==SU.capital||SU.useBal)?`<div class="pick text"><button type="button" id="suUseBal" aria-pressed="${SU.useBal}">沿用上次結餘 ${money(bal)} 元${Object.keys(store.hold||{}).length?`（含零股庫存 ${Object.keys(store.hold).length} 檔）`:''}</button></div>`:'';
   let cond='';
   if(m==='stock'){
-    $('suCondLbl').textContent='當沖額度與手續費';
+    $('suCondLbl').textContent=REAL.status==='ready'?'交易方式與手續費':'當沖額度與手續費';
     const old_cond=`<div class="su-sub">券商核給的當沖額度決定你最多能買多少，和本金無關；所有股票共用這個額度，上限 1,000 萬元。買不起 1 張的高價股，可以改用零股。</div>
       <div class="pick" data-k="stock.quota">${pickHTML(QUOTAS,SU.stock.quota,wan)}</div>
       <div class="row"><label class="su-field"><span>自訂額度（元）</span><input type="number" id="suQuota" min="100000" max="10000000" step="100000" value="${SU.stock.quota}"></label>
       <label class="su-field"><span>手續費折扣</span><select id="suDisc">${[[1,'無折扣'],[.6,'6 折'],[.38,'3.8 折'],[.28,'2.8 折']].map(([v,t])=>`<option value="${v}" ${+SU.stock.disc===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="su-field"><span>每筆最低手續費</span><select id="suMin"><option value="20" ${SU.stock.minFee==20?'selected':''}>20 元</option><option value="1" ${SU.stock.minFee==1?'selected':''}>1 元</option></select></label></div>`;
-    const swingPick=REAL.status==='ready'?`<div class="su-sub">交易方式</div><div class="pick" data-k="stock.swing">${pickHTML([0,1],SU.stock.swing?1:0,v=>v?'波段投資（可留倉）':'當沖（收盤前沖銷）')}</div>`:'';
+    const swingPick=REAL.status==='ready'?`<div class="su-modes" data-k="stock.swing">${[[0,'當沖','收盤前全部沖銷，可用當沖額度放大槓桿、可先賣後買','高槓桿・快進快出'],[1,'波段投資','只用自有資金買現股，持股可以留倉過夜，隔天接續','不能槓桿・可留倉']].map(([v,t,d,tag])=>`<button type="button" class="opt mode${v?' new':''}" data-v="${v}" aria-pressed="${(SU.stock.swing?1:0)===v}"><b>${t}</b><small>${d}</small><span class="lev">${tag}</span></button>`).join('')}</div>`:'';
     const fees=`<div class="row"><label class="su-field"><span>手續費折扣</span><select id="suDisc">${[[1,'無折扣'],[.6,'6 折'],[.38,'3.8 折'],[.28,'2.8 折']].map(([v,t])=>`<option value="${v}" ${+SU.stock.disc===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="su-field"><span>每筆最低手續費</span><select id="suMin"><option value="20" ${SU.stock.minFee==20?'selected':''}>20 元</option><option value="1" ${SU.stock.minFee==1?'selected':''}>1 元</option></select></label></div>`;
     cond=REAL.status==='ready'&&SU.stock.swing?`${swingPick}<div class="su-sub">波段投資用自有資金買進現股，不能槓桿、不能先賣後買；持股可以留倉過夜，隔天接續。賣出證交稅 0.3%。持股在最新的交易日停止。</div>${fees}`
