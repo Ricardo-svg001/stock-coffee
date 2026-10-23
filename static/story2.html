@@ -914,13 +914,16 @@ function showSummary(){
 
 /* ---------- 開始畫面 ---------- */
 function clearCacheReload(btn){
-  if(btn){btn.disabled=true;btn.textContent='清除中…'}
-  const urls=new Set([location.pathname]);
-  try{performance.getEntriesByType('resource').forEach(r=>{if(/\/static\//.test(r.name))urls.add(r.name)})}catch(e){}
-  const jobs=[...urls].map(u=>fetch(u,{cache:'reload'}).catch(()=>{}));
-  try{if(window.caches)jobs.push(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))))}catch(e){}
-  try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))))}catch(e){}
-  Promise.all(jobs).then(()=>location.reload(),()=>location.reload());
+  const say=t=>{if(btn){btn.disabled=true;btn.textContent=t}};say('清除中…');
+  const fin=()=>location.reload();
+  const extra=[];
+  try{if(window.caches)extra.push(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))))}catch(e){}
+  try{if(navigator.serviceWorker)extra.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))))}catch(e){}
+  fetch('/api/story-img-list',{cache:'no-store'}).then(r=>r.json()).catch(()=>[]).then(list=>{
+    const urls=[...new Set([location.pathname,...list])];let n=0,i=0;
+    const worker=()=>i>=urls.length?Promise.resolve():fetch(urls[i++],{cache:'reload'}).catch(()=>{}).then(()=>{say('清除中 '+(++n)+'/'+urls.length);return worker()});
+    return Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+  }).then(()=>Promise.all(extra)).then(fin,fin);
 }
 /* 回到選單：確認放棄進度後清除存檔，回到第一章開始畫面 */
 function leaveMenu(){

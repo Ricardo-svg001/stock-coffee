@@ -11,7 +11,7 @@ import requests
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from flask import Flask, Response, redirect, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -462,7 +462,21 @@ def static_file(name):
         resp = send_from_directory(ROOT / "static", name, max_age=31536000)
         resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
         return resp
-    return send_from_directory(ROOT / "static", name)
+    resp = send_from_directory(ROOT / "static", name)
+    if name.startswith("story/"):
+        # 股市物語素材：每次以 ETag 重新驗證，換圖後玩家不會一直看到舊圖
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@gateway.get("/api/story-img-list")
+def story_img_list():
+    """股市物語圖檔清單，供「清除快取」按鈕逐一強制重抓。"""
+    d = ROOT / "static" / "story" / "img"
+    names = sorted(f.name for f in d.iterdir() if f.suffix.lower() in _LANDING_IMAGE_EXTS)
+    resp = jsonify([f"/static/story/img/{n}" for n in names])
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @gateway.after_request
