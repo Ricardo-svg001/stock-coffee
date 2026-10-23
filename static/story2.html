@@ -120,7 +120,8 @@ td{text-align:right;padding:8px 4px;border-bottom:1px solid #F0EBE2}
 @media (orientation:landscape){.cgfull img{width:100vw;height:100vh;transform:none}}
 .bg{position:absolute;inset:0;transition:background .6s}
 .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 60%,rgba(10,8,16,.5))}
-.who{position:absolute;left:0;right:0;bottom:96px;height:64%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;transition:opacity .35s}
+.who{position:absolute;left:0;right:0;bottom:96px;height:64%;overflow:hidden;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;transition:opacity .35s}
+.who img.bust.tall{max-width:none;align-self:flex-start;object-position:top}
 .who img.bust{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
 .who svg.bust{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
 .vn-top{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -240,8 +241,11 @@ const PORT={
   wu:{def:'p2_wu_retired'},zheng:{def:'p_zheng'}
 };
 const SCALE={sh:.92};
+/* 各圖取景不同（半身 / 全身）：依檔案校正，使人物頭部大小一致；>1 者以頭頂對齊並裁掉下半身 */
+const SCALEF={p2_hao_work:2,f2_hao_ashamed:2,f2_hao_resolve:2,p2_wu_retired:1.8,p_zheng:1.5,p_mom:1.7,p_mc_m:1.75,p_mc_f:1.75,p2_sh_night:.95,p2_sh_newyear:.9};
 const portrait=(k,f,night,out)=>{const m=PORT[k];if(!m)return '';const file=(f&&m[f])||(out&&m[out])||(night&&m.night)||m.def;
-  return `<img class="bust" src="${IM}${file}.webp" alt="${P[k].name}" style="height:${(SCALE[k]||1)*100}%">`};
+  const sc=SCALEF[file]||SCALE[k]||1;
+  return `<img class="bust${sc>1?' tall':''}" src="${IM}${file}.webp" alt="${P[k].name}" style="height:${sc*100}%">`};
 const love=()=>st.gender==='m'?'yq':'sh';
 const other=()=>st.gender==='m'?'sh':'yq';
 
@@ -252,8 +256,9 @@ const BGF={factory:'b2_factory_line',factoryPlain:'b2_factory_line_plain',cfo:'b
   bridge:'b2_bridge_dawn',delivery:'b2_delivery_street',bookstore:'b2_bookstore_night',banquet:'b2_banquet'};
 const CGS2=Object.fromEntries(['opening', 'first_order', 'first_night', 'whiteboard', 'date_bookstore_m', 'date_market_f', 'three_lines', 'livestream', 'squeeze', 'margin_call', 'hedge_cancel', 'bottom', 'backtest_m', 'backtest_f', 'pitch', 'two_curves', 'repay', 'dawn_m', 'dawn_f', 'ending', 'wu_call', 'banquet', 'red_packet'].map(n=>['cg2_'+n,'cg2_'+n]));/* 事件 CG 圖檔（cg2_*.webp）完成後在這裡登錄，例如 {cg2_opening:'cg2_opening'} */
 const FALL={room:'linear-gradient(180deg,#141A30 0%,#262C48 70%,#1A1E30 100%)',office:'linear-gradient(180deg,#BFD8E6 0%,#EEF4F6 62%,#D8D2C6 62%)'};
-const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp) center/cover no-repeat`;
-  const f=BGF[sc.bg];return f?`url(${IM}${f}.webp) center/cover no-repeat`:FALL.office};
+const GRAD='linear-gradient(180deg,#232A3E 0%,#3A4260 100%)';
+const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp) center/cover no-repeat,${GRAD}`;
+  const f=BGF[sc.bg];return f?`url(${IM}${f}.webp) center/cover no-repeat,${GRAD}`:FALL.office};
 
 /* ---------- 規格與數值 ---------- */
 const MULT=10,MARGIN0=35000,MARGINM=27000,FEE=20,TAXR=2/100000;
@@ -1777,6 +1782,6 @@ function showEnding(){
 
 
 boot();
-setTimeout(()=>{const q=[...new Set([...Object.values(PORT).flatMap(o=>Object.values(o)).map(f=>IM+f+'.webp'),...Object.values(BGF).map(f=>IM+f+'.webp')])];let n=0;const go=()=>{if(n>=q.length)return;const i=new Image();i.onload=i.onerror=go;i.src=q[n++]};go()},1500);
+setTimeout(()=>{const q=[...new Set([...Object.values(PORT).flatMap(o=>Object.values(o)).map(f=>IM+f+'.webp'),...Object.values(BGF).map(f=>IM+f+'.webp'),...Object.values(CGS2).map(f=>IM+f+'.webp')])];let n=0;const go=()=>{if(n>=q.length)return;const i=new Image();i.onload=i.onerror=go;i.src=q[n++]};go()},1500);
 </script>
 </body></html>
