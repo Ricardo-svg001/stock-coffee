@@ -67,3 +67,29 @@ def test_story_knowledge_cards_and_quiz():
         assert f"{day}:{{q:" in html
     assert "function bookView()" in html and "['book','手冊'" in html
     assert "0.15%" in html and "130%" in html and "157 條之 1" in html
+
+
+def test_story_ch2_page_served_and_assets_exist():
+    for path in ("/story2", "/story2/"):
+        resp = _get(path)
+        assert resp.status_code == 200, path
+        assert resp.headers.get("Cache-Control") == "no-cache"
+        html = resp.get_data(as_text=True)
+        assert "<title>股市物語・第二章｜Stock Coffee</title>" in html
+        assert 'rel="canonical" href="https://stock-coffee.com/story2"' in html
+    html = _get("/story2").get_data(as_text=True)
+    # 第 1 週：5 天劇本、8 張期貨知識卡、第 1 週小測、日盤 60 根 5 分 K、承接第一章結局
+    for sid in ("d1a", "d2b", "d3a", "m3", "n4", "d5c"):
+        assert f"id:'{sid}'" in html, sid
+    assert html.count("{id:'F") == 8
+    assert "const QUIZ1=[" in html and "function genDay(" in html and "N=60" in html
+    assert "ch1life:result" in html and "variantOf" in html
+    ids = set(re.findall(r"'((?:p2|f2|b2)_[\w]+|p_zheng|b_room|b_office)'", html))
+    assert ids
+    for name in ids:
+        assert (gateway.ROOT / "static" / "story" / "img" / f"{name}.webp").exists(), name
+
+
+def test_story_ch1_ending_saves_result_and_links_ch2():
+    html = (gateway.ROOT / "static" / "story.html").read_text(encoding="utf-8")
+    assert "ch1life:result" in html and 'href="/story2"' in html

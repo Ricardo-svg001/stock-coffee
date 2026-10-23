@@ -374,6 +374,24 @@ def stock_story():
     return resp
 
 
+@gateway.get("/story2")
+@gateway.get("/story2/")
+def stock_story_ch2():
+    """股市物語第二章「夜盤的燈」：期貨教學 × 技術分析（第 1 週先行開放），承接第一章存檔。"""
+    html = (ROOT / "static" / "story2.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/story2"
+    head = (
+        '<meta name="description" content="股市物語第二章：夜盤的燈。從微台指期、保證金、逐日結算學起，在咖啡館樓上的夜盤研究室練習 5 分 K 與停損。所有公司與人物皆為虛構。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="股市物語・第二章｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>股市物語・第二章</title>", "<title>股市物語・第二章｜Stock Coffee</title>\n" + head, 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 _DAYTRADE_ASSET_RE = re.compile(r'"/static/(daytrade/[\w./-]+\.(?:js|css))"')
 
 
