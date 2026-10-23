@@ -84,7 +84,7 @@ function buildWatch(){
   if(many)$('wSort').value=WF.sort;
   for(const k in wRows)delete wRows[k];
   for(const el of $('watch').querySelectorAll('.w-item'))wRows[el.dataset.id]={item:el,el:el.querySelector('.w-row'),p:el.querySelector('.w-p'),c:el.querySelector('.w-c'),pos:el.querySelector('.w-pos'),star:el.querySelector('.w-star')};
-  $('watchSub').textContent=mk.id==='stock'?`${SECTORS.length} 大產業・${S.inst.length} 檔`:mk.id==='fut'?'指數與類股期貨':'主要貨幣對';
+  $('watchSub').textContent=mk.id==='stock'?`${isReal()?groups.length:SECTORS.length} 大產業・${S.inst.length} 檔`:mk.id==='fut'?'指數與類股期貨':'主要貨幣對';
   applyWatch();
 }
 let wSortTick=-1;
@@ -161,6 +161,7 @@ function syncMarketUI(){
     :mk.id==='fut'
     ?'指數隨機生成。原始／維持保證金採期交所 2026/8/12 公告：大台 701,000／538,000、小台 175,250／134,500、微台 35,050／26,900、電子期 978,000／750,000、金融期 158,000／122,000，實際以期交所與期貨商為準；當沖減收 50% 原始保證金。期交稅十萬分之二（買賣各收），手續費為示意值。風險指標＝權益數 ÷ 所需保證金，低於 25% 代沖銷。市價單只能 IOC／FOK；範圍市價以現價上下約 0.3% 為保護價。交易時段 08:45–13:45（不含夜盤）。'
     :`報價隨機生成，不代表真實匯價。帳戶以新台幣計價；USD/TWD 直接以報價結算，其他貨幣對以 USD/TWD 固定 ${USDTWD} 換算（示意）。1 手＝100,000 基礎貨幣，成本內含在點差中，不計隔夜利息。保證金水平＝淨值 ÷ 已用保證金，低於 100% 追繳警示、低於 50% 強制平倉。停損停利以可平倉價（多單看買價、空單看賣價）觸發，跳空時成交價可能比設定更差。20:30 美國 CPI 公布時點差會瞬間擴大。`;
+  if(isReal())$('foot').textContent=$('foot').textContent.replace('價格隨機生成，標的皆為虛構，','股價取自真實日K，盤中走勢由日K合成（不是當時的逐筆成交），'+(S.mk.realDay?`模擬交易日 ${S.mk.realDay}；`:'')+'真實市場不一定每檔都能當沖，本模擬不檢查資格。');
   setPane(isMobile()?S.pane:'trade');
 }
 
@@ -169,7 +170,7 @@ function render(){
   const mk=S.mk,I=sel(),D=I.ser,m=mark(I),ch=m-D.ref,N=mk.N;
   // quote
   $('qName').textContent=I.name;
-  $('qCode').textContent=`${I.code} · ${I.grp}${mk.id==='stock'?' · 虛構標的':' · 模擬報價'} · ${mk.tLabel}${tLabel()}`;
+  $('qCode').textContent=`${I.code} · ${I.grp}${mk.id==='stock'?(isReal()?' · 真實日K合成':' · 虛構標的'):' · 模擬報價'} · ${mk.tLabel}${tLabel()}`;
   const ql=$('qLast');ql.textContent=fp(m);ql.className='q-last '+cls(ch);
   const qc=$('qChg');qc.className='q-chg '+cls(ch);
   const chTxt=mk.id==='fx'?`${(Math.abs(ch)/I.PR.pip).toFixed(1)} pips`:fp(Math.abs(ch));
@@ -203,7 +204,10 @@ function renderStats(I){
 function renderWatch(){
   for(const I of S.inst){
     const R=wRows[I.id];if(!R)continue;
+    if(R.item.hidden)continue;
     const D=I.ser,p=mark(I),ch=(p-D.ref)/D.ref*100,lk=D.lock[Math.min(S.t,S.mk.N)];
+    const hq=S.hold&&S.hold[I.id],key=`${p}|${lk}|${halted(I)}|${qtyOf(I)}|${I.id===S.sel}|${hq?hq.qty+hq.fq:0}|${R.star?favs().includes(I.id):''}`;   // 300 檔時只更新有變的列
+    if(R.k===key)continue;R.k=key;
     R.p.textContent=fp(p,I);R.p.className='w-p num '+(lk===1||(D.up!=null&&p>=D.up)?'lu':lk===-1||(D.dn!=null&&p<=D.dn)?'ld':cls(ch));
     R.c.textContent=halted(I)?'延緩撮合':pct(ch,2);R.c.className='w-c num '+(halted(I)?'':cls(ch));if(halted(I))R.c.style.color='var(--warn)';else R.c.style.color='';
     const q=qtyOf(I),H=S.hold&&S.hold[I.id];R.pos.textContent=q?`${q>0?'多':'空'} ${fq(q)}`:H?`零 ${H.qty+H.fq}股`:'';R.pos.className='w-pos '+(q>0?'up':q<0?'down':'muted');
@@ -373,7 +377,7 @@ function renderHold(){
 function kv(label,val,cl='',big=false,style=''){return`<div class="kv${big?' big':''}"><span>${label}</span><b class="${cl}" style="${style}">${val}</b></div>`}
 function renderAcct(){
   const mk=S.mk,eq=equity(),pnl=eq-S.capital,T=totals(),u=unreal();
-  $('dayLbl').textContent=`模擬第 ${store.history.length+(S.ended?0:1)} 天`;
+  $('dayLbl').textContent=`模擬第 ${store.history.length+(S.ended?0:1)} 天`+(isReal()?`・${S.mk.realDay}`:'');
   let h=kv(mk.id==='fut'?'權益數':'帳戶淨值',money(eq),cls(pnl),true)+kv('今日損益',`${sgn(pnl)}（${pct(pnl/S.capital*100,2)}）`,cls(pnl))+kv('期初本金',money(S.capital))+kv('未實現',sgn(u),cls(u))+kv('已實現（毛）',sgn(S.realized),cls(S.realized));
   if(mk.id==='stock')h+=kv('手續費＋證交稅',money(S.fees+S.taxes))+kv('零股庫存市值',money(holdVal()))+kv('當沖曝險',money(T.ex))+kv('剩餘當沖額度',money(Math.max(0,S.cfg.stock.quota-T.ex)))+kv('最大回撤',(S.maxDD*100).toFixed(1)+'%');
   else if(mk.id==='fut'){const lvl=T.req?eq/T.req*100:0;h+=kv('手續費＋期交稅',money(S.fees+S.taxes))+kv('所需保證金',money(T.req))+kv('可用保證金',money(eq-T.req),eq-T.req<0?'down':'')+kv('風險指標',T.n?Math.round(lvl)+'%':'—','',false,!T.n?'':lvl<50?'color:var(--danger)':lvl<100?'color:var(--warn)':'')+kv('代沖銷次數',S.liqs.length,'',false,S.liqs.length?'color:var(--danger)':'')+kv('最大回撤',(S.maxDD*100).toFixed(1)+'%')}
@@ -457,7 +461,7 @@ function renderNews(){
   const m=Math.floor(S.t/60);
   if(m!==indTick||S.newsDirty){
     indTick=m;
-    $('ind').innerHTML=Object.entries(IND).map(([k,d])=>{const v=indVal(k,S.t),b=S.ind[k].base;const ch=d.type==='abs'?(v-b)*100:(v/b-1)*100;
+    $('ind').innerHTML=isReal()?'':Object.entries(IND).map(([k,d])=>{const v=indVal(k,S.t),b=S.ind[k].base;const ch=d.type==='abs'?(v-b)*100:(v/b-1)*100;
       const chTxt=d.type==='abs'?`${ch>=0?'+':'−'}${Math.abs(ch).toFixed(1)} bp`:pct(ch,2);
       return`<div class="ind-i"><span>${d.name}</span><b>${v.toFixed(d.dig)}${d.unit}</b><i class="${cls(Math.round(ch*100))}">${Math.abs(ch)<.005?'平':chTxt}</i></div>`}).join('');
   }
@@ -466,7 +470,7 @@ function renderNews(){
   const sched=S.news.filter(n=>!n.shown&&n.sched);
   const chip=([nm,v])=>`<span class="${v>0?'up':'down'}">${nm} ${arrow(v)}</span>`;
   $('feed').innerHTML=sched.map(n=>`<li class="sched"><div class="f-top"><span class="cat c-${n.cat}">預定</span><span>${hm(n.i)}</span></div><div class="f-title">${n.sched}，可能引發劇烈波動</div></li>`).join('')+
-    shown.map((n,i)=>`<li class="${i===0&&n.i>0?'new':''}"><div class="f-top"><span class="cat c-${n.cat}">${n.cat}</span><span>${n.pre?(S.mk.id==='fx'?'今日稍早':'盤前'):hm(n.i)}</span></div><div class="f-title">${n.title}</div>${n.chips&&n.chips.length?`<div class="f-imp">${n.chips.map(chip).join('')}</div>`:''}</li>`).join('')||'<li class="sched"><div class="f-title">尚無新聞</div></li>';
+    shown.map((n,i)=>`<li class="${i===0&&n.i>0?'new':''}"><div class="f-top"><span class="cat c-${n.cat}">${n.cat}</span><span>${n.pre?(S.mk.id==='fx'?'今日稍早':'盤前'):hm(n.i)}</span></div><div class="f-title">${n.title}</div>${n.chips&&n.chips.length?`<div class="f-imp">${n.chips.map(chip).join('')}</div>`:''}</li>`).join('')||(isReal()?'<li class="sched"><div class="f-title">真實股票模式沒有模擬新聞與總經指標。今天的開高低收量取自真實日K，盤中走勢是合成的。</div></li>':'<li class="sched"><div class="f-title">尚無新聞</div></li>');
 }
 function renderBadges(){
   const n=totals().n,bp=$('bdgPos');bp.hidden=!n;bp.textContent=n;
@@ -481,7 +485,9 @@ function prep(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||
 const NUMF='"IBM Plex Mono", ui-monospace, monospace';
 function drawChart(){
   if(!S.mk)return;
-  const cv=$('chart');if(!cv.offsetParent)return;const[ctx,CW,CH]=prep(cv);if(CW<50||CH<60)return;
+  const cv=$('chart');if(!cv.offsetParent)return;
+  if(S.view==='day'&&isReal())return drawDaily(cv);
+  const[ctx,CW,CH]=prep(cv);if(CW<50||CH<60)return;
   const mk=S.mk,I=sel(),D=I.ser,MIN=MINS(),padL=4,padR=mk.id==='fx'?66:58,padT=10,padB=18,W=CW-padL-padR,H=CH-padT-padB,volH=H*.17,priceH=H-volH-8;
   const F=S.tf,xr=padL+W,P=D.prev?D.prev.length:0,full=MIN+P;
   const span=S.win&&S.win<full?S.win:full,cm=Math.min(MIN,S.t/60);
@@ -537,6 +543,11 @@ function drawChart(){
   const vb=padT+priceH+8+volH,bw=Math.max(1,Math.min(cw*F*.66,28));
   for(const c of bars){const h=c.v/bvmax*volH;ctx.globalAlpha=.45;ctx.fillStyle=c.c>c.o?C.up:c.c<c.o?C.down:C.muted;ctx.fillRect(bx(c.k)-bw/2,vb-h,bw,h)}
   ctx.globalAlpha=1;
+  if(S.view==='line'&&bars.length>1){
+    const lc=m0>=D.ref?C.up:C.down;ctx.beginPath();bars.forEach((c,i)=>i?ctx.lineTo(bx(c.k),y(c.c)):ctx.moveTo(bx(c.k),y(c.c)));
+    ctx.strokeStyle=lc;ctx.lineWidth=1.6;ctx.stroke();
+    ctx.lineTo(bx(bars[bars.length-1].k),padT+priceH);ctx.lineTo(bx(bars[0].k),padT+priceH);ctx.closePath();ctx.globalAlpha=.1;ctx.fillStyle=lc;ctx.fill();ctx.globalAlpha=1;
+  }else
   for(const c of bars){const col=c.c>c.o?C.up:c.c<c.o?C.down:C.fg;ctx.strokeStyle=col;ctx.fillStyle=col;const xx=Math.round(bx(c.k))+.5;ctx.lineWidth=bw>8?1.5:1;ctx.beginPath();ctx.moveTo(xx,y(c.h));ctx.lineTo(xx,y(c.l));ctx.stroke();const t=y(Math.max(c.o,c.c)),b=y(Math.min(c.o,c.c));ctx.fillRect(xx-bw/2,t,bw,Math.max(1,b-t))}
   ctx.lineWidth=1;
   if(Pq&&Pq.qty){
@@ -573,7 +584,7 @@ function drawLine(cv,vals,base){
 /* ---------- report ---------- */
 function showReport({rec:r,settle,eqBefore,traded}){
   const mk=S.mk,eq=r.endEq,cost=r.fees+r.taxes+(mk.id==='fx'?r.slip:0);
-  $('repTitle').textContent=r.bankrupt?`第 ${r.n} 天・帳戶淨值歸零`:`第 ${r.n} 天・${mk.id==='fx'?'時段結算':'收盤結算'}`;
+  $('repTitle').textContent=(r.bankrupt?`第 ${r.n} 天・帳戶淨值歸零`:`第 ${r.n} 天・${mk.id==='fx'?'時段結算':'收盤結算'}`)+(isReal()?`（${mk.realDay}）`:'');
   const big=$('repNet');big.textContent=sgn(r.net);big.className='sheet-big num '+cls(r.net);
   $('repSub').textContent=`${mk.tab}・${mk.tLabel}${r.temper}・交易 ${traded} 檔　報酬率 ${pct(r.net/r.capital*100,2)}　結算後淨值 ${money(eq)} 元`;
   const costLbl=mk.id==='stock'?'手續費＋證交稅':mk.id==='fut'?'手續費＋期交稅':'點差＋滑價';
@@ -625,7 +636,7 @@ function showReport({rec:r,settle,eqBefore,traded}){
   $('repLessons').innerHTML=L.map(([t,c])=>`<li class="${c}">${t}</li>`).join('');
   const acts=[];
   if(S.cfg.carry&&eq<=0)acts.push(`<button class="btn-main" data-act="refill">重新入金 ${money(S.cfg.capital)} 元</button>`);
-  else acts.push(`<button class="btn-main" data-act="next">下一個交易日</button>`);
+  else acts.push(`<button class="btn-main" data-act="next">下一個交易日${isReal()?`（${REAL.peekNext()}）`:''}</button>`);
   if(r.bankrupt&&S.t<mk.N)acts.push('<button class="ghost" data-act="watch">看完今天的走勢</button>');
   acts.push('<button class="ghost" data-act="setup">換市場／設定</button>');
   acts.push('<button class="ghost" data-act="close">回到盤面</button>');
@@ -637,8 +648,8 @@ function showReport({rec:r,settle,eqBefore,traded}){
 function hideSheet(){$('sheet').hidden=true}
 $('repActions').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
-  if(a==='next')newDay();
-  else if(a==='refill'){resetCarry();save();newDay();toast(`已重新入金 ${money(S.cfg.capital)} 元`)}
+  if(a==='next'){if(isReal()&&REAL.advance())toast(`已到最新交易日，回到 ${REAL.day} 重新開始`);newDay()}
+  else if(a==='refill'){resetCarry();save();if(isReal())REAL.advance();newDay();toast(`已重新入金 ${money(S.cfg.capital)} 元`)}
   else if(a==='setup')goSetup();
   else if(a==='watch'){S.spectate=true;S.running=true;hideSheet();render()}
   else hideSheet();
@@ -755,7 +766,7 @@ function renderSetup(){
   let cond='';
   if(m==='stock'){
     $('suCondLbl').textContent='當沖額度與手續費';
-    cond=`<div class="su-sub">券商核給的當沖額度決定你最多能買多少，和本金無關；30 檔股票共用這個額度，上限 1,000 萬元。買不起 1 張的高價股，可以改用零股。</div>
+    cond=`<div class="su-sub">券商核給的當沖額度決定你最多能買多少，和本金無關；所有股票共用這個額度，上限 1,000 萬元。買不起 1 張的高價股，可以改用零股。</div>
       <div class="pick" data-k="stock.quota">${pickHTML(QUOTAS,SU.stock.quota,wan)}</div>
       <div class="row"><label class="su-field"><span>自訂額度（元）</span><input type="number" id="suQuota" min="100000" max="10000000" step="100000" value="${SU.stock.quota}"></label>
       <label class="su-field"><span>手續費折扣</span><select id="suDisc">${[[1,'無折扣'],[.6,'6 折'],[.38,'3.8 折'],[.28,'2.8 折']].map(([v,t])=>`<option value="${v}" ${+SU.stock.disc===v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -773,8 +784,9 @@ function renderSetup(){
   }
   $('suCond').innerHTML=cond;
   $('suTLbl').textContent=mk.tLabel;
-  $('suTemper').innerHTML=Object.entries(mk.T).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===SU[m].temper}">${t.label}</button>`).join('');
+  $('suTemper').innerHTML=Object.entries(mk.T).filter(([k])=>k!=='real').map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===SU[m].temper}">${t.label}</button>`).join('');
   $('suTDesc').textContent=mk.tDesc||'';
+  if(m==='stock')realSetup();
   $('suCarry').checked=SU.carry;
   renderSetupSum();
   const H=store.history;
@@ -784,7 +796,7 @@ function renderSetupSum(){
   const m=SU.market,cap=SU.useBal&&store.equity>0?store.equity:SU.capital;let rows=[],warn='';
   if(m==='stock'){
     const q=SU.stock.quota,lev=q/cap,c=(2*FEE*SU.stock.disc+DT_TAX)*100;
-    rows=[['初始本金',money(cap)],['當沖額度',money(q)],['最大槓桿',lev.toFixed(1)+'×',lev>=3],['來回成本',`約 ${c.toFixed(3)}%`],['商品','10 產業 × 3 檔'],['交易時段','09:00–13:30']];
+    rows=[['初始本金',money(cap)],['當沖額度',money(q)],['最大槓桿',lev.toFixed(1)+'×',lev>=3],['來回成本',`約 ${c.toFixed(3)}%`],['商品',REAL.status==='ready'?`市值前 ${REAL.data.stocks.length} 大真實股票`:'10 產業 × 3 檔'],['交易時段','09:00–13:30']];
     warn=`額度用滿時，持股整體只要反向 ${(100/lev).toFixed(1)}%，本金就全部賠光；利空新聞常讓同類股一起跌停。`;
   }else if(m==='fut'){
     const K=CONTRACTS[SU.fut.contract],req=K.im*(SU.fut.dayTrade?.5:1),lots=Math.floor(cap/req),cv=K.mid*K.pv,lev=lots*cv/cap;
@@ -796,7 +808,8 @@ function renderSetupSum(){
     warn=`滿倉時價格反向 ${(100/lev*.5).toFixed(2)}% 就觸發強制平倉（保證金水平 50%），數據公布時一跳就可能跳過。`;
   }
   const tk=SU[m].temper,TT=MK[m].T[tk];
-  rows.push([MK[m].tLabel,TT?(TT.random?'隨機・收盤揭曉':TT.label):'—',!!(TT&&(TT.shock||TT.random))]);
+  if(m==='stock'&&REAL.status==='ready')rows.push(['模擬交易日',REAL.pickDay(SU.stock.date)]);
+  else rows.push([MK[m].tLabel,TT?(TT.random?'隨機・收盤揭曉':TT.label):'—',!!(TT&&(TT.shock||TT.random))]);
   $('suSum').innerHTML=rows.map(([k,v,h])=>`<dt>${k}</dt><dd class="${h?'hot':''}">${v}</dd>`).join('');
   $('suWarn').textContent=warn;
 }
@@ -824,9 +837,12 @@ $('setup').addEventListener('change',e=>{
   else if(t.id==='suCarry'){SU.carry=t.checked}
 });
 function startFromSetup(){
+  if(SU.market==='stock'&&REAL.status==='loading'){toast('真實股價載入中，請稍候再按一次','bad');return}
   const {useBal,...c}=SU;
   Object.assign(S.cfg,JSON.parse(JSON.stringify(c)));
   if(!(useBal&&store.equity>0))resetCarry();
+  if(SU.market==='stock'&&REAL.on)REAL.setDay(SU.stock.date);
+  S.cfg.stock.date='';          // 不記住日期：每次開局預設都是最新的一天
   store.cfg=S.cfg;save();
   $('setup').hidden=true;$('game').hidden=false;
   S.pane='trade';
