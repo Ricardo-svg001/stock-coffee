@@ -176,7 +176,7 @@ td{text-align:right;padding:8px 4px;border-bottom:1px solid #F0EBE2}
 <div class="app" id="app">
   <header class="topbar">
     <div><h1 id="tDay">第 1 天（一）</h1><small id="tSub">雲杉電子</small></div>
-    <div class="clockbox"><span class="mkt" id="tMkt">休市</span></div>
+    <div class="clockbox"><span class="mkt" id="tMkt">休市</span><button class="iconbtn" id="bMenu" type="button" aria-label="回到選單" style="width:auto;padding:0 10px;font-size:13px">選單</button></div>
   </header>
   <main id="view"></main>
   <nav class="tabbar" id="tabs" aria-label="主選單" style="grid-template-columns:repeat(4,minmax(0,1fr))"></nav>
@@ -913,6 +913,18 @@ function showSummary(){
 }
 
 /* ---------- 開始畫面 ---------- */
+/* 回到選單：確認放棄進度後清除存檔，回到第一章開始畫面 */
+function leaveMenu(){
+  if(document.getElementById('leaveDlg'))return;
+  const d=document.createElement('div');d.id='leaveDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(10,10,16,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;color:#22252B;border-radius:16px;padding:20px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px"><b style="font-size:18px">回到選單？</b><p style="margin:0;font-size:14px;line-height:1.6">要放棄目前的進度嗎？放棄後會清除第一章與第二章的存檔，回到最初的章節選擇與創角畫面。</p><button class="btn primary" type="button" id="lvYes" style="background:#B3261E;border-color:#B3261E">放棄進度並回到選單</button><button class="btn ghost" type="button" id="lvNo">繼續遊戲</button></div>';
+  document.body.appendChild(d);
+  document.getElementById('lvNo').onclick=()=>d.remove();
+  d.addEventListener('click',e=>{if(e.target===d)d.remove()});
+  document.getElementById('lvYes').onclick=()=>{try{['ch1life:v1','ch1life:result','ch2life:v1'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.href='/story'};
+}
+document.getElementById('bMenu').addEventListener('click',leaveMenu);
 function showStart(){
   let r=readCh1();let pickG=(r&&r.gender)||'m',pickV=r?variantOf(r):'promo',pickT=r?!!r.together:false;
   $('start').hidden=false;
