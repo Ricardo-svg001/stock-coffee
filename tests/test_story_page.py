@@ -78,13 +78,18 @@ def test_story_ch2_page_served_and_assets_exist():
         assert "<title>股市物語・第二章｜Stock Coffee</title>" in html
         assert 'rel="canonical" href="https://stock-coffee.com/story2"' in html
     html = _get("/story2").get_data(as_text=True)
-    # 第 1 週：5 天劇本、8 張期貨知識卡、第 1 週小測、日盤 60 根 5 分 K、承接第一章結局
-    for sid in ("d1a", "d2b", "d3a", "m3", "n4", "d5c"):
+    # 第 1–6 週：30 天劇本、35 張知識卡、4 次小測、日盤 60 根 5 分 K、承接第一章結局、結局頁
+    for sid in ("d1a", "d2b", "d3a", "m3", "n4", "d5c", "d6a", "m7", "d10m", "d10f", "d14a", "m14",
+                "d18a", "d19b", "d21a", "m21", "d22a", "d24a", "d25a", "d26m", "d26f", "d27b",
+                "m28", "d29a", "m29", "d29dm", "d29df", "m30", "d30a", "d30c"):
         assert f"id:'{sid}'" in html, sid
-    assert html.count("{id:'F") == 8
-    assert "const QUIZ1=[" in html and "function genDay(" in html and "N=60" in html
+    assert html.count("{id:'F") == 8 and html.count("KC('") == 27
+    for wk in (2, 3, 4):
+        assert f"QUIZ[{wk}]=[" in html
+    assert "QUIZ[1]=[" in html and "function genDay(" in html and "N=60" in html
+    assert "function showEnding()" in html and "選擇權：保險的另一端" in html
     assert "ch1life:result" in html and "variantOf" in html
-    ids = set(re.findall(r"'((?:p2|f2|b2)_[\w]+|p_zheng|b_room|b_office)'", html))
+    ids = set(re.findall(r"'((?:p2|f2|b2)_[\w]+|p_zheng|p_mom|p_kai|b_meeting|b_room|b_office)'", html))
     assert ids
     for name in ids:
         assert (gateway.ROOT / "static" / "story" / "img" / f"{name}.webp").exists(), name
