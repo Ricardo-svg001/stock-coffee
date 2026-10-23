@@ -27,12 +27,12 @@ function addJump(a,i,j,R){const n=a.length-1;for(let t=i;t<=n;t++)a[t]+=j*Math.m
 /* ---------- storage ---------- */
 const KEY='dtsim:v2';
 const DEF={market:'stock',capital:1000000,carry:true,
-  stock:{quota:5000000,disc:.6,minFee:20,temper:'lively'},
+  stock:{quota:5000000,disc:.6,minFee:20,temper:'lively',swing:0},
   fut:{contract:'MTX',dayTrade:true,temper:'random'},
   fx:{pair:'EURUSD',lev:100,temper:'normal'}};
 function merge(d,s){const o={...d};for(const k in s){o[k]=(d[k]&&typeof d[k]==='object')?{...d[k],...s[k]}:s[k]}return o}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.cfg)return{cfg:merge(DEF,s.cfg),history:s.history||[],equity:s.equity??null,fav:s.fav||[],hold:s.hold||{},px:s.px||{}}}catch(e){}return{cfg:merge(DEF,{}),history:[],equity:null,fav:[],hold:{},px:{}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 const store=load();
-function resetCarry(){store.equity=null;store.hold={};store.px={}}
+function resetCarry(){store.equity=null;store.hold={};store.px={};store.swing=null;store.swingBase=null;store.swingDay=null}
 

@@ -132,7 +132,7 @@ function buildTicket(){
     const qtyBox=odd?`<div><div class="lbl"><span>股數</span><span>1～999 股</span></div>${stepper('lot','股數')}<div class="qchips">${[1,10,50,100,500].map(c=>`<button type="button" data-q="${c}">${c}</button>`).join('')}</div></div>`:qty;
     h=`${mk.id==='stock'?segHTML('lt',[['R','整股（張）'],['O','零股（股）']],'sm'):''}
       ${segHTML('side',[['B','買進'],['S','賣出']])}
-      ${odd?`<div class="ord-row"><span class="dt-chip">盤中零股</span><span class="su-sub">不能當沖・限價 ROD・09:10 起每 5 秒撮合</span></div>`:mk.id==='stock'?`<div class="ord-row"><span class="dt-chip">現股當沖</span><span class="su-sub">先賣後買須於收盤前回補</span></div>`:`<div class="ord-row"><span class="lbl-i">開平倉</span>${segHTML('oc',[['AUTO','自動'],['OPEN','新倉'],['CLOSE','平倉']],'sm')}</div>`}
+      ${odd?`<div class="ord-row"><span class="dt-chip">盤中零股</span><span class="su-sub">不能當沖・限價 ROD・09:10 起每 5 秒撮合</span></div>`:mk.id==='stock'?`<div class="ord-row">${isSwing()?'<span class="dt-chip">現股波段</span><span class="su-sub">可留倉・不能槓桿・不能先賣後買</span>':'<span class="dt-chip">現股當沖</span><span class="su-sub">先賣後買須於收盤前回補</span>'}</div>`:`<div class="ord-row"><span class="lbl-i">開平倉</span>${segHTML('oc',[['AUTO','自動'],['OPEN','新倉'],['CLOSE','平倉']],'sm')}</div>`}
       <div class="ord-row"><span class="lbl-i">委託</span>${segHTML('type',types,'sm')}</div>
       <div class="ord-row" id="tifRow"><span class="lbl-i">條件</span>${segHTML('tif',[['ROD','ROD'],['IOC','IOC'],['FOK','FOK']],'sm')}</div>
       <div id="fTrigWrap"><div class="lbl"><span>觸發價</span><span id="trigLbl"></span></div>${stepper('trig','觸發價')}
@@ -161,7 +161,8 @@ function syncMarketUI(){
     :mk.id==='fut'
     ?'指數隨機生成。原始／維持保證金採期交所 2026/8/12 公告：大台 701,000／538,000、小台 175,250／134,500、微台 35,050／26,900、電子期 978,000／750,000、金融期 158,000／122,000，實際以期交所與期貨商為準；當沖減收 50% 原始保證金。期交稅十萬分之二（買賣各收），手續費為示意值。風險指標＝權益數 ÷ 所需保證金，低於 25% 代沖銷。市價單只能 IOC／FOK；範圍市價以現價上下約 0.3% 為保護價。交易時段 08:45–13:45（不含夜盤）。'
     :`報價隨機生成，不代表真實匯價。帳戶以新台幣計價；USD/TWD 直接以報價結算，其他貨幣對以 USD/TWD 固定 ${USDTWD} 換算（示意）。1 手＝100,000 基礎貨幣，成本內含在點差中，不計隔夜利息。保證金水平＝淨值 ÷ 已用保證金，低於 100% 追繳警示、低於 50% 強制平倉。停損停利以可平倉價（多單看買價、空單看賣價）觸發，跳空時成交價可能比設定更差。20:30 美國 CPI 公布時點差會瞬間擴大。`;
-  if(isReal())$('foot').textContent=$('foot').textContent.replace('價格隨機生成，標的皆為虛構，','股價取自真實日K，盤中走勢由日K合成（不是當時的逐筆成交），'+(S.mk.realDay?`模擬交易日 ${S.mk.realDay}；`:'')+'真實市場不一定每檔都能當沖，本模擬不檢查資格。');
+  if(isSwing())$('foot').textContent='波段投資：股價取自真實日K，盤中走勢由日K合成（不是當時的逐筆成交）。只能用自有資金買進現股，不能槓桿或先賣後買；持股可留倉，隔天接續。手續費 0.1425%（可打折，有最低收費），賣出證交稅 0.3%（模擬中同日買賣也以 0.3% 計）。委託於 13:25–13:30 收盤集合競價，13:30 一次撮合；不模擬 T+2 交割與除權息。';
+  else if(isReal())$('foot').textContent=$('foot').textContent.replace('價格隨機生成，標的皆為虛構，','股價取自真實日K，盤中走勢由日K合成（不是當時的逐筆成交），'+(S.mk.realDay?`模擬交易日 ${S.mk.realDay}；`:'')+'真實市場不一定每檔都能當沖，本模擬不檢查資格。');
   setPane(isMobile()?S.pane:'trade');
 }
 
@@ -286,7 +287,7 @@ function renderTicket(){
       (side==='B'?`<dt>可用自有資金</dt><dd>${money(Math.max(0,avail))}</dd>`:`<dt>可賣股數</dt><dd>${Math.max(0,can)} 股${H.fq?`（今日買進 ${H.fq} 股明天才能賣）`:''}</dd>`)+`<dt>持有零股</dt><dd>${H.qty+H.fq} 股</dd>`;
   }else if(mk.id==='stock'){
     const n=Math.ceil(price*(2*FEE*S.cfg.stock.disc+DT_TAX)/tickOf(price)-1e-9),T=totals();
-    rows=`<dt>預估金額</dt><dd>${money(amt)}</dd><dt>手續費</dt><dd>${money(c.fee)}</dd><dt>證交稅</dt><dd>${side==='S'?money(c.tax):'賣出時收'}</dd><dt>剩餘額度</dt><dd>${money(Math.max(0,S.cfg.stock.quota-T.ex))}</dd><dt>下單後槓桿</dt>${levTxt(la)}<dt>來回兩平</dt><dd>要走 ${n} 檔</dd>`;
+    rows=`<dt>預估金額</dt><dd>${money(amt)}</dd><dt>手續費</dt><dd>${money(c.fee)}</dd><dt>證交稅</dt><dd>${side==='S'?money(c.tax):'賣出時收'}</dd>${isSwing()?`<dt>可用現金</dt><dd>${money(Math.max(0,equity()-T.ex))}</dd>`:`<dt>剩餘額度</dt><dd>${money(Math.max(0,S.cfg.stock.quota-T.ex))}</dd><dt>下單後槓桿</dt>${levTxt(la)}<dt>來回兩平</dt><dd>要走 ${n} 檔</dd>`}`;
   }else if(mk.id==='fut'){
     const rt=(2*(c.fee+c.tax))/(I.K.pv*q),T=totals();
     rows=`<dt>合約價值</dt><dd>${money(amt)}</dd><dt>所需保證金</dt><dd>${money(mk.req(I,q))}</dd><dt>可用保證金</dt><dd>${money(eq-T.req)}</dd><dt>手續費＋期交稅</dt><dd>${money(c.fee+c.tax)}</dd><dt>下單後槓桿</dt>${levTxt(la)}<dt>每 1 點損益</dt><dd>${money(I.K.pv*q)} 元</dd><dt>來回成本</dt><dd>約 ${rt.toFixed(2)} 點</dd>`;
@@ -376,10 +377,10 @@ function renderHold(){
 }
 function kv(label,val,cl='',big=false,style=''){return`<div class="kv${big?' big':''}"><span>${label}</span><b class="${cl}" style="${style}">${val}</b></div>`}
 function renderAcct(){
-  const mk=S.mk,eq=equity(),pnl=eq-S.capital,T=totals(),u=unreal();
+  const mk=S.mk,eq=equity(),pnl=eq-S.startEq,T=totals(),u=unreal();
   $('dayLbl').textContent=`模擬第 ${store.history.length+(S.ended?0:1)} 天`+(isReal()?`・${S.mk.realDay}`:'');
-  let h=kv(mk.id==='fut'?'權益數':'帳戶淨值',money(eq),cls(pnl),true)+kv('今日損益',`${sgn(pnl)}（${pct(pnl/S.capital*100,2)}）`,cls(pnl))+kv('期初本金',money(S.capital))+kv('未實現',sgn(u),cls(u))+kv('已實現（毛）',sgn(S.realized),cls(S.realized));
-  if(mk.id==='stock')h+=kv('手續費＋證交稅',money(S.fees+S.taxes))+kv('零股庫存市值',money(holdVal()))+kv('當沖曝險',money(T.ex))+kv('剩餘當沖額度',money(Math.max(0,S.cfg.stock.quota-T.ex)))+kv('最大回撤',(S.maxDD*100).toFixed(1)+'%');
+  let h=kv(mk.id==='fut'?'權益數':'帳戶淨值',money(eq),cls(pnl),true)+kv('今日損益',`${sgn(pnl)}（${pct(pnl/S.startEq*100,2)}）`,cls(pnl))+kv(isSwing()?'今日開盤淨值':'期初本金',money(S.startEq))+kv('未實現',sgn(u),cls(u))+kv('已實現（毛）',sgn(S.realized),cls(S.realized));
+  if(mk.id==='stock')h+=kv('手續費＋證交稅',money(S.fees+S.taxes))+kv('零股庫存市值',money(holdVal()))+(isSwing()?kv('持股市值',money(T.ex))+kv('可用現金',money(Math.max(0,eq-T.ex))):kv('當沖曝險',money(T.ex))+kv('剩餘當沖額度',money(Math.max(0,S.cfg.stock.quota-T.ex))))+kv('最大回撤',(S.maxDD*100).toFixed(1)+'%');
   else if(mk.id==='fut'){const lvl=T.req?eq/T.req*100:0;h+=kv('手續費＋期交稅',money(S.fees+S.taxes))+kv('所需保證金',money(T.req))+kv('可用保證金',money(eq-T.req),eq-T.req<0?'down':'')+kv('風險指標',T.n?Math.round(lvl)+'%':'—','',false,!T.n?'':lvl<50?'color:var(--danger)':lvl<100?'color:var(--warn)':'')+kv('代沖銷次數',S.liqs.length,'',false,S.liqs.length?'color:var(--danger)':'')+kv('最大回撤',(S.maxDD*100).toFixed(1)+'%')}
   else{const lvl=T.req?eq/T.req*100:0;h+=kv('點差＋滑價',money(S.slip))+kv('已用保證金',money(T.req))+kv('可用保證金',money(eq-T.req),eq-T.req<0?'down':'')+kv('保證金水平',T.n?Math.round(lvl)+'%':'—','',false,!T.n?'':lvl<80?'color:var(--danger)':lvl<150?'color:var(--warn)':'')+kv('強平／停損停利',`${S.liqs.length} / ${S.stops}`,'',false,S.liqs.length?'color:var(--danger)':'')+kv('最大回撤',(S.maxDD*100).toFixed(1)+'%')}
   $('acctGrid').innerHTML=h;
@@ -389,12 +390,12 @@ function renderAcct(){
   bar.style.background=lev>=10?'var(--danger)':lev>=5?'var(--warn)':lev>=2?'var(--accent)':'var(--muted)';
   const rk=$('risk');let k='',txt='';
   if(S.bankrupt){k='danger';txt=`淨值在 ${hm(S.bankruptAt)} 歸零，今日停止交易。`}
-  else if(!T.n){txt=mk.id==='stock'?`目前沒有部位。現股當沖不必先付全額，下單只看當沖額度 ${money(S.cfg.stock.quota)} 元，這就是槓桿的來源。`:mk.id==='fut'?'目前沒有部位。期貨只要繳保證金就能控制整口合約，先天就帶著十幾倍以上的槓桿。':`目前沒有部位。1:${S.cfg.fx.lev} 槓桿代表價格反向 ${(100/S.cfg.fx.lev).toFixed(2)}% 就吃掉全部保證金。`;
+  else if(!T.n){txt=mk.id==='stock'?isSwing()?'目前沒有持股。波段投資只能用自有資金買進，持股可以留倉過夜，隔天會接著今天的部位；不能槓桿，也不能先賣後買。':`目前沒有部位。現股當沖不必先付全額，下單只看當沖額度 ${money(S.cfg.stock.quota)} 元，這就是槓桿的來源。`:mk.id==='fut'?'目前沒有部位。期貨只要繳保證金就能控制整口合約，先天就帶著十幾倍以上的槓桿。':`目前沒有部位。1:${S.cfg.fx.lev} 槓桿代表價格反向 ${(100/S.cfg.fx.lev).toFixed(2)}% 就吃掉全部保證金。`;
     if(S.liqs.length){k='warn';txt=`今天已被${mk.id==='fut'?'代沖銷':'強制平倉'} ${S.liqs.length} 次。`+txt}}
   else if(mk.id==='stock'){
     if(lev>=10){k='danger';txt=`槓桿 ${lev.toFixed(1)} 倍：持股整體只要反向 ${(eq/T.ex*100).toFixed(1)}%，本金就全部賠光。`}
     else if(lev>=5){k='warn';txt=`槓桿 ${lev.toFixed(1)} 倍：一則利空新聞就可能讓整個類股一起殺下來。`}
-    else txt=`收盤前要全部沖銷，否則 T+2 必須交割約 ${money(T.ex)} 元。`;
+    else txt=isSwing()?`持股市值 ${money(T.ex)} 元，可以留倉；隔天開盤可能跳空，未實現損益會直接帶到下一個交易日。`:`收盤前要全部沖銷，否則 T+2 必須交割約 ${money(T.ex)} 元。`;
   }else if(mk.id==='fut'){
     const lvl=eq/T.req*100;
     if(lvl<50){k='danger';txt=`風險指標 ${Math.round(lvl)}%：跌破 25% 期貨商會把所有部位用市價砍掉。`}
@@ -486,7 +487,7 @@ const NUMF='"IBM Plex Mono", ui-monospace, monospace';
 function drawChart(){
   if(!S.mk)return;
   const cv=$('chart');if(!cv.offsetParent)return;
-  if(S.view==='day'&&isReal())return drawDaily(cv);
+  if((S.view==='day'||S.view==='dayk')&&isReal())return drawDaily(cv);
   const[ctx,CW,CH]=prep(cv);if(CW<50||CH<60)return;
   const mk=S.mk,I=sel(),D=I.ser,MIN=MINS(),padL=4,padR=mk.id==='fx'?66:58,padT=10,padB=18,W=CW-padL-padR,H=CH-padT-padB,volH=H*.17,priceH=H-volH-8;
   const F=S.tf,xr=padL+W,P=D.prev?D.prev.length:0,full=MIN+P;
@@ -599,6 +600,8 @@ function showReport({rec:r,settle,eqBefore,traded}){
     const mv=(ext/p0-1)*100,end=(ser.px[mk.N]/p0-1)*100;
     L.push([`黑天鵝在 ${hm(sw.i)} 發生${S.news.some(n=>n.tpl.k==='rumor')?'（之前已有傳言）':'，事前沒有任何預兆'}：台指 ${Math.round((et-sw.i)/60)} 分鐘內${sw.swan.dir<0?'最多跌':'最多漲'} ${Math.abs(mv).toFixed(1)}%，收盤時${end>=0?'上漲':'下跌'} ${Math.abs(end).toFixed(1)}%。崩跌當下五檔掛單變薄、價差拉開，市價單和代沖銷都會成交在很差的價位。`,'hot']);
   }
+  if(r.swing&&r.held)L.push([`${r.held} 檔持股留倉，收盤市值約 ${money(r.heldVal)} 元。明天開盤價可能跳空，這部分風險當沖不會碰到，但波段一定會。`,'']);
+  if(isSwing()&&!REAL.peekNext(true)&&!(S.cfg.carry&&eq<=0))L.push(['已到最新的交易日，波段到這裡結束。持股以最新收盤價計入淨值。','hot']);
   if(!r.turnover)L.push(['今天沒有交易。看盤不出手，也是紀律的一部分。','']);
   else{
     L.push([`${mk.id==='stock'?'成交金額':'名目成交額'} ${money(r.turnover)} 元，是本金的 ${(r.turnover/r.capital).toFixed(1)} 倍；${costLbl}共 ${money(cost)} 元（本金的 ${(cost/r.capital*100).toFixed(2)}%）。`,'']);
@@ -636,20 +639,20 @@ function showReport({rec:r,settle,eqBefore,traded}){
   $('repLessons').innerHTML=L.map(([t,c])=>`<li class="${c}">${t}</li>`).join('');
   const acts=[];
   if(S.cfg.carry&&eq<=0)acts.push(`<button class="btn-main" data-act="refill">重新入金 ${money(S.cfg.capital)} 元</button>`);
-  else acts.push(`<button class="btn-main" data-act="next">下一個交易日${isReal()?`（${REAL.peekNext()}）`:''}</button>`);
+  else if(!(isSwing()&&!REAL.peekNext(true)))acts.push(`<button class="btn-main" data-act="next">下一個交易日${isReal()?`（${REAL.peekNext(isSwing())}）`:''}</button>`);
   if(r.bankrupt&&S.t<mk.N)acts.push('<button class="ghost" data-act="watch">看完今天的走勢</button>');
   acts.push('<button class="ghost" data-act="setup">換市場／設定</button>');
   acts.push('<button class="ghost" data-act="close">回到盤面</button>');
   $('repActions').innerHTML=acts.join('');
   $('sheet').hidden=false;
-  requestAnimationFrame(()=>drawLine($('repChart'),S.eqCurve,S.capital));
+  requestAnimationFrame(()=>drawLine($('repChart'),S.eqCurve,S.startEq));
   $('repActions').querySelector('button').focus({preventScroll:true});
 }
 function hideSheet(){$('sheet').hidden=true}
 $('repActions').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
-  if(a==='next'){if(isReal()&&REAL.advance())toast(`已到最新交易日，回到 ${REAL.day} 重新開始`);newDay()}
-  else if(a==='refill'){resetCarry();save();if(isReal())REAL.advance();newDay();toast(`已重新入金 ${money(S.cfg.capital)} 元`)}
+  if(a==='next')realNextDay();
+  else if(a==='refill'){resetCarry();save();if(isReal())REAL.advance(false);newDay();toast(`已重新入金 ${money(S.cfg.capital)} 元`)}
   else if(a==='setup')goSetup();
   else if(a==='watch'){S.spectate=true;S.running=true;hideSheet();render()}
   else hideSheet();
@@ -766,11 +769,16 @@ function renderSetup(){
   let cond='';
   if(m==='stock'){
     $('suCondLbl').textContent='當沖額度與手續費';
-    cond=`<div class="su-sub">券商核給的當沖額度決定你最多能買多少，和本金無關；所有股票共用這個額度，上限 1,000 萬元。買不起 1 張的高價股，可以改用零股。</div>
+    const old_cond=`<div class="su-sub">券商核給的當沖額度決定你最多能買多少，和本金無關；所有股票共用這個額度，上限 1,000 萬元。買不起 1 張的高價股，可以改用零股。</div>
       <div class="pick" data-k="stock.quota">${pickHTML(QUOTAS,SU.stock.quota,wan)}</div>
       <div class="row"><label class="su-field"><span>自訂額度（元）</span><input type="number" id="suQuota" min="100000" max="10000000" step="100000" value="${SU.stock.quota}"></label>
       <label class="su-field"><span>手續費折扣</span><select id="suDisc">${[[1,'無折扣'],[.6,'6 折'],[.38,'3.8 折'],[.28,'2.8 折']].map(([v,t])=>`<option value="${v}" ${+SU.stock.disc===v?'selected':''}>${t}</option>`).join('')}</select></label>
       <label class="su-field"><span>每筆最低手續費</span><select id="suMin"><option value="20" ${SU.stock.minFee==20?'selected':''}>20 元</option><option value="1" ${SU.stock.minFee==1?'selected':''}>1 元</option></select></label></div>`;
+    const swingPick=REAL.status==='ready'?`<div class="su-sub">交易方式</div><div class="pick" data-k="stock.swing">${pickHTML([0,1],SU.stock.swing?1:0,v=>v?'波段投資（可留倉）':'當沖（收盤前沖銷）')}</div>`:'';
+    const fees=`<div class="row"><label class="su-field"><span>手續費折扣</span><select id="suDisc">${[[1,'無折扣'],[.6,'6 折'],[.38,'3.8 折'],[.28,'2.8 折']].map(([v,t])=>`<option value="${v}" ${+SU.stock.disc===v?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label class="su-field"><span>每筆最低手續費</span><select id="suMin"><option value="20" ${SU.stock.minFee==20?'selected':''}>20 元</option><option value="1" ${SU.stock.minFee==1?'selected':''}>1 元</option></select></label></div>`;
+    cond=REAL.status==='ready'&&SU.stock.swing?`${swingPick}<div class="su-sub">波段投資用自有資金買進現股，不能槓桿、不能先賣後買；持股可以留倉過夜，隔天接續。賣出證交稅 0.3%。持股在最新的交易日停止。</div>${fees}`
+      :`${swingPick}`+old_cond;
   }else if(m==='fut'){
     $('suCondLbl').textContent='預設商品與保證金';
     cond=`<div class="su-sub">盤中可在觀察清單切換其他商品，保證金合併計算。</div><div class="su-cards">${Object.entries(CONTRACTS).map(([k,K])=>`<button type="button" class="opt" data-c="${k}" aria-pressed="${k===SU.fut.contract}"><b>${K.short} ${K.code}</b><small>每點 ${money(K.pv)} 元</small><small>原始保證金 ${money(K.im)}</small></button>`).join('')}</div>
@@ -798,6 +806,10 @@ function renderSetupSum(){
     const q=SU.stock.quota,lev=q/cap,c=(2*FEE*SU.stock.disc+DT_TAX)*100;
     rows=[['初始本金',money(cap)],['當沖額度',money(q)],['最大槓桿',lev.toFixed(1)+'×',lev>=3],['來回成本',`約 ${c.toFixed(3)}%`],['商品',REAL.status==='ready'?`市值前 ${REAL.data.stocks.length} 大真實股票`:'10 產業 × 3 檔'],['交易時段','09:00–13:30']];
     warn=`額度用滿時，持股整體只要反向 ${(100/lev).toFixed(1)}%，本金就全部賠光；利空新聞常讓同類股一起跌停。`;
+    if(REAL.status==='ready'&&SU.stock.swing){
+      rows=[['初始本金',money(cap)],['交易方式','波段投資（可留倉）'],['最大槓桿','1×（不能槓桿）'],['來回成本',`約 ${((2*FEE*SU.stock.disc+.003)*100).toFixed(3)}%`],['商品',`市值前 ${REAL.data.stocks.length} 大真實股票`],['交易時段','09:00–13:30']];
+      warn='波段沒有槓桿，不會被強制平倉，但持股可能連續下跌，隔天開盤也可能直接跳空；賣出證交稅 0.3%，比當沖高。';
+    }
   }else if(m==='fut'){
     const K=CONTRACTS[SU.fut.contract],req=K.im*(SU.fut.dayTrade?.5:1),lots=Math.floor(cap/req),cv=K.mid*K.pv,lev=lots*cv/cap;
     rows=[['初始本金',money(cap)],[`1 口${K.short}保證金`,money(req)],['最多可下',`${lots} 口`,lots===0],['1 口合約價值',`約 ${money(cv)}`],['滿倉槓桿',lots?lev.toFixed(1)+'×':'—',lev>=5],['指數動 1%',lots?`約 ${money(cv*.01*lots)} 元`:'—']];
@@ -841,7 +853,12 @@ function startFromSetup(){
   const {useBal,...c}=SU;
   Object.assign(S.cfg,JSON.parse(JSON.stringify(c)));
   if(!(useBal&&store.equity>0))resetCarry();
-  if(SU.market==='stock'&&REAL.on)REAL.setDay(SU.stock.date);
+  if(SU.market==='stock'&&REAL.on){
+    if(SU.stock.swing)S.cfg.carry=true;
+    const ds=REAL.data.dates,cont=SU.stock.swing&&useBal&&store.swing&&store.swingDay&&ds.includes(store.swingDay);
+    if(cont){const i=ds.indexOf(store.swingDay)+1;REAL.day=i<=REAL.defIdx?ds[i]:store.swingDay}
+    else REAL.setDay(SU.stock.date);
+  }
   S.cfg.stock.date='';          // 不記住日期：每次開局預設都是最新的一天
   store.cfg=S.cfg;save();
   $('setup').hidden=true;$('game').hidden=false;
