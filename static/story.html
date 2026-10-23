@@ -175,6 +175,7 @@ td{text-align:right;padding:8px 4px;border-bottom:1px solid #F0EBE2}
     <div class="clockbox">
       <span class="mkt" id="tMkt">盤前</span>
       <span class="num" id="tClock" style="font-size:17px;font-weight:600">08:30</span>
+      <button class="iconbtn" id="bMenu" type="button" aria-label="回到選單" style="width:auto;padding:0 10px;font-size:13px">選單</button>
       <button class="iconbtn" id="bSpeed" type="button" aria-label="切換時間速度">1×</button>
     </div>
   </header>
@@ -1083,10 +1084,22 @@ $('view').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');i
 let pickG='m';
 const DEFNAME={m:'陳柏宇',f:'林若瑄'};
 function heroHTML(){return `${portrait(pickG==='m'?'mc_m':'mc_f')}${portrait(pickG==='m'?'yq':'sh')}`}
+/* 回到選單：確認放棄進度後清除存檔，回到第一章開始畫面 */
+function leaveMenu(){
+  if(document.getElementById('leaveDlg'))return;
+  const d=document.createElement('div');d.id='leaveDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(10,10,16,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:#fff;color:#22252B;border-radius:16px;padding:20px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px"><b style="font-size:18px">回到選單？</b><p style="margin:0;font-size:14px;line-height:1.6">要放棄目前的進度嗎？放棄後會清除第一章與第二章的存檔，回到最初的章節選擇與創角畫面。</p><button class="btn primary" type="button" id="lvYes" style="background:#B3261E;border-color:#B3261E">放棄進度並回到選單</button><button class="btn ghost" type="button" id="lvNo">繼續遊戲</button></div>';
+  document.body.appendChild(d);
+  document.getElementById('lvNo').onclick=()=>d.remove();
+  d.addEventListener('click',e=>{if(e.target===d)d.remove()});
+  document.getElementById('lvYes').onclick=()=>{try{['ch1life:v1','ch1life:result','ch2life:v1'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.href='/story'};
+}
+document.getElementById('bMenu').addEventListener('click',leaveMenu);
 function showStart(){
   $('start').hidden=false;
   $('startIn').innerHTML=`
-   <a href="/" class="homeback">← 回 Stock Coffee</a><a href="/story2" class="homeback" style="margin-left:14px">直接體驗第二章 →</a>
+   <a href="/" class="homeback">← 回 Stock Coffee</a>
    <div class="hero" id="hero">${heroHTML()}</div>
    <div><span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">股市物語　第一章</span><h1 class="title">上市公司的新人</h1></div>
    <p class="note" style="color:#3C3A36">你剛從工廠調到上市公司「雲杉電子」的總部，第一次開了證券戶。身邊有人靠槓桿暴富，也有人因此失去一切。這六週，你會認識改變你人生的人，也會經歷一場股災。一路上收集 23 張理財知識卡，學會看懂市場。</p>
@@ -1096,6 +1109,7 @@ function showStart(){
        <button type="button" data-g="m" aria-pressed="${pickG==='m'}">男性<small>林予晴路線</small></button>
        <button type="button" data-g="f" aria-pressed="${pickG==='f'}">女性<small>沈書衡路線</small></button></div></div>
      <button class="btn primary" type="submit">開始第一章</button>
+     <a class="btn light" href="/story2" style="display:flex;align-items:center;justify-content:center;text-decoration:none">直接體驗第二章 →</a>
    </form>
    <p class="note">完整收錄第一章 30 天。所有公司與人物皆為虛構，不構成投資建議。</p>`;
   $('startIn').querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{pickG=b.dataset.g;
