@@ -250,7 +250,7 @@ const BGF={factory:'b2_factory_line',factoryPlain:'b2_factory_line_plain',cfo:'b
   cafeExt:'b2_cafe_ext_night',cafe:'b2_cafe_in',cafeDay:'b2_cafe_in_day',broker:'b2_broker_lobby',lab:'b2_lab_night',labDay:'b2_lab_day',room:'b_room',office:'b_office',
   cafeExtDay:'b2_cafe_ext_day',labDawn:'b2_lab_dawn',labNY:'b2_lab_newyear',meeting:'b_meeting',conbini:'b2_conbini_night',studio:'b2_studio',metro:'b2_metro_night',
   bridge:'b2_bridge_dawn',delivery:'b2_delivery_street',bookstore:'b2_bookstore_night',banquet:'b2_banquet'};
-const CGS2={};/* 事件 CG 圖檔（cg2_*.webp）完成後在這裡登錄，例如 {cg2_opening:'cg2_opening'} */
+const CGS2=Object.fromEntries(['opening', 'first_order', 'first_night', 'whiteboard', 'date_bookstore_m', 'date_market_f', 'three_lines', 'livestream', 'squeeze', 'margin_call', 'hedge_cancel', 'bottom', 'backtest_m', 'backtest_f', 'pitch', 'two_curves', 'repay', 'dawn_m', 'dawn_f', 'ending', 'wu_call', 'banquet', 'red_packet'].map(n=>['cg2_'+n,'cg2_'+n]));/* 事件 CG 圖檔（cg2_*.webp）完成後在這裡登錄，例如 {cg2_opening:'cg2_opening'} */
 const FALL={room:'linear-gradient(180deg,#141A30 0%,#262C48 70%,#1A1E30 100%)',office:'linear-gradient(180deg,#BFD8E6 0%,#EEF4F6 62%,#D8D2C6 62%)'};
 const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp) center/cover no-repeat`;
   const f=BGF[sc.bg];return f?`url(${IM}${f}.webp) center/cover no-repeat`:FALL.office};
@@ -909,7 +909,7 @@ function showSummary(){
 
 /* ---------- 開始畫面 ---------- */
 function showStart(){
-  const r=readCh1();let pickG=(r&&r.gender)||'m',pickV=r?variantOf(r):'promo',pickT=r?!!r.together:false;
+  let r=readCh1();let pickG=(r&&r.gender)||'m',pickV=r?variantOf(r):'promo',pickT=r?!!r.together:false;
   $('start').hidden=false;
   const NAMES={m:'林予晴路線',f:'沈書衡路線'};
   const draw=()=>{
@@ -917,7 +917,7 @@ function showStart(){
     <div class="hero" id="hero">${portrait('fang')}${portrait(pickG==='m'?'yq':'sh')}</div>
     <div><span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">股市物語　第二章</span><h1 class="title">夜盤的燈</h1></div>
     <p class="note" style="color:#3C3A36">三個月後，公司要你做一份「避險專案」，你因此第一次認真碰期貨。同一時間，一間開在咖啡館樓上的夜盤研究室，教你用 5 分 K、均線和三關線當沖台指期。你學會了工具，也很快發現：工具越好用，越容易讓人以為自己不會輸。</p>
-    ${r?`<section class="card"><span class="lbl">已讀取第一章結局</span><b style="font-size:16px">${r.name}　${r.ending||''}</b><p class="note">淨值 ${money(r.equity)} 元，將依規則承接（下限 20 萬、上限 120 萬）。</p></section>`:`<p class="note">沒有找到第一章的存檔，可以自行選擇開場。</p>`}
+    ${r?`<section class="card"><span class="lbl">已讀取第一章結局</span><button type="button" data-free class="btn ghost" style="float:right;min-height:32px;padding:4px 10px;font-size:13px">改為自訂直接體驗</button><b style="font-size:16px">${r.name}　${r.ending||''}</b><p class="note">淨值 ${money(r.equity)} 元，將依規則承接（下限 20 萬、上限 120 萬）。</p></section>`:`<p class="note">沒有找到第一章的存檔，可以自行選擇開場。</p>`}
     <form id="fStart" style="display:flex;flex-direction:column;gap:14px">
      ${r?'':`<div class="field"><label for="iName">你的名字</label><input id="iName" maxlength="8" value="${pickG==='m'?'陳昊':'陳昕'}" autocomplete="off"></div>
      <div class="field"><label>性別（會走不同的劇情路線）</label><div class="seg" role="group">${['m','f'].map(g=>`<button type="button" data-g="${g}" aria-pressed="${pickG===g}">${g==='m'?'男性':'女性'}<small>${NAMES[g]}</small></button>`).join('')}</div></div>
@@ -925,6 +925,7 @@ function showStart(){
      <button class="btn primary" type="submit">開始第二章</button>
     </form>
     <p class="note">共 30 個交易日、6 週。所有公司、人物與指數走勢皆為虛構，不構成投資建議。</p>`;
+   $('startIn').querySelectorAll('[data-free]').forEach(b=>b.onclick=()=>{r=null;draw()});
    $('startIn').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;draw()});
    $('startIn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{pickV=b.dataset.v;draw()});
    $('fStart').onsubmit=e=>{e.preventDefault();
