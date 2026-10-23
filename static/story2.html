@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>股市物語・第二章</title>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+<style>
+/* 版面：手機直式單欄 App，桌機置中成一支手機寬；劇情以全螢幕視覺小說層蓋在上面 */
+:root{
+  --bg:#F2EEE6; --surface:#FFFFFF; --ink:#22252B; --muted:#5E5A54; --line:#E4DED3;
+  --spruce:#2F6F6A; --spruce-ink:#1F4F4B; --spruce-soft:#DCE8E6;
+  --up:#C0303A; --down:#1F8A5B; --warn:#B0502E; --warn-soft:#FBEDE3;
+  --stage:#1B1E2C;
+  --f-body:'Noto Sans TC',system-ui,sans-serif; --f-display:'Noto Serif TC','Noto Sans TC',serif; --f-num:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--f-body);font-size:15px}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #E4B84A;outline-offset:2px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)}
+.app{height:100%;max-width:440px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border-bottom:1px solid var(--line);padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.topbar h1{margin:0;font-size:17px;font-weight:700}
+.topbar small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.clockbox{display:flex;align-items:center;gap:6px}
+.mkt{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#EDE7DC;color:var(--muted)}
+.mkt.open{background:#FBE3E3;color:#9A2028}
+.iconbtn{min-width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:700;color:var(--ink)}
+main{flex:1;overflow-y:auto;padding-block:14px 18px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lbl{font-size:12px;color:var(--muted)}
+.big{font-size:26px;font-weight:600}
+.bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bar{display:flex;flex-direction:column;gap:4px}
+.track{height:6px;border-radius:3px;background:#ECE6DB;overflow:hidden}
+.track i{display:block;height:100%;border-radius:3px}
+.next{background:var(--spruce);color:#fff;border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.next b{display:block;font-size:16px;margin-top:2px}
+.next .lbl{color:#CFE3E0}
+.btn{min-height:46px;border-radius:12px;border:none;padding:0 16px;font-size:15px;font-weight:700}
+.btn.primary{background:var(--spruce);color:#fff}
+.btn.light{background:#fff;color:var(--spruce-ink)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.alert{background:var(--warn-soft);border:1.5px solid #E8B89A;border-radius:14px;padding:11px 14px;font-size:13px;color:#6A3A24;line-height:1.55}
+.alert b{display:block;font-size:14px;color:#4A2A18}
+.msg{display:flex;gap:10px;align-items:center;padding:8px 4px;border:none;background:transparent;text-align:left;width:100%;border-radius:12px}
+.msg:hover{background:#F6F2EA}
+.av{width:40px;height:40px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.msg .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.msg .t span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{min-width:20px;height:20px;border-radius:10px;background:var(--up);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabbar button{min-height:54px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#6A665E;font-size:12px;font-weight:500;position:relative}
+.tabbar button[aria-current="page"]{color:var(--spruce-ink);font-weight:700}
+.tabbar button[aria-current="page"]::before{content:"";position:absolute;top:2px;width:26px;height:3px;border-radius:2px;background:var(--spruce)}
+.tabbar svg{width:22px;height:22px}
+.badge{position:absolute;top:6px;right:calc(50% - 20px);min-width:16px;height:16px;border-radius:8px;background:var(--up);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+/* trade */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:500;min-height:38px}
+.chip[aria-pressed="true"]{border-color:var(--spruce);background:var(--spruce-soft);color:var(--spruce-ink);font-weight:700}
+.quote{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.quote .px{font-size:34px;font-weight:600;line-height:1}
+.spark{width:100%;height:110px;display:block}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:20px}
+.stepper output{flex:1;text-align:center;font-size:20px;font-weight:600}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.buy{background:var(--up);color:#fff}
+.sell{background:var(--down);color:#fff}
+.toggle{display:flex;align-items:center;gap:10px;font-size:14px}
+.toggle input{width:22px;height:22px;accent-color:var(--spruce)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:500;color:var(--muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:8px 4px;border-bottom:1px solid #F0EBE2}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.kv div{display:flex;flex-direction:column;gap:2px}
+.kv b{font-size:15px}
+/* people */
+.person{display:flex;gap:12px;align-items:stretch}
+.thumb{width:84px;height:100px;border-radius:12px;overflow:hidden;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center}
+.thumb svg{width:100%;height:100%}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 8%}
+.person .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.person p{margin:0;font-size:13px;line-height:1.6;color:#3C3A36}
+.quoteline{font-size:13px;color:var(--muted)}
+/* calendar */
+.day{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid #F0EBE2;font-size:14px}
+.day .d{width:62px;flex-shrink:0;font-weight:700;color:var(--muted);font-size:13px}
+.day.now .d{color:var(--spruce)}
+.day.now{font-weight:700}
+.day.lock{color:#A8A296}
+/* revenue chart */
+.rev{width:100%;height:150px;display:block}
+.quiz{display:flex;flex-direction:column;gap:8px}
+/* VN */
+.vn{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;background:rgba(10,10,16,.72)}
+.vn-in{width:100%;height:100%;position:relative;overflow:hidden;background:#111}
+.bgblur{position:absolute;inset:-30px;filter:blur(22px) brightness(.55);display:none}
+.vn.cgmode .bgblur{display:block}
+.cgbtn{display:none;border:none;background:rgba(16,14,24,.72);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;min-height:32px}
+@media (orientation:portrait){
+  .vn.cgmode .bg{background-size:100% auto!important;background-position:center 18%!important}
+  .vn.cgmode .bg::after{display:none}
+  .vn.cgmode .cgbtn{display:inline-block}
+}
+.cgfull{position:fixed;inset:0;z-index:80;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cgfull img{width:100vh;height:100vw;object-fit:contain;transform:rotate(90deg);flex-shrink:0}
+.cgfull span{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#ccc;font-size:12px}
+@media (orientation:landscape){.cgfull img{width:100vw;height:100vh;transform:none}}
+.bg{position:absolute;inset:0;transition:background .6s}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 60%,rgba(10,8,16,.5))}
+.who{position:absolute;left:0;right:0;bottom:96px;height:64%;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;transition:opacity .35s}
+.who img.bust{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.who svg.bust{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.vn-top{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pill{background:rgba(16,14,24,.72);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px}
+.vn-bottom{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+.box{position:relative;background:rgba(255,255,255,.96);border-radius:18px;padding:24px 18px 14px;min-height:118px;border:none;text-align:left;width:100%;box-shadow:0 10px 28px rgba(0,0,0,.3);font-size:16px;line-height:1.75;color:var(--ink)}
+.box .tag{position:absolute;left:16px;top:-14px;color:#fff;border-radius:10px;padding:3px 14px;font-family:var(--f-display);font-size:15px;font-weight:700}
+.box.narr{background:rgba(24,22,34,.88);color:#F4F0FA}
+.box.sys{background:rgba(31,79,75,.94);color:#fff}
+.box .more{position:absolute;right:16px;bottom:8px;font-size:12px;opacity:.6}
+.choice{min-height:50px;border-radius:14px;border:1.5px solid rgba(255,255,255,.85);background:rgba(18,16,28,.72);color:#fff;font-size:15px;font-weight:500;padding:10px 16px;text-align:left}
+.choice:hover{background:rgba(47,111,106,.9)}
+.fx{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(56px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.fx span{background:rgba(16,14,24,.8);color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;animation:pop 2.6s forwards}
+@keyframes pop{0%{opacity:0;transform:translateY(-6px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx span{animation:none}.bg,.who{transition:none}}
+/* start + summary */
+.sheet{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:var(--stage)}
+.sheet-in{width:100%;max-width:440px;height:100%;overflow-y:auto;background:var(--bg);padding-block:28px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.hero{border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#46507E 0%,#C88088 62%,#F2BC8C 100%);height:260px;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-top:12px;box-sizing:border-box}
+.hero svg,.hero img{height:100%;width:50%;object-fit:contain;object-position:center bottom}
+.hero img{-webkit-mask-image:radial-gradient(ellipse 58% 80% at 50% 30%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 58% 80% at 50% 30%,#000 62%,transparent 100%)}
+.title{font-family:var(--f-display);font-size:34px;margin:0;text-wrap:balance}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:700}
+.field input{height:46px;border-radius:12px;border:1.5px solid var(--line);padding:0 14px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:64px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink)}
+.seg button small{font-size:12px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{border-color:var(--spruce);background:var(--spruce-soft)}
+.note{font-size:13px;line-height:1.65;color:var(--muted);margin:0}
+.homeback{align-self:flex-start;font-size:14px;font-weight:700;color:var(--spruce-ink);text-decoration:none;padding:6px 0}
+.homeback:hover{text-decoration:underline}
+.kcard{border:1.5px solid #CFE3E0}
+.klist{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.7;color:#2E3236}
+#kSheet .sheet-in{width:min(440px,calc(100% - 24px))}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;background:#22252B;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;max-width:min(400px,calc(100% - 32px));box-shadow:0 8px 20px rgba(0,0,0,.25)}
+/* 電腦與橫向：16:9 舞台 */
+@media (orientation:landscape) and (min-width:700px){
+  .vn{align-items:center}
+  .vn-in{width:min(100vw,177.78vh);height:min(100vh,56.25vw);border-radius:12px}
+  .who{height:86%;bottom:0}
+  .vn-bottom{left:50%;right:auto;transform:translateX(-50%);width:min(820px,calc(100% - 48px))}
+  .box{font-size:18px;min-height:128px}
+}
+.chart{width:100%;height:auto;display:block}
+.chips .chip{min-height:40px}
+.buy:disabled,.sell:disabled{opacity:.4}
+
+</style>
+</head><body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div><h1 id="tDay">第 1 天（一）</h1><small id="tSub">雲杉電子</small></div>
+    <div class="clockbox"><span class="mkt" id="tMkt">休市</span></div>
+  </header>
+  <main id="view"></main>
+  <nav class="tabbar" id="tabs" aria-label="主選單" style="grid-template-columns:repeat(4,minmax(0,1fr))"></nav>
+</div>
+<div class="vn" id="vn" hidden>
+  <div class="vn-in">
+    <div class="bgblur" id="vnBlur"></div>
+    <div class="bg" id="vnBg"></div>
+    <div class="who" id="vnWho"></div>
+    <div class="vn-top"><span class="pill" id="vnPlace"></span><span style="display:flex;gap:6px;align-items:center"><span class="pill" id="vnAff"></span></span></div>
+    <div class="fx" id="vnFx" aria-live="polite"></div>
+    <div class="vn-bottom">
+      <button class="box" id="vnBox" type="button"><span class="tag" id="vnTag" hidden></span><span id="vnText"></span><span class="more">點一下繼續</span></button>
+      <div id="vnChoices" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="start" hidden><div class="sheet-in" id="startIn"></div></div>
+<div class="sheet" id="sum" hidden><div class="sheet-in" id="sumIn"></div></div>
+<div class="sheet" id="kSheet" hidden style="background:rgba(10,10,16,.6);z-index:65"><div class="sheet-in" id="kIn" style="height:auto;max-height:100%;margin:auto;border-radius:20px;background:var(--bg)"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat('zh-TW');
+const money=n=>nf.format(Math.round(n));
+const sgn=n=>(n>0?'+':n<0?'−':'')+nf.format(Math.abs(Math.round(n)));
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const WD=['一','二','三','四','五'];const wd=d=>WD[(d-1)%5];
+const IM='/static/story/img/';
+const KEY='ch2life:v1', KEY1='ch1life:result';
+
+/* ---------- 人物與立繪 ---------- */
+const P={
+  fang:{name:'方曉嵐',color:'#2E6E7E',ini:'嵐',role:'夜盤研究室老師',tint:'#DDEBEE',
+    pers:'冷靜、精準、帶一點冷幽默。不報明牌、不賣課程，只教工具和流程。',catch:'「期貨沒有壞人，只有不懂的人。」',likes:'手沖咖啡、白板、複盤'},
+  ye:{name:'葉宏遠',color:'#4A4F63',ini:'葉',role:'雲杉財務長',tint:'#E3E5EE',
+    pers:'嚴謹、沉默、討厭意外。把「風險」看成必須被管理的成本。',catch:'「數字要能在三十秒內講完。」',likes:'準時、一頁式報告'},
+  yq:{name:'林予晴',color:'#7A5A9A',ini:'予',role:'財務部分析師',tint:'#ECE4EF',
+    pers:'細心、慢熱、外冷內暖。討厭說謊，數字很準，對人比較笨拙。',catch:'「先看數字。」',likes:'書店、熱美式、試算表、雨天'},
+  sh:{name:'沈書衡',color:'#B0702E',ini:'書',role:'業務部王牌業務',tint:'#F2E5D3',
+    pers:'開朗、敢衝、很會照顧人。被股票傷過一次，現在學著慢下來。',catch:'「相信我，穩的。」',likes:'籃球、熱拿鐵、被信任'},
+  wu:{name:'吳正倫',color:'#6E5A44',ini:'吳',role:'退休經理・導師',tint:'#E3EAE1',
+    pers:'慢條斯理、愛喝茶、愛用比喻。年輕時也賠過大錢，所以只講故事。',catch:'「市場會一直在，你要先讓自己一直在。」',likes:'烏龍茶、會配息的公司'},
+  zheng:{name:'鄭雅文',color:'#3B3F4A',ini:'鄭',role:'產品企劃部經理',tint:'#E3E5EE',
+    pers:'嚴格但公平，看結果也看態度。稱讚時只會說「可以。」',catch:'「手機收起來。」',likes:'準時、一頁式報告'}
+};
+const PORT={
+  fang:{def:'p2_fang',serious:'f2_fang_serious',tease:'f2_fang_tease',gentle:'f2_fang_gentle'},
+  ye:{def:'p2_ye',soft:'f2_ye_soft'},
+  yq:{def:'p2_yq_work',night:'p2_yq_night',excited:'f2_yq_excited',tease:'f2_yq_tease'},
+  sh:{def:'p2_sh_work',night:'p2_sh_night',determined:'f2_sh_determined',embarrassed:'f2_sh_embarrassed'},
+  wu:{def:'p2_wu_retired'},zheng:{def:'p_zheng'}
+};
+const SCALE={sh:.92};
+const portrait=(k,f,night)=>{const m=PORT[k];if(!m)return '';const file=(f&&m[f])||(night&&m.night)||m.def;
+  return `<img class="bust" src="${IM}${file}.webp" alt="${P[k].name}" style="height:${(SCALE[k]||1)*100}%">`};
+const love=()=>st.gender==='m'?'yq':'sh';
+const other=()=>st.gender==='m'?'sh':'yq';
+
+/* ---------- 背景 ---------- */
+const BGF={factory:'b2_factory_line',factoryPlain:'b2_factory_line_plain',cfo:'b2_cfo_office',cfoNight:'b2_cfo_office_night',
+  cafeExt:'b2_cafe_ext_night',cafe:'b2_cafe_in',cafeDay:'b2_cafe_in_day',broker:'b2_broker_lobby',lab:'b2_lab_night',labDay:'b2_lab_day',room:'b_room',office:'b_office'};
+const CGS2={};/* 事件 CG 圖檔（cg2_*.webp）完成後在這裡登錄，例如 {cg2_opening:'cg2_opening'} */
+const FALL={room:'linear-gradient(180deg,#141A30 0%,#262C48 70%,#1A1E30 100%)',office:'linear-gradient(180deg,#BFD8E6 0%,#EEF4F6 62%,#D8D2C6 62%)'};
+const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp) center/cover no-repeat`;
+  const f=BGF[sc.bg];return f?`url(${IM}${f}.webp) center/cover no-repeat`:FALL.office};
+
+/* ---------- 規格與數值 ---------- */
+const MULT=10,MARGIN0=35000,MARGINM=27000,FEE=20,TAXR=2/100000;
+const taxOf=(px,q)=>px*MULT*TAXR*q;
+const STAT={disc:'紀律值',plan:'分析力',sleep:'睡眠',stress:'壓力',yq:'林予晴 好感',sh:'沈書衡 好感',fang:'方曉嵐 好感',ye:'葉宏遠 好感',wu:'吳正倫 好感'};
+const AFFK=['yq','sh','fang','ye','wu','zheng'];
+
+/* ---------- 虛構指數：固定盤型，細節由種子決定 ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const PLAN={
+  3:{label:'溫和上行',open:22480,close:22615,anchors:[[0,22480],[60,22615]],sig:9,wick:8,seed:303,tip:'先看十根 K 再決定。不確定的時候，觀望也是一個部位。'},
+  4:{label:'震盪',open:22620,close:22640,anchors:[[0,22620],[20,22590],[40,22655],[60,22640]],sig:8,wick:7,seed:404,tip:'進場前先想好「錯了在哪裡出場」，而不是「對了賺多少」。'},
+  5:{label:'跳空後回補',open:22459,prev:22640,close:22600,anchors:[[0,22459],[6,22440],[28,22640],[45,22635],[60,22600]],sig:8,wick:7,seed:505,tip:'昨晚的夜盤已經替今天投過票。缺口不是訊號，是資訊。'}
+};
+function genDay(p){
+  const r=rng(p.seed),N=60,a=p.anchors;
+  const base=i=>{for(let k=1;k<a.length;k++)if(i<=a[k][0]){const[t0,v0]=a[k-1],[t1,v1]=a[k];return v0+(v1-v0)*(i-t0)/(t1-t0)}return a[a.length-1][1]};
+  const w=[0];for(let i=1;i<=N;i++)w[i]=w[i-1]+(r()-.5)*2*p.sig;
+  const dr=w[N];for(let i=0;i<=N;i++)w[i]-=dr*i/N;
+  const pts=[];for(let i=0;i<=N;i++)pts[i]=base(i)+w[i];
+  pts[0]=p.open;pts[N]=p.close;
+  const bars=[];let prev=p.open;
+  for(let i=0;i<N;i++){
+    const o=Math.round(prev),c=Math.round(pts[i+1]);
+    const h=Math.max(o,c)+Math.round(r()*p.wick),l=Math.min(o,c)-Math.round(r()*p.wick);
+    const v=Math.round((600+r()*500)*(i<6||i>=54?1.8:1));
+    bars.push({o,h,l,c,v});prev=c}
+  return bars;
+}
+const NIGHT4={hi:22650,lo:22432,close:22459};
+
+/* ---------- 存檔與承接第一章 ---------- */
+let st=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.name&&s.v===1)return s}catch(e){}return null}
+function readCh1(){try{const r=JSON.parse(localStorage.getItem(KEY1)||'null');if(r&&r.name)return r}catch(e){}return null}
+function variantOf(r){if(r.ending==='被傳喚')return'trial';if(r.pitchOK)return'promo';return'restart'}
+function newGame(o){
+  const eq0=Math.min(1200000,Math.max(200000,Math.round(o.equity||1000000)));
+  const aff=Object.assign({yq:30,sh:30,wu:20,zheng:20,fang:10,ye:10},o.aff||{});
+  const rel=o.together?'交往中':(aff[o.gender==='m'?'yq':'sh']>=45?'曖昧':'疏遠');
+  return{v:1,name:o.name,gender:o.gender,variant:o.variant,rel,ch1:o.ending||'',
+    deposit:Math.max(0,Math.round((o.equity||0)-eq0)),topup:Math.max(0,eq0-Math.round(o.equity||eq0)),
+    day:1,cash:eq0,start:eq0,aff,disc:50,plan:15,sleep:80,stress:20,
+    flags:{},done:{},choices:[],cards:{},quiz:{},journal:[],pos:null,last:22480,lastBars:null,lastDay:0,
+    fees:0,taxes:0,tradeCount:{},base:null,weekDone:0};
+}
+function snapshot(){return{eq:equity(),disc:st.disc,plan:st.plan,sleep:st.sleep,stress:st.stress,aff:{...st.aff}}}
+function equity(){return st.cash+(st.pos?st.pos.side*(st.last-st.pos.ref)*MULT*st.pos.qty:0)}
+
+/* ---------- 狀態變化 ---------- */
+function apply(fx,silent){
+  const shown=[];
+  for(const k in fx){const d=fx[k];if(!d)continue;
+    if(k in st.aff)st.aff[k]=Math.max(0,Math.min(100,st.aff[k]+d));else st[k]=Math.max(0,Math.min(100,st[k]+d));
+    shown.push(`${STAT[k]} ${d>0?'+':'−'}${Math.abs(d)}`)}
+  if(!silent&&shown.length){const box=!$('vn').hidden?$('vnFx'):null;
+    if(box)for(const s of shown){const e=document.createElement('span');e.textContent=s;box.appendChild(e);setTimeout(()=>e.remove(),2700)}
+    else toast(shown.join('　'))}
+  return shown;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2800)}
+
+/* ---------- 知識卡與小測 ---------- */
+const CARDS=[
+ {id:'F1',after:['d1c'],who:'fang',title:'期貨是什麼',lines:['期貨是「約定未來某天、用約定價格買賣某樣東西」的合約。','台指期的標的是加權指數，到期用現金結算，不交割任何股票。你買的是「指數會漲」的押注，不是指數本身。','你買的不是貨，是一張會到期的合約。']},
+ {id:'F2',after:['d2c'],who:'fang',title:'大台、小台、微台',lines:['同一個指數，三種大小：每漲跌 1 點，大台 200 元、小台 50 元、微台 10 元。','契約價值 = 指數 × 每點價值。指數 22,480 點時：大台約 449.6 萬、小台約 112.4 萬、微台約 22.5 萬。','「口數」一樣，不代表風險一樣。先用最小的尺寸犯最小的錯。']},
+ {id:'F3',after:['d3a'],who:'fang',title:'保證金與槓桿',lines:['保證金不是價格，是「你付得起虧損」的押金。','槓桿倍數 = 契約價值 ÷ 保證金。微台約 22.5 萬 ÷ 3.5 萬 ≈ 6.4 倍。','三條線：原始保證金（開倉要有）、維持保證金（低於這條要追繳）、追繳後要補回原始保證金。','付了保證金，不代表虧損以保證金為上限：虧損可能超過本金。']},
+ {id:'F4',after:['d3c'],who:'fang',title:'逐日結算',lines:['期貨每天都結算賺賠，不是等你賣掉才算。','每天依結算價計算盈虧，直接增減帳戶淨值。帳面虧損也會立刻吃掉你的保證金。','「我沒賣就沒虧」是期貨最常見的誤解。']},
+ {id:'F5',after:['d4b'],who:'fang',title:'做多與做空',lines:['期貨的多空對稱：看漲買進、看跌賣出，不需要借券。','期貨做空沒有借券問題，也沒有融券費用；但空單的風險同樣被槓桿放大。','做空不是「更容易賺」，只是方向相反。']},
+ {id:'F6',after:['d4b'],who:'fang',title:'交易成本：來回要先贏幾點',lines:['成本 = 手續費 + 期交稅（成交金額的十萬分之 2，單邊）。本遊戲預設手續費：微台 20 元、小台 50 元、大台 100 元（單邊）。','微台（22,480 點）：來回約 49 元 ≈ 4.9 點。小台約 2.9 點，大台約 1.9 點。','同樣賺 5 點，微台幾乎全被成本吃掉。']},
+ {id:'F7',after:['n4'],who:'fang',title:'日盤與夜盤',lines:['期貨幾乎 24 小時都在動，夜盤會替隔天開盤「先投票」。','日盤 08:45–13:45；夜盤約 15:00 至次日 05:00，受美股與國際消息影響大。夜盤成交較少，價格容易跳動，停損單可能成交在比你設的更差的價格。','「睡前掛停損就沒事」是個危險的想法。']},
+ {id:'F8',after:['d5b'],who:'fang',title:'結算日、近月與次月',lines:['期貨會到期。每月第三個週三是結算日，當天 13:30 停止交易，依結算價現金結算。','多數人交易「近月」合約（最先到期）；想繼續持有的人會在到期前「換倉」到次月。','忘記換倉，部位就會被強制結算。']}
+];
+const QUIZ1=[
+ {q:'指數 22,480 點，一口小台的契約價值約多少？',o:['22.5 萬','112.4 萬','449.6 萬'],a:1,ex:'小台每點 50 元：22,480 × 50 ≈ 112.4 萬。22.5 萬是微台，449.6 萬是大台。'},
+ {q:'期貨的「逐日結算」是指？',o:['賣出之後才計算賺賠','每天依結算價把賺賠計入帳戶','每個月結算一次'],a:1,ex:'期貨每天結算盈虧，帳面虧損也會立刻影響淨值與保證金。'},
+ {q:'微台來回交易一趟，大約要先賺幾點才打平成本？',o:['約 0.5 點','約 5 點','約 50 點'],a:1,ex:'手續費 20 元加期交稅約 4.5 元，來回約 49 元，每點 10 元，約 4.9 點。'},
+ {q:'夜盤收黑之後，隔天日盤開盤最可能發生什麼事？',o:['一定上漲','可能跳空開低','開盤價和昨天收盤一樣'],a:1,ex:'夜盤會替隔天開盤先投票，開盤價可能與前一天收盤價之間出現缺口。'},
+ {q:'期貨的保證金是什麼？',o:['買進期貨的價格','你付得起虧損的押金','每次交易的手續費'],a:1,ex:'保證金是押金，不是價格。虧損可能超過保證金，這也是槓桿的風險。'}
+];
+const cardsFor=id=>CARDS.filter(c=>c.after.includes(id)&&!st.cards[c.id]);
+function cardHTML(c,i){const p=P[c.who];return `<section class="card kcard"><div class="row" style="align-items:center;justify-content:flex-start;gap:10px"><span class="av" style="background:${p.color}">${p.ini}</span><div><span class="lbl">知識卡 ${i}／${CARDS.length}・${p.name}</span><h2 style="font-size:17px;margin-top:2px">${c.title}</h2></div></div><ol class="klist">${c.lines.map(l=>`<li>${l}</li>`).join('')}</ol></section>`}
+function showCards(list,done){
+  if(!list.length){done();return}
+  const c=list[0];st.cards[c.id]=st.day;save();
+  $('kSheet').hidden=false;
+  $('kIn').innerHTML=cardHTML(c,CARDS.indexOf(c)+1)+`<button class="btn primary" type="button" id="kOk">收進知識手冊</button><p class="note" style="text-align:center">隨時可以在下方「手冊」重看</p>`;
+  $('kOk').onclick=()=>{$('kSheet').hidden=true;showCards(list.slice(1),done)};$('kOk').focus();
+}
+function showQuiz(done){
+  if(st.quiz.w1!=null){done();return}
+  let i=0,ok=0;
+  const step=()=>{
+    const Q=QUIZ1[i];$('kSheet').hidden=false;
+    $('kIn').innerHTML=`<section class="card"><span class="lbl">第 1 週小測驗　${i+1}／${QUIZ1.length}</span><h2 style="font-size:18px">${Q.q}</h2><div class="quiz" id="qOpts">${Q.o.map((o,k)=>`<button class="btn ghost" type="button" data-k="${k}" style="text-align:left">${o}</button>`).join('')}</div><p class="note" id="qEx" hidden></p></section><button class="btn primary" type="button" id="qNext" hidden>${i<QUIZ1.length-1?'下一題':'看結果'}</button>`;
+    let answered=false;
+    $('qOpts').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||answered)return;answered=true;const good=+b.dataset.k===Q.a;if(good)ok++;
+      $('qOpts').querySelectorAll('button').forEach(x=>{x.disabled=true;if(+x.dataset.k===Q.a){x.style.borderColor='#2F6F6A';x.style.background='#DCE8E6'}});
+      if(!good)b.style.borderColor='#C0303A';
+      const ex=$('qEx');ex.hidden=false;ex.innerHTML=`<b style="color:#22252B">${good?'答對了。':'差一點。'}</b> ${Q.ex}`;$('qNext').hidden=false;$('qNext').focus()};
+    $('qNext').onclick=()=>{i++;if(i<QUIZ1.length){step();return}
+      st.quiz.w1=ok;const pass=ok>=4;if(pass)apply({plan:3},true);save();
+      $('kIn').innerHTML=`<section class="card"><span class="lbl">第 1 週小測驗結果</span><h2 style="font-size:20px">${ok}／${QUIZ1.length} 題答對</h2><p class="note" style="color:#3C3A36">${pass?'方曉嵐：「可以。」　分析力 +3。':'方曉嵐：「卡片可以重看。看懂，比答對重要。」'}</p></section><button class="btn primary" type="button" id="qDone">繼續</button>`;
+      $('qDone').onclick=()=>{$('kSheet').hidden=true;done()};$('qDone').focus()};
+  };step();
+}
+
+/* ---------- 劇本（第 1 週：第 1–5 天） ---------- */
+const isV=v=>s=>s.variant===v;
+const S=[
+ /* 第 1 天 */
+ {id:'d1a',day:1,time:520,place:'新產線開工典禮',bg:'factory',cg:'cg2_opening',when:isV('promo'),lines:[
+  {t:'三個月後。內湖的新產線今天開工，機械手臂在紅色綵帶後面整齊地排著。'},
+  {w:'zheng',t:'這條線是你們提的案。{name}，組長的位子，今天起是你的。'},
+  {w:'zheng',t:'……可以。'},
+  {t:'台上換了一個人。財務長葉宏遠，五十多歲，灰色西裝，眼鏡後面的眼神像在核對帳本。'},
+  {w:'ye',t:'剪綵之後，我有一件不好聽的事要宣布。雲杉持有約三億元的長期投資股票，年底前，我想讓董事會晚上睡得著。'},
+  {w:'ye',t:'成立「避險專案」。企劃組長{name}，剪完綵，進我辦公室。'},
+  {t:'掌聲稀稀落落。你發現沒有人懂「避險」兩個字是什麼意思，包括你。'}]},
+ {id:'d1a2',day:1,time:520,place:'財務長室',bg:'cfo',when:isV('restart'),lines:[
+  {t:'部門裁撤之後的第三個月。吳正倫約你到雲杉財務長室，這是你離開這棟樓以後，第一次再搭上電梯。'},
+  {w:'wu',t:'我退休了，不過茶還是會泡。葉財務長是我的老同事，他缺一個能把市場翻成人話的人。'},
+  {w:'wu',t:'約聘專案助理，三個月。你在第一章賠過錢，也看懂過公司，這兩件事他都需要。'},
+  {w:'ye',t:'吳經理推薦你。我只問一件事：你會不會把賠錢的事藏起來？'},
+  {t:'你想起第一章的每一次抉擇，然後老實點頭。葉宏遠沒有表情，只在紙上記了一個字。'}]},
+ {id:'d1a3',day:1,time:520,place:'未平倉咖啡',bg:'cafeDay',when:isV('trial'),lines:[
+  {t:'緩起訴後的觀察期。你坐在內湖一間舊公寓一樓的咖啡館裡，桌上放著一杯沒人催你喝完的茶。'},
+  {w:'wu',t:'緩起訴的條件你記得：觀察期內，不得持有、交易雲杉的股票。你只能做模擬倉，每個月檢視一次。'},
+  {w:'wu',t:'這裡是我老同事的店。樓上有間教室，缺一個工讀生。薪水不高，但沒有人會問你以前的事。'},
+  {w:'fang',t:'我是方曉嵐。他說你欠自己一次重新開始。我不收學費，收作業。'},
+  {t:'她說這句話時，手裡正在擦一個杯子，眼睛卻一直在你身上，像在讀一條走勢。'}]},
+ {id:'d1b',day:1,time:600,place:'財務長室',bg:'cfo',when:s=>s.variant!=='trial',lines:[
+  {w:'ye',t:'雲杉的三億，放在二十幾檔股票上。股票漲，我們賺；股票跌，帳面就是我的問題。'},
+  {w:'ye',t:'財務部看得懂報表，看不懂盤。市場的人看得懂盤，看不懂報表。我要有人把兩邊翻成人話。'},
+  {w:'ye',v:'promo',t:'你在產線看過幾千片主機板，應該知道什麼叫「出貨前先驗」。避險就是出貨前先驗。'},
+  {w:'ye',v:'restart',t:'約聘三個月，專案結束時交出模擬報告。沒有交不出來的藉口。'},
+  {w:'ye',t:'四週後，我要一份避險方案：怎麼做、要花多少錢、最壞會怎樣。'}],
+  choices:[
+   {t:'「我會盡力。但我現在對期貨一無所知。」',fx:{ye:3},after:[{w:'ye',f:'soft',t:'誠實。這比「沒問題」有用。'}]},
+   {t:'「期貨……不是很危險嗎？」',fx:{plan:1},after:[{w:'ye',t:'用錯是。用對是保險。你要學的是區別。'}]},
+   {t:'「我需要有人先教我。」',fx:{ye:1},after:[{w:'ye',t:'有人推薦的，我不過問。你自己找，找到了就學。'}]}]},
+ {id:'d1c',day:1,time:1140,place:'未平倉咖啡',bg:'cafeExt',night:true,lines:[
+  {w:'yq',r:'m',f:'night',t:'下班了？……跟我來。我認識一個人，你應該聽她講課。'},
+  {w:'yq',r:'m',if:s=>s.rel==='交往中',t:'（她停了一下，輕輕握了你的手一下又放開。）我的帳我自己顧。但那間教室，我覺得你需要。'},
+  {w:'yq',r:'m',if:s=>s.rel==='曖昧',t:'我的帳我自己顧……但那間教室，我想你需要。別問為什麼。'},
+  {w:'yq',r:'m',if:s=>s.rel==='疏遠',t:'……我只是覺得你需要。別誤會。她不賣課程、不報明牌，這是我願意帶你去的原因。'},
+  {w:'sh',r:'f',f:'night',t:'欸，我認識一個人，你應該聽她講課。我以前被股票騙過，她那邊……是我看過唯一不報明牌的。'},
+  {w:'sh',r:'f',if:s=>s.rel==='交往中',t:'（他把外套披在你肩上。）走啦，有我在。'},
+  {w:'sh',r:'f',if:s=>s.rel==='疏遠',t:'你別想太多，我只是……不想看你自己亂試。'},
+  {t:'舊公寓的一樓是咖啡館，招牌上只有一盞燈的圖案。二樓亮著的燈，據說從來沒有在天亮前熄過。'}],
+  choices:[
+   {t:'「好，現在就上去看看。」',fx:{plan:1},set:{metFang:true},after:[
+     {w:'fang',t:'第一次來的人，通常都在找一個答案。我先說：我沒有。'},
+     {w:'fang',t:'我只有工具：K 線、均線、停損、部位大小。其中最重要的，是最後兩個。'},
+     {w:'fang',f:'tease',t:'期貨是一張會到期的合約，你買的不是貨。明晚七點，帶一支筆。'}]},
+   {t:'「我今天很累，改天吧。」',fx:{sleep:6,stress:-3},after:[
+     {w:'love',t:'好吧。明晚七點，我陪你去。'},
+     {t:'你回到租屋處，窗外的燈一盞一盞亮起。你想起「避險」兩個字，想了很久。'}]}]},
+ /* 第 2 天 */
+ {id:'d2a',day:2,time:600,place:'日間',bg:'office',lines:[
+  {t:'白天，你把避險專案的關鍵字列成一張清單：期貨、保證金、逐日結算、避險比率。'},
+  {t:'每一個詞你都只懂一半。你想起葉宏遠說的：「數字要能在三十秒內講完。」'}],fxEnd:{plan:1}},
+ {id:'d2b',day:2,time:1140,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  {t:'二樓的教室沒有投影機，只有一面玻璃白板、三台螢幕，和一排不成對的椅子。'},
+  {w:'fang',t:'期貨沒有壞人，只有不懂的人。'},
+  {w:'fang',t:'第一題。指數現在 22,480 點。一口大台，每點 200 元。你覺得這一口「值」多少錢？'}],
+  choices:[
+   {t:'大約 4.5 萬元',after:[{w:'fang',t:'少了一個零，再少一個。'},{w:'fang',t:'是 22,480 × 200 = 4,496,000，大約 449.6 萬。'}]},
+   {t:'大約 449.6 萬元',fx:{plan:2},after:[{w:'fang',f:'gentle',t:'對。你一口的契約價值，比大多數人的年薪還多。'}]},
+   {t:'大約 22 萬元',after:[{w:'fang',t:'那是微台。大台是它的二十倍。'}]}]},
+ {id:'d2c',day:2,time:1200,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  {w:'fang',t:'同一個指數，三種尺寸：大台每點 200、小台 50、微台 10。尺寸不同，賺賠的速度就不同。'},
+  {w:'fang',t:'這週你的練習商品，選一個。'}],
+  choices:[
+   {t:'微台（每點 10 元）',fx:{fang:3},set:{triedBig:false},after:[{w:'fang',f:'gentle',t:'好。先用最小的尺寸，犯最小的錯。'}]},
+   {t:'小台（每點 50 元）',after:[{w:'fang',t:'小台第二週以後才開放。你現在連微台的成本都還沒算過。'},{w:'fang',t:'這週，微台。'}]},
+   {t:'大台，直接做大的。',fx:{plan:1},set:{triedBig:true},after:[
+     {w:'fang',f:'tease',t:'一口大台一天來回 100 點，是 2 萬元。你月薪的一半以上。保證金要 70 萬，你的帳戶……'},
+     {w:'fang',t:'我們從微台開始。你會謝謝我的。'}]}]},
+ /* 第 3 天 */
+ {id:'d3a',day:3,time:510,place:'期貨商營業廳',bg:'broker',lines:[
+  {t:'開戶比想像中無聊：身分證、財力證明、一疊文件。方曉嵐陪你坐在營業廳的角落。'},
+  {w:'fang',t:'風險預告書。第七頁，念。'},
+  {w:'sys',t:'「期貨交易具有高度槓桿，損失可能超過原始投入的保證金。」'}],
+  choices:[
+   {t:'一行一行讀完',fx:{disc:2},set:{readRisk:true},after:[{w:'fang',f:'gentle',t:'多數人在這一頁停了不到三秒。你讀完了，很好。'}]},
+   {t:'「看起來都差不多，簽吧。」',fx:{disc:-2},set:{readRisk:false},after:[{w:'fang',f:'tease',t:'那我們賭你今天不會遇到第七頁的事。'}]}],
+  end:[
+   {w:'sys',t:'期貨帳戶開立完成。帳戶淨值 {eq} 元；微台原始保證金 35,000 元／口，維持保證金 27,000 元／口。',v:'promo'},
+   {w:'sys',t:'期貨帳戶開立完成。帳戶淨值 {eq} 元；微台原始保證金 35,000 元／口，維持保證金 27,000 元／口。',v:'restart'},
+   {w:'sys',t:'模擬帳戶建立完成。觀察期內只能操作模擬倉，淨值 {eq} 元；微台原始保證金 35,000 元／口。',v:'trial'},
+   {w:'sys',t:'提醒：本遊戲帳戶以第一章結算淨值承接，下限 20 萬、上限 120 萬；超過部分已轉入定存，不計入保證金。'}]},
+ {id:'m3',day:3,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d3c',day:3,time:825,place:'收盤之後',bg:'labDay',lines:st=>{
+   const t=st.journal.filter(j=>j.day===3),pnl=t.reduce((a,j)=>a+j.pnl,0);
+   const L=[{w:'fang',t:'結算單攤開來看。重點不在數字，在「每天都有一張」。'}];
+   if(t.length)L.push({w:'fang',t:`你今天做了 ${t.length} 筆，扣掉成本後 ${pnl>=0?'賺':'賠'}了 ${money(Math.abs(pnl))} 元。錢是每天在動的。`});
+   else if(st.pos)L.push({w:'fang',t:'你還有部位沒平。帳面也算數：每天收盤，期貨都會把賺賠結算進你的帳戶。'});
+   else L.push({w:'fang',f:'tease',t:'你今天一筆都沒做。看一整天，也是一種部位——大多數人這一點做不到。'});
+   L.push({w:'fang',t:'我問你一個問題，答案只有你自己知道。'});return L},
+  choices:[
+   {t:'「先決定停損，再進場。」',fx:{plan:1},after:[{w:'fang',t:'下單之前先想「錯了在哪裡」。這句話，你可以寫在螢幕旁邊。'}]},
+   {t:'「看一天不動手，也算一種部位。」',fx:{disc:1},after:[{w:'fang',f:'gentle',t:'可以。'}]},
+   {t:'「成本比我想像的高。」',fx:{plan:1},after:[{w:'fang',t:'明天算給你看，來回要先贏幾點。'}]}]},
+ {id:'d3d',day:3,time:1260,place:'未平倉咖啡',bg:'cafe',night:true,lines:[
+  {t:'晚上，咖啡館一樓只剩一桌客人。'},
+  {w:'yq',r:'m',f:'night',t:'今天第一天？數字很準的人，通常會先算手續費。你算了嗎？'},
+  {w:'sh',r:'f',f:'night',t:'欸，今天賺了還是賠了？不要說謊，我不會笑你。'}],
+  choices:[
+   {t:'老實把結算單給她／他看',fx:{love:3,disc:1},set:{honest:true},after:[{w:'love',t:'……謝謝你願意給我看。大部分的人只給我看賺的那一天。'}]},
+   {t:'「還在學，沒什麼好看的。」',fx:{love:1},after:[{w:'love',t:'好。想看的時候，我都在。'}]}]},
+ /* 第 4 天 */
+ {id:'d4a',day:4,time:600,place:'財務長室',bg:'cfo',when:s=>s.variant!=='trial',lines:[
+  {w:'ye',t:'持股暴險清單。三億元，用你聽得懂的話說。'},
+  {t:'你交上去的第一版有七頁。葉宏遠只看了第一頁的第一行，然後把整疊退回來。'},
+  {w:'ye',t:'數字要能在三十秒內講完。再做一次。'},
+  {t:'你重做一頁。上面只有三個數字：總市值、波動、最壞情況。他點了一下頭。'}],fxEnd:{plan:1,stress:3}},
+ {id:'d4a2',day:4,time:600,place:'夜盤研究室',bg:'labDay',when:isV('trial'),lines:[
+  {t:'工讀生的工作：把昨天的結算單整理成一張表。你整理到第三行，發現方曉嵐的每一筆交易都有一欄寫著「為什麼」。'},
+  {w:'fang',t:'那一欄比賺賠重要。'}],fxEnd:{plan:1}},
+ {id:'m4',day:4,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d4b',day:4,time:1290,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  {w:'fang',t:'夜盤 15:00 開，凌晨 5:00 收。美股在動的時候，台指期也在動。'},
+  {w:'fang',t:'今晚先算一件事：你來回一趟微台，要先賺幾點才打平？'}],
+  choices:[
+   {t:'約 5 點',fx:{plan:2},after:[{w:'fang',f:'gentle',t:'對。手續費 20 加期交稅約 4.5，單邊 24.5，來回約 49 元，一點 10 元，所以是 4.9 點。'}]},
+   {t:'約 0.5 點',after:[{w:'fang',t:'那是大台的零頭。微台每點只有 10 元，成本卻不比大台少多少：約 4.9 點。'}]},
+   {t:'約 50 點',after:[{w:'fang',t:'太多了。來回約 49 元，一點 10 元，約 4.9 點。小台約 2.9 點，大台約 1.9 點。'}]}],
+  end:[{w:'fang',t:'同樣賺 5 點，微台幾乎全被成本吃掉。這就是為什麼，不是每一個小波動都值得做。'}]},
+ {id:'n4',day:4,kind:'night',time:1410,place:'租屋處・夜盤',bg:'room',night:true},
+ /* 第 5 天 */
+ {id:'d5a',day:5,time:510,place:'早晨',bg:'room',lines:st=>{
+   const L=[{t:'手機在枕邊震了兩下。夜盤收黑。'}];
+   const n=st.flags.nightRes;
+   if(n==='stopped')L.push({w:'sys',t:'夜盤成交通知：你的停損單在夜盤被觸發，成交價比你設的更差。'});
+   else if(n==='manual')L.push({w:'sys',t:'你在半夜手動平倉了部位。'});
+   else if(n==='carry'&&st.pos)L.push({w:'sys',t:`你的部位還在：${st.pos.side>0?'多單':'空單'} ${st.pos.qty} 口，昨日結算價 ${money(st.pos.ref)}。`});
+   else L.push({t:'你昨晚沒有持倉。手機上的數字只是數字。'});
+   L.push({w:'sys',t:'夜盤收 22,459，比日盤收盤 22,640 低 181 點（−0.8%）。今天開盤，預期跳空開低。'});
+   L.push({w:'fang',t:'缺口。今天會很有趣。先看，不要急著做。'});return L}},
+ {id:'m5',day:5,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d5b',day:5,time:825,place:'收盤之後',bg:'labDay',lines:st=>{
+   const L=[{w:'fang',t:'缺口回補了。這一天，開低的人先難過，後面追空的人更難過。'}];
+   const t=st.journal.filter(j=>j.day===5);
+   if(t.length)L.push({w:'fang',t:`你今天做了 ${t.length} 筆。照計畫的有 ${t.filter(j=>j.followed).length} 筆。`});
+   else L.push({w:'fang',f:'tease',t:'你今天又選擇了觀察。很好。'});
+   L.push({w:'fang',t:'今天不是結算日。結算日是每個月第三個週三，我們之後會遇到。現在先把這一週學的東西，自己考一次。'});return L}},
+ {id:'d5c',day:5,time:1200,place:'未平倉咖啡',bg:'cafe',night:true,lines:[
+  {w:'fang',t:'週六下午，我會在二樓復盤這一週的日誌。你可以來，也可以去玩。我不會點名。'},
+  {w:'love',t:'我想去看海。你要來嗎？'}],
+  choices:[
+   {t:'去研究室復盤日誌',fx:{plan:3,disc:2,fang:3,sleep:-5},set:{weekend:'review'},after:[{w:'fang',f:'gentle',t:'日誌那一欄「為什麼」，你補得比我想的還認真。'}]},
+   {t:'跟她／他去看海',fx:{love:4,stress:-12,sleep:10},set:{weekend:'sea'},after:[{t:'海風很大。你關掉了所有的看盤 App，一整個下午沒有想起「22,459」這個數字。'}]}]}
+];
+const stepsOf=d=>S.filter(s=>s.day===d&&(!s.when||s.when(st)));
+const nextStep=()=>stepsOf(st.day).find(s=>!st.done[s.id]);
+
+/* ---------- 視覺小說 ---------- */
+let vn=null;
+const fill=t=>t.replace(/\{name\}/g,st.name).replace(/\{eq\}/g,money(equity()));
+const okLine=l=>(!l.r||l.r===st.gender)&&(!l.v||l.v===st.variant)&&(!l.if||l.if(st));
+function resolveW(l){return l.w==='love'?love():l.w}
+function openScene(sc){
+  const raw=typeof sc.lines==='function'?sc.lines(st):sc.lines;
+  const lines=raw.filter(okLine);
+  vn={sc,q:lines,i:0,stage:'lines'};
+  const bgs=bgOf(sc),isCg=!!(sc.cg&&CGS2[sc.cg]);
+  $('vnBg').style.background=bgs;$('vnBlur').style.background=bgs;$('vn').classList.toggle('cgmode',isCg);
+  $('vnPlace').textContent=`第 ${st.day} 天 ${hm(sc.time)}・${sc.place}`;
+  $('vnWho').innerHTML='';$('vnFx').innerHTML='';$('vn').hidden=false;showLine();$('vnBox').focus();
+}
+function showLine(){
+  const l=vn.q[vn.i];$('vnChoices').innerHTML='';
+  const box=$('vnBox'),tag=$('vnTag');box.className='box';
+  const w=resolveW(l);
+  if(!w){box.classList.add('narr');tag.hidden=true}
+  else if(w==='sys'){box.classList.add('sys');tag.hidden=false;tag.textContent='系統';tag.style.background='#123C39'}
+  else{const p=P[w];tag.hidden=false;tag.textContent=p.name;tag.style.background=p.color;
+    if(!(vn.sc.cg&&CGS2[vn.sc.cg]))$('vnWho').innerHTML=portrait(w,l.f,vn.sc.night)}
+  const lv=love();$('vnAff').textContent=`${P[lv].name} ♥ ${st.aff[lv]}`;
+  $('vnText').textContent=fill(l.t);
+  if(!l._done&&l.fx){l._done=1;apply(l.fx)}
+  box.querySelector('.more').hidden=false;
+}
+function advance(){
+  if(!vn||vn.stage==='choose')return;
+  if(vn.i<vn.q.length-1){vn.i++;showLine();return}
+  if(vn.stage==='after'&&vn.then){const cs=vn.then();vn.then=null;vn.sc={...vn.sc,choices:cs};vn.stage='choose';showChoices();return}
+  if(vn.stage==='lines'&&vn.sc.choices){vn.stage='choose';showChoices();return}
+  if(vn.stage!=='end'&&vn.sc.end){vn.stage='end';vn.q=vn.sc.end.filter(okLine);vn.i=0;if(vn.q.length){showLine();return}}
+  closeScene();
+}
+function showChoices(){
+  $('vnBox').querySelector('.more').hidden=true;
+  const wrap=$('vnChoices');wrap.innerHTML='';
+  vn.sc.choices.filter(c=>!c.if||c.if(st)).forEach((c,k)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=fill(c.t);
+    b.onclick=()=>choose(c);wrap.appendChild(b);if(!k)setTimeout(()=>b.focus(),0)});
+}
+function choose(c){
+  $('vnChoices').innerHTML='';
+  let fx=c.fx||{};if('love' in fx){fx={...fx,[love()]:fx.love};delete fx.love}
+  apply(fx);if(c.set)Object.assign(st.flags,c.set);
+  st.choices.push({day:st.day,place:vn.sc.place,t:c.t});
+  vn.then=null;
+  if(c.cbn==='sleep')resolveNight();
+  if(c.cbn==='watch'){const p=st.pos,trig=p&&p.stop&&((p.side>0&&NIGHT4.lo<=p.stop)||(p.side<0&&NIGHT4.hi>=p.stop));
+    if(p&&!trig)vn.then=()=>[
+      {t:'現在平倉（夜盤成交 22,500 附近，成交少、價差大）',cbn:'manual',after:[{w:'sys',t:'夜盤平倉完成。夜盤成交價不如日盤漂亮，但你知道自己在哪裡。'}]},
+      {t:'繼續持有，天亮再說',cbn:'carry',after:[{t:'你把手機放在枕邊，眼睛閉上，耳朵還醒著。'}]}];
+    else resolveNight()}
+  if(c.cbn==='manual')resolveNight(null,true);
+  if(c.cbn==='carry')resolveNight();
+  vn.stage='after';vn.q=(c.after||[]).filter(okLine);
+  if(!vn.q.length)vn.q=[{t:'……'}];vn.i=0;showLine();
+}
+function closeScene(){
+  const sc=vn.sc;st.done[sc.id]=true;if(sc.set)Object.assign(st.flags,sc.set);
+  if(sc.fxEnd){const sh=apply(sc.fxEnd,true);if(sh.length)setTimeout(()=>toast(sh.join('　')),50)}
+  vn=null;$('vn').hidden=true;
+  const fin=()=>{if(sc.id==='d5b'){showQuiz(afterScene);return}afterScene()};
+  showCards(cardsFor(sc.id),fin);
+}
+function afterScene(){save();render()}
+$('vnBox').addEventListener('click',advance);
+document.addEventListener('keydown',e=>{if($('vn').hidden||!vn||vn.stage==='choose')return;if(e.key===' '||e.key==='Enter'){e.preventDefault();advance()}});
+
+/* ---------- 交易 ---------- */
+let T=null;
+function startSession(sc){
+  const p=PLAN[st.day];
+  T={sc,bars:genDay(p),n:0,p,playing:false,speed:1,h:null,prev:p.prev||st.last,fin:false};
+  if(st.day===5)st.last=p.prev;
+  if(st.sess&&st.sess.id===sc.id){T.n=st.sess.n;if(T.n)st.last=T.bars[T.n-1].c}
+  st.tradeCount[st.day]=st.tradeCount[st.day]||0;
+  view='trade';setPlay(true);
+}
+function bar0(){return T.bars[T.n-1]}
+function lastPx(){return T.n?T.bars[T.n-1].c:T.p.open}
+function tcount(){return st.tradeCount[st.day]||0}
+function setPlay(on){
+  T.playing=on;clearInterval(T.h);
+  if(on&&T.n<60)T.h=setInterval(tick,Math.round(1100/T.speed));
+  render();
+}
+function tick(){
+  if(T.n>=60){setPlay(false);return}
+  const b=T.bars[T.n];T.n++;st.last=b.c;st.sess={id:T.sc.id,n:T.n};
+  checkExits(b);
+  if(T.n>=60){setPlay(false);setTimeout(finishSession,350);return}
+  render();
+}
+function checkExits(b){
+  const p=st.pos;if(!p)return;
+  let px=null,how=null;
+  if(p.side>0){
+    if(p.stop&&b.o<=p.stop){px=b.o;how='stop'}else if(p.stop&&b.l<=p.stop){px=p.stop;how='stop'}
+    else if(p.target&&b.o>=p.target){px=b.o;how='target'}else if(p.target&&b.h>=p.target){px=p.target;how='target'}
+  }else{
+    if(p.stop&&b.o>=p.stop){px=b.o;how='stop'}else if(p.stop&&b.h>=p.stop){px=p.stop;how='stop'}
+    else if(p.target&&b.o<=p.target){px=b.o;how='target'}else if(p.target&&b.l<=p.target){px=p.target;how='target'}
+  }
+  if(px!=null){
+    const gap=(p.side>0?px<p.stop:px>p.stop)&&how==='stop';
+    closePos(px,how,gap);
+  }
+}
+function closePos(px,how,gap){
+  const p=st.pos;if(!p)return;
+  const fee=p.qty*FEE,tax=taxOf(px,p.qty);
+  st.cash+=p.side*(px-p.ref)*MULT*p.qty-fee-tax;st.fees+=fee;st.taxes+=tax;
+  const net=p.side*(px-p.entry)*MULT*p.qty-p.fee-p.tax-fee-tax;
+  const dl=[];let followed=false;
+  if(how==='stop'){dl.push(['照計畫停損',3]);followed=true;apply({disc:3},true)}
+  else if(how==='target'){dl.push(['達到停利目標',0]);followed=true}
+  else if(how==='night'){dl.push(['夜盤停損成交',3]);followed=true;apply({disc:3},true)}
+  const j={day:p.day,exitDay:st.day,side:p.side,qty:p.qty,entry:p.entry,exit:Math.round(px),pts:Math.round(p.side*(px-p.entry)),pnl:Math.round(net),reason:p.reason,stop:p.stopPts,target:p.targetPts,how:how==='stop'?(gap?'停損（跳空成交）':'停損出場'):how==='target'?'停利出場':how==='night'?'夜盤停損':how==='manual'?'手動平倉':'收盤平倉',followed,notes:[...(p.notes||[]),...dl.filter(d=>d[1]).map(d=>`${d[0]} ${d[1]>0?'+':''}${d[1]}`)],disc:(p.discDelta||0)+dl.reduce((a,d)=>a+d[1],0)};
+  st.journal.push(j);st.pos=null;
+  st.flags.lastTrade=j;save();
+  toast(`${j.how}　${sgn(j.pts)} 點　${sgn(j.pnl)} 元（含成本）`);
+}
+const REASONS=['順著今天的方向','價格拉回，想承接','只是覺得會漲／跌','朋友或新聞說的'];
+function orderSheet(side){
+  if(!T||T.n<1||T.n>=60){toast('盤中才能下單。');return}
+  if(st.pos){toast('你已經有部位了。這一週一次只做一筆。');return}
+  const wasPlaying=T.playing;if(wasPlaying)setPlay(false);const resume=()=>{if(wasPlaying&&T&&T.n<60)setPlay(true)};
+  const q0=st.flags.qty||1;let sel={reason:null,stop:40,target:80,qty:q0};
+  const px=lastPx();
+  const draw=()=>{
+    $('kSheet').hidden=false;
+    const risk=sel.stop?sel.stop*MULT*sel.qty:null;
+    $('kIn').innerHTML=`<section class="card"><span class="lbl">進場計畫　${side>0?'做多（買進）':'做空（賣出）'} 微台 @ ${money(px)}</span>
+     <b style="font-size:14px">為什麼進場？</b><div class="chips" id="cR">${REASONS.map((r,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${sel.reason===i}">${r}</button>`).join('')}</div>
+     <b style="font-size:14px">錯了在哪裡出場？（停損）</b><div class="chips" id="cS">${[0,20,40,60].map(v=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${sel.stop===v}">${v?v+' 點':'不設停損'}</button>`).join('')}</div>
+     <b style="font-size:14px">對了在哪裡出場？（停利）</b><div class="chips" id="cT">${[0,40,80].map(v=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${sel.target===v}">${v?v+' 點':'不設'}</button>`).join('')}</div>
+     <div class="stepper"><button type="button" id="qM" aria-label="減少口數">−</button><output>${sel.qty} 口</output><button type="button" id="qP" aria-label="增加口數">＋</button></div>
+     <p class="note">保證金 ${money(MARGIN0*sel.qty)} 元　${risk!=null?`停損時虧損約 ${money(risk)} 元（淨值的 ${(risk/equity()*100).toFixed(2)}%），加來回成本約 ${money(sel.qty*49)} 元`:'<b style="color:var(--warn)">沒有停損：單筆虧損沒有上限。</b>'}</p></section>
+     <button class="btn ${side>0?'buy':'sell'}" type="button" id="oOk" ${sel.reason==null?'disabled':''}>確認${side>0?'買進':'賣出'}</button>
+     <button class="btn ghost" type="button" id="oNo">取消</button>`;
+    $('cR').onclick=e=>{const b=e.target.closest('[data-i]');if(b){sel.reason=+b.dataset.i;draw()}};
+    $('cS').onclick=e=>{const b=e.target.closest('[data-v]');if(b){sel.stop=+b.dataset.v;draw()}};
+    $('cT').onclick=e=>{const b=e.target.closest('[data-v]');if(b){sel.target=+b.dataset.v;draw()}};
+    $('qM').onclick=()=>{sel.qty=Math.max(1,sel.qty-1);draw()};$('qP').onclick=()=>{sel.qty=Math.min(3,sel.qty+1);draw()};
+    $('oNo').onclick=()=>{$('kSheet').hidden=true;resume()};
+    $('oOk').onclick=()=>{$('kSheet').hidden=true;openPos(side,sel);resume()};
+  };draw();
+}
+function openPos(side,sel){
+  if(equity()<MARGIN0*sel.qty){toast('保證金不足。');return}
+  const px=lastPx(),fee=sel.qty*FEE,tax=taxOf(px,sel.qty),notes=[];let d=0;
+  st.cash-=fee+tax;st.fees+=fee;st.taxes+=tax;st.flags.qty=sel.qty;
+  if(sel.reason!=null&&sel.stop&&sel.target){d+=2;notes.push('寫下理由、停損、目標 +2')}
+  if(!sel.stop){d-=3;notes.push('未設停損 −3')}
+  else if(sel.stop*MULT*sel.qty>equity()*0.02){d-=3;notes.push('單筆風險超過本金 2% −3')}
+  st.tradeCount[st.day]=tcount()+1;
+  if(st.tradeCount[st.day]>6){d-=2;notes.push('一天交易超過 6 次 −2')}
+  apply({disc:d},true);
+  st.pos={side,qty:sel.qty,entry:px,ref:px,day:st.day,stop:sel.stop?px-side*sel.stop:null,target:sel.target?px+side*sel.target:null,stopPts:sel.stop,targetPts:sel.target,reason:REASONS[sel.reason],fee,tax,notes,discDelta:d};
+  save();toast(`${side>0?'買進':'賣出'} 微台 ${sel.qty} 口 @ ${money(px)}${d?`　紀律值 ${d>0?'+':'−'}${Math.abs(d)}`:''}`);render();
+}
+function manualClose(){
+  if(!st.pos||!T||T.n<1||T.n>=60)return;closePos(lastPx(),'manual');render();
+}
+function finishSession(){
+  if(T.fin)return;T.fin=true;st.sess=null;
+  setPlay(false);
+  const day=st.day,close=T.p.close;st.last=close;
+  let settle=0;
+  if(st.pos){settle=st.pos.side*(close-st.pos.ref)*MULT*st.pos.qty;st.cash+=settle;st.pos.ref=close}
+  const rows=st.journal.filter(j=>j.exitDay===day),real=rows.reduce((a,j)=>a+j.pnl,0);
+  const fees=rows.length?0:0;
+  st.lastBars=T.bars;st.lastDay=day;
+  const slip=()=>{
+    $('kSheet').hidden=false;
+    $('kIn').innerHTML=`<section class="card"><span class="lbl">第 ${day} 天　期貨結算單（虛構）</span><h2 style="font-size:18px">今日結算價 ${money(close)}</h2>
+      <div class="kv"><div><span class="lbl">已平倉損益（含成本）</span><b class="num ${real>=0?'up':'down'}">${sgn(real)}</b></div><div><span class="lbl">未平倉結算損益</span><b class="num ${settle>=0?'up':'down'}">${sgn(settle)}</b></div>
+      <div><span class="lbl">帳戶淨值</span><b class="num">${money(equity())}</b></div><div><span class="lbl">維持保證金</span><b class="num">${st.pos?money(MARGINM*st.pos.qty):'—'}</b></div></div>
+      <p class="note">${st.pos?'期貨每天依結算價把賺賠算進帳戶，你的部位帳面損益已經「入帳」。':'今天收盤沒有部位。'}</p></section>
+      ${st.pos?`<button class="btn ghost" type="button" id="sFlat">平倉（以 ${money(close)} 成交）</button><button class="btn primary" type="button" id="sHold">留倉過夜</button>`:`<button class="btn primary" type="button" id="sOk">收下結算單</button>`}`;
+    const end=()=>{$('kSheet').hidden=true;T=null;st.done[T0.id]=true;save();view='home';afterSession()};
+    if($('sOk'))$('sOk').onclick=end;
+    if($('sFlat'))$('sFlat').onclick=()=>{closePos(close,'close');render();slip()};
+    if($('sHold'))$('sHold').onclick=()=>{if(!st.pos.stop){apply({disc:-5},true);st.pos.notes.push('隔夜裸單（未設停損）−5');st.pos.discDelta-=5;toast('隔夜沒有停損　紀律值 −5')}st.flags.heldOvernight=true;end()};
+  };
+  const T0=T.sc;slip();
+}
+function afterSession(){
+  const id=st.day;
+  if(id===3&&!st.journal.some(j=>j.day===3)&&!st.pos){apply({plan:1},true);toast('今天觀望：分析力 +1')}
+  save();render();
+}
+
+/* ---------- 夜盤（第 4 天） ---------- */
+function openNight(sc){
+  const p=st.pos,hasPos=!!p;
+  const L=[{t:'23:40。你洗完澡，坐在床邊。手機亮了一下。'},{w:'love',f:'night',t:'還沒睡？'}];
+  L.push({w:'sys',t:`夜盤快訊：美股期貨夜間走弱，台指期夜盤現報 22,540，仍在往下。`});
+  if(hasPos)L.push({t:`你的${p.side>0?'多單':'空單'}還在，${p.stop?`停損單掛在 ${money(p.stop)}。`:'而且沒有設停損。'}`});
+  const sub=(lines,fx,set)=>({lines,fx,set});
+  const sleepC={t:'睡覺。有停損的話，讓它去處理。',fx:{sleep:10,stress:-2},after:[{t:'你把手機翻面，關燈。'}],cbn:'sleep'};
+  const watchC={t:'撐著看夜盤。',fx:{sleep:-25,plan:2,stress:4},after:[{t:'00:40，美股期貨急殺。夜盤跌到 22,432，凌晨收在 22,459，比日盤低 181 點。'},{t:'你盯著跳動的數字，眼皮越來越重。'}],cbn:'watch'};
+  const sc2={...sc,lines:L,choices:[sleepC,watchC],id:'n4'};
+  openScene(sc2);
+}
+function resolveNight(mode,manual){
+  const p=st.pos;st.flags.nightRes=null;
+  if(!p){st.flags.nightRes='none';return}
+  if(manual){const px=p.side>0?22500:22540;closePos(px,'manual');st.flags.nightRes='manual';return}
+  if(p.stop&&((p.side>0&&NIGHT4.lo<=p.stop)||(p.side<0&&NIGHT4.hi>=p.stop))){
+    closePos(p.side>0?p.stop-5:p.stop+5,'night');st.flags.nightRes='stopped';return}
+  st.flags.nightRes='carry';
+}
+
+/* ---------- 畫面 ---------- */
+let view='home';
+const BARS=(v,max)=>`<div class="track"><i style="width:${v/max*100}%;background:var(--spruce)"></i></div>`;
+function chartSVG(bars,n){
+  const W=360,H=250,pt=10,pb=64,L=4,R=44,cw=(W-L-R)/60;
+  const vis=bars.slice(0,n),p=st.pos;
+  let hi=-1e9,lo=1e9;
+  vis.forEach(b=>{hi=Math.max(hi,b.h);lo=Math.min(lo,b.l)});
+  const prev=T?T.prev:st.last;
+  [prev,p&&p.entry,p&&p.stop,p&&p.target].forEach(v=>{if(v){hi=Math.max(hi,v);lo=Math.min(lo,v)}});
+  if(!vis.length){hi=prev+20;lo=prev-20}
+  const pad=(hi-lo)*.08+3;hi+=pad;lo-=pad;
+  const y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),vmax=Math.max(1,...vis.map(b=>b.v));
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="5 分 K 線圖，已走 ${n} 根">`;
+  for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#E4DED3"/><text x="${W-R+3}" y="${y(v)+3}" font-size="9" fill="#5E5A54" class="num">${money(v)}</text>`}
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(prev)}" y2="${y(prev)}" stroke="#5E5A54" stroke-dasharray="3 3"/><text x="${L+2}" y="${y(prev)-3}" font-size="9" fill="#5E5A54">昨收</text>`;
+  vis.forEach((b,i)=>{const x=L+i*cw+cw/2,up=b.c>=b.o,col=up?'#C0303A':'#1F8A5B';
+    s+=`<line x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${col}"/><rect x="${x-cw*.35}" y="${y(Math.max(b.o,b.c))}" width="${cw*.7}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" fill="${col}"/>`;
+    const vh=b.v/vmax*40;s+=`<rect x="${x-cw*.35}" y="${H-6-vh}" width="${cw*.7}" height="${vh}" fill="${col}" opacity=".45"/>`});
+  if(p){[['成本',p.entry,'#22252B'],['停損',p.stop,'#B0502E'],['停利',p.target,'#2F6F6A']].forEach(([t,v,c])=>{if(v)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="5 3"/><text x="${L+2}" y="${y(v)-3}" font-size="9" fill="${c}">${t} ${money(v)}</text>`})}
+  return s+'</svg>';
+}
+function homeView(){
+  const n=nextStep(),eq=equity(),d=st.day;
+  const label=n?(n.kind==='market'?'日盤開盤':n.kind==='night'?'夜盤':n.place):'';
+  const sleepLow=st.sleep<40;
+  return `<section class="card"><div class="row"><span class="lbl">加權指數（虛構）</span><span class="lbl">${st.pos?`持倉：${st.pos.side>0?'多':'空'} ${st.pos.qty} 口`:'目前沒有持倉'}</span></div>
+    <div class="row"><span class="big num">${money(st.last)}</span><span class="lbl">${st.variant==='trial'?'模擬帳戶':'期貨帳戶'}淨值 <b class="num" style="color:var(--ink)">${money(eq)}</b></span></div></section>
+  ${n?`<div class="next"><div><span class="lbl">下一個行程</span><b>${hm(n.time)}　${label}</b></div><button class="btn light" type="button" id="bNext">前往</button></div>`
+     :`<div class="next"><div><span class="lbl">今天的行程都完成了</span><b>${d>=5?'本週結束':'晚安，第 '+(d+1)+' 天見'}</b></div><button class="btn light" type="button" id="bEnd">${d>=5?'看本週回顧':'結束今天'}</button></div>`}
+  ${sleepLow?'<div class="alert"><b>睡眠不足</b>睡眠低於 40 會影響隔天的判斷。今晚早點休息。</div>':''}
+  <section class="card"><h2>狀態</h2><div class="bars">
+    <div class="bar"><span class="lbl">紀律值</span><b class="num">${st.disc}</b>${BARS(st.disc,100)}</div>
+    <div class="bar"><span class="lbl">分析力</span><b class="num">${st.plan}</b>${BARS(st.plan,100)}</div>
+    <div class="bar"><span class="lbl">睡眠</span><b class="num">${st.sleep}</b>${BARS(st.sleep,100)}</div></div>
+    <div class="row lbl"><span>壓力 ${st.stress}</span><span>${P[love()].name} ♥ ${st.aff[love()]}　方曉嵐 ♥ ${st.aff.fang}${st.variant==='trial'?'':`　葉宏遠 ♥ ${st.aff.ye}`}</span></div></section>
+  <section class="card"><h2>第 1 週　期貨入門</h2><div>${[1,2,3,4,5].map(i=>`<div class="day ${i===d?'now':i>d?'lock':''}"><span class="d">第 ${i} 天（${wd(i)}）</span><span>${['開場：避險專案與夜盤研究室','第一堂課：台指期規格','開戶與第一個交易日','成本、多空與第一次熬夜','跳空、缺口與第 1 週小測'][i-1]}</span></div>`).join('')}</div></section>
+  <p class="note">所有公司、人物與指數走勢皆為虛構。合約規格與制度取自現實，僅供學習，不構成投資建議。${st.topup?` 帳戶本金依第一章結算淨值承接，下限 20 萬，不足部分為劇情補貼 ${money(st.topup)} 元。`:''}${st.deposit?` 超過 120 萬的 ${money(st.deposit)} 元已轉入定存。`:''}</p>`;
+}
+function tradeView(){
+  const n=nextStep();
+  if(!T){
+    if(n&&n.kind==='market')return `<section class="card"><h2>第 ${st.day} 天　日盤</h2><p class="note" style="color:#3C3A36">日盤 08:45–13:45，共 60 根 5 分 K。準備好了就開始。${st.sess&&st.sess.id===n.id?'（上次盤中離開，會從第 '+st.sess.n+' 根繼續。）':''}</p><button class="btn primary" type="button" id="bOpen">${st.sess&&st.sess.id===n.id?'回到盤中':'開始日盤'}</button></section>`;
+    let h=`<section class="card"><h2>目前沒有開盤</h2><p class="note">日盤在有交易行程的那天才會開。${st.pos?`你的${st.pos.side>0?'多單':'空單'}留倉中，成本 ${money(st.pos.entry)}。`:''}</p></section>`;
+    if(st.lastBars){const keep=T;T={prev:PLAN[st.lastDay].prev||PLAN[st.lastDay].open,p:PLAN[st.lastDay]};const c=chartSVG(st.lastBars,60);T=keep;h+=`<section class="card"><span class="lbl">第 ${st.lastDay} 天日盤（已收盤）</span>${c}</section>`}
+    return h}
+  const b=T.n?T.bars[T.n-1]:null,px=lastPx(),chg=px-T.prev,p=st.pos;
+  const fl=p?p.side*(px-p.ref)*MULT*p.qty:0;
+  const minute=525+T.n*5;
+  return `<section class="card"><div class="row"><span class="lbl">第 ${st.day} 天（${wd(st.day)}）　${hm(minute>825?825:minute)}　${T.n}／60 根</span><span class="mkt ${T.n<60?'open':''}">${T.n<60?'盤中':'收盤'}</span></div>
+    <div class="quote"><span class="px num ${chg>=0?'up':'down'}">${money(px)}</span><span class="num ${chg>=0?'up':'down'}" style="font-weight:700">${sgn(chg)}　${(chg/T.prev*100).toFixed(2)}%</span></div>
+    ${chartSVG(T.bars,T.n)}
+    <div class="row"><div class="chips"><button class="chip" type="button" id="bPlay">${T.playing?'⏸ 暫停':'▶ 開始'}</button><button class="chip" type="button" id="bSp" aria-label="切換速度">${T.speed}×</button><button class="chip" type="button" id="bSkip">跳到收盤</button></div><span class="lbl">均線　<span title="第 2 週解鎖">🔒</span></span></div></section>
+  <section class="card"><div class="row"><span class="lbl">部位</span>${p?`<b class="num ${fl>=0?'up':'down'}">${sgn(fl)} 元　${sgn(p.side*(px-p.entry))} 點</b>`:'<span class="lbl">無</span>'}</div>
+    <div class="kv"><div><span class="lbl">淨值</span><b class="num">${money(equity())}</b></div><div><span class="lbl">已用保證金</span><b class="num">${p?money(MARGIN0*p.qty):'0'}</b></div></div>
+    <div class="split"><button class="btn buy" type="button" id="bBuy" ${p||T.n<1||T.n>=60?'disabled':''}>買進（做多）</button><button class="btn sell" type="button" id="bSell" ${p||T.n<1||T.n>=60?'disabled':''}>賣出（做空）</button></div>
+    <button class="btn ghost" type="button" id="bFlat" ${!p||T.n>=60?'disabled':''}>平倉</button></section>
+  <section class="card" style="background:${P.fang.tint}"><span class="lbl">方曉嵐</span><p class="note" style="color:#3C3A36">${T.p.tip}</p><p class="note">${st.variant==='trial'?'觀察期：這是模擬倉，只供練習。':'微台：每點 10 元，單邊手續費 20 元加期交稅。'}</p></section>`;
+}
+function journalView(){
+  const J=st.journal.slice().reverse(),f=J.filter(j=>j.followed).length;
+  return `<h2 style="margin:2px 2px 0;font-size:18px">交易日誌</h2><p class="note">紀律值只看有沒有照流程，不看輸贏。共 ${J.length} 筆，照計畫 ${f} 筆。</p>`+
+   (J.length?J.map(j=>`<section class="card"><div class="row"><b>第 ${j.day} 天　${j.side>0?'做多':'做空'} ${j.qty} 口</b><b class="num ${j.pnl>=0?'up':'down'}">${sgn(j.pnl)} 元</b></div>
+    <div class="kv"><div><span class="lbl">進場／出場</span><b class="num">${money(j.entry)} → ${money(j.exit)}</b></div><div><span class="lbl">點數</span><b class="num">${sgn(j.pts)}</b></div></div>
+    <p class="note" style="color:#3C3A36">理由：${j.reason}。停損 ${j.stop?j.stop+' 點':'未設'}，停利 ${j.target?j.target+' 點':'未設'}。結果：${j.how}。</p>
+    ${j.notes&&j.notes.length?`<p class="note">紀律值：${j.notes.join('、')}</p>`:''}</section>`).join(''):`<section class="card"><p class="note">還沒有交易紀錄。觀望也是一種選擇。</p></section>`)+
+   `<p class="note">損益已含手續費與期交稅。</p>`;
+}
+function bookView(){
+  const n=Object.keys(st.cards).length;
+  return `<h2 style="margin:2px 2px 0;font-size:18px">知識手冊</h2><p class="note">已收集 ${n}／${CARDS.length} 張。劇情走到相關的地方，就會解鎖新的知識卡。</p>`+
+   CARDS.map((c,i)=>st.cards[c.id]?cardHTML(c,i+1):`<section class="card" style="opacity:.55"><span class="lbl">知識卡 ${i+1}／${CARDS.length}</span><b>？？？</b></section>`).join('')+
+   `<p class="note">內容為一般理財知識，不構成投資建議；規格與稅費以期交所與主管機關最新公告為準。</p>`;
+}
+const TABS=[['home','首頁','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>'],
+ ['trade','交易','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18V9M10 18V5M16 18v-7M22 18H2"/></svg>'],
+ ['journal','日誌','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18H6zM9 8h6M9 12h6"/></svg>'],
+ ['book','手冊','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg>']];
+function render(){
+  if(!st)return;
+  $('tDay').textContent=`第 ${Math.min(st.day,5)} 天（${wd(Math.min(st.day,5))}）`;
+  $('tSub').textContent=st.variant==='trial'?'未平倉咖啡・研究室工讀':st.variant==='restart'?'雲杉電子・約聘專案助理':'雲杉電子・企劃組長';
+  $('tMkt').textContent=T?(T.n<60?'盤中':'收盤'):'休市';$('tMkt').className='mkt'+(T&&T.n<60?' open':'');
+  $('tabs').innerHTML=TABS.map(([k,l,ic])=>`<button type="button" data-v="${k}" ${view===k?'aria-current="page"':''}>${ic}${l}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+  const m=$('view');
+  m.innerHTML=view==='trade'?tradeView():view==='journal'?journalView():view==='book'?bookView():homeView();
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('bNext',goNext);on('bEnd',endDay);on('bOpen',()=>startSession(nextStep()));
+  on('bPlay',()=>setPlay(!T.playing));
+  on('bSp',()=>{T.speed=T.speed===1?2:T.speed===2?4:1;if(T.playing)setPlay(true);else render()});
+  on('bSkip',()=>{setPlay(false);while(T.n<60){const b=T.bars[T.n];T.n++;st.last=b.c;checkExits(b)}finishSession()});
+  on('bBuy',()=>orderSheet(1));on('bSell',()=>orderSheet(-1));on('bFlat',manualClose);
+}
+function goNext(){
+  const n=nextStep();if(!n)return;
+  if(n.kind==='market'){view='trade';render();return}
+  if(n.kind==='night'){openNight(n);return}
+  openScene(n);
+}
+function endDay(){
+  if(st.day>=5){st.weekDone=1;save();showSummary();return}
+  apply({sleep:8,stress:-4},true);st.day++;
+  if(st.pos)st.last=st.last;
+  save();view='home';toast(`第 ${st.day} 天（${wd(st.day)}）早安。`);render();
+}
+function showSummary(){
+  const b=st.base||snapshot(),e=equity(),r=(e-st.start)/st.start;
+  const lv=love(),d=(now,was)=>{const v=now-was;return `<b class="num ${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v}</b><span class="lbl">目前 ${now}</span>`};
+  const J=st.journal,ok=J.filter(j=>j.followed).length;
+  $('sum').hidden=false;
+  $('sumIn').innerHTML=`<span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">第二章　第 1 週結束</span>
+   <h1 class="title" style="font-size:28px">期貨入門</h1>
+   <section class="card"><span class="lbl">帳戶淨值</span><div class="row"><span class="big num">${money(e)}</span><span class="num ${r>=0?'up':'down'}" style="font-weight:700">${sgn(e-st.start)} 元</span></div>
+    <div class="row lbl"><span>累計手續費＋期交稅</span><b class="num" style="color:var(--ink)">${money(st.fees+st.taxes)}</b></div></section>
+   <section class="card"><h2>這一週的變化</h2><div class="kv">
+    <div><span class="lbl">紀律值</span>${d(st.disc,50)}</div><div><span class="lbl">分析力</span>${d(st.plan,15)}</div>
+    <div><span class="lbl">睡眠</span>${d(st.sleep,80)}</div><div><span class="lbl">壓力</span>${d(st.stress,20)}</div>
+    <div><span class="lbl">${P[lv].name} 好感</span>${d(st.aff[lv],b.aff[lv])}</div><div><span class="lbl">方曉嵐 好感</span>${d(st.aff.fang,b.aff.fang)}</div></div></section>
+   <section class="card"><h2>交易日誌</h2><p class="note" style="color:#3C3A36">${J.length?`共 ${J.length} 筆，照計畫 ${ok} 筆。紀律值看流程，不看輸贏。`:'這一週你沒有交易。先學會看，也是一種紀律。'}</p>
+    ${st.pos?`<p class="note" style="color:var(--warn)">週末仍有${st.pos.side>0?'多單':'空單'}留倉：成本 ${money(st.pos.entry)}，${st.pos.stop?'有停損':'沒有停損'}。期貨週末不開盤，風險卻還在。</p>`:''}<p class="note">小測：${st.quiz.w1!=null?st.quiz.w1+'／5 題答對':'未作答'}　知識卡：${Object.keys(st.cards).length}／${CARDS.length}</p></section>
+   <section class="card"><h2>你的選擇</h2>${st.choices.map(c=>`<div class="day"><span class="d">第 ${c.day} 天</span><span>${c.t}</span></div>`).join('')}</section>
+   <section class="card" style="background:var(--spruce);color:#fff"><span class="lbl" style="color:#CFE3E0;letter-spacing:.12em">第 2 週　製作中</span><h2 style="font-family:var(--f-display);font-size:22px">K 線與均線</h2><p class="note" style="color:#E6F1EF">方曉嵐要你把 5 分 K 一根一根看懂：開高收低、上下影線、成交量，還有 MA5、MA20、MA60。你開始看得懂圖，也開始被假訊號騙。</p></section>
+   <button class="btn ghost" type="button" id="bReplay">從第 1 天重玩</button>
+   <button class="btn ghost" type="button" id="bBack">回到首頁看看</button>
+   <a class="btn ghost" href="/daytrade" style="display:flex;align-items:center;justify-content:center;text-decoration:none">到當沖模擬器練習（股票、期貨、外匯）</a>`;
+  $('bReplay').onclick=()=>{$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}st=null;T=null;boot()};
+  $('bBack').onclick=()=>{$('sum').hidden=true;render()};
+}
+
+/* ---------- 開始畫面 ---------- */
+function showStart(){
+  const r=readCh1();let pickG=(r&&r.gender)||'m',pickV=r?variantOf(r):'promo',pickT=r?!!r.together:false;
+  $('start').hidden=false;
+  const NAMES={m:'林予晴路線',f:'沈書衡路線'};
+  const draw=()=>{
+   $('startIn').innerHTML=`<a href="/story" class="homeback">← 回第一章</a>
+    <div class="hero" id="hero">${portrait('fang')}${portrait(pickG==='m'?'yq':'sh')}</div>
+    <div><span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">股市物語　第二章</span><h1 class="title">夜盤的燈</h1></div>
+    <p class="note" style="color:#3C3A36">三個月後，公司要你做一份「避險專案」，你因此第一次認真碰期貨。同一時間，一間開在咖啡館樓上的夜盤研究室，教你用 5 分 K、均線和三關線當沖台指期。你學會了工具，也很快發現：工具越好用，越容易讓人以為自己不會輸。</p>
+    ${r?`<section class="card"><span class="lbl">已讀取第一章結局</span><b style="font-size:16px">${r.name}　${r.ending||''}</b><p class="note">淨值 ${money(r.equity)} 元，將依規則承接（下限 20 萬、上限 120 萬）。</p></section>`:`<p class="note">沒有找到第一章的存檔，可以自行選擇開場。</p>`}
+    <form id="fStart" style="display:flex;flex-direction:column;gap:14px">
+     ${r?'':`<div class="field"><label for="iName">你的名字</label><input id="iName" maxlength="8" value="${pickG==='m'?'陳昊':'陳昕'}" autocomplete="off"></div>
+     <div class="field"><label>性別（會走不同的劇情路線）</label><div class="seg" role="group">${['m','f'].map(g=>`<button type="button" data-g="${g}" aria-pressed="${pickG===g}">${g==='m'?'男性':'女性'}<small>${NAMES[g]}</small></button>`).join('')}</div></div>
+     <div class="field"><label>第一章結局（決定第 1 天開場）</label><div class="seg" role="group">${[['promo','升遷線','升任組長'],['restart','重新出發線','約聘助理'],['trial','審判線','觀察期']].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${pickV===v}">${a}<small>${b}</small></button>`).join('')}</div></div>`}
+     <button class="btn primary" type="submit">開始第二章第 1 週</button>
+    </form>
+    <p class="note">本週收錄第 1–5 天。所有公司、人物與指數走勢皆為虛構，不構成投資建議。</p>`;
+   $('startIn').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;draw()});
+   $('startIn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{pickV=b.dataset.v;draw()});
+   $('fStart').onsubmit=e=>{e.preventDefault();
+    const o=r?{...r,variant:variantOf(r)}:{name:(($('iName').value||'').trim()||(pickG==='m'?'陳昊':'陳昕')),gender:pickG,variant:pickV,equity:1000000,together:pickT,aff:{}};
+    st=newGame(o);st.base=snapshot();save();$('start').hidden=true;$('startIn').innerHTML='';view='home';render();setTimeout(goNext,200)};
+  };draw();
+}
+function boot(){
+  st=load();
+  if(!st){showStart();return}
+  render();
+  if(st.weekDone){showSummary();return}
+}
+boot();
+setTimeout(()=>{const q=[...new Set([...Object.values(PORT).flatMap(o=>Object.values(o)).map(f=>IM+f+'.webp'),...Object.values(BGF).map(f=>IM+f+'.webp')])];let n=0;const go=()=>{if(n>=q.length)return;const i=new Image();i.onload=i.onerror=go;i.src=q[n++]};go()},1500);
+</script>
+</body></html>

@@ -1210,12 +1210,13 @@ function pickEnding(){
 }
 function nextCh(k){
   const f=st.flags;
-  if(k==='被傳喚')return{t:'第二章　審判',d:'你得面對檢調、律師與失去的工作。予晴和書衡會不會出現在法庭外？'};
-  if(f.pitchOK)return{t:'第二章　量產',d:'新產線開工，雲杉股價創新高。升上組長的你，第一次手上握有員工認股與年終分紅——還有更大的誘惑。'};
-  return{t:'第二章　重新出發',d:'部門沒了，你帶著在雲杉學到的一切去面試新工作。市場還在，你也還在。'};
+  if(k==='被傳喚')return{t:'第二章　夜盤的燈（審判線）',d:'緩起訴後的觀察期，你在咖啡館樓上的夜盤研究室打工，只能做模擬倉。方曉嵐教你用 5 分 K、均線和三關線讀懂期貨。'};
+  if(f.pitchOK)return{t:'第二章　夜盤的燈（升遷線）',d:'新產線開工，你升上組長，財務長點名你加入「避險專案」。你第一次認真碰期貨，也遇見一間燈亮到天亮的夜盤研究室。'};
+  return{t:'第二章　夜盤的燈（重新出發線）',d:'吳正倫介紹你到雲杉財務長室當約聘專案助理，條件是做出避險專案的模擬報告。你在夜盤研究室學會讀圖，也學會被圖騙。'};
 }
 function showEnding(){
   running=false;const E=pickEnding(),e=equity(),r=(e-st.start)/st.start,f=st.flags,lv=love(),fr=lv==='yq'?'sh':'yq';
+  try{localStorage.setItem('ch1life:result',JSON.stringify({v:1,name:st.name,gender:st.gender,ending:E.k,pitchOK:!!f.pitchOK,together:!!f.together,aff:{yq:st.aff.yq,sh:st.aff.sh,wu:st.aff.wu,zheng:st.aff.zheng},equity:Math.round(e)}))}catch(x){}
   const row=(a,b)=>`<div class="day"><span class="d" style="width:56px">${a}</span><span>${b}</span></div>`;
   $('sum').hidden=false;
   $('sumIn').innerHTML=`
@@ -1234,7 +1235,7 @@ function showEnding(){
      ${row('誠信',f.insider||f.insider28?'使用內線消息':f.lied?'曾經說謊':'乾淨')}</section>
    <section class="card"><h2>提案分數</h2><p class="note" style="color:#3C3A36">${st.pitchScore??'—'} 分（75 分過關）。企劃力 ${st.plan}、工作表現 ${st.work}、團隊 ${f.team||0} 人。</p></section>
    <section class="card"><h2>關鍵抉擇</h2>${st.choices.filter((c,i,a)=>[1,9,11,15,19,22,23,25,27,28].includes(c.day)).map(c=>row(`第 ${c.day} 天`,c.t)).join('')}</section>
-   <section class="card" style="background:var(--spruce);color:#fff"><span class="lbl" style="color:#CFE3E0;letter-spacing:.12em">第二章　製作中</span><h2 style="font-family:var(--f-display);font-size:22px">${nextCh(E.k).t}</h2><p class="note" style="color:#E6F1EF">${nextCh(E.k).d}</p><p class="note" style="color:#CFE3E0">第二章會沿用這次的結局、帳戶與好感度。</p></section>
+   <section class="card" style="background:var(--spruce);color:#fff"><span class="lbl" style="color:#CFE3E0;letter-spacing:.12em">第二章　第 1 週已開放</span><h2 style="font-family:var(--f-display);font-size:22px">${nextCh(E.k).t}</h2><p class="note" style="color:#E6F1EF">${nextCh(E.k).d}</p><p class="note" style="color:#CFE3E0">第二章會沿用這次的結局、帳戶與好感度。</p><a class="btn light" href="/story2" style="display:flex;align-items:center;justify-content:center;text-decoration:none">前往第二章第 1 週</a></section>
    <a class="btn ghost" href="${FULL_SIM}" style="display:flex;align-items:center;justify-content:center;text-decoration:none">到當沖模擬器練習（股票、期貨、外匯）</a>
    <button class="btn primary" type="button" id="bReplay">從第 1 天重玩（可換性別，試其他結局）</button>
    <button class="btn ghost" type="button" id="bBack">回到首頁看看</button>`;
