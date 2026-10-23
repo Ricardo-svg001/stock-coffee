@@ -220,25 +220,36 @@ const P={
     pers:'開朗、敢衝、很會照顧人。被股票傷過一次，現在學著慢下來。',catch:'「相信我，穩的。」',likes:'籃球、熱拿鐵、被信任'},
   wu:{name:'吳正倫',color:'#6E5A44',ini:'吳',role:'退休經理・導師',tint:'#E3EAE1',
     pers:'慢條斯理、愛喝茶、愛用比喻。年輕時也賠過大錢，所以只講故事。',catch:'「市場會一直在，你要先讓自己一直在。」',likes:'烏龍茶、會配息的公司'},
+  hao:{name:'何建豪',color:'#8A5A3C',ini:'豪',role:'前同事・外送員',tint:'#EFE3DA',
+    pers:'憨直、嘴硬、重義氣。爆倉之後在外送平台打工，偷偷來聽課，想把錢賺回來。',catch:'「我這次只做一口微台。」',likes:'便當、機車、翻本'},
+  lai:{name:'賴子軒',color:'#B8323C',ini:'軒',role:'技術分析直播主（軒哥）',tint:'#F4DDDF',
+    pers:'語速快、自信滿滿，截圖永遠是賺的。賣「三關線神準系統」，月費 2,980。',catch:'「老鐵，信我，這條線我不會騙你。」',likes:'直播、紅色外套、截圖'},
+  mom:{name:'媽媽',color:'#8C6F8A',ini:'媽',role:'家人',tint:'#EDE6EC',pers:'嘴上叨念，其實什麼都記得。',catch:'「錢夠不夠用？」',likes:'煲湯、電視購物'},
+  kai:{name:'張俊凱',color:'#3C7A5A',ini:'凱',role:'產線課長',tint:'#DCEBE2',pers:'務實、話少，用產能數字說話。',catch:'「數字我先給你，其他你自己判斷。」',likes:'準時出貨'},
   zheng:{name:'鄭雅文',color:'#3B3F4A',ini:'鄭',role:'產品企劃部經理',tint:'#E3E5EE',
     pers:'嚴格但公平，看結果也看態度。稱讚時只會說「可以。」',catch:'「手機收起來。」',likes:'準時、一頁式報告'}
 };
 const PORT={
   fang:{def:'p2_fang',serious:'f2_fang_serious',tease:'f2_fang_tease',gentle:'f2_fang_gentle'},
-  ye:{def:'p2_ye',soft:'f2_ye_soft'},
-  yq:{def:'p2_yq_work',night:'p2_yq_night',excited:'f2_yq_excited',tease:'f2_yq_tease'},
-  sh:{def:'p2_sh_work',night:'p2_sh_night',determined:'f2_sh_determined',embarrassed:'f2_sh_embarrassed'},
+  ye:{def:'p2_ye',soft:'f2_ye_soft',newyear:'p2_ye_newyear'},
+  yq:{def:'p2_yq_work',night:'p2_yq_night',excited:'f2_yq_excited',tease:'f2_yq_tease',newyear:'p2_yq_newyear'},
+  sh:{def:'p2_sh_work',night:'p2_sh_night',determined:'f2_sh_determined',embarrassed:'f2_sh_embarrassed',newyear:'p2_sh_newyear'},
+  hao:{def:'p2_hao_work',ashamed:'f2_hao_ashamed',resolve:'f2_hao_resolve'},
+  lai:{def:'p2_lai',live:'f2_lai_live',flustered:'f2_lai_flustered',newyear:'p2_lai_newyear'},
+  mom:{def:'p_mom'},kai:{def:'p_kai'},
   wu:{def:'p2_wu_retired'},zheng:{def:'p_zheng'}
 };
 const SCALE={sh:.92};
-const portrait=(k,f,night)=>{const m=PORT[k];if(!m)return '';const file=(f&&m[f])||(night&&m.night)||m.def;
+const portrait=(k,f,night,out)=>{const m=PORT[k];if(!m)return '';const file=(f&&m[f])||(out&&m[out])||(night&&m.night)||m.def;
   return `<img class="bust" src="${IM}${file}.webp" alt="${P[k].name}" style="height:${(SCALE[k]||1)*100}%">`};
 const love=()=>st.gender==='m'?'yq':'sh';
 const other=()=>st.gender==='m'?'sh':'yq';
 
 /* ---------- 背景 ---------- */
 const BGF={factory:'b2_factory_line',factoryPlain:'b2_factory_line_plain',cfo:'b2_cfo_office',cfoNight:'b2_cfo_office_night',
-  cafeExt:'b2_cafe_ext_night',cafe:'b2_cafe_in',cafeDay:'b2_cafe_in_day',broker:'b2_broker_lobby',lab:'b2_lab_night',labDay:'b2_lab_day',room:'b_room',office:'b_office'};
+  cafeExt:'b2_cafe_ext_night',cafe:'b2_cafe_in',cafeDay:'b2_cafe_in_day',broker:'b2_broker_lobby',lab:'b2_lab_night',labDay:'b2_lab_day',room:'b_room',office:'b_office',
+  cafeExtDay:'b2_cafe_ext_day',labDawn:'b2_lab_dawn',labNY:'b2_lab_newyear',meeting:'b_meeting',conbini:'b2_conbini_night',studio:'b2_studio',metro:'b2_metro_night',
+  bridge:'b2_bridge_dawn',delivery:'b2_delivery_street',bookstore:'b2_bookstore_night',banquet:'b2_banquet'};
 const CGS2={};/* 事件 CG 圖檔（cg2_*.webp）完成後在這裡登錄，例如 {cg2_opening:'cg2_opening'} */
 const FALL={room:'linear-gradient(180deg,#141A30 0%,#262C48 70%,#1A1E30 100%)',office:'linear-gradient(180deg,#BFD8E6 0%,#EEF4F6 62%,#D8D2C6 62%)'};
 const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp) center/cover no-repeat`;
@@ -247,7 +258,7 @@ const bgOf=sc=>{if(sc.cg&&CGS2[sc.cg])return `url(${IM}${CGS2[sc.cg]}.webp) cent
 /* ---------- 規格與數值 ---------- */
 const MULT=10,MARGIN0=35000,MARGINM=27000,FEE=20,TAXR=2/100000;
 const taxOf=(px,q)=>px*MULT*TAXR*q;
-const STAT={disc:'紀律值',plan:'分析力',sleep:'睡眠',stress:'壓力',yq:'林予晴 好感',sh:'沈書衡 好感',fang:'方曉嵐 好感',ye:'葉宏遠 好感',wu:'吳正倫 好感'};
+const STAT={cash:'帳戶資金',disc:'紀律值',plan:'分析力',sleep:'睡眠',stress:'壓力',yq:'林予晴 好感',sh:'沈書衡 好感',fang:'方曉嵐 好感',ye:'葉宏遠 好感',wu:'吳正倫 好感'};
 const AFFK=['yq','sh','fang','ye','wu','zheng'];
 
 /* ---------- 虛構指數：固定盤型，細節由種子決定 ---------- */
@@ -296,7 +307,8 @@ function equity(){return st.cash+(st.pos?st.pos.side*(st.last-st.pos.ref)*MULT*s
 /* ---------- 狀態變化 ---------- */
 function apply(fx,silent){
   const shown=[];
-  for(const k in fx){const d=fx[k];if(!d)continue;
+  for(const k in fx){let d=fx[k];if(!d)continue;
+    if((k==='yq'||k==='sh')&&d>0&&st.sleep<40)d=Math.ceil(d/2);
     if(k in st.aff)st.aff[k]=Math.max(0,Math.min(100,st.aff[k]+d));else st[k]=Math.max(0,Math.min(100,st[k]+d));
     shown.push(`${STAT[k]} ${d>0?'+':'−'}${Math.abs(d)}`)}
   if(!silent&&shown.length){const box=!$('vn').hidden?$('vnFx'):null;
@@ -317,7 +329,8 @@ const CARDS=[
  {id:'F7',after:['n4'],who:'fang',title:'日盤與夜盤',lines:['期貨幾乎 24 小時都在動，夜盤會替隔天開盤「先投票」。','日盤 08:45–13:45；夜盤約 15:00 至次日 05:00，受美股與國際消息影響大。夜盤成交較少，價格容易跳動，停損單可能成交在比你設的更差的價格。','「睡前掛停損就沒事」是個危險的想法。']},
  {id:'F8',after:['d5b'],who:'fang',title:'結算日、近月與次月',lines:['期貨會到期。每月第三個週三是結算日，當天 13:30 停止交易，依結算價現金結算。','多數人交易「近月」合約（最先到期）；想繼續持有的人會在到期前「換倉」到次月。','忘記換倉，部位就會被強制結算。']}
 ];
-const QUIZ1=[
+const QUIZ={};
+QUIZ[1]=[
  {q:'指數 22,480 點，一口小台的契約價值約多少？',o:['22.5 萬','112.4 萬','449.6 萬'],a:1,ex:'小台每點 50 元：22,480 × 50 ≈ 112.4 萬。22.5 萬是微台，449.6 萬是大台。'},
  {q:'期貨的「逐日結算」是指？',o:['賣出之後才計算賺賠','每天依結算價把賺賠計入帳戶','每個月結算一次'],a:1,ex:'期貨每天結算盈虧，帳面虧損也會立刻影響淨值與保證金。'},
  {q:'微台來回交易一趟，大約要先賺幾點才打平成本？',o:['約 0.5 點','約 5 點','約 50 點'],a:1,ex:'手續費 20 元加期交稅約 4.5 元，來回約 49 元，每點 10 元，約 4.9 點。'},
@@ -333,20 +346,21 @@ function showCards(list,done){
   $('kIn').innerHTML=cardHTML(c,CARDS.indexOf(c)+1)+`<button class="btn primary" type="button" id="kOk">收進知識手冊</button><p class="note" style="text-align:center">隨時可以在下方「手冊」重看</p>`;
   $('kOk').onclick=()=>{$('kSheet').hidden=true;showCards(list.slice(1),done)};$('kOk').focus();
 }
-function showQuiz(done){
-  if(st.quiz.w1!=null){done();return}
+function showQuiz(wk,done){
+  const QZ=QUIZ[wk],key='w'+wk;
+  if(!QZ||st.quiz[key]!=null){done();return}
   let i=0,ok=0;
   const step=()=>{
-    const Q=QUIZ1[i];$('kSheet').hidden=false;
-    $('kIn').innerHTML=`<section class="card"><span class="lbl">第 1 週小測驗　${i+1}／${QUIZ1.length}</span><h2 style="font-size:18px">${Q.q}</h2><div class="quiz" id="qOpts">${Q.o.map((o,k)=>`<button class="btn ghost" type="button" data-k="${k}" style="text-align:left">${o}</button>`).join('')}</div><p class="note" id="qEx" hidden></p></section><button class="btn primary" type="button" id="qNext" hidden>${i<QUIZ1.length-1?'下一題':'看結果'}</button>`;
+    const Q=QZ[i];$('kSheet').hidden=false;
+    $('kIn').innerHTML=`<section class="card"><span class="lbl">第 ${wk} 週小測驗　${i+1}／${QZ.length}</span><h2 style="font-size:18px">${Q.q}</h2><div class="quiz" id="qOpts">${Q.o.map((o,k)=>`<button class="btn ghost" type="button" data-k="${k}" style="text-align:left">${o}</button>`).join('')}</div><p class="note" id="qEx" hidden></p></section><button class="btn primary" type="button" id="qNext" hidden>${i<QZ.length-1?'下一題':'看結果'}</button>`;
     let answered=false;
     $('qOpts').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||answered)return;answered=true;const good=+b.dataset.k===Q.a;if(good)ok++;
       $('qOpts').querySelectorAll('button').forEach(x=>{x.disabled=true;if(+x.dataset.k===Q.a){x.style.borderColor='#2F6F6A';x.style.background='#DCE8E6'}});
       if(!good)b.style.borderColor='#C0303A';
       const ex=$('qEx');ex.hidden=false;ex.innerHTML=`<b style="color:#22252B">${good?'答對了。':'差一點。'}</b> ${Q.ex}`;$('qNext').hidden=false;$('qNext').focus()};
-    $('qNext').onclick=()=>{i++;if(i<QUIZ1.length){step();return}
-      st.quiz.w1=ok;const pass=ok>=4;if(pass)apply({plan:3},true);save();
-      $('kIn').innerHTML=`<section class="card"><span class="lbl">第 1 週小測驗結果</span><h2 style="font-size:20px">${ok}／${QUIZ1.length} 題答對</h2><p class="note" style="color:#3C3A36">${pass?'方曉嵐：「可以。」　分析力 +3。':'方曉嵐：「卡片可以重看。看懂，比答對重要。」'}</p></section><button class="btn primary" type="button" id="qDone">繼續</button>`;
+    $('qNext').onclick=()=>{i++;if(i<QZ.length){step();return}
+      st.quiz[key]=ok;const pass=ok>=4;if(pass)apply({plan:3},true);save();
+      $('kIn').innerHTML=`<section class="card"><span class="lbl">第 ${wk} 週小測驗結果</span><h2 style="font-size:20px">${ok}／${QZ.length} 題答對</h2><p class="note" style="color:#3C3A36">${pass?'方曉嵐：「可以。」　分析力 +3。':'方曉嵐：「卡片可以重看。看懂，比答對重要。」'}</p></section><button class="btn primary" type="button" id="qDone">繼續</button>`;
       $('qDone').onclick=()=>{$('kSheet').hidden=true;done()};$('qDone').focus()};
   };step();
 }
@@ -419,7 +433,7 @@ const S=[
   {w:'fang',t:'這週你的練習商品，選一個。'}],
   choices:[
    {t:'微台（每點 10 元）',fx:{fang:3},set:{triedBig:false},after:[{w:'fang',f:'gentle',t:'好。先用最小的尺寸，犯最小的錯。'}]},
-   {t:'小台（每點 50 元）',after:[{w:'fang',t:'小台第二週以後才開放。你現在連微台的成本都還沒算過。'},{w:'fang',t:'這週，微台。'}]},
+   {t:'小台（每點 50 元）',after:[{w:'fang',t:'小台要等你證明自己會停損以後再說。你現在連微台的成本都還沒算過。'},{w:'fang',t:'這週，微台。'}]},
    {t:'大台，直接做大的。',fx:{plan:1},set:{triedBig:true},after:[
      {w:'fang',f:'tease',t:'一口大台一天來回 100 點，是 2 萬元。你月薪的一半以上。保證金要 70 萬，你的帳戶……'},
      {w:'fang',t:'我們從微台開始。你會謝謝我的。'}]}]},
@@ -503,7 +517,7 @@ const nextStep=()=>stepsOf(st.day).find(s=>!st.done[s.id]);
 
 /* ---------- 視覺小說 ---------- */
 let vn=null;
-const fill=t=>t.replace(/\{name\}/g,st.name).replace(/\{eq\}/g,money(equity()));
+const fill=t=>t.replace(/\{name\}/g,st.name).replace(/\{eq\}/g,money(equity())).replace(/\{lv\}/g,P[love()].name).replace(/\{lh\}/g,st.gender==='m'?'她':'他').replace(/\{ov\}/g,P[other()].name);
 const okLine=l=>(!l.r||l.r===st.gender)&&(!l.v||l.v===st.variant)&&(!l.if||l.if(st));
 function resolveW(l){return l.w==='love'?love():l.w}
 function openScene(sc){
@@ -522,7 +536,7 @@ function showLine(){
   if(!w){box.classList.add('narr');tag.hidden=true}
   else if(w==='sys'){box.classList.add('sys');tag.hidden=false;tag.textContent='系統';tag.style.background='#123C39'}
   else{const p=P[w];tag.hidden=false;tag.textContent=p.name;tag.style.background=p.color;
-    if(!(vn.sc.cg&&CGS2[vn.sc.cg]))$('vnWho').innerHTML=portrait(w,l.f,vn.sc.night)}
+    if(!(vn.sc.cg&&CGS2[vn.sc.cg]))$('vnWho').innerHTML=portrait(w,l.f,vn.sc.night,vn.sc.outfit)}
   const lv=love();$('vnAff').textContent=`${P[lv].name} ♥ ${st.aff[lv]}`;
   $('vnText').textContent=fill(l.t);
   if(!l._done&&l.fx){l._done=1;apply(l.fx)}
@@ -545,7 +559,8 @@ function showChoices(){
 function choose(c){
   $('vnChoices').innerHTML='';
   let fx=c.fx||{};if('love' in fx){fx={...fx,[love()]:fx.love};delete fx.love}
-  apply(fx);if(c.set)Object.assign(st.flags,c.set);
+  if(c.cash){st.cash+=c.cash;toast(`帳戶資金 ${c.cash>0?'+':'−'}${money(Math.abs(c.cash))} 元`)}
+  apply(fx);if(c.set)Object.assign(st.flags,c.set);if(c.run)c.run();
   st.choices.push({day:st.day,place:vn.sc.place,t:c.t});
   vn.then=null;
   if(c.cbn==='sleep')resolveNight();
@@ -563,21 +578,30 @@ function closeScene(){
   const sc=vn.sc;st.done[sc.id]=true;if(sc.set)Object.assign(st.flags,sc.set);
   if(sc.fxEnd){const sh=apply(sc.fxEnd,true);if(sh.length)setTimeout(()=>toast(sh.join('　')),50)}
   vn=null;$('vn').hidden=true;
-  const fin=()=>{if(sc.id==='d5b'){showQuiz(afterScene);return}afterScene()};
+  const fin=()=>{const w=QW[sc.id];if(w){showQuiz(w,afterScene);return}afterScene()};
   showCards(cardsFor(sc.id),fin);
 }
+const QW={d5b:1,d10a:2,d15b:3,d20d:4};
 function afterScene(){save();render()}
 $('vnBox').addEventListener('click',advance);
 document.addEventListener('keydown',e=>{if($('vn').hidden||!vn||vn.stage==='choose')return;if(e.key===' '||e.key==='Enter'){e.preventDefault();advance()}});
 
 /* ---------- 交易 ---------- */
 let T=null;
+function settleTo(px){if(st.pos&&st.pos.ref!==px){st.cash+=st.pos.side*(px-st.pos.ref)*MULT*st.pos.qty;st.pos.ref=px}st.last=px}
+function getPlan(d){return PLANF[d]?PLANF[d]():PLAN[d]}
+function chartCtx(day,p){
+  const pp=getPlan(day-1);let warm=[],hl=p.hl||null;
+  if(pp&&pp.anchors){const b=genDay(pp);if(!hl)hl=[Math.max(...b.map(x=>x.h)),Math.min(...b.map(x=>x.l))]}
+  let g=null;if(hl){const H=hl[0],L=hl[1],r=H-L;g={up:L+r*1.382,mid:(H+L)/2,dn:H-r*1.382}}
+  return{warm,gates:g,ma:day>=8,gt:day>=14};
+}
 function startSession(sc){
-  const p=PLAN[st.day];
-  T={sc,bars:genDay(p),n:0,p,playing:false,speed:1,h:null,prev:p.prev||st.last,fin:false};
-  if(st.day===5)st.last=p.prev;
-  if(st.sess&&st.sess.id===sc.id){T.n=st.sess.n;if(T.n)st.last=T.bars[T.n-1].c}
+  const p=getPlan(st.day);
+  T={sc,bars:genDay(p),n:0,p,playing:false,speed:1,h:null,prev:p.prev||st.last,fin:false,ctx:chartCtx(st.day,p)};
+  if(p.prev)settleTo(p.prev);
   st.tradeCount[st.day]=st.tradeCount[st.day]||0;
+  if(st.sess&&st.sess.id===sc.id){T.n=st.sess.n;if(T.n)st.last=T.bars[T.n-1].c}
   view='trade';setPlay(true);
 }
 function bar0(){return T.bars[T.n-1]}
@@ -620,22 +644,30 @@ function closePos(px,how,gap){
   else if(how==='target'){dl.push(['達到停利目標',0]);followed=true}
   else if(how==='night'){dl.push(['夜盤停損成交',3]);followed=true;apply({disc:3},true)}
   const j={day:p.day,exitDay:st.day,side:p.side,qty:p.qty,entry:p.entry,exit:Math.round(px),pts:Math.round(p.side*(px-p.entry)),pnl:Math.round(net),reason:p.reason,stop:p.stopPts,target:p.targetPts,how:how==='stop'?(gap?'停損（跳空成交）':'停損出場'):how==='target'?'停利出場':how==='night'?'夜盤停損':how==='manual'?'手動平倉':'收盤平倉',followed,notes:[...(p.notes||[]),...dl.filter(d=>d[1]).map(d=>`${d[0]} ${d[1]>0?'+':''}${d[1]}`)],disc:(p.discDelta||0)+dl.reduce((a,d)=>a+d[1],0)};
+  if(st.day===21&&net<=-3000)st.flags.squeezed=true;
   st.journal.push(j);st.pos=null;
   st.flags.lastTrade=j;save();
   toast(`${j.how}　${sgn(j.pts)} 點　${sgn(j.pnl)} 元（含成本）`);
 }
-const REASONS=['順著今天的方向','價格拉回，想承接','只是覺得會漲／跌','朋友或新聞說的'];
+const reasonsNow=()=>{const r=[{t:'順著今天的方向',k:'trend'},{t:'價格拉回，想承接',k:'pull'}];
+  if(st.day>=8)r.push({t:'均線：排列向上／向下，回測 MA20 不破',k:'ma'});
+  if(st.day>=14)r.push({t:'三關線：開盤位置與突破／回測',k:'gate'});
+  if(st.day>=16)r.push({t:'共振：均線與三關線指向同一方向',k:'confl'});
+  r.push({t:'只是覺得會漲／跌',k:'hunch',bad:1},{t:'朋友或新聞說的',k:'tip',bad:1});return r};
+const todayLoss=()=>Math.max(0,-st.journal.filter(j=>j.exitDay===st.day).reduce((a,j)=>a+j.pnl,0));
 function orderSheet(side){
   if(!T||T.n<1||T.n>=60){toast('盤中才能下單。');return}
-  if(st.pos){toast('你已經有部位了。這一週一次只做一筆。');return}
+  if(st.pos){toast('你已經有部位了，一次只做一筆。');return}
   const wasPlaying=T.playing;if(wasPlaying)setPlay(false);const resume=()=>{if(wasPlaying&&T&&T.n<60)setPlay(true)};
   const q0=st.flags.qty||1;let sel={reason:null,stop:40,target:80,qty:q0};
-  const px=lastPx();
+  const px=lastPx(),R=reasonsNow();
+  const lim=st.flags.dailyLimit||0,hit=lim&&todayLoss()>=lim;
   const draw=()=>{
     $('kSheet').hidden=false;
     const risk=sel.stop?sel.stop*MULT*sel.qty:null;
     $('kIn').innerHTML=`<section class="card"><span class="lbl">進場計畫　${side>0?'做多（買進）':'做空（賣出）'} 微台 @ ${money(px)}</span>
-     <b style="font-size:14px">為什麼進場？</b><div class="chips" id="cR">${REASONS.map((r,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${sel.reason===i}">${r}</button>`).join('')}</div>
+     ${hit?`<div class="alert"><b>已達日損上限</b>今天已虧 ${money(todayLoss())} 元，超過你自己定的上限 ${money(lim)} 元。現在下單，紀律值 −8。</div>`:''}
+     <b style="font-size:14px">為什麼進場？</b><div class="chips" id="cR">${R.map((r,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${sel.reason===i}">${r.t}</button>`).join('')}</div>
      <b style="font-size:14px">錯了在哪裡出場？（停損）</b><div class="chips" id="cS">${[0,20,40,60].map(v=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${sel.stop===v}">${v?v+' 點':'不設停損'}</button>`).join('')}</div>
      <b style="font-size:14px">對了在哪裡出場？（停利）</b><div class="chips" id="cT">${[0,40,80].map(v=>`<button type="button" class="chip" data-v="${v}" aria-pressed="${sel.target===v}">${v?v+' 點':'不設'}</button>`).join('')}</div>
      <div class="stepper"><button type="button" id="qM" aria-label="減少口數">−</button><output>${sel.qty} 口</output><button type="button" id="qP" aria-label="增加口數">＋</button></div>
@@ -647,20 +679,25 @@ function orderSheet(side){
     $('cT').onclick=e=>{const b=e.target.closest('[data-v]');if(b){sel.target=+b.dataset.v;draw()}};
     $('qM').onclick=()=>{sel.qty=Math.max(1,sel.qty-1);draw()};$('qP').onclick=()=>{sel.qty=Math.min(3,sel.qty+1);draw()};
     $('oNo').onclick=()=>{$('kSheet').hidden=true;resume()};
-    $('oOk').onclick=()=>{$('kSheet').hidden=true;openPos(side,sel);resume()};
+    $('oOk').onclick=()=>{$('kSheet').hidden=true;sel.rObj=R[sel.reason];openPos(side,sel);resume()};
   };draw();
 }
 function openPos(side,sel){
   if(equity()<MARGIN0*sel.qty){toast('保證金不足。');return}
   const px=lastPx(),fee=sel.qty*FEE,tax=taxOf(px,sel.qty),notes=[];let d=0;
   st.cash-=fee+tax;st.fees+=fee;st.taxes+=tax;st.flags.qty=sel.qty;
-  if(sel.reason!=null&&sel.stop&&sel.target){d+=2;notes.push('寫下理由、停損、目標 +2')}
+  const ro=sel.rObj||{t:'—'};
+  if(ro.bad){d-=2;notes.push('進場理由站不住腳 −2')}
+  else if(sel.stop&&sel.target){d+=2;notes.push('寫下理由、停損、目標 +2');if(ro.k==='confl'){d+=1;notes.push('等到多條件共振才進場 +1')}}
   if(!sel.stop){d-=3;notes.push('未設停損 −3')}
   else if(sel.stop*MULT*sel.qty>equity()*0.02){d-=3;notes.push('單筆風險超過本金 2% −3')}
   st.tradeCount[st.day]=tcount()+1;
   if(st.tradeCount[st.day]>6){d-=2;notes.push('一天交易超過 6 次 −2')}
+  const lim=st.flags.dailyLimit||0;
+  if(lim&&todayLoss()>=lim){d-=8;notes.push('已達日損上限仍繼續下單 −8')}
+  if(st.sleep<40){d-=1;notes.push('睡眠不足時下單 −1')}
   apply({disc:d},true);
-  st.pos={side,qty:sel.qty,entry:px,ref:px,day:st.day,stop:sel.stop?px-side*sel.stop:null,target:sel.target?px+side*sel.target:null,stopPts:sel.stop,targetPts:sel.target,reason:REASONS[sel.reason],fee,tax,notes,discDelta:d};
+  st.pos={side,qty:sel.qty,entry:px,ref:px,day:st.day,stop:sel.stop?px-side*sel.stop:null,target:sel.target?px+side*sel.target:null,stopPts:sel.stop,targetPts:sel.target,reason:ro.t,fee,tax,notes,discDelta:d};
   save();toast(`${side>0?'買進':'賣出'} 微台 ${sel.qty} 口 @ ${money(px)}${d?`　紀律值 ${d>0?'+':'−'}${Math.abs(d)}`:''}`);render();
 }
 function manualClose(){
@@ -673,6 +710,7 @@ function finishSession(){
   let settle=0;
   if(st.pos){settle=st.pos.side*(close-st.pos.ref)*MULT*st.pos.qty;st.cash+=settle;st.pos.ref=close}
   const rows=st.journal.filter(j=>j.exitDay===day),real=rows.reduce((a,j)=>a+j.pnl,0);
+  if(day===21&&settle<=-3000)st.flags.squeezed=true;
   const fees=rows.length?0:0;
   st.lastBars=T.bars;st.lastDay=day;
   const slip=()=>{
@@ -680,18 +718,20 @@ function finishSession(){
     $('kIn').innerHTML=`<section class="card"><span class="lbl">第 ${day} 天　期貨結算單（虛構）</span><h2 style="font-size:18px">今日結算價 ${money(close)}</h2>
       <div class="kv"><div><span class="lbl">已平倉損益（含成本）</span><b class="num ${real>=0?'up':'down'}">${sgn(real)}</b></div><div><span class="lbl">未平倉結算損益</span><b class="num ${settle>=0?'up':'down'}">${sgn(settle)}</b></div>
       <div><span class="lbl">帳戶淨值</span><b class="num">${money(equity())}</b></div><div><span class="lbl">維持保證金</span><b class="num">${st.pos?money(MARGINM*st.pos.qty):'—'}</b></div></div>
-      <p class="note">${st.pos?'期貨每天依結算價把賺賠算進帳戶，你的部位帳面損益已經「入帳」。':'今天收盤沒有部位。'}</p></section>
+      <p class="note">${st.pos?'期貨每天依結算價把賺賠算進帳戶，你的部位帳面損益已經「入帳」。':'今天收盤沒有部位。'}</p>${day===29?'<p class="note"><b style="color:var(--warn)">封關日：</b>明天起春節連假，台灣休市七天，這段時間你無法停損；國際市場照常交易。</p>':''}</section>
       ${st.pos?`<button class="btn ghost" type="button" id="sFlat">平倉（以 ${money(close)} 成交）</button><button class="btn primary" type="button" id="sHold">留倉過夜</button>`:`<button class="btn primary" type="button" id="sOk">收下結算單</button>`}`;
     const end=()=>{$('kSheet').hidden=true;T=null;st.done[T0.id]=true;save();view='home';afterSession()};
     if($('sOk'))$('sOk').onclick=end;
-    if($('sFlat'))$('sFlat').onclick=()=>{closePos(close,'close');render();slip()};
-    if($('sHold'))$('sHold').onclick=()=>{if(!st.pos.stop){apply({disc:-5},true);st.pos.notes.push('隔夜裸單（未設停損）−5');st.pos.discDelta-=5;toast('隔夜沒有停損　紀律值 −5')}st.flags.heldOvernight=true;end()};
+    if($('sFlat'))$('sFlat').onclick=()=>{closePos(close,'close');if(day===29)st.flags.holdNY=false;render();slip()};
+    if($('sHold'))$('sHold').onclick=()=>{if(!st.pos.stop){apply({disc:-5},true);st.pos.notes.push('隔夜裸單（未設停損）−5');st.pos.discDelta-=5;toast('隔夜沒有停損　紀律值 −5')}st.flags.heldOvernight=true;if(day===29)st.flags.holdNY=true;end()};
   };
   const T0=T.sc;slip();
 }
 function afterSession(){
   const id=st.day;
   if(id===3&&!st.journal.some(j=>j.day===3)&&!st.pos){apply({plan:1},true);toast('今天觀望：分析力 +1')}
+  if(id===12&&!tcount()&&!st.pos){apply({disc:3,plan:1},true);st.flags.skip12=true;toast('今天選擇不做：紀律值 +3，分析力 +1')}
+  if(id===23)st.flags.t23=tcount();
   save();render();
 }
 
@@ -719,61 +759,76 @@ function resolveNight(mode,manual){
 /* ---------- 畫面 ---------- */
 let view='home';
 const BARS=(v,max)=>`<div class="track"><i style="width:${v/max*100}%;background:var(--spruce)"></i></div>`;
-function chartSVG(bars,n){
+function chartSVG(bars,n,prev,ctx,live){
   const W=360,H=250,pt=10,pb=64,L=4,R=44,cw=(W-L-R)/60;
-  const vis=bars.slice(0,n),p=st.pos;
+  const vis=bars.slice(0,n),p=live?st.pos:null;
   let hi=-1e9,lo=1e9;
   vis.forEach(b=>{hi=Math.max(hi,b.h);lo=Math.min(lo,b.l)});
-  const prev=T?T.prev:st.last;
-  [prev,p&&p.entry,p&&p.stop,p&&p.target].forEach(v=>{if(v){hi=Math.max(hi,v);lo=Math.min(lo,v)}});
-  if(!vis.length){hi=prev+20;lo=prev-20}
+  if(!vis.length){hi=prev+25;lo=prev-25}
+  const near=v=>v!=null&&v<hi+30&&v>lo-30;
+  [p&&p.entry,p&&p.stop,p&&p.target].forEach(v=>{if(v){hi=Math.max(hi,v);lo=Math.min(lo,v)}});
+  const G=(ctx&&ctx.gt&&ctx.gates&&!st.flags.noGT)?ctx.gates:null;
+  if(near(prev)){hi=Math.max(hi,prev);lo=Math.min(lo,prev)}
+  if(G)[G.up,G.mid,G.dn].forEach(v=>{if(near(v)){hi=Math.max(hi,v);lo=Math.min(lo,v)}});
   const pad=(hi-lo)*.08+3;hi+=pad;lo-=pad;
   const y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),vmax=Math.max(1,...vis.map(b=>b.v));
-  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="5 分 K 線圖，已走 ${n} 根">`;
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="5 分 K 線圖，已走 ${n} 根"><defs><clipPath id="cpx"><rect x="${L}" y="${pt}" width="${W-L-R}" height="${H-pt-pb+4}"/></clipPath></defs>`;
   for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#E4DED3"/><text x="${W-R+3}" y="${y(v)+3}" font-size="9" fill="#5E5A54" class="num">${money(v)}</text>`}
-  s+=`<line x1="${L}" x2="${W-R}" y1="${y(prev)}" y2="${y(prev)}" stroke="#5E5A54" stroke-dasharray="3 3"/><text x="${L+2}" y="${y(prev)-3}" font-size="9" fill="#5E5A54">昨收</text>`;
+  if(prev>lo&&prev<hi)s+=`<line x1="${L}" x2="${W-R}" y1="${y(prev)}" y2="${y(prev)}" stroke="#5E5A54" stroke-dasharray="3 3"/><text x="${L+2}" y="${y(prev)-3}" font-size="9" fill="#5E5A54">昨收</text>`;
+  else s+=`<text x="${L+2}" y="${prev>hi?pt+9:H-pb-3}" font-size="9" fill="#5E5A54">昨收 ${money(prev)} ${prev>hi?'↑':'↓'}</text>`;
+  if(G)[['上關',G.up,'#B0502E'],['中關',G.mid,'#6E5A44'],['下關',G.dn,'#2F6F6A']].forEach(([t,v,c])=>{if(v>lo&&v<hi)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="1.4" stroke-dasharray="8 2"/><text x="${W-R-2}" y="${y(v)-3}" font-size="9" font-weight="700" fill="${c}" text-anchor="end">${t} ${money(v)}</text>`});
   vis.forEach((b,i)=>{const x=L+i*cw+cw/2,up=b.c>=b.o,col=up?'#C0303A':'#1F8A5B';
     s+=`<line x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${col}"/><rect x="${x-cw*.35}" y="${y(Math.max(b.o,b.c))}" width="${cw*.7}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" fill="${col}"/>`;
     const vh=b.v/vmax*40;s+=`<rect x="${x-cw*.35}" y="${H-6-vh}" width="${cw*.7}" height="${vh}" fill="${col}" opacity=".45"/>`});
+  if(ctx&&ctx.ma&&!st.flags.noMA&&vis.length){
+    const ser=(ctx.warm||[]).concat(vis.map(b=>b.c)),W0=(ctx.warm||[]).length;
+    [[5,'#E0902E'],[20,'#2E6E9E'],[60,'#7A5A9A']].forEach(([per,col])=>{
+      const need=(W0===0&&per===60)?5:per;let d='';
+      vis.forEach((b,i)=>{const k=W0+i;if(k<need-1)return;const a=ser.slice(Math.max(0,k-per+1),k+1),m=a.reduce((x,z)=>x+z,0)/a.length;
+        d+=(d?'L':'M')+(L+i*cw+cw/2).toFixed(1)+' '+y(m).toFixed(1)});
+      if(d)s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" clip-path="url(#cpx)"/>`})}
   if(p){[['成本',p.entry,'#22252B'],['停損',p.stop,'#B0502E'],['停利',p.target,'#2F6F6A']].forEach(([t,v,c])=>{if(v)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="5 3"/><text x="${L+2}" y="${y(v)-3}" font-size="9" fill="${c}">${t} ${money(v)}</text>`})}
   return s+'</svg>';
 }
 function homeView(){
-  const n=nextStep(),eq=equity(),d=st.day;
+  const n=nextStep(),eq=equity(),d=st.day,wk=Math.ceil(d/5),W=WEEKS[wk];
   const label=n?(n.kind==='market'?'日盤開盤':n.kind==='night'?'夜盤':n.place):'';
   const sleepLow=st.sleep<40;
   return `<section class="card"><div class="row"><span class="lbl">加權指數（虛構）</span><span class="lbl">${st.pos?`持倉：${st.pos.side>0?'多':'空'} ${st.pos.qty} 口`:'目前沒有持倉'}</span></div>
     <div class="row"><span class="big num">${money(st.last)}</span><span class="lbl">${st.variant==='trial'?'模擬帳戶':'期貨帳戶'}淨值 <b class="num" style="color:var(--ink)">${money(eq)}</b></span></div></section>
   ${n?`<div class="next"><div><span class="lbl">下一個行程</span><b>${hm(n.time)}　${label}</b></div><button class="btn light" type="button" id="bNext">前往</button></div>`
-     :`<div class="next"><div><span class="lbl">今天的行程都完成了</span><b>${d>=5?'本週結束':'晚安，第 '+(d+1)+' 天見'}</b></div><button class="btn light" type="button" id="bEnd">${d>=5?'看本週回顧':'結束今天'}</button></div>`}
-  ${sleepLow?'<div class="alert"><b>睡眠不足</b>睡眠低於 40 會影響隔天的判斷。今晚早點休息。</div>':''}
+     :`<div class="next"><div><span class="lbl">今天的行程都完成了</span><b>${d>=30?'第二章結束':d%5===0?'本週結束':'晚安，第 '+(d+1)+' 天見'}</b></div><button class="btn light" type="button" id="bEnd">${d>=30?'看結局':d%5===0?'看本週回顧':'結束今天'}</button></div>`}
+  ${sleepLow?'<div class="alert"><b>睡眠不足</b>睡眠低於 40 會影響判斷，也會讓約會的好感加成減半。今晚早點休息。</div>':''}
   <section class="card"><h2>狀態</h2><div class="bars">
     <div class="bar"><span class="lbl">紀律值</span><b class="num">${st.disc}</b>${BARS(st.disc,100)}</div>
     <div class="bar"><span class="lbl">分析力</span><b class="num">${st.plan}</b>${BARS(st.plan,100)}</div>
     <div class="bar"><span class="lbl">睡眠</span><b class="num">${st.sleep}</b>${BARS(st.sleep,100)}</div></div>
     <div class="row lbl"><span>壓力 ${st.stress}</span><span>${P[love()].name} ♥ ${st.aff[love()]}　方曉嵐 ♥ ${st.aff.fang}${st.variant==='trial'?'':`　葉宏遠 ♥ ${st.aff.ye}`}</span></div></section>
-  <section class="card"><h2>第 1 週　期貨入門</h2><div>${[1,2,3,4,5].map(i=>`<div class="day ${i===d?'now':i>d?'lock':''}"><span class="d">第 ${i} 天（${wd(i)}）</span><span>${['開場：避險專案與夜盤研究室','第一堂課：台指期規格','開戶與第一個交易日','成本、多空與第一次熬夜','跳空、缺口與第 1 週小測'][i-1]}</span></div>`).join('')}</div></section>
+  <section class="card"><h2>第 ${wk} 週　${W.t}</h2><div>${[1,2,3,4,5].map(i=>{const dd=(wk-1)*5+i;return `<div class="day ${dd===d?'now':dd>d?'lock':''}"><span class="d">第 ${dd} 天（${wd(dd)}）</span><span>${DAYT[dd]||''}</span></div>`}).join('')}</div></section>
   <p class="note">所有公司、人物與指數走勢皆為虛構。合約規格與制度取自現實，僅供學習，不構成投資建議。${st.topup?` 帳戶本金依第一章結算淨值承接，下限 20 萬，不足部分為劇情補貼 ${money(st.topup)} 元。`:''}${st.deposit?` 超過 120 萬的 ${money(st.deposit)} 元已轉入定存。`:''}</p>`;
 }
 function tradeView(){
   const n=nextStep();
   if(!T){
-    if(n&&n.kind==='market')return `<section class="card"><h2>第 ${st.day} 天　日盤</h2><p class="note" style="color:#3C3A36">日盤 08:45–13:45，共 60 根 5 分 K。準備好了就開始。${st.sess&&st.sess.id===n.id?'（上次盤中離開，會從第 '+st.sess.n+' 根繼續。）':''}</p><button class="btn primary" type="button" id="bOpen">${st.sess&&st.sess.id===n.id?'回到盤中':'開始日盤'}</button></section>`;
+    if(n&&n.kind==='market')return `<section class="card"><h2>第 ${st.day} 天　日盤</h2><p class="note" style="color:#3C3A36">日盤 08:45–13:45，共 60 根 5 分 K。準備好了就開始。${st.sess&&st.sess.id===n.id?'（上次盤中離開，會從第 '+st.sess.n+' 根繼續。）':''}</p>${st.pos?`<p class="note">你的${st.pos.side>0?'多單':'空單'} ${st.pos.qty} 口還留著，成本 ${money(st.pos.entry)}。</p>`:''}<button class="btn primary" type="button" id="bOpen">${st.sess&&st.sess.id===n.id?'回到盤中':'開始日盤'}</button></section>`;
     let h=`<section class="card"><h2>目前沒有開盤</h2><p class="note">日盤在有交易行程的那天才會開。${st.pos?`你的${st.pos.side>0?'多單':'空單'}留倉中，成本 ${money(st.pos.entry)}。`:''}</p></section>`;
-    if(st.lastBars){const keep=T;T={prev:PLAN[st.lastDay].prev||PLAN[st.lastDay].open,p:PLAN[st.lastDay]};const c=chartSVG(st.lastBars,60);T=keep;h+=`<section class="card"><span class="lbl">第 ${st.lastDay} 天日盤（已收盤）</span>${c}</section>`}
+    if(st.lastBars){const pl=getPlan(st.lastDay);h+=`<section class="card"><span class="lbl">第 ${st.lastDay} 天日盤（已收盤）</span>${chartSVG(st.lastBars,60,pl.prev||pl.open,chartCtx(st.lastDay,pl),false)}</section>`}
     return h}
-  const b=T.n?T.bars[T.n-1]:null,px=lastPx(),chg=px-T.prev,p=st.pos;
+  const px=lastPx(),chg=px-T.prev,p=st.pos;
   const fl=p?p.side*(px-p.ref)*MULT*p.qty:0;
-  const minute=525+T.n*5;
+  const minute=525+T.n*5,cx=T.ctx||{};
+  const tog=(id,on,label)=>`<button class="chip" type="button" id="${id}" aria-pressed="${on}">${label}</button>`;
   return `<section class="card"><div class="row"><span class="lbl">第 ${st.day} 天（${wd(st.day)}）　${hm(minute>825?825:minute)}　${T.n}／60 根</span><span class="mkt ${T.n<60?'open':''}">${T.n<60?'盤中':'收盤'}</span></div>
     <div class="quote"><span class="px num ${chg>=0?'up':'down'}">${money(px)}</span><span class="num ${chg>=0?'up':'down'}" style="font-weight:700">${sgn(chg)}　${(chg/T.prev*100).toFixed(2)}%</span></div>
-    ${chartSVG(T.bars,T.n)}
-    <div class="row"><div class="chips"><button class="chip" type="button" id="bPlay">${T.playing?'⏸ 暫停':'▶ 開始'}</button><button class="chip" type="button" id="bSp" aria-label="切換速度">${T.speed}×</button><button class="chip" type="button" id="bSkip">跳到收盤</button></div><span class="lbl">均線　<span title="第 2 週解鎖">🔒</span></span></div></section>
+    ${chartSVG(T.bars,T.n,T.prev,T.ctx,true)}
+    ${cx.ma&&!st.flags.noMA?`<div class="lbl" style="display:flex;gap:12px;flex-wrap:wrap"><span style="color:#E0902E">━ MA5</span><span style="color:#2E6E9E">━ MA20</span><span style="color:#7A5A9A">━ MA60</span></div>`:''}
+    <div class="row"><div class="chips"><button class="chip" type="button" id="bPlay">${T.playing?'⏸ 暫停':'▶ 開始'}</button><button class="chip" type="button" id="bSp" aria-label="切換速度">${T.speed}×</button><button class="chip" type="button" id="bSkip">跳到收盤</button></div></div>
+    <div class="row"><div class="chips">${cx.ma?tog('bMA',!st.flags.noMA,'均線'):'<span class="lbl">均線 🔒 第 8 天解鎖</span>'}${cx.gt?tog('bGT',!st.flags.noGT,'三關線'):'<span class="lbl">三關線 🔒 第 14 天解鎖</span>'}</div></div></section>
   <section class="card"><div class="row"><span class="lbl">部位</span>${p?`<b class="num ${fl>=0?'up':'down'}">${sgn(fl)} 元　${sgn(p.side*(px-p.entry))} 點</b>`:'<span class="lbl">無</span>'}</div>
     <div class="kv"><div><span class="lbl">淨值</span><b class="num">${money(equity())}</b></div><div><span class="lbl">已用保證金</span><b class="num">${p?money(MARGIN0*p.qty):'0'}</b></div></div>
     <div class="split"><button class="btn buy" type="button" id="bBuy" ${p||T.n<1||T.n>=60?'disabled':''}>買進（做多）</button><button class="btn sell" type="button" id="bSell" ${p||T.n<1||T.n>=60?'disabled':''}>賣出（做空）</button></div>
     <button class="btn ghost" type="button" id="bFlat" ${!p||T.n>=60?'disabled':''}>平倉</button></section>
-  <section class="card" style="background:${P.fang.tint}"><span class="lbl">方曉嵐</span><p class="note" style="color:#3C3A36">${T.p.tip}</p><p class="note">${st.variant==='trial'?'觀察期：這是模擬倉，只供練習。':'微台：每點 10 元，單邊手續費 20 元加期交稅。'}</p></section>`;
+  <section class="card" style="background:${P.fang.tint}"><span class="lbl">方曉嵐</span><p class="note" style="color:#3C3A36">${T.p.tip}</p><p class="note">${st.variant==='trial'?'觀察期：這是模擬倉，只供練習。':'微台：每點 10 元，單邊手續費 20 元加期交稅。'}${st.flags.dailyLimit?`　你的日損上限：${money(st.flags.dailyLimit)} 元（今天已虧 ${money(todayLoss())}）。`:''}</p></section>`;
 }
 function journalView(){
   const J=st.journal.slice().reverse(),f=J.filter(j=>j.followed).length;
@@ -796,7 +851,7 @@ const TABS=[['home','首頁','<svg viewBox="0 0 24 24" fill="none" stroke="curre
  ['book','手冊','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg>']];
 function render(){
   if(!st)return;
-  $('tDay').textContent=`第 ${Math.min(st.day,5)} 天（${wd(Math.min(st.day,5))}）`;
+  $('tDay').textContent=`第 ${st.day} 天（${wd(st.day)}）`;
   $('tSub').textContent=st.variant==='trial'?'未平倉咖啡・研究室工讀':st.variant==='restart'?'雲杉電子・約聘專案助理':'雲杉電子・企劃組長';
   $('tMkt').textContent=T?(T.n<60?'盤中':'收盤'):'休市';$('tMkt').className='mkt'+(T&&T.n<60?' open':'');
   $('tabs').innerHTML=TABS.map(([k,l,ic])=>`<button type="button" data-v="${k}" ${view===k?'aria-current="page"':''}>${ic}${l}</button>`).join('');
@@ -808,6 +863,7 @@ function render(){
   on('bPlay',()=>setPlay(!T.playing));
   on('bSp',()=>{T.speed=T.speed===1?2:T.speed===2?4:1;if(T.playing)setPlay(true);else render()});
   on('bSkip',()=>{setPlay(false);while(T.n<60){const b=T.bars[T.n];T.n++;st.last=b.c;checkExits(b)}finishSession()});
+  on('bMA',()=>{st.flags.noMA=!st.flags.noMA;render()});on('bGT',()=>{st.flags.noGT=!st.flags.noGT;render()});
   on('bBuy',()=>orderSheet(1));on('bSell',()=>orderSheet(-1));on('bFlat',manualClose);
 }
 function goNext(){
@@ -817,32 +873,37 @@ function goNext(){
   openScene(n);
 }
 function endDay(){
-  if(st.day>=5){st.weekDone=1;save();showSummary();return}
+  const dc=DAYCLOSE[st.day];if(dc)settleTo(dc);
+  if(st.day>=30){st.ended=true;save();showEnding();return}
+  if(st.day%5===0){st.weekDone=st.day/5;save();showSummary();return}
   apply({sleep:8,stress:-4},true);st.day++;
-  if(st.pos)st.last=st.last;
   save();view='home';toast(`第 ${st.day} 天（${wd(st.day)}）早安。`);render();
 }
 function showSummary(){
-  const b=st.base||snapshot(),e=equity(),r=(e-st.start)/st.start;
+  const wk=Math.max(1,+st.weekDone||1),W=WEEKS[wk];
+  const b=st.base||snapshot(),e=equity();
   const lv=love(),d=(now,was)=>{const v=now-was;return `<b class="num ${v>0?'up':v<0?'down':''}">${v>0?'+':''}${v}</b><span class="lbl">目前 ${now}</span>`};
-  const J=st.journal,ok=J.filter(j=>j.followed).length;
+  const d0=(wk-1)*5,J=st.journal.filter(j=>j.day>d0&&j.day<=wk*5),ok=J.filter(j=>j.followed).length;
+  const ch=st.choices.filter(c=>c.day>d0&&c.day<=wk*5),nx=WEEKS[wk+1];
   $('sum').hidden=false;
-  $('sumIn').innerHTML=`<span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">第二章　第 1 週結束</span>
-   <h1 class="title" style="font-size:28px">期貨入門</h1>
-   <section class="card"><span class="lbl">帳戶淨值</span><div class="row"><span class="big num">${money(e)}</span><span class="num ${r>=0?'up':'down'}" style="font-weight:700">${sgn(e-st.start)} 元</span></div>
+  $('sumIn').innerHTML=`<span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">第二章　第 ${wk} 週結束</span>
+   <h1 class="title" style="font-size:28px">${W.t}</h1>
+   <section class="card"><span class="lbl">帳戶淨值</span><div class="row"><span class="big num">${money(e)}</span><span class="num ${e-b.eq>=0?'up':'down'}" style="font-weight:700">本週 ${sgn(e-b.eq)} 元</span></div>
     <div class="row lbl"><span>累計手續費＋期交稅</span><b class="num" style="color:var(--ink)">${money(st.fees+st.taxes)}</b></div></section>
    <section class="card"><h2>這一週的變化</h2><div class="kv">
-    <div><span class="lbl">紀律值</span>${d(st.disc,50)}</div><div><span class="lbl">分析力</span>${d(st.plan,15)}</div>
-    <div><span class="lbl">睡眠</span>${d(st.sleep,80)}</div><div><span class="lbl">壓力</span>${d(st.stress,20)}</div>
+    <div><span class="lbl">紀律值</span>${d(st.disc,b.disc)}</div><div><span class="lbl">分析力</span>${d(st.plan,b.plan)}</div>
+    <div><span class="lbl">睡眠</span>${d(st.sleep,b.sleep)}</div><div><span class="lbl">壓力</span>${d(st.stress,b.stress)}</div>
     <div><span class="lbl">${P[lv].name} 好感</span>${d(st.aff[lv],b.aff[lv])}</div><div><span class="lbl">方曉嵐 好感</span>${d(st.aff.fang,b.aff.fang)}</div></div></section>
-   <section class="card"><h2>交易日誌</h2><p class="note" style="color:#3C3A36">${J.length?`共 ${J.length} 筆，照計畫 ${ok} 筆。紀律值看流程，不看輸贏。`:'這一週你沒有交易。先學會看，也是一種紀律。'}</p>
-    ${st.pos?`<p class="note" style="color:var(--warn)">週末仍有${st.pos.side>0?'多單':'空單'}留倉：成本 ${money(st.pos.entry)}，${st.pos.stop?'有停損':'沒有停損'}。期貨週末不開盤，風險卻還在。</p>`:''}<p class="note">小測：${st.quiz.w1!=null?st.quiz.w1+'／5 題答對':'未作答'}　知識卡：${Object.keys(st.cards).length}／${CARDS.length}</p></section>
-   <section class="card"><h2>你的選擇</h2>${st.choices.map(c=>`<div class="day"><span class="d">第 ${c.day} 天</span><span>${c.t}</span></div>`).join('')}</section>
-   <section class="card" style="background:var(--spruce);color:#fff"><span class="lbl" style="color:#CFE3E0;letter-spacing:.12em">第 2 週　製作中</span><h2 style="font-family:var(--f-display);font-size:22px">K 線與均線</h2><p class="note" style="color:#E6F1EF">方曉嵐要你把 5 分 K 一根一根看懂：開高收低、上下影線、成交量，還有 MA5、MA20、MA60。你開始看得懂圖，也開始被假訊號騙。</p></section>
+   <section class="card"><h2>交易日誌</h2><p class="note" style="color:#3C3A36">${J.length?`本週 ${J.length} 筆，照計畫 ${ok} 筆。紀律值看流程，不看輸贏。`:'這一週你沒有交易。先學會看，也是一種紀律。'}</p>
+    <p class="note">${wk<=4?`小測：${st.quiz['w'+wk]!=null?st.quiz['w'+wk]+'／5 題答對':'未作答'}　`:''}知識卡：${Object.keys(st.cards).length}／${CARDS.length}</p></section>
+   <section class="card"><h2>你的選擇</h2>${ch.map(c=>`<div class="day"><span class="d">第 ${c.day} 天</span><span>${c.t}</span></div>`).join('')||'<p class="note">本週沒有重大選擇。</p>'}</section>
+   ${nx?`<section class="card" style="background:var(--spruce);color:#fff"><span class="lbl" style="color:#CFE3E0;letter-spacing:.12em">第 ${wk+1} 週</span><h2 style="font-family:var(--f-display);font-size:22px">${nx.t}</h2><p class="note" style="color:#E6F1EF">${nx.tease}</p></section>
+   <button class="btn primary" type="button" id="bCont">進入第 ${wk+1} 週</button>`:''}
    <button class="btn ghost" type="button" id="bReplay">從第 1 天重玩</button>
    <button class="btn ghost" type="button" id="bBack">回到首頁看看</button>
    <a class="btn ghost" href="/daytrade" style="display:flex;align-items:center;justify-content:center;text-decoration:none">到當沖模擬器練習（股票、期貨、外匯）</a>`;
-  $('bReplay').onclick=()=>{$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}st=null;T=null;boot()};
+  if($('bCont'))$('bCont').onclick=()=>{$('sum').hidden=true;st.weekDone=0;apply({sleep:8,stress:-4},true);st.day++;st.base=snapshot();save();view='home';render();setTimeout(goNext,200)};
+  $('bReplay').onclick=()=>{if(!confirm('要從第 1 天重新開始嗎？目前進度會被清除。'))return;$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}st=null;T=null;boot()};
   $('bBack').onclick=()=>{$('sum').hidden=true;render()};
 }
 
@@ -861,9 +922,9 @@ function showStart(){
      ${r?'':`<div class="field"><label for="iName">你的名字</label><input id="iName" maxlength="8" value="${pickG==='m'?'陳昊':'陳昕'}" autocomplete="off"></div>
      <div class="field"><label>性別（會走不同的劇情路線）</label><div class="seg" role="group">${['m','f'].map(g=>`<button type="button" data-g="${g}" aria-pressed="${pickG===g}">${g==='m'?'男性':'女性'}<small>${NAMES[g]}</small></button>`).join('')}</div></div>
      <div class="field"><label>第一章結局（決定第 1 天開場）</label><div class="seg" role="group">${[['promo','升遷線','升任組長'],['restart','重新出發線','約聘助理'],['trial','審判線','觀察期']].map(([v,a,b])=>`<button type="button" data-v="${v}" aria-pressed="${pickV===v}">${a}<small>${b}</small></button>`).join('')}</div></div>`}
-     <button class="btn primary" type="submit">開始第二章第 1 週</button>
+     <button class="btn primary" type="submit">開始第二章</button>
     </form>
-    <p class="note">本週收錄第 1–5 天。所有公司、人物與指數走勢皆為虛構，不構成投資建議。</p>`;
+    <p class="note">共 30 個交易日、6 週。所有公司、人物與指數走勢皆為虛構，不構成投資建議。</p>`;
    $('startIn').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;draw()});
    $('startIn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{pickV=b.dataset.v;draw()});
    $('fStart').onsubmit=e=>{e.preventDefault();
@@ -875,8 +936,845 @@ function boot(){
   st=load();
   if(!st){showStart();return}
   render();
+  if(st.ended){showEnding();return}
   if(st.weekDone){showSummary();return}
 }
+/* ===== 共用：台詞捷徑、週次資料、盤型 ===== */
+const N=(t,f,x)=>Object.assign({t},x||{}),SY=(t,f,x)=>Object.assign({w:'sys',t},x||{});
+const mkL=w=>(t,f,x)=>Object.assign({w,t},f?{f}:{},x||{});
+const F=mkL('fang'),Y=mkL('ye'),HAO=mkL('hao'),LAI=mkL('lai'),WU=mkL('wu'),MOM=mkL('mom'),KAI=mkL('kai'),ZH=mkL('zheng');
+const Q=mkL('love');
+const QM=(t,f,x)=>Object.assign({w:'yq',r:'m',t},f?{f}:{},x||{});
+const QF=(t,f,x)=>Object.assign({w:'sh',r:'f',t},f?{f}:{},x||{});
+const REL=r=>s=>s.rel===r;
+const NOT_TRIAL=s=>s.variant!=='trial';
+const rnd=(k,fn)=>{if(st.flags[k]==null)st.flags[k]=fn();return st.flags[k]};
+
+const WEEKS=[null,
+ {t:'期貨入門',tease:''},
+ {t:'K 線與均線',tease:'方曉嵐要你把 5 分 K 一根一根看懂：開高收低、上下影線、成交量，還有 MA5、MA20、MA60。你開始看得懂圖，也開始被假訊號騙。'},
+ {t:'三關線',tease:'一條用昨天的高低點算出來的線，讓你第一次覺得「我好像懂了」。圖越好懂，越容易忘記它只是機率。'},
+ {t:'風控與誘惑',tease:'停損、風險報酬比、部位大小。同一時間，一位直播主兜售「神準」的訊號，而你身邊有人心動了。'},
+ {t:'絕境',tease:'一夜之間，所有人的空單同時想逃。你、朋友、公司的避險部位，都在這一週接受考驗。'},
+ {t:'大反轉',tease:'你把交易日誌與三年的資料變成一份可以被檢驗的儀表板，要說服一個不相信避險的人，趕在下一次急殺之前。'}];
+const DAYT={1:'開場：避險專案與夜盤研究室',2:'第一堂課：台指期規格',3:'開戶與第一個交易日',4:'成本、多空與第一次熬夜',5:'跳空、缺口與第 1 週小測',
+ 6:'避險專案第一次會議',7:'K 線與五分 K',8:'均線登場',9:'假黃金交叉',10:'小測 2 與週五夜晚',
+ 11:'回測均線的買點',12:'盤整日：最好的單是沒下的單',13:'量能與避險方案',14:'三關線登場',15:'開盤位置與小測 3',
+ 16:'共振與第一份交易計畫',17:'做空與日損上限',18:'軒哥的直播',19:'部位大小與尾牙',20:'訊號失效日',
+ 21:'夜盤暴衝：軋空',22:'結算日與追繳',23:'跳空下殺與過度交易',24:'避險專案被喊停',25:'谷底與空白日誌',
+ 26:'回測之夜',27:'提案日',28:'急殺',29:'封關日',30:'開紅盤'};
+const DAYCLOSE={6:22590,10:22960,13:23250,18:23200,19:23260,24:23750,25:23600,26:23680,27:23700};
+
+/* 盤型：細節由種子決定。PLANF 為由旗標決定的盤型（跳空大小在遊戲開始後才擲骰，之後固定） */
+const fr=(o,c,L)=>L.map(([t,f])=>[t,Math.round(o+(c-o)*f)]);
+PLAN[7]={label:'乾淨趨勢日',prev:22590,open:22600,close:22820,anchors:[[0,22600],[8,22585],[14,22610],[30,22710],[46,22780],[60,22820]],sig:6,wick:6,seed:707,tip:'今天是乾淨的趨勢日。先看每一根 K 線的實體和影線，再想「誰在控盤」。'};
+PLAN[8]={label:'多頭排列日',prev:22820,open:22830,close:23030,anchors:[[0,22830],[10,22870],[18,22860],[26,22900],[34,22920],[42,22950],[48,22938],[60,23030]],sig:5,wick:6,seed:808,tip:'打開均線：MA5、MA20、MA60 由上往下依序排列，叫多頭排列。拉回時看價格守不守得住 MA20。'};
+PLAN[9]={label:'假黃金交叉',prev:23030,open:23020,close:23005,anchors:[[0,23020],[8,22995],[16,22990],[24,23040],[30,23078],[36,23082],[42,23040],[50,22985],[60,23005]],sig:6,wick:7,seed:909,tip:'MA5 往上穿過 MA20 叫黃金交叉。但盤整時，交叉常常是噪音。進場前先問：趨勢在哪裡？'};
+PLAN[11]={label:'回測均線後續漲',prev:22960,open:22965,close:23110,anchors:[[0,22965],[10,23020],[20,23062],[28,23030],[34,23022],[46,23072],[60,23110]],sig:5,wick:6,seed:1111,tip:'今天的重點不是追，是等。價格拉回 MA20 附近、守得住，才是比較舒服的買點。'};
+PLAN[12]={label:'窄幅盤整',prev:23110,open:23105,close:23100,anchors:[[0,23105],[10,23125],[16,23160],[22,23120],[30,23100],[38,23098],[44,23155],[50,23110],[60,23100]],sig:3.5,wick:4,seed:1212,tip:'三條均線糾在一起。今天最好的操作，也許是不操作。'};
+PLAN[14]={label:'開上關附近，回測中關',prev:23250,hl:[23265,23105],open:23320,close:23215,anchors:[[0,23320],[10,23335],[22,23290],[36,23230],[46,23190],[60,23215]],sig:5,wick:6,seed:1414,tip:'今天的三條線已經畫在圖上。公式：上關＝昨低＋區間×1.382，中關＝高低平均，下關＝昨高－區間×1.382。'};
+const hlOf=d=>{const b=genDay(getPlan(d));return[Math.max(...b.map(x=>x.h)),Math.min(...b.map(x=>x.l))]};
+const gatesOf=d=>{const[H,L]=hlOf(d),r=H-L;return{up:L+r*1.382,mid:(H+L)/2,dn:H-r*1.382}};
+const PLANF={};
+PLANF[15]=()=>{const prev=PLAN[14].close,G=gatesOf(14),o=Math.round(G.up)+12,c=o+110;
+  return{label:'開上關之上，趨勢續漲',prev,open:o,close:c,anchors:fr(o,c,[[0,0],[8,.28],[18,-.05],[26,.1],[34,.55],[46,.8],[60,1]]),sig:5,wick:6,seed:1515,tip:'開盤在上關之上，偏多。突破後回測上關不破，是順勢的買點；跌回上關之下就要小心。'}};
+PLANF[16]=()=>{const prev=PLANF[15]().close,G=gatesOf(15),o=Math.round(G.mid)+3,c=o+10;
+  return{label:'開中關附近，區間來回',prev,open:o,close:c,anchors:fr(o,c,[[0,0],[12,3],[24,-2],[36,2],[48,-1.5],[60,1]]).map(([t,v],i)=>[t,Math.round(o+[0,30,-20,20,-15,10][i])]),sig:4,wick:5,seed:1616,tip:'開在中關附近，通常沒有明確方向。今天要求「共振」：均線和三關線同方向，才值得進場。'}};
+PLANF[17]=()=>{const prev=PLANF[16]().close,G=gatesOf(16),o=Math.round(G.dn)-14,c=Math.round(prev*0.989);
+  return{label:'開下關之下，趨勢下跌',prev,open:o,close:c,anchors:fr(o,c,[[0,0],[10,.2],[20,.1],[30,.45],[44,.75],[60,1]]),sig:5,wick:6,seed:1717,tip:'開在下關之下，偏空。反彈到下關過不去，是順勢的空點。做空不必借券，但風險一樣被槓桿放大。'}};
+PLAN[20]={label:'訊號失效日',prev:23260,open:23270,close:23160,anchors:[[0,23270],[8,23310],[16,23342],[22,23290],[30,23346],[36,23290],[46,23220],[60,23160]],sig:6,wick:7,seed:2020,tip:'今天的「突破」有兩次。第一次站不住，第二次也站不住。假訊號的代價，是你相信它的程度。'};
+const gap21=()=>rnd('gap21',()=>+(3+Math.random()*2).toFixed(1));
+PLANF[21]=()=>{const g=gap21(),prev=PLAN[20].close,o=Math.round(prev*(1+g/100)),c=Math.round(o*1.006);
+  return{label:'夜盤跳空大漲',prev,open:o,close:c,anchors:[[0,o],[5,o+40],[20,o+25],[40,o+70],[60,c]],sig:9,wick:9,seed:2121,tip:'美國意外降息，夜盤暴衝。開盤價直接跳過昨天所有的價位，停損單沒有機會成交在你設的價格。'}};
+PLANF[22]=()=>{const prev=PLANF[21]().close,pk=Math.round(prev*1.015),c=Math.round(pk*0.987),o=prev+10;
+  return{label:'結算日・衝高殺尾盤',prev,open:o,close:c,anchors:[[0,o],[14,Math.round(prev*1.008)],[30,pk],[46,pk-30],[54,pk-120],[60,c]],sig:8,wick:10,seed:2222,tip:'結算日。先衝高、尾盤殺回，長上影線把追高的人留在山頂。結算價就是最後這一刻的價格。'}};
+PLANF[23]=()=>{const prev=PLANF[22]().close,o=Math.round(prev*0.98),c=o+5;
+  return{label:'跳空下殺・劇烈震盪',prev,open:o,close:c,anchors:[[0,o],[6,o-85],[16,o+95],[26,o-95],[38,o+65],[48,o-65],[60,c]],sig:9,wick:11,seed:2323,tip:'跳空下殺後劇烈震盪。每一次翻多、翻空，都先付一次成本。日誌會記得你做了幾次。'}};
+const crash28=()=>rnd('crash28',()=>+(2+Math.random()*2).toFixed(1));
+PLANF[28]=()=>{const prev=DAYCLOSE[27],pct=crash28(),o=prev-10,c=Math.round(prev*(1-pct/100));
+  return{label:'急殺',prev,open:o,close:c,anchors:fr(o,c,[[0,0],[8,.25],[20,.55],[28,.45],[40,.82],[48,.75],[60,1]]),sig:7,wick:9,seed:2828,tip:'急殺。不管你站哪一邊，今天的重點是：你事先有沒有決定好，自己能承受多少。'}};
+PLANF[29]=()=>{const prev=PLANF[28]().close,o=Math.round(prev*1.002),c=Math.round(prev*1.015);
+  return{label:'反彈・春節封關日',prev,open:o,close:c,anchors:fr(o,c,[[0,0],[10,.35],[22,.2],[36,.7],[48,.9],[60,1]]),sig:6,wick:7,seed:2929,tip:'封關日。收盤之後，台灣市場休市到春節假期結束，這段時間你無法停損。'}};
+const gap30=()=>rnd('gap30',()=>+((Math.random()<.5?-1:1)*(1+Math.random())).toFixed(1));
+PLANF[30]=()=>{const prev=PLANF[29]().close,g=gap30(),o=Math.round(prev*(1+g/100)),dr=rnd('drift30',()=>+((Math.random()-.5)*.6).toFixed(2)),c=Math.round(o*(1+dr/100));
+  return{label:'開紅盤',prev,open:o,close:c,anchors:[[0,o],[10,o+Math.round((c-o)*.3)],[30,o+Math.round((c-o)*.6)],[60,c]],sig:6,wick:7,seed:3030,tip:'春節後第一個交易日叫開紅盤。長假期間國際市場照常運作，開盤的跳空，是這段時間的消息一次到位。'}};
+const hedgeNums=()=>{const fut=Math.round((getPlan(22).close-PLAN[20].close)*14600/1e4);return{fut,spot:Math.round(fut*1.013)}};
+
+/* ===== 第 2 週：K 線與均線（第 6–10 天） ===== */
+S.push(
+ /* 第 6 天 */
+ {id:'d6a',day:6,time:600,place:'避險專案・會議室',bg:'meeting',lines:[
+  N('專案第一次會議。長桌一邊坐著財務部，另一邊是你。投影幕上只有一個數字：300,000,000。'),
+  N('研究室接下了雲杉避險專案的模擬部分——方曉嵐是外部顧問，你是她的助理，名義上只做模擬與報告，合乎觀察期的規定。',null,{v:'trial'}),
+  Y('雲杉的股票部位約三億元。我只問一個問題：如果大盤下跌百分之十，我們會少多少？'),
+  QM('三千萬，用 beta 1.1 概算大約三千三百萬。我整理在這一頁。',null,{if:s=>s.variant!=='trial'}),
+  QF('三千萬起跳，我已經請業務單位回報各客戶的訂單，看看跌的時候誰先出問題。',null,{if:s=>s.variant!=='trial'}),
+  N('你看見予晴把數字排得一絲不苟；而你負責的，是把這些數字翻成葉宏遠聽得懂的話。',null,{r:'m',if:s=>s.variant!=='trial'}),
+  N('你看見書衡這次沒有說「穩的」，他只是安靜地聽，偶爾在筆記本上記一行。',null,{r:'f',if:s=>s.variant!=='trial'}),
+  Y('我不喜歡看到虧損的部位。避險，聽起來就是故意買一個會虧的東西。你要怎麼說服我？'),
+  N('你的心沉了一下。這句話，你之後會想起很多次。')],
+  choices:[
+   {t:'「像買保險：每年付一點保費，壞事發生時不會太痛。」',fx:{ye:3,plan:2},set:{hedgeExplain:'insure'},after:[Y('保險。……我不喜歡保險業務員，但這個比喻我聽得懂。'),F('他沒有說好。你記一下：他沒有說好。',null,{if:s=>s.variant==='trial'})]},
+   {t:'「期貨賺的錢，可以補回股票虧的錢。」',fx:{ye:-2},set:{hedgeExplain:'profit'},after:[Y('所以期貨是用來賺錢的？那我就更不喜歡它了。'),N('你說錯了。避險不是為了賺錢，而是為了讓壞事發生時不會太痛。這個失誤，之後會回來找你。')]},
+   {t:'「我把它整理成一頁，三十秒可以講完。」',fx:{ye:2,plan:1},set:{hedgeExplain:'onepage'},after:[Y('一頁。放桌上。'),N('他翻到第二頁看了一眼，又翻回第一頁。你們都沒說話，但你知道他有在看。')]}]},
+ /* 第 7 天 */
+ {id:'m7',day:7,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d7a',day:7,time:1140,place:'夜盤研究室',bg:'lab',night:true,cg:'cg2_whiteboard',lines:[
+  F('今天只上一件事：一根 K 線。'),
+  N('她在白板上畫出一根紅色的方塊，上下各伸出一條細線。'),
+  F('開、高、低、收。這四個價格，講的是這五分鐘裡，買方和賣方誰贏了。'),
+  F('紅，是收得比開得高，買方贏；綠，是收得比開得低，賣方贏。實體大，是力道；影線，是被拒絕的價格。'),
+  F('一天有六十根五分鐘 K 線。你要學的不是預測下一根，而是看懂這一根在說什麼。')]},
+ {id:'d7b',day:7,time:1230,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  N('下課時，你注意到最後一排坐著一個戴外送平台帽子的人。他把帽沿壓得很低。'),
+  HAO('嘿……是我。我這次真的只做一口微台，而且我有帶筆記本。',null,{f:'ashamed'}),
+  N('是何建豪。第一章裡爆倉的那個人。他以前是你的同事，現在身上有淡淡的機車油味。'),
+  F('他說他付得起學費。我說我不收學費，只收作業。你決定。')],
+  choices:[
+   {t:'「坐前面來，這排看得比較清楚。」',fx:{fang:2},set:{haoSeat:true},after:[HAO('……謝啦。我不會再亂來了。我保證。',null,{f:'resolve'}),F('保證不算數。日誌才算數。',null,{f:'tease'})]},
+   {t:'假裝沒看見，專心整理筆記。',set:{haoSeat:false},after:[N('他的位子一直沒有變。下課後他第一個離開，沒有跟任何人說話。')]}]},
+ /* 第 8 天 */
+ {id:'m8',day:8,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d8a',day:8,time:1140,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  F('今天的圖上，多了三條線。'),
+  F('MA5、MA20、MA60。五分鐘 K 線上，它們是最近 25 分鐘、100 分鐘、300 分鐘的平均價。'),
+  F('MA60 差不多就是整個日盤的平均成本。價格在線上，多數人賺錢；在線下，多數人套牢。'),
+  F('由上往下依序是 MA5、MA20、MA60，而且全都往上，叫多頭排列。今天早上，就是這種圖。'),
+  F('但記得：均線是落後的。它告訴你剛剛發生什麼，不是接下來會發生什麼。'),
+  F('你想一下：拉回的時候，哪一條線最容易守住？',null,{f:'tease'})],
+  choices:[
+   {t:'MA5，離價格最近。',after:[F('它最近，也最敏感。五分鐘的小波動就會把它吹走。')]},
+   {t:'MA20，中間那條。',fx:{plan:2},after:[F('多頭拉回，最常看的就是 MA20。守不住的時候，也是你認錯的位置。',null,{f:'gentle'})]},
+   {t:'MA60，最遠的那條。',after:[F('它守得住，但你的停損會很遠。很遠的停損，要用很小的口數。')]}]},
+ {id:'d8b',day:8,time:1380,place:'租屋處・視訊',bg:'room',night:true,cg:'cg2_wu_call',lines:[
+  N('深夜，視訊亮起來。畫面裡，吳正倫手裡捧著一個小茶杯，後面是他家那盞暖黃的燈。'),
+  WU('我聽說你在學均線。年輕時我也畫過，畫了三年，賠了兩年。'),
+  WU('均線是時間畫成的線。它不預測，它只是替你把過去的平均價畫出來。'),
+  WU('你要記得：線在那裡，是因為有很多人的成本在那裡，不是因為它有魔法。'),
+  N('他喝了一口茶，笑了笑，關掉視訊。你盯著黑掉的畫面，有點想念第一章那些樸素的對話。')],fxEnd:{wu:2,stress:-2}},
+ /* 第 9 天 */
+ {id:'m9',day:9,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d9a',day:9,time:825,place:'夜盤研究室',bg:'labDay',lines:st=>{
+   const t=st.journal.filter(j=>j.day===9),L=[F('坐。先看圖。')];
+   L.push(N('上午十點，MA5 往上穿過 MA20，黃金交叉。下午一點，價格又跌回所有均線之下。'));
+   if(t.length){const j=t[t.length-1];L.push(F(`你今天${j.side>0?'做多':'放空'}，${j.how}，結果 ${sgn(j.pnl)} 元。`))}
+   else L.push(F('你今天沒有進場。看著黃金交叉出現又消失，卻沒有手癢，這比賺錢難得。'));
+   L.push(F('我問你：這筆錯了嗎？還是只是賠了？'));
+   L.push(F('盤整的時候，均線會糾在一起，交叉全是噪音。這叫均線鈍化。在盤整日用交叉進場，是常見的虧損來源。'));return L},
+  choices:[
+   {t:'「停損出場，我會記下：均線糾結時，交叉不進場。」',fx:{disc:3,plan:2},set:{lesson9:'good'},after:[F('寫下來。這一句比今天的盈虧重要。',null,{f:'gentle'})]},
+   {t:'「再等等，它一定會漲回來。」',fx:{disc:-3,stress:3},set:{lesson9:'stubborn'},after:[F('你有沒有想過，「一定」這兩個字，是從哪裡來的？',null,{f:'serious'})]},
+   {t:'「運氣不好而已。」',after:[F('也許。但運氣不好，只能解釋一次。第二次，就是流程。')]}]},
+ /* 第 10 天 */
+ {id:'d10a',day:10,time:840,place:'夜盤研究室',bg:'labDay',lines:[
+  F('週五。小測。範圍：K 線、均線、趨勢。'),
+  F('我知道你昨晚可能沒睡好。沒關係，我測的是你看懂了什麼，不是你熬了多久。'),
+  N('她把一疊紙發下來，你看見最上面一行寫著：「請判斷：目前是多頭排列、空頭排列，還是糾結？」')]},
+ {id:'d10m',day:10,time:1170,place:'夜間書店',bg:'bookstore',night:true,when:s=>s.gender==='m'&&s.rel!=='疏遠',lines:[
+  N('書店晚上九點半關門，但她約你八點到。她提早到了，坐在最裡面的小桌，面前攤著一本全是手繪圖的筆記。'),
+  QM('我畫了均線。用你上週給我的資料，一條一條描。',null,{f:'night'}),
+  QM('然後我做了一件事。我用電腦產生了一組隨機的假資料，沒有任何規律，也畫一次均線。',null,{f:'night'}),
+  QM('……畫出來，一樣漂亮，也有黃金交叉。所以我現在很困擾。',null,{f:'night'}),
+  QM('技術分析是看懂了市場，還是我們都在替隨機的線條配音？',null,{f:'night'}),
+  QM('（她把筆記推到你面前。）我不是反對你。我只是想知道，你有沒有想過，你自己會輸多少。',null,{f:'night',if:REL('交往中')}),
+  QM('（她把視線移開，筆尖在紙上點了兩下。）……我不是反對你。我只是希望你知道，你自己會輸多少。',null,{f:'night',if:REL('曖昧')})],
+  choices:[
+   {t:'「方曉嵐也說過：圖不會說話，是我們替它配音。」',fx:{love:4,plan:1},after:[QM('……她這麼說？那我也許需要去上一堂課，當面問她。',null,{f:'excited'})]},
+   {t:'「我會輸多少，我每天都寫下來。給你看。」',fx:{love:5,disc:1},after:[QM('……好。我想看。這比任何一條線都有說服力。',null,{f:'excited'})]},
+   {t:'「別擔心，我有分寸。」',fx:{love:1},after:[QM('嗯。（她把筆記收回去，眼神淡了一點。）希望是真的。',null,{f:'night'})]}]},
+ {id:'d10f',day:10,time:1170,place:'信義商圈・小吃街',bg:'delivery',night:true,when:s=>s.gender==='f'&&s.rel!=='疏遠',lines:[
+  N('書衡約你去商圈後面的小吃街。他一手拿著蚵仔煎，一手舉起手機，螢幕上是一張 K 線圖。'),
+  QF('欸，我發現了一件事。五分鐘 K 線，就像籃球比賽的一節。',null,{f:'night'}),
+  QF('紅 K 是我方得分，綠 K 是他們得分。影線……是被封蓋的投籃。',null,{f:'night'}),
+  QF('以前我只看新聞。「科技股今天大漲」，然後就衝進去。現在我看每五分鐘誰贏了。你不覺得這樣安心一點嗎？',null,{f:'night'}),
+  QF('（他笑得很燦爛，下一秒卻低下頭。）……只是我還是怕。怕我又變成以前那個，一把梭哈的人。',null,{f:'night'}),
+  QF('你以前說過，你相信我。現在還算嗎？',null,{f:'night',if:REL('交往中')}),
+  QF('我不想只當你的朋友，但我也知道，我現在還不夠穩。',null,{f:'embarrassed',if:REL('曖昧')})],
+  choices:[
+   {t:'「怕沒關係，你有在記日誌，那就是不一樣了。」',fx:{love:5,plan:1},after:[QF('……你講話怎麼老是可以講到我心裡？',null,{f:'determined'})]},
+   {t:'「籃球比賽輸了可以再打，期貨要先決定停損。」',fx:{love:3,plan:2},after:[QF('停損。好，我記起來了。你也寫給我看，好不好？',null,{f:'determined'})]},
+   {t:'「你還是少碰期貨，穩的比較好。」',fx:{love:-2},after:[QF('……這句話，以前是我對你說的。現在換你說。有點怪。',null,{f:'night'})]}]},
+ {id:'d10c',day:10,time:1170,place:'未平倉咖啡',bg:'cafe',night:true,when:REL('疏遠'),lines:[
+  N('晚上八點，咖啡館一樓。你在角落的位子看日誌，桌上多了一杯你沒點的熱飲。'),
+  QM('……這杯是我請的。你上次說過，熬夜之後喝熱的比較好。',null,{f:'night'}),
+  QF('這杯拿鐵我請，別問為什麼。……我只是路過。',null,{f:'night'}),
+  QM('我今天看完你交的避險資料。比我想像的好。我想跟你說謝謝。就這樣。',null,{f:'night',r:'m'}),
+  QF('我想過了。上次的事，我其實不該那麼說話。……我現在在學，很笨，但在學。',null,{f:'embarrassed',r:'f'}),
+  N('你不知道該怎麼回。但你的肩膀放鬆了一點，這已經是這幾週以來，第一次。')],
+  choices:[
+   {t:'「謝謝。我們慢慢來。」',fx:{love:6},set:{thaw10:true},after:[Q('嗯。慢慢來。',null,{f:'night'})]},
+   {t:'「我還沒準備好，但我很高興你來了。」',fx:{love:3},after:[Q('那我先不說話。你喝完它。',null,{f:'night'})]}]},
+ {id:'d10z',day:10,time:1320,place:'夜盤前夕',bg:'room',night:true,lines:[
+  N('十一點。你坐在床邊，窗外的大樓一格一格熄燈。手機上，夜盤的跳動停不下來。'),
+  N('明天是週末。你可以睡，也可以盯著夜盤。')],
+  choices:[
+   {t:'關掉手機，睡覺。',fx:{sleep:12,stress:-3},after:[N('你睡著之前，最後一個念頭是：今天，沒有任何一個價格需要我負責。')]},
+   {t:'再看一下夜盤，學學看。',fx:{sleep:-15,plan:2,stress:3},after:[N('凌晨兩點，你終於關掉畫面。學到了一些，但明天會很累。')]}]}
+);
+
+/* ===== 第 3 週：三關線（第 11–15 天） ===== */
+S.push(
+ /* 第 11 天 */
+ {id:'d11a',day:11,time:490,place:'夜盤研究室（晨間）',bg:'labDay',lines:[
+  F('今天只教一個買點。'),
+  F('趨勢向上時，不追噴出，等價格回到均線附近。回測 MA20 不破，才是買點。這是葛蘭碧法則最核心的一句。'),
+  F('好處：成本比追高低，停損也比較近。壞處：它不一定會回來，回來也不一定守得住。所以，停損要事先決定。'),
+  F('我只問你一句：你要等，還是要追？',null,{f:'tease'})],
+  choices:[
+   {t:'「我等。回測 MA20 再說。」',fx:{disc:2,plan:1},set:{wait11:true},after:[F('可以。等的時候，手不要癢。')]},
+   {t:'「我看到就追，怕錯過。」',fx:{disc:-1},set:{wait11:false},after:[F('怕錯過，是市場最貴的情緒。今天你會再聽到一次。',null,{f:'serious'})]}]},
+ {id:'m11',day:11,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d11b',day:11,time:825,place:'夜盤研究室',bg:'labDay',lines:st=>{
+   const t=st.journal.filter(j=>j.day===11),pnl=t.reduce((a,j)=>a+j.pnl,0),L=[];
+   if(t.length&&pnl>0)L.push(F(`${t.length} 筆，${sgn(pnl)} 元。你照著回測買點做了，賺到第一筆像樣的利潤。`),N('你看著結算單，心裡突然有一個念頭：我好像懂了。'),F('那個感覺很好，對吧？它也是最危險的。因為你還沒遇過它失靈的那天。',null,{f:'tease'}));
+   else if(t.length)L.push(F(`${t.length} 筆，${sgn(pnl)} 元。這一筆沒有賺錢。但如果你的停損是照計畫的，那就不是錯，只是這次沒對。`));
+   else L.push(F('你今天沒有出手。回測買點有出現，但你沒有進。看一整天，也是練習。'));
+   L.push(F('一個問題：你有利潤的時候，會想加碼，還是落袋？'));return L},
+  choices:[
+   {t:'「先落袋一半，剩下的把停損移到成本。」',fx:{disc:2,plan:2},after:[F('保護獲利，同時留下機會。這叫移動停損。')]},
+   {t:'「全部抱著，還有空間。」',fx:{plan:1},after:[F('有計畫就可以。沒有計畫，只是貪心。')]},
+   {t:'「加碼，趁勝追擊。」',fx:{disc:-1},after:[F('順勢加碼，可以。但總風險不能變大。下週我會再講。')]}]},
+ {id:'d11c',day:11,time:1200,place:'未平倉咖啡',bg:'cafe',night:true,lines:[
+  HAO('欸，我今天做了一口。看到回測 MA20，進場，停損 20 點，結果……被停損了。',null,{f:'ashamed',if:s=>s.flags.haoSeat}),
+  HAO('然後我沒有再補一口。老大，你看，我進步了吧？',null,{f:'resolve',if:s=>s.flags.haoSeat}),
+  N('他的筆記本上，每一筆都寫了「為什麼」。字很醜，但每一筆都有。',null,{if:s=>s.flags.haoSeat}),
+  N('你在咖啡館一樓看見何建豪在擦桌子，他頭低低地，沒有看你。方曉嵐說：「他每週三、五的下午會來幫忙，抵一部分材料費。」',null,{if:s=>!s.flags.haoSeat})],fxEnd:{fang:1}},
+ /* 第 12 天 */
+ {id:'m12',day:12,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d12a',day:12,time:825,place:'夜盤研究室',bg:'labDay',lines:st=>{
+   const t=st.journal.filter(j=>j.day===12),pnl=t.reduce((a,j)=>a+j.pnl,0),L=[];
+   L.push(F('今天，兩次突破：一次十點半，一次下午一點。兩次都站不住。'));
+   if(!t.length)L.push(F('我問你：今天最好的操作是什麼？'),N('你想了一下，吐出一個詞：「……不做。」'),F('對。我不是要你每天都有單。我是要你每天都有判斷。',null,{f:'gentle'}));
+   else L.push(F(`你今天做了 ${t.length} 筆，合計 ${sgn(pnl)} 元。小小的學費，不是壞事。`),F('我問你：今天最好的操作是什麼？'),N('你想了一下，說：「……不做。」'),F('對。下次，不要等虧完才知道。',null,{f:'tease'}));
+   L.push(F('盤整的時候，假突破特別多。突破不算數，站得住才算數。要確認：收盤價、量能，或乾脆不做。'));return L},
+  choices:[
+   {t:'「盤整日我也要有一張計畫：不做，也要寫理由。」',fx:{disc:2,plan:1},after:[F('把「不做」寫進日誌。這是很多人沒做過的事。',null,{f:'gentle'})]},
+   {t:'「太無聊了，我下次想找行情大的日子再進場。」',fx:{plan:1},after:[F('行情大的日子，是你看完才知道的。盤中，你只會知道它「看起來」大。')]}]},
+ /* 第 13 天 */
+ {id:'d13a',day:13,time:600,place:'財務長室',bg:'cfo',lines:[
+  Y('避險專案，下週我要看到方案。你們的版本，是怎麼回事？'),
+  N('你交上去的是一張簡單的表：現貨曝險、避險比例、成本、最壞情況。',null,{if:NOT_TRIAL}),
+  N('方曉嵐替你列了模擬表，你帶去給葉宏遠看。她沒有出席，她說：「我是顧問，不是代言人。」',null,{v:'trial'}),
+  Y('比例呢？百分之百太貴，百分之五十太少。我要知道依據。'),
+  QM('財務部的初步估算：避險成本約是持股的千分之三，一年。',null,{if:s=>s.gender==='m'&&s.variant!=='trial'}),
+  QF('業務端也有回報：如果大盤劇烈修正，大客戶的訂單會延後，這是第二層風險。',null,{if:s=>s.gender==='f'&&s.variant!=='trial'})],
+  choices:[
+   {t:'「我想先用歷史資料，看避險前後的波動差多少。」',fx:{ye:2,plan:2},set:{hedgeIdea:'data'},after:[Y('好。拿數字來。')]},
+   {t:'「先給您兩個比例，一個 50%，一個 100%，各自的成本。」',fx:{ye:1},set:{hedgeIdea:'ratio'},after:[Y('嗯。你比上次簡潔了。')]},
+   {t:'「這部分我想請方曉嵐協助。」',fx:{fang:2},set:{hedgeIdea:'fang'},after:[Y('外部的人？……好，你負責整合。')]}]},
+ {id:'d13b',day:13,time:1140,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  N('今天白天，指數爆量收長紅。你在電視上看見那根柱子，像一面旗。'),
+  F('量，是投票人數。價格是意見，成交量是有多少人在投票。'),
+  F('價漲量增，有人認同；價漲量縮，或者創了新高、量沒有創新高，叫量價背離，要警戒。'),
+  F('今天這根長紅，量很大。隔天如果量縮、價不再創高，這根紅就像一場演講，聽完大家都回家了。'),
+  F('我不預測。我只問你：你有沒有看到，量先動，還是價先動？',null,{f:'tease'})]},
+ /* 第 14 天 */
+ {id:'d14a',day:14,time:480,place:'夜盤研究室（晨間）',bg:'labDay',cg:'cg2_three_lines',lines:[
+  N('開盤前，白板上寫滿了公式。她轉過身，把筆丟給你。'),
+  F('三關價：用昨天的高點和低點，算出今天的三條線。'),
+  F('上關價＝昨低＋（昨高－昨低）×1.382。中關價＝（昨高＋昨低）÷2。下關價＝昨高－（昨高－昨低）×1.382。'),
+  F('這不是官方指標，是市場常用的經驗公式。不同書、不同軟體，數字會有一點差別。'),
+  F('昨天的高點是 23,265，低點是 23,105。你自己算，今天的中關價是多少？')],
+  choices:[
+   {t:'23,185',fx:{plan:3},set:{calc14:'ok'},after:[F('對。（23,265＋23,105）÷2＝23,185。上關 23,326，下關 23,044，你可以對一下圖上畫的線。',null,{f:'gentle'})]},
+   {t:'23,326',after:[F('那是上關價。中關是高低點的平均：23,185。算一次，你才會記得。')],set:{calc14:'bad'}},
+   {t:'「直接看圖上畫的線就好。」',fx:{plan:-1},set:{calc14:'skip'},after:[F('可以。但你要知道這三條線是怎麼來的。不知道怎麼來的線，賠錢的時候你不會知道錯在哪裡。',null,{f:'serious'})]}]},
+ {id:'m14',day:14,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d14b',day:14,time:825,place:'夜盤研究室',bg:'labDay',lines:st=>{
+   const t=st.journal.filter(j=>j.day===14),pnl=t.reduce((a,j)=>a+j.pnl,0),L=[];
+   L.push(F('今天開在上關附近，一路回測到中關。三條線，像三個關卡。'));
+   if(t.length)L.push(F(`你做了 ${t.length} 筆，合計 ${sgn(pnl)} 元。`));
+   else L.push(F('你今天沒有出手。這很好。你第一次看三關線，不用急著把它變成錢。'));
+   L.push(F('不過我要提醒你：這三條線漂亮，是因為它是用昨天算出來的，今天看起來的「準」，一半是你的眼睛在找。',null,{f:'serious'}));return L},
+  choices:[
+   {t:'「所以我要用回測，證明它是不是真的有用。」',fx:{plan:2},after:[F('……好問題。這件事，我們以後會做。')]},
+   {t:'「我覺得它很準，我想多用幾天。」',after:[F('多用幾天可以。但你要寫下每次「準」與「不準」。')]}]},
+ /* 第 15 天 */
+ {id:'d15a',day:15,time:480,place:'夜盤研究室（晨間）',bg:'labDay',lines:[
+  F('夜盤收高。今天，要看的是一件事：開盤位置。'),
+  F('開在上關之上，偏多，順勢；開在中關附近，偏區間；開在下關之下，偏空。這是機率傾向，不是保證。'),
+  F('突破上關之後，等價格回測上關不破，是順勢的買點。如果跌回上關之下，就是假突破，要出場。'),
+  F('我問你：開高之後，你要追進，還是等回測？',null,{f:'tease'})],
+  choices:[
+   {t:'「等回測上關，守得住再進。」',fx:{disc:2,plan:2},after:[F('可以。等是一種部位。')]},
+   {t:'「開盤就進，順勢就是不能等。」',fx:{disc:-1,plan:1},after:[F('順勢沒錯。但「怕錯過」跟「順勢」是兩件事。你要自己分得清楚。',null,{f:'serious'})]}]},
+ {id:'m15',day:15,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d15b',day:15,time:825,place:'夜盤研究室',bg:'labDay',lines:st=>{
+   const t=st.journal.filter(j=>j.day===15),pnl=t.reduce((a,j)=>a+j.pnl,0),L=[];
+   L.push(F('今天開在上關之上，一路續漲。三條線，替你畫出了劇本。'));
+   if(t.length&&pnl>0)L.push(F(`${t.length} 筆，${sgn(pnl)} 元。你順勢賺到了。`),F('我要你記住這個感覺，也要你記住：它不是每天都這麼聽話。'));
+   else if(t.length)L.push(F(`${t.length} 筆，${sgn(pnl)} 元。順勢的日子也會被洗掉，這是成本，不是羞辱。`));
+   else L.push(F('你今天看著它漲上去，什麼都沒做。很多人看完比做完還難受。'));
+   L.push(F('好，週五了。小測。'));return L}},
+ {id:'d15c',day:15,time:1230,place:'未平倉咖啡',bg:'cafe',night:true,lines:[
+  N('週五夜晚的咖啡館坐滿了人。你坐在窗邊，看見外面下起了小雨。'),
+  Q('三關線，聽說很準？',null,{f:'night',if:s=>s.flags.calc14!=='x'}),
+  N('你想了一下，如實回答。'),
+  Q('……我只是想知道，你會不會因為它準，就忘記停損。',null,{f:'night'})],
+  choices:[
+   {t:'「不會。停損是我最先設定的東西。」',fx:{love:3,disc:1},after:[Q('好。我先記下這句話。',null,{f:'night'})]},
+   {t:'「老實說，我現在很想相信它。」',fx:{love:2,plan:1},after:[Q('至少你說實話。……那就小心一點。',null,{f:'night'})]}]}
+);
+
+/* ===== 第 4 週：風控與誘惑（第 16–20 天） ===== */
+function synthTrade(day,side,entry,exit,qty,reason,how,notes){
+  const pts=Math.round(side*(exit-entry)),fee=qty*FEE*2,tax=taxOf(entry,qty)+taxOf(exit,qty),pnl=Math.round(pts*MULT*qty-fee-tax);
+  st.cash+=pnl;st.fees+=fee;st.taxes+=tax;
+  st.journal.push({day,exitDay:day,side,qty,entry,exit,pts,pnl,reason,stop:40,target:0,how,followed:false,notes:notes||[],disc:0});
+  return pnl;
+}
+S.push(
+ /* 第 16 天 */
+ {id:'d16a',day:16,time:480,place:'夜盤研究室（晨間）',bg:'labDay',lines:[
+  F('共振。意思是：單一條件容易騙人，多個條件同時成立，才算數。'),
+  F('例如：開在上關之上，價格在 MA20 之上，而且 MA5 大於 MA20，三個一起，才偏多。每多一個濾網，進場次數變少、準度變高，但你也會錯過一些行情。'),
+  F('今天，你要交給我第一份完整的交易計畫：進場條件、停損、目標。寫下來，才算你的計畫。'),
+  F('寫完，就照做。臨場想改，也可以，但要在日誌裡寫為什麼。',null,{f:'tease'})],
+  choices:[
+   {t:'寫完整計畫，貼在螢幕旁邊。',fx:{disc:3,plan:1},set:{plan16:'follow'},after:[F('貼在螢幕旁邊。不是為了好看。')]},
+   {t:'大致想好，臨場再看。',fx:{disc:-1},set:{plan16:'improv'},after:[F('「大致」兩個字，是虧損最愛住的地方。',null,{f:'serious'})]}]},
+ {id:'m16',day:16,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d16b',day:16,time:840,place:'避險專案・會議室',bg:'meeting',lines:[
+  N('下午，避險專案的會議室。桌上多了一份新資料：產線的月產能與庫存。'),
+  KAI('這個月的產能數字，我先給你。其他你自己判斷。',null,{if:NOT_TRIAL}),
+  KAI('這是產能與庫存。方小姐問過，我就一起寄過來。',null,{v:'trial'}),
+  Y('產線和避險有什麼關係？'),
+  N('你解釋：公司要的是「出貨前先驗」，產能下降的月份，現金流會緊，股票若同時下跌，公司的承受力更低。數據進入模型，避險比例就有根據。'),
+  Y('……把這件事放進第一頁。三十秒。'),
+  N('你鬆了一口氣。你開始明白，葉宏遠不是不願意聽，而是要「能放進一頁」的東西。')],fxEnd:{ye:2,plan:1}},
+ /* 第 17 天 */
+ {id:'d17a',day:17,time:480,place:'夜盤研究室（晨間）',bg:'labDay',lines:[
+  F('今天開低。我們講做空。'),
+  F('期貨做空，不需要借券，也沒有融券費用。看跌，賣出；看漲，買進。多空是對稱的。'),
+  F('但對稱，不代表容易。空單的風險一樣被槓桿放大，而且很多人做空的時候，情緒比做多更急。'),
+  F('停損有三種：點數停損，例如固定 15 點；技術停損，例如跌破 MA20 或回到中關下；時間停損，進場後 30 分鐘沒動，出場。'),
+  F('另外，你要自己定一個日損上限：今天虧到這個數字，就收手。'),
+  F('我不替你決定這個數字。你自己決定。',null,{f:'tease'})],
+  choices:[
+   {t:'日損上限 1,000 元',fx:{disc:2},set:{dailyLimit:1000},after:[F('寫下來。到了就收手，不是商量。')]},
+   {t:'日損上限 2,000 元',fx:{disc:1},set:{dailyLimit:2000},after:[F('寫下來。到了就收手，不是商量。')]},
+   {t:'「我不設，看狀況。」',fx:{disc:-2},set:{dailyLimit:0},after:[F('看狀況，就是看情緒。你會學到的。',null,{f:'serious'})]}]},
+ {id:'m17',day:17,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d17b',day:17,time:825,place:'夜盤研究室',bg:'labDay',lines:st=>{
+   const t=st.journal.filter(j=>j.day===17),pnl=t.reduce((a,j)=>a+j.pnl,0),L=[];
+   L.push(F('今天開在下關之下，一路下跌。反彈到下關，過不去，是順勢的空點。'));
+   if(t.length&&pnl>0)L.push(F(`${t.length} 筆，${sgn(pnl)} 元。你放空賺到了。`),F('做空賺錢的感覺，跟做多不一樣。你會覺得自己「預測了崩盤」。你沒有。你只是順著方向。',null,{f:'serious'}));
+   else if(t.length)L.push(F(`${t.length} 筆，${sgn(pnl)} 元。`),F('空頭日也會有反彈。重點是，你的停損有沒有在該在的位置。'));
+   else L.push(F('你今天又沒有出手。下週我會用不同的方式測驗你。'));
+   if(st.flags.dailyLimit&&todayLoss()>=st.flags.dailyLimit)L.push(F('你今天碰到了你自己訂的日損上限。你有沒有收手？去翻日誌。',null,{f:'tease'}));
+   return L}},
+ /* 第 18 天 */
+ {id:'d18a',day:18,time:750,place:'午休・手機直播',bg:'studio',cg:'cg2_livestream',lines:[
+  N('午休，你在手機上滑到一個直播。標題是紅字：《三關線神準！跟我賺到年底》。'),
+  LAI('各位老鐵，今天我們來看三關線。昨天，上關價 23,326，我準確地說：價格站上，就是買點！',null,{f:'live'}),
+  LAI('這條線，我不會騙你。三個月，我已經帶一百多個人，穩穩地賺。截圖給你們看！',null,{f:'live'}),
+  N('留言一片「老師太神」「求帶」「月費我繳了」。畫面下方跳出一個 VIP 連結：月費 2,980。'),
+  N('你在人數欄看見一個熟悉的暱稱：「機車騎士豪」。'),
+  N('你想起方曉嵐說過的話：只秀賺的，不秀賠的。')],
+  choices:[
+   {t:'「訂閱看看，只是三千塊。」',fx:{plan:-1,disc:-2},cash:-2980,set:{vipPaid:true},after:[N('你按下付款。幾秒後，手機跳出一個專屬群組的邀請。')]},
+   {t:'「不理，繼續吃午餐。」',fx:{disc:1},set:{vipPaid:false},after:[N('你把手機收起來。三關線很準，這件事你已經聽了一百次了。')]},
+   {t:'「去問方曉嵐，他到底準不準。」',fx:{plan:2,fang:2},set:{vipPaid:false,askFang18:true},after:[N('你傳了訊息給方曉嵐。她回你一個字：「來。」')]}]},
+ {id:'d18b',day:18,time:1140,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  F('他一百多個人、三個月、穩賺——你相信的是哪一個數字？'),
+  F('我問你三個問題：有沒有完整的交易紀錄？有沒有扣掉成本？時間有多長？'),
+  F('你看見的所有截圖，都經過篩選。賺錢的人發文，賠錢的人不發。這叫倖存者偏差。'),
+  F('你去翻他一年前的貼文，看哪些訊號被悄悄刪掉。回來告訴我，你找到幾個。',null,{f:'tease'}),
+  F('另外，勝率不重要。重要的是，賺的時候賺多少，賠的時候賠多少。勝率 40%，賺賠比 2:1，可以長期賺；勝率 70%，賠 3 賺 1，反而長期賠。'),
+  F('我要你算一次他的「勝率 80%」。如果平均賺 10 點、平均賠 60 點，期望值是多少？',null,{f:'serious'})],
+  choices:[
+   {t:'「0.8×10 − 0.2×60 = −4 點。每一次期望值是負的。」',fx:{plan:3},after:[F('對。勝率 80%，長期照樣虧。把這個算式貼在你的螢幕旁邊。',null,{f:'gentle'})]},
+   {t:'「0.8×10 = 8 點，還是賺。」',fx:{plan:0},after:[F('少了一半。賠的時候也要算進去：0.8×10 − 0.2×60 ＝ −4。再算一次。')]}]},
+ {id:'d18c',day:18,time:1290,place:'信義商圈・外送區',bg:'delivery',night:true,lines:[
+  N('晚上十點，你在商圈的外送區看見何建豪。他把機車停在路邊，一邊吃便當，一邊盯著手機。'),
+  HAO('老大！你看這個，軒哥說明天上關價 23,326 一定守得住，還有 VIP 群組。我昨天繳了。',null,{f:'resolve'}),
+  HAO('我跟你說，我這次不會亂來，我只做一口。……我只是想把爆倉的錢賺回來。',null,{f:'ashamed'}),
+  N('他說的時候，手指一直在螢幕上滑，沒有看你。')],
+  choices:[
+   {t:'把方曉嵐教的三個問題告訴他。',fx:{fang:1},set:{haoWarned:true},after:[HAO('……完整紀錄。扣成本。時間長度。我記一下。',null,{f:'ashamed'}),N('他把便當蓋子蓋上，沒有再說話。你不知道他有沒有聽進去。')]},
+   {t:'「算了，那是他自己的錢。」',set:{haoWarned:false},after:[N('他吃完便當，把手機塞回口袋，騎著機車走了。尾燈在高樓的縫隙裡越來越小。')]}]},
+ /* 第 19 天 */
+ {id:'d19a',day:19,time:480,place:'夜盤研究室（晨間）',bg:'labDay',lines:[
+  F('今天上最無聊，但最重要的一堂。'),
+  F('先決定你能虧多少，再決定下幾口。口數＝（本金×可承受風險％）÷（停損點數×每點價值）。'),
+  F('舉例：本金 20 萬，每筆最多虧 1%，也就是 2,000 元。停損 20 點，微台每點 10 元，每口風險 200 元，最多 10 口。'),
+  F('但保證金只夠 5 口。這時候，以較小的那個為準。'),
+  F('很多人用「保證金能開幾口」來決定口數。這是倒過來。',null,{f:'serious'}),
+  F('你過去這兩週，一口都沒超過三口。我想知道，你有想過為什麼嗎？',null,{f:'tease'})],
+  choices:[
+   {t:'「因為我不想睡不著。」',fx:{disc:2},after:[F('這是最好的理由。部位，是你睡得著的大小。',null,{f:'gentle'})]},
+   {t:'「因為系統只能到三口。」',after:[F('……也對。但別把系統當成你的風險控管。')]}]},
+ {id:'d19b',day:19,time:1110,place:'雲杉尾牙・宴會廳',bg:'banquet',cg:'cg2_banquet',lines:[
+  N('尾牙。宴會廳掛滿紅燈籠，每一桌都有人猜拳。你被安排在財務部那一桌。'),
+  N('方曉嵐因為避險專案被邀請列席，穿了一件深色外套，手裡還拿著杯子。',null,{v:'trial'}),
+  Y('各位同仁。今年，雲杉的營收創下新高，感謝大家。'),
+  Y('明年，我們會在風險管理上更嚴謹。我不喜歡看到虧損的部位。'),
+  N('台下一片掌聲。你卻想起第 6 天的會議，那句話，在這個宴會廳裡聽起來，像一個伏筆。'),
+  Y('（他走下舞台，經過你的位子。）專案的初稿，我希望下週一早上看到。'),
+  QM('你回去的路上小心，我會替你把這份資料整理成圖。',null,{if:s=>s.gender==='m'&&s.variant!=='trial',f:'night'}),
+  QF('走啦，我陪你，等一下吃完我載你回去，你就別硬撐了。',null,{if:s=>s.gender==='f'&&s.variant!=='trial',f:'night'})],
+  choices:[
+   {t:'留在席間聊天，聯絡感情。',fx:{ye:2,love:2,sleep:-5,stress:-4},set:{stay19:true},after:[N('你喝了一點酒，聽了一些八卦。回到家已經十一點，初稿還是空白。')]},
+   {t:'提早離席，回公司趕初稿。',fx:{plan:2,sleep:-12,stress:5},set:{stay19:false},after:[N('宴會廳的燈籠在你背後一盞盞熄滅。電梯裡，你覺得自己像一個在別人節日裡加班的人。')]}]},
+ {id:'d19c',day:19,time:1380,place:'公司・深夜',bg:'office',night:true,lines:[
+  N('深夜十一點，辦公室只剩你桌上那一盞燈。手機亮了一下。'),
+  QM('你上次好好睡覺，是什麼時候？',null,{f:'night'}),
+  QF('欸，我剛從尾牙出來，路過公司，你還在？',null,{f:'night'}),
+  Q('我知道你想把事情做好。但是，睡眠是你的保證金。低於一個數字，你就會被追繳——不管你的交易有多漂亮。',null,{f:'night'})],
+  choices:[
+   {t:'「再十分鐘，我就走。」',fx:{plan:1,sleep:-10,stress:3},after:[Q('十分鐘。我在樓下等。',null,{f:'night'}),N('你收拾東西時，才發現自己的手一直在抖。')]},
+   {t:'「你說得對。我現在就收工。」',fx:{love:4,sleep:6,stress:-3},after:[Q('好。我陪你走到捷運站。',null,{f:'night'})]}]},
+ /* 第 20 天 */
+ {id:'d20pre',day:20,time:540,place:'手機・VIP 群組',bg:'room',when:s=>s.flags.vipPaid,lines:[
+  N('早上八點二十分，VIP 群組跳出一則通知：「軒哥訊號！突破 23,340 買進，停損 40 點！」'),
+  N('你盯著螢幕，手指停在半空中。')],
+  choices:[
+   {t:'照訊號跟單，一口微台。',fx:{disc:-3},set:{followLai:true},run:()=>{const b=genDay(PLAN[20]);
+      const e1=b[16].c;synthTrade(20,1,e1,e1-40,1,'朋友或新聞說的','停損出場（訊號失效）',['跟付費訊號進場 −3']);
+      const e2=b[30].c;synthTrade(20,1,e2,e2-40,1,'朋友或新聞說的','停損出場（訊號失效）',['跟付費訊號進場']);},
+    after:[N('第一次突破失敗，你被停損。你告訴自己：訊號偶爾失準很正常。')]},
+   {t:'只看不跟，記在日誌裡。',fx:{disc:1,plan:1},set:{followLai:false},after:[N('你把訊號抄在日誌上，旁邊空了一欄，準備填「結果」。')]}]},
+ {id:'m20',day:20,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d20a',day:20,time:825,place:'午後・手機直播',bg:'studio',lines:[
+  N('收盤後，軒哥開了直播。他的聲音比往常快了一點，笑得沒有往常自然。'),
+  LAI('各位老鐵，今天這個情況很特殊，是外資在做盤，不是技術面的問題。……你們要相信我，三關線沒有失準。',null,{f:'flustered'}),
+  N('留言區還是一片「老師加油」，但有幾個 ID 開始問：「那我們今天的停損呢？」'),
+  N('他把問題一一略過，繼續講下一條線。'),
+  N('你想起方曉嵐的話：如果有穩賺的訊號，賣訊號的人為什麼不自己做？')],fxEnd:{plan:1}},
+ {id:'d20b',day:20,time:1140,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  F('今天，你看見神準的人，說「特殊情況」。'),
+  F('任何指標，都會有失靈的那天。重要的是，失靈的時候，你能虧多少。'),
+  F('另外，提醒你：個別證券的投資建議，在台灣需要主管機關核准的投顧資格。路邊遇到的老師，要先問他有沒有。',null,{f:'serious'}),
+  F('今天的盤，是「訊號失效日」：連兩次突破、連兩次站不住，最後往下收。你若是空單，今晚要不要留倉？'),
+  F('留倉的人，我只問一句：你的停損，在夜盤跳空的時候，還算數嗎？',null,{f:'serious'})]},
+ {id:'d20c',day:20,time:1290,place:'未平倉咖啡・外',bg:'cafeExt',night:true,lines:[
+  HAO('老大……',null,{f:'ashamed',if:s=>s.flags.haoVIP!==false}),
+  HAO('軒哥說今天是特殊情況，他還說明天會補回來。我想把剩下的錢都放進去，這樣一次就能回本。',null,{f:'ashamed'}),
+  N('他的眼睛很亮，亮得不太對勁。')],
+  choices:[
+   {t:'勸他退出 VIP 群組，今天就不要加碼。',fx:{plan:1},set:{quit20:true},after:[HAO('……你說得對。我會想想。真的，我會想想。',null,{f:'ashamed'}),N('他點了點頭，但你知道，「想想」兩個字在他嘴裡，不一定代表退出。')]},
+   {t:'不多說，他是成年人。',set:{quit20:false},after:[N('他拍拍你的肩膀，說「我自己有分寸」。你沒有回頭。')]}]},
+ {id:'d20m',day:20,time:1350,place:'夜裡的未平倉咖啡',bg:'cafe',night:true,when:s=>s.gender==='m'&&s.rel==='交往中',lines:[
+  QM('昨晚三點，你才說晚安。我等了一整晚。',null,{f:'night'}),
+  QM('我不是要你陪我。我只是想知道，夜盤那幾個小時，你的心思在哪裡。',null,{f:'night'}),
+  QM('我學會看 K 線，是因為我想懂你在看什麼。結果，你看的東西比我重要。',null,{f:'night'})],
+  choices:[
+   {t:'道歉，並約定夜盤的時間表。',fx:{love:6,sleep:3},set:{fight20:'repair'},after:[QM('……好。我們寫下來。你的睡眠，也是我的保證金。',null,{f:'excited'})]},
+   {t:'解釋夜盤的機會很難得。',fx:{love:-4,stress:4},set:{fight20:'defend'},after:[QM('……機會每天都有，我只有一個。',null,{f:'night'})]}]},
+ {id:'d20f',day:20,time:1350,place:'夜裡的未平倉咖啡',bg:'cafe',night:true,when:s=>s.gender==='f'&&s.rel==='交往中',lines:[
+  QF('我跟你說一件事，你別生氣。',null,{f:'night'}),
+  QF('上週我偷偷把一部分錢放回定存。我發現，我又在無意識地找「穩的」。',null,{f:'embarrassed'}),
+  QF('我很努力在學，但每次盤勢劇烈，我都想逃回去。……我怕我讓你失望。',null,{f:'embarrassed'})],
+  choices:[
+   {t:'「放一部分定存，本來就是風險管理。」',fx:{love:6},set:{fight20:'repair'},after:[QF('……真的？我還以為這是退步。',null,{f:'determined'})]},
+   {t:'「你要學的是不怕輸，不是不碰。」',fx:{love:3,plan:1},set:{fight20:'repair'},after:[QF('不怕輸……好難。但我記下來。',null,{f:'determined'})]}]},
+ {id:'d20x',day:20,time:1350,place:'未平倉咖啡',bg:'cafe',night:true,when:s=>s.rel!=='交往中',lines:[
+  Q('今天……我看到你在群組裡幫何建豪說話了。',null,{f:'night'}),
+  Q('我想說的是：你做的事，我有看見。不管我們現在是什麼關係。',null,{f:'night'})],fxEnd:{love:3}},
+ {id:'d20d',day:20,time:1400,place:'租屋處・視訊',bg:'room',night:true,cg:'cg2_wu_call',lines:[
+  N('夜裡，視訊亮起。畫面裡的吳正倫，手裡的茶杯斟得滿滿的。'),
+  WU('你看這杯茶，太滿了，一動就灑。'),
+  WU('今天你們聊的，都是怎麼賺。我想講的是：你要先留一個空位，給壞事。'),
+  WU('留空位，不是膽小。是你知道，壞事一定會來，只是不知道是哪天。'),
+  N('他放下杯子，視訊斷掉。你把窗簾拉上，發現心裡竟然平靜了一些。')],fxEnd:{wu:2,stress:-2}}
+);
+
+/* ===== 第 5 週：絕境（第 21–25 天） ===== */
+S.push(
+ /* 第 21 天 */
+ {id:'d21a',day:21,time:310,place:'清晨・租屋處',bg:'room',cg:'cg2_squeeze',lines:st=>{
+   const p=PLANF[21](),g=gap21(),L=[N('清晨五點十分。手機在枕邊連震了七八下，像有人在敲門。'),
+     SY(`夜盤快訊：美國意外宣布降息，台指期夜盤暴衝，收在 ${money(p.open)}，比日盤收盤 ${money(p.prev)} 高了 ${g}%。`),
+     N('你滑開手機，畫面上一片紅。不是行情的紅，是通知的紅。')];
+   if(st.pos)L.push(N(`你的${st.pos.side>0?'多單':'空單'}還在，${st.pos.stop?`停損單掛在 ${money(st.pos.stop)}`:'而且沒有設停損'}。夜盤已經跳過了你昨天所有的價位。`));
+   else L.push(N('你昨晚沒有持倉。這一刻，你突然很感謝那個選擇。'));
+   L.push(F('（訊息）夜盤暴衝。開盤前不要下單。先看。看完，再決定。',null,{f:'serious'}));return L}},
+ {id:'m21',day:21,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d21b',day:21,time:840,place:'財務長室（電話）',bg:'cfo',when:NOT_TRIAL,lines:st=>{
+   const p=PLANF[21](),fut=Math.round((p.close-p.prev)*14600/1e4),spot=Math.round(fut*1.013);
+   return[N('下午兩點，辦公室電話響了。是財務長室的分機。'),
+     Y(`避險的空單，這兩天虧了大約 ${money(fut)} 萬。你告訴我，這是怎麼回事？`),
+     N(`你翻開報表：現貨同時賺了約 ${money(spot)} 萬。兩邊加起來，幾乎持平。但他只問期貨那一邊。`),
+     Y('我不喜歡看到虧損的部位。我要知道，這是不是失控？')]},
+  choices:[
+   {t:'「這是避險的效果：期貨虧，現貨賺，加總沒有變化。」',fx:{ye:3,plan:2},set:{ye21:'report'},after:[Y('……報表給我。兩邊都要。')]},
+   {t:'「我會處理，晚點再給您報告。」',fx:{ye:-1},set:{ye21:'defer'},after:[Y('今天內。')]},
+   {t:'「這是意外，很抱歉。」',fx:{ye:-2,stress:4},set:{ye21:'apology'},after:[Y('不用抱歉。我要的是理由。')]}]},
+ {id:'d21b2',day:21,time:840,place:'研究室（電話）',bg:'labDay',when:isV('trial'),lines:[
+  F('雲杉那邊的模擬表，今天開紅字了。你不是當事人，但你是我的助理。'),
+  F('明天，葉財務長會問避險的事。你要先準備好：期貨虧多少、現貨賺多少、加總是多少。',null,{f:'serious'})],fxEnd:{plan:1}},
+ {id:'d21c',day:21,time:1140,place:'夜盤研究室',bg:'lab',night:true,lines:st=>{
+   const j=st.journal.filter(x=>x.day===21),L=[F('今天，夜盤替你上了兩堂課。')];
+   const gj=j.find(x=>/跳空/.test(x.how));
+   if(gj)L.push(F(`你的停損設在 ${gj.stop} 點，實際成交虧了 ${Math.abs(gj.pts)} 點。這叫跳空，停損單保證你「觸發」，不保證你「成交在那個價」。`,null,{f:'serious'}),
+     N(`你看著日誌上那個數字：${sgn(gj.pnl)} 元。比你預期的大好幾倍。`));
+   else if(st.pos)L.push(F(`你還有部位在手上，現在帳面 ${st.pos.side*(st.last-st.pos.entry)>=0?'賺':'賠'} ${money(Math.abs(st.pos.side*(st.last-st.pos.entry)))} 點。今天的軋空，你有沒有想過它會不會把你帶走？`));
+   else L.push(F('你今天沒有被軋到。我不問原因，但我問你：如果昨天你留了一口空單，你的停損會怎麼走？'));
+   L.push(F('軋空：當大家都放空時，一個利多就能讓所有空單同時想逃。回補是買進，買進讓價格更高，更多人被逼出場。'));
+   L.push(F('空單的理論虧損，沒有上限。這一句，你抄下來。',null,{f:'serious'}));return L},
+  choices:[
+   {t:'「我今天沒有攤平，也沒有加碼。」',fx:{disc:2},after:[F('可以。承認自己錯的地方，不要試圖用更大的單去證明。')]},
+   {t:'「我想等回檔，再把空單補回來。」',fx:{disc:-2},after:[F('「補回來」這三個字，一直是危險信號。',null,{f:'serious'})]},
+   {t:'「我想知道，怎麼讓這種事不再發生。」',fx:{plan:2},after:[F('答案是：不能。你只能決定，它發生的時候，你能活下去。')]}]},
+ /* 第 22 天 */
+ {id:'m22',day:22,kind:'market',time:525,place:'日盤 08:45–13:30（結算日）'},
+ {id:'d22a',day:22,time:1380,place:'深夜便利商店',bg:'conbini',night:true,cg:'cg2_margin_call',lines:[
+  N('晚上十一點，你在家裡的手機響了。是何建豪。接起來的瞬間，你聽見了風聲和哭聲。'),
+  HAO('老大……我完了。期貨商打給我，說我的帳戶淨值低於維持保證金，要追繳。我想翻本，我加碼……',null,{f:'ashamed'}),
+  HAO('我今天衝進去，用軒哥的線，結果結算日尾盤殺下來……他們說，我沒補的話，明天就會被強制沖銷。',null,{f:'ashamed'}),
+  HAO('而且……沖銷完，我還欠他們錢。比我放進去的還多。',null,{f:'ashamed'}),
+  N('你騎著機車趕到那間深夜便利商店。他坐在門口的塑膠椅上，外送箱放在腳邊。'),
+  F('（訊息）期貨的虧損，可以超過你放進去的錢。帳戶權益低於維持保證金，會被追繳；沒補足，期貨商會強制沖銷；沖銷後如果帳戶為負，差額是他欠期貨商的債。',null,{f:'serious'}),
+  HAO('老大，你能不能借我……我先補保證金，我明天一定能賺回來。',null,{f:'ashamed'})],
+  choices:[
+   {t:'借他八萬元補保證金。',fx:{disc:-2,stress:5},cash:-80000,set:{hao22:'lend'},after:[HAO('老大……謝謝你。我發誓，我不會再亂來。我發誓。',null,{f:'ashamed'}),N('他握著你的手，掌心全是汗。你突然不確定，這八萬元究竟是幫了他，還是讓他多撐了一天。')]},
+   {t:'陪他去期貨商，面對、談還款計畫。',fx:{plan:2,fang:2,stress:6,sleep:-10},set:{hao22:'stand'},after:[N('隔天一早，你陪他走進期貨商的營業廳。那裡的人沒有大聲，只遞給他一份清單：欠款、利息、還款方式。'),HAO('……我欠這麼多？',null,{f:'ashamed'}),F('（訊息）你做對了。他欠的是債，不是命。陪他把數字看完。',null,{f:'gentle'})]},
+   {t:'不接這通電話。',fx:{disc:1,stress:3},set:{hao22:'ignore'},after:[N('你把手機翻面，放在桌上。它震動了很久，最後停了。窗外的雨下得很大。')]}]},
+ {id:'d22b',day:22,time:1440,place:'手機・直播間',bg:'studio',lines:[
+  N('半夜，你滑到軒哥的頻道，發現頁面變成：「該內容已移除」。'),
+  N('他所有貼文被刪光，VIP 群組解散，最後一則訊息是：「各位，我需要休息。」'),
+  LAI('（私訊）我只是想幫大家。你不要誤會。',null,{f:'flustered'}),
+  N('你沒有回。你想起方曉嵐的話：如果有穩賺的訊號，賣訊號的人為什麼不自己做？')],fxEnd:{stress:4}},
+ /* 第 23 天 */
+ {id:'m23',day:23,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d23a',day:23,time:825,place:'夜盤研究室',bg:'labDay',lines:st=>{
+   const n=st.flags.t23||0,ju=st.journal.filter(x=>x.day===23||x.exitDay===23),bad=ju.filter(x=>/覺得|朋友/.test(x.reason)).length,pnl=ju.reduce((a,x)=>a+x.pnl,0);
+   const L=[F('今天跳空下殺，然後一整天上上下下。'),F('我問你：你今天交易了幾次？')];
+   if(n>=6)L.push(N(`日誌顯示 ${n} 次，其中有 ${bad} 次寫不出像樣的進場理由。合計 ${sgn(pnl)} 元。`),F('每一次翻多、翻空，你都付了一次成本。這叫過度交易。',null,{f:'serious'}));
+   else if(n>0)L.push(N(`日誌顯示 ${n} 次，合計 ${sgn(pnl)} 元。`),F(n<=3?'你今天克制住了。這在這種日子很不容易。':'次數有點多。回頭看每一筆的理由。',null,{f:n<=3?'gentle':'serious'}));
+   else L.push(F('你今天一次都沒出手。在這種盤，這是答案。',null,{f:'gentle'}));
+   L.push(F('翻本心態，會把交易次數變成情緒的出口。特徵：進場理由寫不出來，口數越來越大。'));return L},
+  choices:[
+   {t:'「明天起，日損上限不能破。」',fx:{disc:3},after:[F('寫下來。破了，就收手。')]},
+   {t:'「我只是想賺回來。」',fx:{disc:-2,stress:5},after:[F('賺回來——你要從哪個人身上賺回來？是市場，還是你自己？',null,{f:'serious'})]}]},
+ /* 第 24 天 */
+ {id:'d24a',day:24,time:560,place:'避險專案・會議室',bg:'meeting',cg:'cg2_hedge_cancel',lines:st=>{
+   const h=hedgeNums(),L=[N('早上，會議室。葉宏遠把一份報表攤在桌上。'),
+     Y(`避險部位在這兩天虧了 ${money(h.fut)} 萬！專案取消。`),
+     N(`沒有人提醒他：同一時間，現貨賺了約 ${money(h.spot)} 萬。他的眼睛，只落在紅字上。`),
+     Y('我不喜歡看到虧損的部位。就這樣。')];
+   if(st.variant==='trial')L.push(N('方曉嵐坐在你旁邊，一動也不動。她只低聲說：「記下他說的每一句。」'));
+   if(st.gender==='m')L.push(QM('財務長，請先讓我講完。現貨和期貨要放在同一張表看。現貨賺的，是這兩天股票市值上漲；期貨虧的，正是避險成本。',null,{f:'excited',if:s=>s.variant!=='trial'}),N('予晴站起來，聲音很穩。她的手在桌下握成了拳。',null,{if:s=>s.variant!=='trial'}));
+   else L.push(QF('財務長，我補充一點，業務端的訂單其實沒有受影響，這幾天市場的震盪，沒有傳導到客戶。避險的曲線，是平的。',null,{f:'determined',if:s=>s.variant!=='trial'}),N('書衡從頭到尾沒有看你，但他站起來的樣子，像在替你擋一顆球。',null,{if:s=>s.variant!=='trial'}));
+   L.push(Y('……我知道你們的意思。但報表上的紅字，我看得見。'),N('專案組，當場解散。'));return L},
+  choices:[
+   {t:'站起來，用數字反駁。',fx:{ye:-1,plan:2,stress:5},set:{ye24:'argue'},after:[Y('你講得有道理。但我不想聽。今天不想。')]},
+   {t:'沉默，等他說完。',fx:{stress:8},set:{ye24:'silent'},after:[N('你低著頭，什麼都沒說。會議室的冷氣很強，你覺得自己在慢慢縮小。')]},
+   {t:'會後，私下找他談。',fx:{ye:2,stress:4},set:{ye24:'private'},after:[Y('……你很固執。但你每次拿來的東西，都不是空的。我再想想。')]}],
+  end:[N('散會後，走廊的盡頭，只有你一個人。')],fxEnd:{stress:5,sleep:-6}},
+ {id:'d24b',day:24,time:1170,place:'夜盤研究室',bg:'lab',night:true,lines:[
+  F('你今天被取消了。但你有沒有注意到一件事？'),
+  F('避險部位虧的錢，不是「虧」，是你為了這兩天，付出的保費。'),
+  F('我們評估避險成效，看的是整個部位的波動，不是只盯著期貨那一邊的紅字。比較避險前後的最大回撤與波動。'),
+  F('他把避險部位當成投機部位來算損益。那是常見的誤解。不是他笨，是沒有人替他把那張表畫出來。',null,{f:'tease'})],fxEnd:{plan:1}},
+ /* 第 25 天 */
+ {id:'d25a',day:25,time:1380,place:'夜盤研究室・深夜',bg:'labDawn',cg:'cg2_bottom',lines:st=>{
+   const e=equity(),d=e-st.start;
+   return[N(`深夜兩點。你一個人在研究室，白板上還留著上週的三關線。帳戶淨值 ${money(e)} 元，比開始時${d>=0?'多':'少'}了 ${money(Math.abs(d))} 元。`),
+     N('專案被取消。軒哥消失了。何建豪的電話，打不通。你的睡眠，已經很久沒有超過四個小時。'),
+     N('門被輕輕推開。方曉嵐進來，什麼也沒說。她把一本全新的空白日誌放在你面前。'),
+     F('那你就，從今天開始記。',null,{f:'gentle'}),
+     F('第一行寫日期。第二行寫：我今天，怎麼活下來的。',null,{f:'gentle'})]},
+  choices:[
+   {t:'接過日誌，寫下第一行。',fx:{disc:3,plan:2,stress:-6,fang:3},set:{giveup25:false},after:[N('筆尖落在紙上的聲音，在安靜的研究室裡，特別清楚。'),F('好。去睡覺。明天開始，你不能用借錢翻本。',null,{f:'gentle'})]},
+   {t:'「我想休息一陣子，不想再碰了。」',fx:{disc:-4,stress:-2},set:{giveup25:true},after:[F('可以。門沒有鎖。',null,{f:'serious'}),N('她把日誌留在桌上，轉身去關燈。你沒有走。那本空白日誌，一直躺在你的視線裡。')]}],
+  end:[N('窗外的天空，漸漸從深藍變成了淡淡的灰。')],fxEnd:{sleep:6}}
+);
+
+/* ===== 第 6 週：大反轉（第 26–30 天） ===== */
+const lvOf=s=>s.gender==='m'?'yq':'sh';
+const dawnOK=s=>s.aff[lvOf(s)]>=50;
+const pitchScore=s=>Math.round(s.plan*0.5+s.disc*0.35+(s.flags.honest26===false?-15:10)+((s.aff.fang+s.aff[lvOf(s)])/2)*0.15+(s.flags.ye24==='private'?4:0)+(s.flags.hedgeExplain==='profit'?-4:0)+(s.flags.open27==='conclusion'?5:0));
+const bonusOf=s=>({promo:80000,restart:30000,trial:6000})[s.variant];
+S.push(
+ /* 第 26 天 */
+ {id:'d26m',day:26,time:1200,place:'夜盤研究室・回測',bg:'labDawn',cg:'cg2_backtest_m',when:s=>s.gender==='m',lines:[
+  N('晚上八點。你把三年的日資料丟進試算表，一格一格寫公式：進場條件、停損、成本，全部寫進去。'),
+  F('今晚只做一件事：回測。三關線＋均線，扣掉手續費和期交稅之後，到底能不能賺？',null,{f:'serious'}),
+  QM('我來。我數字比你快。',null,{f:'night',if:REL('交往中')}),
+  QM('……我來幫你核對。我本來不信，所以你放心，我會用最挑剔的方式看。',null,{f:'night',if:REL('曖昧')}),
+  QM('我是來看數字的。不是因為你。',null,{f:'night',if:REL('疏遠')}),
+  N('凌晨一點，結果跳出來。你與她同時屏住呼吸。'),
+  SY('三年、共 612 筆交易（已扣成本）：勝率 52%，平均賺賠比 1.2，平均每筆 +1.4 點，最大連續虧損 9 筆。'),
+  QM('……贏的不是聖杯。是一點點的優勢。',null,{f:'night'}),
+  F('把前兩年拿來找參數，最後一年當樣本外驗證。看看優勢還在不在。',null,{f:'tease'}),
+  SY('樣本外（最後一年，122 筆）：勝率 49%，賺賠比 1.1，平均每筆 +0.4 點。優勢變小，但沒有消失。'),
+  QM('這個結果，我願意信。因為它不漂亮，所以我信。',null,{f:'excited'})],
+  choices:[
+   {t:'誠實呈現：把成本、樣本外與最大連虧全部放進報告。',fx:{love:6,plan:3,disc:2},set:{honest26:true},after:[QM('我會替你把最大回撤那張圖畫出來。這樣，沒有人可以說我們隱藏了什麼。',null,{f:'excited'}),F('這就是不是聖杯，是地圖。',null,{f:'gentle'})]},
+   {t:'只挑好看的區間：不含成本、只選去年的多頭行情。',fx:{plan:-2,disc:-4,love:-2},set:{honest26:false},after:[SY('挑選後：勝率 71%，賺賠比 2.1。漂亮得像廣告。'),QM('……這個數字我不會替它背書。',null,{f:'night'}),F('明天你自己面對。我只說一句：漂亮的曲線，要有人願意驗證。',null,{f:'serious'})]}]},
+ {id:'d26f',day:26,time:1200,place:'夜盤研究室・回測',bg:'labDawn',cg:'cg2_backtest_f',when:s=>s.gender==='f',lines:[
+  N('晚上八點。你把三年的日資料丟進試算表，一格一格寫公式：進場條件、停損、成本，全部寫進去。'),
+  F('今晚只做一件事：回測。三關線＋均線，扣掉手續費和期交稅之後，到底能不能賺？',null,{f:'serious'}),
+  QF('我陪你。我想證明三關線有用。……不，我想知道它到底有沒有用。',null,{f:'determined',if:REL('交往中')}),
+  QF('我來看看。我想靠你學，也想學會自己看。',null,{f:'determined',if:REL('曖昧')}),
+  QF('我是來幫忙的。上次的事，我還在想。',null,{f:'embarrassed',if:REL('疏遠')}),
+  N('凌晨一點，結果跳出來。他把椅子往前拉近，額頭幾乎貼著螢幕。'),
+  SY('三年、共 612 筆交易（已扣成本）：勝率 52%，平均賺賠比 1.2，平均每筆 +1.4 點，最大連續虧損 9 筆。'),
+  QF('……沒有聖杯。但有邊際。',null,{f:'night'}),
+  F('把前兩年拿來找參數，最後一年當樣本外驗證。看看優勢還在不在。',null,{f:'tease'}),
+  SY('樣本外（最後一年，122 筆）：勝率 49%，賺賠比 1.1，平均每筆 +0.4 點。優勢變小，但沒有消失。'),
+  QF('這就是我之前一直搞錯的地方：我想要「穩的」。其實我要的是，知道自己輸多少。',null,{f:'determined'})],
+  choices:[
+   {t:'誠實呈現：把成本、樣本外與最大連虧全部放進報告。',fx:{love:6,plan:3,disc:2},set:{honest26:true},after:[QF('好。我幫你想怎麼講，才能讓財務長聽得懂，而且不覺得被騙。',null,{f:'determined'}),F('這就是不是聖杯，是地圖。',null,{f:'gentle'})]},
+   {t:'只挑好看的區間：不含成本、只選去年的多頭行情。',fx:{plan:-2,disc:-4,love:-2},set:{honest26:false},after:[SY('挑選後：勝率 71%，賺賠比 2.1。漂亮得像廣告。'),QF('……這個，我不想拿去給葉財務長看。',null,{f:'night'}),F('明天你自己面對。我只說一句：漂亮的曲線，要有人願意驗證。',null,{f:'serious'})]}]},
+ /* 第 27 天 */
+ {id:'d27a',day:27,time:540,place:'雲杉・會議室',bg:'meeting',cg:'cg2_pitch',lines:st=>{
+   const L=[N('九點整，會議室。長桌的盡頭，坐著葉宏遠和一位頭髮花白的董事長。投影幕上，是你昨夜剛做完的避險儀表板。'),
+     N('方曉嵐坐在最後一排，雙手交叉，一句話也不說。你從她的眼神讀到：這是你的場子。',null,{if:s=>s.variant==='trial'}),
+     Y('三十秒。講結論。')];
+   if(st.flags.ye24==='private')L.push(Y('……還有，你上次私下問我的問題，我想了。今天，我想聽完整的版本。'));
+   if(st.flags.honest26===false)L.push(Y('你的曲線太漂亮了。有沒有扣成本？有沒有樣本外？',null,{f:'serious'}));return L},
+  choices:[
+   {t:'結論先行：「建議補上避險，原因是三年資料顯示最大回撤可降低。」',fx:{ye:1},set:{open27:'conclusion'},after:[Y('嗯。繼續。')]},
+   {t:'先講方法：「我們先看回測是怎麼做的……」',set:{open27:'method'},after:[Y('……我只有三十秒。你的方法，請放在第二頁。')]}]},
+ {id:'d27b',day:27,time:560,place:'雲杉・會議室',bg:'meeting',lines:[
+  N('儀表板上有兩條曲線。一條是「不避險」：漂亮，但在去年的某一週，掉了很深的一個坑。另一條是「避險」：平穩，也比較低。'),
+  SY('最大回撤：不避險 −12.4%　避險 −5.1%。避險年化成本：約 0.3%。'),
+  Y('保險費是 0.3%。你要我多花這筆錢，換什麼？'),
+  N('你深吸一口氣，把兩條曲線的名字念給他聽：「一條是大家都想要的，一條是你睡得著的。」'),
+  Y('比例。你建議多少？')],
+  choices:[
+   {t:'0%：先不避險，繼續觀察。',set:{ratio27:0},run:()=>pitchResolve(0),after:[Y('……你還有保留。這樣的話，我自己決定。')]},
+   {t:'50%：折衷，先保一半。',set:{ratio27:50},run:()=>pitchResolve(50),after:[Y('一半。我聽到了。')]},
+   {t:'100%：全額避險，把波動壓到最低。',set:{ratio27:100},run:()=>pitchResolve(100),after:[Y('全額。你很有信心。')]}]},
+ {id:'d27c',day:27,time:600,place:'雲杉・會議室',bg:'meeting',lines:st=>{
+   const o=st.flags.pitch,r=st.flags.adopt,L=[];
+   if(o==='full')L.push(Y('通過。'),N('他只說了這兩個字，卻比一整份獎狀還重。'),Y(`補上 ${r}% 的避險。我簽字。`),N('董事長微微點頭。你看見予晴／書衡的肩膀終於放下來了。'.replace('予晴／書衡',P[lvOf(st)].name)));
+   else if(o==='partial')L.push(Y(`你的比例我看了。我不能一次全給。先 ${r}%，三個月後再看。`),N('他沒有笑，但他在紙上寫了一行字，然後畫了一個圈。'));
+   else L.push(Y('我還沒被說服。避險，暫緩。'),N('你收拾投影片，沒說話。你知道，沒有被說服的人，不一定是錯的人；但你還沒有給他足夠的證據。'));
+   L.push(F('（訊息）不管結果，你今天做的事是對的。你把一個不信的人，認真聽完了。',null,{f:'gentle'}));return L},
+  fxEnd:{stress:-4}},
+ {id:'d27m',day:27,time:1170,place:'未平倉咖啡',bg:'cafe',night:true,when:s=>s.gender==='m'&&s.rel==='曖昧',lines:[
+  QM('今天……你講得很好。',null,{f:'night'}),
+  QM('我本來以為我會很緊張。但你講的時候，我發現我一直在想一件事。',null,{f:'night'}),
+  QM('我想靠近你一點。如果你也……願意的話。',null,{f:'excited'})],
+  choices:[
+   {t:'「我也是。我們在一起吧。」',run:()=>{if(st.aff.yq>=50){st.rel='交往中';st.flags.loveOK=true;toast('林予晴　成為交往對象')}else{st.flags.loveOK=false}},fx:{love:4},after:[QM('……嗯。（她把筆記收起來，輕輕笑了一下。）那我們寫下一條約定：不管多晚，你要先回我一句話。',null,{f:'excited',if:s=>s.flags.loveOK===true}),QM('……我也想。但我現在，還沒有準備好把自己交出去。再給我一點時間，好嗎？',null,{f:'night',if:s=>s.flags.loveOK===false})]},
+   {t:'「再給我一點時間。我想先把這件事做完。」',fx:{love:2},after:[QM('好。我等。……我很擅長等。',null,{f:'night'})]}]},
+ {id:'d27f',day:27,time:1170,place:'未平倉咖啡',bg:'cafe',night:true,when:s=>s.gender==='f'&&s.rel==='曖昧',lines:[
+  QF('今天你講得很好。我坐在旁邊，突然覺得很驕傲。',null,{f:'night'}),
+  QF('我本來想說，我配不上你這種人。但我想了很久，不想再做那個「穩的」，而是想做那個陪你的人。',null,{f:'determined'}),
+  QF('……所以，你願意嗎？',null,{f:'embarrassed'})],
+  choices:[
+   {t:'「願意。我們在一起吧。」',run:()=>{if(st.aff.sh>=50){st.rel='交往中';st.flags.loveOK=true;toast('沈書衡　成為交往對象')}else{st.flags.loveOK=false}},fx:{love:4},after:[QF('太好了。……我、我今晚睡得著了。',null,{f:'determined',if:s=>s.flags.loveOK===true}),QF('……我也想。但我現在，還沒有準備好。再給我一點時間，好嗎？',null,{f:'night',if:s=>s.flags.loveOK===false})]},
+   {t:'「再給我一點時間。我想先把這件事做完。」',fx:{love:2},after:[QF('好，我等。我最近學會了等。',null,{f:'night'})]}]},
+ {id:'d27k',day:27,time:1170,place:'未平倉咖啡',bg:'cafe',night:true,when:s=>s.rel==='交往中',lines:[
+  Q('今天辛苦了。我有一個要求。',null,{f:'night'}),
+  Q('不管你以後賺多少、賠多少，每天晚上，有一件事要告訴我：你今天的睡眠。我想知道的不只是你的交易，是你。',null,{f:'night'})],
+  choices:[
+   {t:'「好。這是我們的約定。」',fx:{love:5,sleep:3},set:{promise27:true},after:[Q('那我們說好了。',null,{f:'excited'})]},
+   {t:'「我會盡量。」',fx:{love:2},after:[Q('盡量，我收下了。',null,{f:'night'})]}]},
+ {id:'d27r',day:27,time:1170,place:'未平倉咖啡',bg:'cafe',night:true,when:s=>s.rel==='疏遠',lines:[
+  Q('今天……我坐在後面，看你講完。',null,{f:'night'}),
+  Q('我想，我欠你一個重新認識的機會。如果你還願意。',null,{f:'night'})],
+  choices:[
+   {t:'「好。從頭開始，這次慢慢來。」',run:()=>{if(st.aff[lvOf(st)]>=35){st.rel='曖昧';toast(`${P[love()].name}　關係回到曖昧`)}},fx:{love:5},after:[Q('嗯。從今天起算。',null,{f:'night'})]},
+   {t:'「我還需要一點時間。」',fx:{love:1},after:[Q('我懂。我不急。',null,{f:'night'})]}]},
+ /* 第 28 天 */
+ {id:'m28',day:28,kind:'market',time:525,place:'日盤 08:45–13:45'},
+ {id:'d28a',day:28,time:840,place:'雲杉・財務長室',bg:'cfoNight',cg:'cg2_two_curves',lines:st=>{
+   const pct=crash28(),r=st.flags.adopt||0,loss=Math.round(30000*pct/100*1.1),cover=Math.round(loss*r/100);
+   const L=[N(`下午，市場急殺 ${pct}%。你站在財務長室的螢幕前，看見兩條線：一條垂直往下，一條幾乎貼地平行。`),
+     SY(`三億元持股約縮水 ${money(loss)} 萬。補上的 ${r}% 避險部位，抵掉了約 ${money(cover)} 萬，實際少了 ${money(loss-cover)} 萬。`)];
+   if(r>=50)L.push(N('葉宏遠安靜地看著儀表板。他看了很久，久到辦公室的空調聲聽起來像呼吸。'),Y('……這就是你說的，睡得著的那條線。'));
+   else L.push(N('葉宏遠一個人站在螢幕前，數字紅了一整片。'),Y('我不喜歡看到這個數字。'),N('你沒有說「我早就說過」。你只是把儀表板的避險曲線，輕輕放在他的桌面。'));
+   L.push(F('（訊息）不管你站哪一邊，今天你都看見了差距。這差距，是你這一個月的成績單。',null,{f:'gentle'}));return L},fxEnd:{plan:1}},
+ /* 第 29 天 */
+ {id:'d29a',day:29,time:540,place:'雲杉・財務長室（封關日）',bg:'cfo',outfit:'newyear',lines:st=>{
+   const L=[N('春節前最後一個交易日，辦公室掛了小小的紅色吊飾。葉宏遠穿了深色西裝，領帶換成暗紅色。')];
+   const r=st.flags.adopt||0;
+   if(r>0)L.push(Y('昨天，避險部位幫公司擋了一刀。保險費，不是虧損。'),Y('我之前問你的那些問題……是我太急。'));
+   else L.push(Y('昨天的數字，我看了。我還沒準備好，但我開始懂了。'));
+   if(st.variant==='promo')L.push(Y('專案恢復。你升任避險專案的負責人，獎金八萬。'));
+   else if(st.variant==='restart')L.push(Y('約聘轉正。薪水另議，獎金三萬。'));
+   else L.push(Y('研究室的人不是雲杉的員工，但我替你準備了一個紅包。六千元，圖個吉利。'));
+   L.push(Y('另外，長假要到了。公司的避險部位，你覺得要過年嗎？'));return L},
+  choices:[
+   {t:'「建議保留避險部位，過年期間市場照常交易。」',fx:{ye:2,plan:1},set:{keepHedge:true},after:[Y('好。我簽字。')]},
+   {t:'「建議先平倉，過年心情好一點。」',fx:{ye:-1},set:{keepHedge:false},after:[Y('……你倒是會講話。但我記下了。')]}]},
+ {id:'d29b',day:29,time:560,place:'獎金怎麼用',bg:'office',outfit:'newyear',lines:st=>{const b=bonusOf(st);return[N(`獎金入帳：${money(b)} 元。你站在茶水間，看著手機，沒有立刻決定。`)]},
+  choices:[
+   {t:'全部放進期貨帳戶，當作緩衝。',run:()=>{st.cash+=bonusOf(st)},fx:{disc:-1},after:[N('緩衝，也是一種誘惑。你知道。')]},
+   {t:'一半寄回家，一半存起來。',run:()=>{st.cash+=Math.round(bonusOf(st)/2)},fx:{stress:-4},set:{momGift:true},after:[N('你在轉帳備註欄打下「過年快樂」。')]},
+   {t:'請研究室的大家吃一頓。',fx:{fang:3,love:2,stress:-5},after:[N('你預訂了咖啡館樓上的位子。老闆說，這是他們開店以來，第一次有人要包場。')]}]},
+ {id:'d29pre',day:29,time:600,place:'夜盤研究室（晨間）',bg:'labNY',outfit:'newyear',lines:[
+  N('研究室貼上了一副紅色春聯，窗台擺上兩盆金桔。方曉嵐把一個小布簾掛在白板邊。'),
+  F('今天是封關日。台灣市場收盤之後，休市七天。這七天，世界沒有休息。'),
+  F('美國、歐洲、新聞、突發事件，照常運作。你留下的部位，這段時間沒有辦法停損。'),
+  F('開紅盤，是春節後第一個交易日。習俗討吉利，不是統計規律。它常以跳空開出，把這段時間累積的消息一次反映。',null,{f:'serious'}),
+  F('今天收盤的時候，系統會問你要不要留倉。先想好答案，再按。',null,{f:'tease'})]},
+ {id:'m29',day:29,kind:'market',time:525,place:'日盤 08:45–13:45（封關日）'},
+ {id:'d29c',day:29,time:1080,place:'夜盤研究室',bg:'labNY',outfit:'newyear',lines:st=>{
+   const L=[N('傍晚，研究室裡有淡淡的茶香。手機上，軒哥穿著紅外套開直播：「封關前最後一單，過年包紅包！」'),
+     N('底下只有兩百人在線。留言區少了很多熟悉的 ID。')];
+   if(st.pos)L.push(F(`你帶著 ${st.pos.qty} 口${st.pos.side>0?'多單':'空單'}過年。我不說對錯。我只問：開紅盤跳空的時候，你睡得著嗎？`,null,{f:'serious'}));
+   else L.push(F('你今天收盤空手。很多人封關日不敢出手，只因為怕。你是因為想好了。',null,{f:'gentle'}));
+   L.push(F('過年期間，你不用看盤。手機收起來。這是我給你的作業。',null,{f:'tease'}));return L}},
+ {id:'d29h',day:29,time:1140,place:'還款',bg:'delivery',night:true,cg:'cg2_repay',lines:st=>{
+   const h=st.flags.hao22,L=[],done=!!st.flags.haoRepay;
+   if(h==='stand'){L.push(N('傍晚，何建豪穿著新的外送背心出現，手裡拿著一個牛皮紙袋。'),HAO('老大。這是我第一期的還款，不多，但是真的。',null,{f:'resolve'}),HAO('我跟期貨商談好了，分三年還。我白天送餐，晚上聽課。……這次，我想學對。',null,{f:'resolve'}),N('他把紙袋放在桌上，退後一步，鞠了一個很深的躬。'));if(!done)st.flags.haoRepay='full'}
+   else if(h==='lend'){L.push(N('傍晚，何建豪騎著機車過來，把頭盔夾在腋下。'),HAO('老大……我只湊到三萬。剩下的，我寫了借據，分期還你。',null,{f:'ashamed'}),HAO('上次你借我的八萬，我很謝謝你，但是……我後來才知道，補了保證金，也只是多撐一天。',null,{f:'ashamed'}),N('你收下三萬。借據的紙很薄，上面的字很重。'));if(!done){st.cash+=30000;st.flags.haoRepay='part'}}
+   else{L.push(N('傍晚，咖啡館門口沒有人。何建豪沒有來。'),N('桌上有一張紙條，是他的字：「老大，我自己去面對。等我還完，再來謝你。」'));if(!done)st.flags.haoRepay='none'}
+   return L}},
+ {id:'d29dm',day:29,time:1500,place:'天亮前的橋上',bg:'bridge',cg:'cg2_dawn_m',when:s=>s.gender==='m'&&dawnOK(s),lines:[
+  N('春節前最後一晚，夜盤休市。但研究室的燈，仍然亮到天亮。'),
+  N('凌晨五點。平常夜盤收盤的時間，你與予晴走到橋上，看天空慢慢從深藍變成淡橘。'),
+  QM('這個月，我學到的最重要的一件事，不是技術分析。',null,{f:'night'}),
+  QM('是你願意把自己會輸多少，寫下來給我看。',null,{f:'night'}),
+  QM('（她把圍巾拉高一點，輕輕靠近你的肩膀。）我不再怕你盯著圖。因為我知道，你盯著的，是風險。',null,{f:'excited'})],
+  choices:[
+   {t:'牽起她的手，一起看日出。',fx:{love:8,sleep:-12,stress:-6},set:{dawn:true},after:[N('晨光落在橋面，把你們的影子拉得很長。這是第二章裡，你唯一沒有看盤的一個清晨。')]},
+   {t:'陪她走一段，就送她回去睡覺。',fx:{love:5,sleep:4},set:{dawn:true},after:[QM('嗯。明天要早起，我們都需要睡。',null,{f:'night'})]}]},
+ {id:'d29df',day:29,time:1500,place:'天亮前的橋上',bg:'bridge',cg:'cg2_dawn_f',when:s=>s.gender==='f'&&dawnOK(s),lines:[
+  N('春節前最後一晚，夜盤休市。但研究室的燈，仍然亮到天亮。'),
+  N('凌晨五點。平常夜盤收盤的時間，你與書衡走到橋上，看天空慢慢從深藍變成淡橘。'),
+  QF('欸，我想了很久，要怎麼講。……謝謝你，沒有放棄我。',null,{f:'night'}),
+  QF('我以前說「穩的」，其實是在逃。現在我才懂，穩，不是不輸，而是輸得起。',null,{f:'determined'}),
+  QF('（他笑了，眼角有一點點亮。）我想一直陪你，輸贏都在。',null,{f:'determined'})],
+  choices:[
+   {t:'牽起他的手，一起看日出。',fx:{love:8,sleep:-12,stress:-6},set:{dawn:true},after:[N('晨光落在橋面，把你們的影子拉得很長。這是第二章裡，你唯一沒有看盤的一個清晨。')]},
+   {t:'陪他走一段，就送他回去睡覺。',fx:{love:5,sleep:4},set:{dawn:true},after:[QF('好。回家睡，明天開紅盤，我們精神飽滿地面對。',null,{f:'night'})]}]},
+ {id:'d29dx',day:29,time:1500,place:'天亮前的橋上',bg:'bridge',when:s=>!dawnOK(s),lines:st=>[
+  N('春節前最後一晚，研究室的燈仍然亮到天亮。你一個人走到橋上，看天色變淡。'),
+  N(`手機亮了一下，是${P[love()].name}傳來的訊息：「新年快樂。這個月，辛苦了。」`),
+  N('你想了很久，回了一句「你也是」。有些事，不是時間不對，而是還沒準備好。')],fxEnd:{stress:-3}},
+ /* 第 30 天 */
+ {id:'m30',day:30,kind:'market',time:525,place:'日盤 08:45–13:45（開紅盤）'},
+ {id:'d30a',day:30,time:600,place:'雲杉・財務長室（開紅盤）',bg:'cfo',outfit:'newyear',cg:'cg2_red_packet',lines:st=>{
+   const g=gap30(),p=PLANF[30](),r=st.flags.adopt||0,keep=!!st.flags.keepHedge&&r>0;
+   const spot=Math.round(30000*g/100*1.1),hedge=keep?-Math.round(spot*r/100):0;
+   const L=[N(`春節假期結束，開紅盤。指數開在 ${money(p.open)}，比封關日收盤跳空 ${g>0?'上漲':'下跌'} ${Math.abs(g)}%。`),
+     SY(`持股損益約 ${sgn(spot)} 萬；${keep?`過年留下的避險部位損益約 ${sgn(hedge)} 萬；`:'避險部位在封關前已平倉；'}合計約 ${sgn(spot+hedge)} 萬。`),
+     N('葉宏遠穿著一件深紅色的唐裝，站在辦公室門口，手裡拿著一疊紅包。'),
+     Y('新年好。這是給你的。',null,{f:'soft',outfit:'newyear'}),
+     Y('我第一次發現，原來我可以不用盯著每一個紅字。',null,{f:'soft'}),
+     N('他笑了。你記得，這是你認識他以來，他第一次笑。')];
+   if(st.variant==='trial')L.splice(3,0,N('他給了研究室一個紅包，請你代收。'));return L}},
+ {id:'d30b',day:30,time:1080,place:'夜盤研究室',bg:'labNY',outfit:'newyear',cg:'cg2_ending',lines:st=>{
+   const L=[N('傍晚的研究室，窗外有人在放小鞭炮。方曉嵐泡了一壺新年的茶。'),
+     F('三十天。你從不知道一口大台值多少，走到會替自己的單寫下「為什麼」。',null,{f:'gentle'})];
+   if(st.disc>=60)L.push(F('你的日誌，我翻過了。有幾頁寫得比我還嚴格。',null,{f:'gentle'}));
+   else L.push(F('你的日誌，有幾頁空白。那幾天發生了什麼，你自己知道。',null,{f:'serious'}));
+   L.push(F('我不給你聖杯。我只給你一件事：你知道自己錯在哪裡。',null,{f:'gentle'}),F('新的一年，歡迎再來。第一杯，我請。',null,{f:'tease'}));return L},fxEnd:{fang:3}},
+ {id:'d30c',day:30,time:1260,place:'租屋處・新年來電',bg:'room',night:true,cg:'cg2_wu_call',lines:st=>[
+  N('晚上，手機響了。視訊裡，吳正倫坐在客廳，背景有暖暖的光。'),
+  WU('新年好。聽說你這個月，學會了看圖，也學會了停損。'),
+  WU('市場會一直在，你要先讓自己一直在。這句話，我說了十年。今年，終於有人聽進去。'),
+  N('他沒有問你賺了多少。你也沒有講。'),
+  N('視訊斷掉的下一秒，手機又震了一下。是媽媽。'),
+  MOM(st.flags.momGift?'錢我收到了。你這孩子，我又沒有缺。……你有沒有吃飽？':'你有沒有吃飽？新年有沒有回來？錢夠不夠用？'),
+  N('你對著手機笑了一下，說：「夠。我很好。」'),
+  N('電話掛掉之後，你坐在床邊很久。窗外有煙火，一朵一朵，亮了又暗。')]}
+);
+function pitchResolve(ratio){
+  const sc=pitchScore(st);let o,adopt;
+  if(sc>=50){o='full';adopt=ratio}else if(sc>=35){o='partial';adopt=Math.min(ratio,50)}else{o='fail';adopt=0}
+  st.flags.pitch=o;st.flags.adopt=adopt;st.flags.pitchScore=sc;
+}
+
+/* ===== 第 2–6 週：知識卡與小測 ===== */
+const KC=(id,after,who,title,a,b,c,d)=>CARDS.push({id,after,who,title,lines:[a,b,c,'常見誤解：'+d]});
+KC('F9',['d6a'],'fang','避險：用期貨買保險','避險不是為了賺錢，是為了讓壞事發生時不會太痛。','手上有股票，擔心下跌，就賣出期貨：股票跌了，期貨賺；股票漲了，期貨虧。結果是波動變小，也要付出成本。','雲杉三億元的股票，約需 73 口大台空單才能全避險（以 beta 1.1 概算）。','避險部位虧錢，就代表避險失敗。（第 24 天會回來看）');
+KC('T1',['d7b'],'fang','K 線四個價','一根 K 線＝開、高、低、收，告訴你這段時間誰贏了。','台股慣例：紅 K＝收盤高於開盤（漲），綠 K＝收盤低於開盤（跌）。實體大小代表力道，影線代表被拒絕的價格。','長上影線＝衝上去又被壓下來。','以為紅就是「好」。');
+KC('T2',['d7b'],'fang','為什麼看 5 分 K','時間框架越短，訊號越多，雜訊也越多。','一個日盤共 300 分鐘＝60 根 5 分 K。5 分 K 夠快，能抓日內轉折；比 1 分 K 乾淨，不會被每一次跳動牽著走。','方曉嵐：「你不是看不到趨勢，是看得太近了。」','越短的時間框架越準。');
+KC('T3',['d8a'],'fang','均線（MA）','均線是「最近這段時間大家的平均成本」。','5 分 K 上的 MA5＝25 分鐘、MA20＝100 分鐘、MA60＝300 分鐘（約等於整個日盤的平均成本）。價格在均線上，代表多數人賺錢；在線下，多數人套牢。','價格站上 MA20 且 MA20 往上，才算偏多。','把均線當預言，其實它是落後指標。');
+KC('T4',['d9a'],'fang','黃金交叉與死亡交叉','短均線由下往上穿過長均線叫黃金交叉；反之叫死亡交叉。','它告訴你「剛剛趨勢可能轉了」，而不是「接下來一定漲」。','第 9 天出現假黃金交叉，買進後立刻回頭。','看到交叉就進場。');
+KC('T5',['d9a'],'fang','均線鈍化與盤整','盤整時，均線會糾在一起，交叉全是噪音。','三條均線纏繞、價格上下穿梭＝沒有趨勢。這時候用均線進場，常被來回洗。','方曉嵐：「均線糾結的時候，最好的單是沒下的單。」','所有行情都適用同一套方法。');
+KC('T6',['d10a'],'fang','多頭排列與趨勢','MA5 ＞ MA20 ＞ MA60，且都向上，叫多頭排列。','多頭排列時偏多操作，回檔不破 MA20 才是進場時機；空頭排列相反。','第 8 天的多頭排列日。','多頭排列了就可以追高。');
+KC('T7',['d11a'],'fang','回測均線的買點','不追噴出，等價格回到均線附近再買。','葛蘭碧法則的核心：趨勢向上時，價格回測均線不破是買點；跌破均線且均線轉下則出場。','第 11 天，你等價格回測 MA20 才進場，成本更低、停損更近。','回測一定會守住。要設停損。');
+KC('T8',['d12a'],'fang','盤整日與假突破','突破不算數，站得住才算數。','窄幅盤整時，價格突破區間又迅速跌回，叫假突破。避免方式：等收盤價確認、搭配量能，或當天不做。','第 12 天兩次假突破，不做的人沒有輸。','把「不做」當成輸。');
+KC('T9',['d13b'],'fang','成交量','價格是意見，成交量是投票人數。','價漲量增＝有人認同；價漲量縮，或創新高但量不創高＝量價背離，要警戒。','第 13 天爆量長紅，後續是否續漲，看隔天的量。','量大一定是好事。');
+KC('T10',['d14a'],'fang','三關價：算法','三關價是用「昨天的高低點」算出今天的三條參考線。','上關價＝昨低＋（昨高－昨低）×1.382；中關價＝（昨高＋昨低）÷2；下關價＝昨高－（昨高－昨低）×1.382。範例：昨高 22,560、昨低 22,380 → 上關 22,629、中關 22,470、下關 22,311。','你用計算機算出三條線，再對照系統畫的線。','以為這是官方指標。這是市場常用的經驗公式，不同書籍與軟體略有差異。');
+KC('T11',['d15a'],'fang','三關線怎麼用','先看開盤落在哪，再決定今天要做哪一種劇本。','開在上關之上：偏多，順勢，回測上關不破是買點。開在中關附近：偏區間，來回或觀望。開在下關之下：偏空，順勢，反彈到下關不過是空點。','第 15 天開上關之上，趨勢續漲；第 16 天開中關，區間來回。','以為開盤位置＝一定的結果。它只是機率傾向。');
+KC('T12',['d16a'],'fang','共振與濾網','單一訊號容易騙人，多個條件同時成立才算數。','例如「開在上關之上」＋「價格在 MA20 之上」＋「MA5 ＞ MA20」才偏多。每多一個濾網，進場次數變少、準度提高，但也會錯過一些行情。','你交出第一份完整交易計畫：進場條件、停損、目標。','濾網越多越好。');
+KC('T13',['d17a'],'fang','三種停損','停損不是認輸，是事先決定「我錯在哪」。','①點數停損（例如固定 15 點）；②技術停損（跌破 MA20 或回到中關下）；③時間停損（進場後 30 分鐘沒動就出場）。另外設定日損上限：當天虧到某個數字就收手。','方曉嵐：「單子錯了，不是人錯了。」','停損設太近會被洗掉，所以不設。');
+KC('T14',['d18b'],'fang','風險報酬比與期望值','勝率不重要，重要的是「賺的時候賺多少、賠的時候賠多少」。','期望值＝勝率×平均獲利－敗率×平均虧損－成本。勝率 40% 但賺賠比 2:1 可以長期賺；勝率 70% 但賠 3 賺 1 反而長期虧。','軒哥的「勝率 80%」截圖，沒告訴你輸的時候輸多少。','高勝率＝賺錢。');
+KC('R1',['d18b'],'fang','倖存者偏差','你只看見賺錢的人，因為賠錢的人不發文。','直播主、群組、截圖都經過篩選。要問：有沒有完整的交易紀錄？有沒有扣掉成本？時間有多長？','方曉嵐要你翻軒哥一年前的貼文，看哪些訊號被悄悄刪掉。','看到很多人賺錢，就以為成功率高。');
+KC('T15',['d19a'],'fang','部位大小與 1% 規則','先決定你能虧多少，再決定下幾口。','口數＝（本金×可承受風險％）÷（停損點數×每點價值）。例：本金 20 萬、每筆最多虧 1%＝2,000 元；停損 20 點、微台每點 10 元＝200 元/口 → 最多 10 口；但保證金只夠 5 口，以較小者為準。','你把口數從 6 口降到 2 口，反而睡得著。','用保證金能開多少口決定口數。');
+KC('T16',['d20b'],'fang','攤平與加碼','向下攤平是在證明「我是對的」，不是在管理風險。','在「賺的部位」上順勢加碼可以，在「虧的部位」上加碼會放大錯誤。加碼要有計畫，總風險仍不超過上限。','第 21 天，若你在跳空大漲後攤平空單，會被追繳。','攤平可以降低成本，所以安全。');
+KC('R2',['d20b'],'fang','神準與付費訊號','如果有穩賺的訊號，賣訊號的人為什麼不自己做？','任何指標失靈的那天都會到來，重點是你失靈時能虧多少。提醒：提供個別證券投資建議，在台灣需要主管機關核准的投顧資格。','第 20 天，軒哥的訊號連兩次失準，改口「特殊情況」。','「它之前很準」＝「它之後會準」。');
+KC('R3',['d21c'],'fang','跳空與停損失效','停損單保證你「觸發」，不保證你「成交在那個價」。','市場從 22,500 直接跳到 22,900，你設在 22,540 的空單停損，會在 22,900 附近才成交，虧損比預期大很多。夜盤留倉特別容易遇到。','第 21 天，停損 40 點，實際可能虧數百點。','有停損就萬無一失。');
+KC('R4',['d21c'],'fang','軋空','當大家都放空時，一個利多就能讓所有空單同時想逃。','空單回補＝買進，買進讓價格更高，逼出更多回補，形成連鎖。賣空的理論虧損沒有上限。','第 21 天，美國意外降息，夜盤暴衝，空單一片被軋。','漲太多一定會回跌。');
+KC('R5',['d22a'],'fang','追繳、沖銷與負債','期貨的虧損，可以超過你放進去的錢。','帳戶權益低於維持保證金會被通知追繳，需在期限內補足至原始保證金；否則期貨商會強制沖銷。若沖銷後帳戶為負，差額是你欠期貨商的債。','何建豪第 22 天被追繳，欠的比本金還多。','最多賠光保證金。');
+KC('R6',['d23a'],'fang','過度交易','翻本心態會讓你把交易次數變成情緒的出口。','每次都付手續費與稅；情緒化交易的特徵是進場理由寫不出來、口數越來越大。','第 23 天的日誌，翻多翻空，每一次都先付一次成本。','多做多賺。');
+KC('R7',['d24b'],'fang','如何評估避險成效','看「整個部位的波動」，不要只盯著期貨那一邊的紅字。','避險的目的是讓整體曲線更平穩。應比較避險前後的最大回撤與波動，而不是只看期貨損益。','第 21–22 天，期貨虧、現貨賺，整體幾乎持平，這正是避險的效果。','把避險部位當成投機部位來算損益。');
+KC('R8',['d26m','d26f'],'fang','回測的陷阱','回測會說謊，除非你先逼它說實話。','①過度擬合：參數調到只適合過去；②成本：要扣手續費、稅與滑價；③樣本外：用沒看過的資料再驗證；④倖存者與選擇偏差。','（遊戲內虛構資料的結果，非真實績效）三關線＋均線扣成本後，勝率約 52%、盈虧比 1.2，有微小的優勢，沒有聖杯。','回測賺錢＝未來賺錢。');
+KC('R9',['d27c'],'fang','績效指標','不要只看賺了多少，要看為了賺這些你承受過什麼。','最大回撤（從高點跌到低點的最大跌幅）、勝率與盈虧比、期望值、夏普值概念（報酬 ÷ 波動）。','避險儀表板上的兩條曲線：一條漂亮但會崩，一條平穩。','只比較總報酬。');
+KC('R10',['d29pre'],'fang','長假留倉與開紅盤跳空','休市的時候，世界沒有休息。','春節等長假期間，台灣市場休市，但國際市場與新聞照常運作。假期結束的第一個交易日（春節後稱「開紅盤」）常以跳空開出，把這段時間累積的消息一次反映。留倉過長假的部位無法在期間停損。','第 30 天開盤跳空 ±1%～±2%（隨機）。留倉的人承受結果，空手的人看戲。','開紅盤一定上漲。習俗是討吉利，不是統計規律。');
+
+QUIZ[2]=[
+ {q:'台股慣例，紅 K 代表什麼？',o:['收盤高於開盤','收盤低於開盤','成交量變大'],a:0,ex:'台股紅漲綠跌：紅 K 是收盤高於開盤，買方這段時間贏了。'},
+ {q:'5 分 K 上的 MA60，約等於什麼？',o:['5 分鐘平均價','一小時平均價','整個日盤的平均成本'],a:2,ex:'60 根 × 5 分鐘 = 300 分鐘，剛好是整個日盤。'},
+ {q:'MA5 ＞ MA20 ＞ MA60，而且都往上，叫什麼？',o:['空頭排列','多頭排列','黃金交叉'],a:1,ex:'由上而下依序是短、中、長均線，且全部向上，叫多頭排列。'},
+ {q:'三條均線糾結、價格上下穿梭時，較好的做法是？',o:['看到交叉就進場','把口數加倍','降低交易次數，或乾脆不做'],a:2,ex:'盤整時交叉全是噪音，最好的單可能是沒下的單。'},
+ {q:'一個日盤共有幾根 5 分 K？',o:['30 根','60 根','100 根'],a:1,ex:'日盤 08:45–13:45 共 300 分鐘，每 5 分鐘一根，共 60 根。'}];
+QUIZ[3]=[
+ {q:'昨高 22,560、昨低 22,380，中關價是多少？',o:['22,470','22,629','22,311'],a:0,ex:'中關價＝（昨高＋昨低）÷ 2 ＝ 22,470。22,629 是上關，22,311 是下關。'},
+ {q:'開盤開在上關之上，通常偏向哪種劇本？',o:['偏多、順勢','偏空','一定下跌'],a:0,ex:'開在上關之上偏多，但這是機率傾向，不是保證。'},
+ {q:'「回測均線買點」的意思是？',o:['價格創高就追','趨勢向上時，價格回到均線附近守住才買','均線向下時抄底'],a:1,ex:'不追噴出，等價格回測均線不破再進場，並設好停損。'},
+ {q:'窄幅盤整中出現假突破，較好的做法是？',o:['等收盤價與量能確認，或乾脆不做','每次突破都追','把停損拿掉'],a:0,ex:'突破不算數，站得住才算數。'},
+ {q:'「量價背離」是指？',o:['價格創高，但成交量沒有跟上','價格下跌，成交量增加','成交量為零'],a:0,ex:'價格創新高但量不創高，是需要警戒的訊號。'}];
+QUIZ[4]=[
+ {q:'勝率 70%，但平均賺 1、賠 3，這個策略長期可能？',o:['一定賺錢','長期可能虧損','無法判斷'],a:1,ex:'期望值＝0.7×1－0.3×3＝－0.2，長期為負。'},
+ {q:'口數應該怎麼決定？',o:['用保證金能開幾口','先決定能虧多少，再回推口數','跟大家一樣'],a:1,ex:'先決定可承受風險，再用停損點數與每點價值算出口數。'},
+ {q:'在已經虧損的部位上加碼攤平，風險是？',o:['降低成本所以安全','放大錯誤','沒有影響'],a:1,ex:'攤平是在證明自己是對的，不是管理風險。'},
+ {q:'下列哪一個是「倖存者偏差」？',o:['只看到賺錢的人發截圖','所有人都公開完整紀錄','看完整一年的紀錄'],a:0,ex:'賺錢的人發文，賠錢的人不發，你看到的是被篩選過的世界。'},
+ {q:'停損的三種常見方式是？',o:['點數、技術、時間','買進、賣出、持有','日、週、月'],a:0,ex:'點數停損、技術停損、時間停損；另外要有日損上限。'}];
+
+/* ===== 結局 ===== */
+const ENDS={
+ squeeze:{t:'被軋空的那一夜',d:'你終於理解什麼叫「虧損可能超過預期」。一個停損，在跳空面前，只是一個數字。',q:'方曉嵐：「這張結算單，比任何課都貴。你收好。」'},
+ lai:{t:'神準的代價',d:'你付了訂閱費，還付了更多。你開始明白，賣訊號的人賺的是月費，不是行情。',q:'方曉嵐：「你付的學費，我希望是最後一次。」'},
+ pretty:{t:'帳戶很漂亮',d:'你的淨值漂亮，但日誌裡有太多「沒有理由」的單。賺錢靠的是運氣，你自己知道。',q:'方曉嵐：「這只是還沒輸而已。」'},
+ map:{t:'不是聖杯，是地圖',d:'你有了一套可以檢驗的流程：知道自己為什麼進場、錯在哪裡、能虧多少。避險方案也在市場急殺前被採納。',q:'方曉嵐：「你不是找到了答案，你是學會了問題。」'},
+ dawn:{t:'夜盤收盤的黎明',d:'春節前最後一晚，你與重要的人走過橋、看見天亮。你學會的不只是技術，還有分配自己的時間。',q:'吳正倫：「市場會一直在，人也是。」'},
+ insure:{t:'保險的價值',d:'公司被你的專案保護了，而你自己的帳戶還在學。你看見了「替別人買保險」的價值。',q:'葉宏遠：「保險費不是虧損。」'},
+ brothers:{t:'兄弟再出發',d:'何建豪在研究室擦桌子，也在交日誌。他說：「這次我想學對。」',q:'何建豪：「老大，這次我先寫停損。」'},
+ calib:{t:'重新校準',d:'你還在路上，只是現在，你知道方向。第二章不是終點，是一張你自己畫的地圖。',q:'方曉嵐：「明天，一樣七點。」'}};
+function endingsOf(){
+  const e=equity(),r=e/st.start,F=st.flags,hasPitch=F.pitch==='full'||F.pitch==='partial',L=[];
+  if(F.squeezed&&st.disc<40)L.push('squeeze');
+  if(F.vipPaid&&F.followLai&&r<1)L.push('lai');
+  if(r>=1.3&&st.disc<40)L.push('pretty');
+  if(st.disc>=70&&hasPitch&&r>=0.9)L.push('map');
+  if(F.dawn&&st.disc>=50)L.push('dawn');
+  if(hasPitch&&r<0.95)L.push('insure');
+  if(F.haoRepay==='full'||F.haoRepay==='part')L.push('brothers');
+  if(!L.length)L.push('calib');
+  return L;
+}
+function showEnding(){
+  const L=endingsOf(),m=ENDS[L[0]],e=equity(),F=st.flags,lv=love();
+  const J=st.journal,ok=J.filter(j=>j.followed).length;
+  $('sum').hidden=false;
+  $('sumIn').innerHTML=`<span class="lbl" style="letter-spacing:.12em;color:var(--spruce)">第二章　夜盤的燈　完</span>
+   <div class="hero" style="height:200px;background:#1F2A44">${portrait('fang','gentle')}${portrait(lv,'excited')}</div>
+   <h1 class="title" style="font-size:30px">${m.t}</h1>
+   <p class="note" style="color:#3C3A36;font-size:15px">${m.d}</p>
+   <p class="note" style="font-family:var(--f-display);font-size:16px;color:#22252B">${m.q}</p>
+   ${L.length>1?`<section class="card"><span class="lbl">同時達成</span><div class="chips">${L.slice(1).map(k=>`<span class="chip" aria-pressed="true">${ENDS[k].t}</span>`).join('')}</div></section>`:''}
+   <section class="card"><h2>30 天的成績單</h2><div class="kv">
+    <div><span class="lbl">帳戶淨值</span><b class="num">${money(e)}</b><span class="lbl">${sgn(e-st.start)} 元</span></div>
+    <div><span class="lbl">累計成本</span><b class="num">${money(st.fees+st.taxes)}</b><span class="lbl">手續費＋期交稅</span></div>
+    <div><span class="lbl">紀律值</span><b class="num">${st.disc}</b></div><div><span class="lbl">分析力</span><b class="num">${st.plan}</b></div>
+    <div><span class="lbl">交易日誌</span><b class="num">${J.length} 筆</b><span class="lbl">照計畫 ${ok} 筆</span></div>
+    <div><span class="lbl">小測</span><b class="num">${[1,2,3,4].map(w=>st.quiz['w'+w]!=null?st.quiz['w'+w]:'—').join(' / ')}</b></div></div></section>
+   <section class="card"><h2>這一章的人與事</h2>
+    <div class="day"><span class="d">避險專案</span><span>${F.pitch==='full'?`提案通過，採 ${F.adopt}% 避險`:F.pitch==='partial'?`部分通過，先採 ${F.adopt}%`:'尚未說服葉宏遠'}</span></div>
+    <div class="day"><span class="d">${P[lv].name}</span><span>${st.rel}　♥ ${st.aff[lv]}${F.dawn?'　一起看了日出':''}</span></div>
+    <div class="day"><span class="d">何建豪</span><span>${F.haoRepay==='full'?'帶著第一期還款回來，重新學':F.haoRepay==='part'?'還了一部分，寫了借據':'自己去面對債務'}</span></div>
+    <div class="day"><span class="d">賴子軒</span><span>${F.vipPaid?'你訂閱了他的 VIP':'你沒有訂閱'}，後來他消失了</span></div></section>
+   <section class="card" style="background:var(--spruce);color:#fff"><span class="lbl" style="color:#CFE3E0;letter-spacing:.12em">第三章預告</span><h2 style="font-family:var(--f-display);font-size:22px">選擇權：保險的另一端</h2><p class="note" style="color:#E6F1EF">你在第二章看見避險的價值。第三章：保險可以買，也可以賣。買方、賣方、時間價值與波動率。你會發現，「收權利金」看起來像穩穩賺——直到一次尾端風險。賣保險的人，是在賺小錢，還是在承擔大風險？</p></section>
+   <button class="btn ghost" type="button" id="bReplay">從第 1 天重玩</button>
+   <button class="btn ghost" type="button" id="bBack">回到首頁看看</button>
+   <a class="btn ghost" href="/daytrade" style="display:flex;align-items:center;justify-content:center;text-decoration:none">到當沖模擬器練習（股票、期貨、外匯）</a>
+   <p class="note">所有公司、人物與指數走勢皆為虛構，不構成投資建議。期貨具高度槓桿，可能損失超過本金。</p>`;
+  $('bReplay').onclick=()=>{if(!confirm('要從第 1 天重新開始嗎？目前進度會被清除。'))return;$('sum').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}st=null;T=null;boot()};
+  $('bBack').onclick=()=>{$('sum').hidden=true;render()};
+}
+
+
 boot();
 setTimeout(()=>{const q=[...new Set([...Object.values(PORT).flatMap(o=>Object.values(o)).map(f=>IM+f+'.webp'),...Object.values(BGF).map(f=>IM+f+'.webp')])];let n=0;const go=()=>{if(n>=q.length)return;const i=new Image();i.onload=i.onerror=go;i.src=q[n++]};go()},1500);
 </script>
