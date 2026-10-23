@@ -913,14 +913,24 @@ function showSummary(){
 }
 
 /* ---------- 開始畫面 ---------- */
+function clearCacheReload(btn){
+  if(btn){btn.disabled=true;btn.textContent='清除中…'}
+  const urls=new Set([location.pathname]);
+  try{performance.getEntriesByType('resource').forEach(r=>{if(/\/static\//.test(r.name))urls.add(r.name)})}catch(e){}
+  const jobs=[...urls].map(u=>fetch(u,{cache:'reload'}).catch(()=>{}));
+  try{if(window.caches)jobs.push(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))))}catch(e){}
+  try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))))}catch(e){}
+  Promise.all(jobs).then(()=>location.reload(),()=>location.reload());
+}
 /* 回到選單：確認放棄進度後清除存檔，回到第一章開始畫面 */
 function leaveMenu(){
   if(document.getElementById('leaveDlg'))return;
   const d=document.createElement('div');d.id='leaveDlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
   d.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(10,10,16,.6);display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;color:#22252B;border-radius:16px;padding:20px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px"><b style="font-size:18px">回到選單？</b><p style="margin:0;font-size:14px;line-height:1.6">要放棄目前的進度嗎？放棄後會清除第一章與第二章的存檔，回到最初的章節選擇與創角畫面。</p><button class="btn primary" type="button" id="lvYes" style="background:#B3261E;border-color:#B3261E">放棄進度並回到選單</button><button class="btn ghost" type="button" id="lvNo">繼續遊戲</button></div>';
+  d.innerHTML='<div style="background:#fff;color:#22252B;border-radius:16px;padding:20px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px"><b style="font-size:18px">回到選單？</b><p style="margin:0;font-size:14px;line-height:1.6">要放棄目前的進度嗎？放棄後會清除第一章與第二章的存檔，回到最初的章節選擇與創角畫面。</p><button class="btn primary" type="button" id="lvYes" style="background:#B3261E;border-color:#B3261E">放棄進度並回到選單</button><button class="btn ghost" type="button" id="lvNo">繼續遊戲</button><button class="btn ghost" type="button" id="lvCache" style="font-size:13px">清除快取並重新載入（不影響存檔）</button></div>';
   document.body.appendChild(d);
   document.getElementById('lvNo').onclick=()=>d.remove();
+  document.getElementById('lvCache').onclick=e=>clearCacheReload(e.currentTarget);
   d.addEventListener('click',e=>{if(e.target===d)d.remove()});
   document.getElementById('lvYes').onclick=()=>{try{['ch1life:v1','ch1life:result','ch2life:v1'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.href='/story'};
 }
