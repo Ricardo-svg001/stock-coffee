@@ -12,7 +12,7 @@
     <div class="su-head">
       <!--home-->
       <h1>當沖模擬器</h1>
-      <p>選好市場、本金和交易條件再開盤。同時有多檔商品和總經新聞在動，價格隨機生成，手續費、稅、保證金和強制平倉照實際規則計算。</p>
+      <p>選好市場、本金和交易條件再開盤。股票用真實日K合成盤中走勢，期貨與外匯為隨機生成；同時有多檔商品在動，手續費、稅、保證金和強制平倉照實際規則計算。</p>
     </div>
     <div class="su-grid">
       <div class="su-steps">
@@ -85,6 +85,7 @@
           </header>
           <div class="chart-tools">
             <span class="tf-wrap">
+              <span class="tf" id="viewSeg" role="group" aria-label="圖表類型"><button data-view="k" aria-pressed="true">K線</button><button data-view="line" aria-pressed="false">折線</button><button data-view="day" aria-pressed="false" hidden>近60日</button></span>
               <span class="tf" id="tfSeg" role="group" aria-label="K 線週期"><button data-tf="1" aria-pressed="true">1分K</button><button data-tf="5" aria-pressed="false">5分K</button></span>
               <span class="tf" id="winSeg" role="group" aria-label="K 線顯示範圍"><button data-win="60" aria-pressed="true">1小時</button><button data-win="120" aria-pressed="false">2小時</button><button data-win="240" aria-pressed="false">4小時</button><button data-win="0" aria-pressed="false">全日</button></span>
             </span>
@@ -202,5 +203,6 @@
 <script src="/static/daytrade/core.js"></script>
 <script src="/static/daytrade/market.js"></script>
 <script src="/static/daytrade/engine.js"></script>
+<script src="/static/daytrade/real.js"></script>
 <script src="/static/daytrade/ui.js"></script>
 </body></html>

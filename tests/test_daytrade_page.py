@@ -20,7 +20,7 @@ def _get(path):
 
 
 ASSETS = ("daytrade/app.css", "daytrade/core.js", "daytrade/market.js",
-          "daytrade/engine.js", "daytrade/ui.js")
+          "daytrade/engine.js", "daytrade/real.js", "daytrade/ui.js")
 
 
 def _src():
@@ -163,3 +163,14 @@ def test_daytrade_story_ch1_data():
     assert d["schedule"][20]["market"] == "global_crash"
     # 絕境與大反轉
     assert d["schedule"][24]["title"] == "谷底" and d["schedule"][27]["title"] == "反轉"
+
+
+def test_daytrade_real_stock_mode_wired():
+    html = _src()
+    # 真實前 300 大：資料來源、合成路徑、預設日期、圖表切換都在
+    assert "/tw/api/daytrade/real" in html
+    assert "function anchoredPath" in html and "function drawDaily" in html
+    assert 'id="viewSeg"' in html and 'data-view="line"' in html and 'data-view="day"' in html
+    assert "default_date" in html
+    # 資料載入失敗時仍保留原本的虛構股票
+    assert html.count("['SC") == 30

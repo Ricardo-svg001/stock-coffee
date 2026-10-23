@@ -37,6 +37,7 @@ function newDay(){
   let key=S.cfg[mk.id].temper;if(!mk.T[key])key=Object.keys(mk.T)[0];
   S.hidden=!!mk.T[key].random;
   if(S.hidden){const w=mk.T[key].w,rr=Math.random();let acc=0;key=Object.keys(w).find(k=>(acc+=w[k])>=rr)||Object.keys(w)[0]}
+  if(mk.id==='stock'&&REAL.on){key='real';S.hidden=false}
   S.key=key;
   const g=mk.gen(seed,{...S.cfg[mk.id],temper:key});
   S.series=g.series;S.inst=g.inst;S.instMap=Object.fromEntries(g.inst.map(I=>[I.id,I]));S.news=g.news;
@@ -56,7 +57,7 @@ function newDay(){
   Object.assign(S.form,{lt:'R',side:'B',type:mk.defType,tif:mk.defType==='MKT'?'IOC':'ROD',oc:'AUTO',lots:mk.dq,sl:'',tp:'',then:'MKT',trig:0});
   S.form.px=mark(sel());
   S.listDirty=true;S.newsDirty=true;
-  buildWatch();buildTicket();syncMarketUI();hideSheet();render();
+  buildWatch();buildTicket();syncMarketUI();syncViewSeg();hideSheet();render();
 }
 
 const inAuction=()=>S.mk.auction!=null&&S.t>=S.mk.auction&&S.t<S.mk.N;

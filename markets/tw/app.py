@@ -16857,6 +16857,99 @@ def _refresh_margin():
     return None
 
 
+# ---------------- 當沖模擬器：近 60 日日K資料包 ----------------
+# 模擬器（/daytrade）用市值前 300 大的真實日K合成盤中走勢。證交所沒有歷史分K，
+# 所以只存日K；分K之後另外接。資料包存成 daytrade_real_v1.json，
+# 由獨立執行緒背景建立（逐檔抓、拉開間隔），**不佔用 _PREFETCH_LOCK、也不擋排程迴圈**。
+DT_REAL_FILE = "daytrade_real_v1.json"
+_DT_REAL_LOCK = threading.Lock()
+DT_REAL_STATE = {"building": False, "done": 0, "total": 0, "started_at": None,
+                 "finished_at": None, "error": None, "next_try": 0.0}
+
+
+def _daytrade_real_module():
+    import importlib.util
+    import sys
+    mod_name = "stock_coffee_tw_daytrade_real"
+    cached = sys.modules.get(mod_name)
+    if cached is not None:
+        return cached
+    mod_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "daytrade_real.py")
+    spec = importlib.util.spec_from_file_location(mod_name, mod_path)
+    if spec is None or spec.loader is None:
+        raise ImportError("unable to load daytrade_real.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _daytrade_real_build():
+    """建立資料包。已有人在建就直接跳過。"""
+    if not _DT_REAL_LOCK.acquire(blocking=False):
+        return
+    try:
+        DT_REAL_STATE.update(building=True, done=0, error=None,
+                             started_at=_tpe_now().strftime("%Y-%m-%d %H:%M"))
+        mod = _daytrade_real_module()
+        rows = get_top_stocks(300)
+        DT_REAL_STATE["total"] = len(rows)
+
+        def fetch(code):
+            time.sleep(0.2)
+            return _stock_risk_daily(code)
+
+        def progress(done, total):
+            DT_REAL_STATE["done"] = done
+
+        bundle = mod.build_bundle(rows, fetch, progress=progress)
+        if bundle["stocks"]:
+            _save_cache(DT_REAL_FILE, bundle)
+            DT_REAL_STATE["finished_at"] = _tpe_now().strftime("%Y-%m-%d %H:%M")
+        else:
+            DT_REAL_STATE["error"] = "沒有抓到任何日K"
+    except Exception as e:
+        DT_REAL_STATE["error"] = "%s: %s" % (type(e).__name__, str(e)[:100])
+    finally:
+        DT_REAL_STATE["building"] = False
+        DT_REAL_STATE["next_try"] = time.time() + 30 * 60
+        _DT_REAL_LOCK.release()
+
+
+def _daytrade_real_maybe_refresh():
+    """資料包沒涵蓋應有的最後交易日，就在背景重建（失敗至少隔 30 分鐘再試）。"""
+    if DT_REAL_STATE["building"] or time.time() < DT_REAL_STATE["next_try"]:
+        return
+    try:
+        mod = _daytrade_real_module()
+        cached = _load_cache(DT_REAL_FILE, None)
+        if mod.bundle_covers(cached, _expected_last_session()):
+            return
+        threading.Thread(target=_daytrade_real_build, name="daytrade-real",
+                         daemon=True).start()
+    except Exception:
+        pass
+
+
+@app.route("/api/daytrade/real")
+def api_daytrade_real():
+    """當沖模擬器的真實日K資料包。尚未建好時回 building，前端會退回虛構股票。"""
+    bundle = _load_cache(DT_REAL_FILE, None)
+    if not bundle or not bundle.get("stocks"):
+        _daytrade_real_maybe_refresh()
+        resp = jsonify(ok=False, building=True, done=DT_REAL_STATE["done"],
+                       total=DT_REAL_STATE["total"], error=DT_REAL_STATE["error"])
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    mod = _daytrade_real_module()
+    resp = jsonify(ok=True, today=_tpe_now().strftime("%Y-%m-%d"),
+                   default_date=mod.default_sim_date(
+                       bundle["dates"], _tpe_now().strftime("%Y-%m-%d")),
+                   **bundle)
+    resp.headers["Cache-Control"] = "public, max-age=600"
+    return resp
+
+
 def _scheduler_loop():
     """常駐排程（台北時間）。
     ① 啟動（每次部署／重啟）立刻完整預抓一次 —— Render 無持久化磁碟，
@@ -16914,6 +17007,8 @@ def _scheduler_loop():
                     _stage("更新債券利率與總經")
                     _prefetch_macro(force=True)
                     _stage("完成")
+            if time.time() - PROCESS_STARTED > 120:    # 先讓主預抓開跑，再建模擬器資料包
+                _daytrade_real_maybe_refresh()
             if hm >= 15 * 60 and tpe.weekday() < 5 and "pm" not in slot:
                 slot.add("pm")
                 _stage("每日 15:00 更新收盤資料")
