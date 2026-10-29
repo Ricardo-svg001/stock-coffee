@@ -6,7 +6,7 @@
 <title>熊貓樂園</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#f6efe2}
-canvas{display:block;width:100vw;height:100vh;touch-action:none}
+canvas{display:block;position:fixed;left:0;top:0;touch-action:none}
 </style>
 </head>
 <body>
@@ -1670,13 +1670,17 @@ function makeLight(){const g=ctx.createLinearGradient(0,0,V.W,V.H);g.addColorSto
    啟動與主迴圈
    ========================================================= */
 let viewDirty=false;
+// 畫布的 CSS 尺寸與像素尺寸永遠一起設定，避免手機網址列伸縮時被拉長變形
+function viewSize(){const vv=window.visualViewport;const W=Math.round(document.documentElement.clientWidth||innerWidth),H=Math.round(vv&&vv.height&&Math.abs(vv.height-innerHeight)<200?vv.height:innerHeight);return[W,H];}
+function pickDpr(W,H){const d=window.devicePixelRatio||1;return Math.min(d,W*H<700000?3:2);}
+function sizeCanvas(){[V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);cvs.width=Math.round(V.W*V.dpr);cvs.height=Math.round(V.H*V.dpr);cvs.style.width=V.W+'px';cvs.style.height=V.H+'px';}
 function layout(){
-  V.dpr=Math.min(window.devicePixelRatio||1,2);V.W=innerWidth;V.H=innerHeight;cvs.width=Math.ceil(V.W*V.dpr);cvs.height=Math.ceil(V.H*V.dpr);
+  sizeCanvas();
   for(const k in bubbleCache)delete bubbleCache[k];
   computeFit();makePaper();makeClouds();makeLight();renderGround(true);fadeT=1;
 }
 function setup(){
-  V.dpr=Math.min(window.devicePixelRatio||1,2);V.W=innerWidth;V.H=innerHeight;
+  [V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);
   const est=Math.min(V.W*.78/1.05,V.H*.8/1.05)/cam.D*V.dpr;
   K=clamp(Math.round(est*1.15),380,1800);PRS=clamp(est*PANDA_H*1.9/110,1.5,4);
   buildScene();refreshObs();
@@ -1697,7 +1701,11 @@ function loadGame(){
   for(const p of s.pandas||[]){const sz=Math.min(p.size,.8),[u,v]=nearestFree(p.u,p.v,.021*sz,null);const q=newPanda(u,v,sz,p.home,clamp(p.sat,1,100));q.spawn=1;if(p.name)q.name=p.name;}
 }
 let last=performance.now(),T=0,resizeT=0,saveT=0,warnT=0,ctxT=0;
-window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(layout,150);});
+function onResize(){const [W,H]=viewSize();if(W===V.W&&H===V.H&&pickDpr(W,H)===V.dpr)return;
+  // 先立刻調整畫布尺寸（維持比例不變形），再補畫全畫質
+  sizeCanvas();computeFit();renderGround(false);clearTimeout(resizeT);resizeT=setTimeout(layout,180);}
+window.addEventListener('resize',onResize);window.addEventListener('orientationchange',()=>setTimeout(onResize,250));
+if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;G.playTime+=dt;
@@ -1714,7 +1722,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 function posesSheet(){
-  V.dpr=Math.min(window.devicePixelRatio||1,2);V.W=innerWidth;V.H=innerHeight;cvs.width=V.W*V.dpr;cvs.height=V.H*V.dpr;PRS=4.5;makePaper();UI.remove();
+  sizeCanvas();PRS=4.5;makePaper();UI.remove();
   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(PAPER,0,0);ctx.setTransform(V.dpr,0,0,V.dpr,0,0);
   const rows=[[['walk',0,0,'走路 ①'],['walk',.25,0,'走路 ②'],['walk',.5,0,'走路 ③'],['walk',.75,0,'走路 ④']],
               [['sit',0,0,'坐著'],['sit',0,1,'眨眼'],['eat',.0,0,'啃竹筍'],['eat',.6,0,'啃竹筍・開心'],['sleep',.3,0,'趴著打盹'],['held',.2,0,'被拎起']]];
