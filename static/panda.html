@@ -554,10 +554,10 @@ function buildScene(){
   add('log',.13,.47,makeSprite(.12,.04,(c,k)=>drawLog(c,k,{len:.085})),.03,{r:.04,o:.01,a:.18});
   // 竹笋
   const sh=[0,1,2].map(i=>makeSprite(.03,.045,(c,k)=>drawShoot(c,k,{h:.024+i*.006})));
-  for(const p of[[.13,.37],[.29,.36],[.085,.62],[.515,.79],[.9,.29],[.46,.17],[.3,.7],[.75,.8]])add('shoot',p[0],p[1],sh[(rnd()*3)|0],.01,{r:.012,o:.008,a:.2});
+  for(const p of[[.13,.37],[.085,.62],[.9,.29],[.46,.17],[.75,.8]])add('shoot',p[0],p[1],sh[(rnd()*3)|0],0,{r:.012,o:.008,a:.2});
   // 石头
   const rk=[makeSprite(.05,.03,(c,k)=>drawRock(c,k,{r:.012})),makeSprite(.06,.03,(c,k)=>drawRock(c,k,{r:.014,two:true,col:'#bdb6ae'})),makeSprite(.04,.02,(c,k)=>drawRock(c,k,{r:.008,col:'#cfc9c0'}))];
-  for(const p of[[.955,.62],[.47,.92],[.16,.68],[.56,.97],[.82,.22]])add('rock',p[0],p[1],rk[(rnd()*3)|0],.01,{r:0,o:0,a:0});
+  for(const p of[[.955,.62],[.47,.92],[.16,.68],[.56,.97],[.82,.22]])add('rock',p[0],p[1],rk[(rnd()*3)|0],0,{r:0,o:0,a:0});
   // 池塘一圈小石头
   for(let i=0;i<14;i++){const a=i/14*TAU+R(-.1,.1);const p=pondPt(a,1.07+R(0,.03));if(p[1]>.62&&Math.abs(p[0]-PC.u)<.08)continue;add('prock',p[0],p[1],rk[2],0,{r:0,o:0,a:0});}
   // 香蒲 / 芦苇
@@ -670,7 +670,7 @@ function computeFit(){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;};
   for(const [u,v] of OUTLINE){const a=proj(u,v,0),b=proj(u,v,-SLAB);ext(a[0],a[1]);ext(b[0],b[1]);}
   for(const o of SCENE){if(!o.spr||o.noFit)continue;const p=proj(o.u,o.v,0),s=o.spr,f=1/(K*p[2]);ext(p[0]-s.ax*f,p[1]-s.ay*f);ext(p[0]+(s.w-s.ax)*f,p[1]+(s.h-s.ay)*f);}
-  const mW=V.W<700?.9:.78,mH=V.H<700?.8:.8;
+  const mW=V.W<700?.92:.84,mH=V.H<700?.8:.8;
   const top=62,bot=V.H-118,avail=Math.max(200,bot-top);V.S=Math.min(V.W*mW/(x1-x0),avail*.92/(y1-y0));V.ox=V.W/2-V.S*(x0+x1)/2;V.oy=(top+bot)/2-V.S*(y0+y1)/2;
   V.ppu=V.S/cam.D;V.box=[V.S*x0+V.ox,V.S*y0+V.oy,V.S*x1+V.ox,V.S*y1+V.oy];
 }
@@ -797,7 +797,7 @@ function viewChanged(){
 /* =========================================================
    商品目錄（圖示用系統 emoji 字型，不用圖片素材）
    ========================================================= */
-const S1=.05,S2=.065,S3=.085,S4=.11,S5=.14,S6=.18;
+const S1=.045,S2=.058,S3=.075,S4=.095,S5=.12,S6=.15;
 const ITEMS=[
   // 今日精選池
   ['leaf','葉子','🍃',100,S1,1],['newspaper','報紙','🗞️',450,S1,1],['clock','時鐘','🕰️',450,S2,1],['books','書本','📚',450,S1,1],
@@ -829,7 +829,7 @@ function emojiSprite(e,h){
   const s=trimCanvas(c,c.width/2,c.height,Math.max(1.5,K*.0035));s.ax=s.w/2;s.ay=s.h*.97;
   emojiCache.set(key,s);return s;
 }
-const footOf=h=>clamp(h*.33,.012,.055);
+const footOf=h=>clamp(h*.26,.01,.042);
 
 /* ---------- 糧食槽 ---------- */
 const TROUGH={u:.6,v:.77,foot:.04,cap:100,obj:null};
@@ -866,14 +866,14 @@ const troughLevelIdx=f=>f<=0?0:f<30?1:f<55?2:f<80?3:4;
    遊戲狀態與存檔
    ========================================================= */
 const SAVE_KEY='pandaPark.v1';
-const G={coins:1500,feed:60,trough:60,inv:{},toys:[],playTime:0};
+const G={coins:5000,feed:60,trough:60,inv:{},toys:[],playTime:0};
 const HUNGER_RATE=1/8;      // 每秒掉多少飽食度
 const EAT_RATE=1.4;          // 每秒吃掉多少份飼料
 const SAT_PER_FOOD=3;        // 一份飼料補多少飽食度
 const store={get(){try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){return null;}},set(v){try{localStorage.setItem(SAVE_KEY,JSON.stringify(v));}catch(e){}},clear(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}};
 function save(){
   store.set({playTime:Math.floor(G.playTime),coins:G.coins,feed:G.feed,trough:G.trough,inv:G.inv,toys:SCENE.filter(o=>o.type==='toy').map(o=>({k:o.k,u:+o.u.toFixed(4),v:+o.v.toFixed(4)})),
-    pandas:PANDAS.filter(p=>!p.dying&&!p.starve).map(p=>({u:+p.u.toFixed(4),v:+p.v.toFixed(4),size:+p.size.toFixed(3),sat:+p.sat.toFixed(1),home:p.home})),t:Date.now()});
+    pandas:PANDAS.filter(p=>!p.dying&&!p.starve).map(p=>({name:p.name,u:+p.u.toFixed(4),v:+p.v.toFixed(4),size:+p.size.toFixed(3),sat:+p.sat.toFixed(1),home:p.home})),t:Date.now()});
 }
 
 /* =========================================================
@@ -895,7 +895,7 @@ const footR=pd=>.021*pd.size;
 let OBS=[];
 function refreshObs(){OBS=SCENE.filter(o=>o.foot>0);}
 function terrainOK(u,v,r,ex){
-  if(!insideRR(u,v,r+.012))return false;
+  if(!insideRR(u,v,r+.007))return false;
   if(pondF(u,v)<1+(r+.014)/.15)return false;
   for(const o of OBS)if(o!==ex&&Math.hypot(o.u-u,o.v-v)<o.foot+r*.85)return false;
   return true;
@@ -913,10 +913,12 @@ function nearestFree(u,v,r,pd,ex){
     for(let i=0;i<n;i++){const a=i/n*TAU,uu=u+Math.cos(a)*rad,vv=v+Math.sin(a)*rad;if(ok(uu,vv))return[uu,vv];}}
   return[.5,.95];
 }
+const NAMES=['團團','圓圓','湯圓','糯米','芝麻','豆豆','胖胖','毛毛','咕嚕','小竹','阿福','麻糬','奶茶','布丁','飯糰','可可','妞妞','米粒','丸子','嘟嘟','咩咩','點點','小筍','咖啡'];
+function pickName(){const used=new Set(PANDAS.map(p=>p.name));const free=NAMES.filter(n=>!used.has(n));const a=free.length?free:NAMES;return a[Math.random()*a.length|0];}
 function newPanda(u,v,size,home,sat){
   const pd={u,v,size,pose:'sit',t:Math.random(),face:Math.random()<.5?1:-1,blink:false,blinkT:1+Math.random()*3,
     state:'sit',timer:.6+Math.random(),tu:u,tv:v,home:home||{u,v,r:.06*size},spawn:0,lift:0,hop:0,leader:null,dying:0,
-    sat:sat??80,coinT:4+Math.random()*8,eatA:Math.random()*TAU,id:Math.random()};
+    sat:sat??80,coinT:4+Math.random()*8,name:pickName(),age:0,talkN:0,talkT:0,eatA:Math.random()*TAU,id:Math.random()};
   PANDAS.push(pd);return pd;
 }
 function pickTarget(pd){
@@ -930,7 +932,7 @@ function chooseState(pd){
   if(pd.sat<50&&G.trough>0){pd.state='goEat';pd.timer=20;pd.eatA=Math.random()*TAU;pd.stuck=0;return;}
   const toys=SCENE.filter(o=>o.type==='toy'&&Math.hypot(o.u-pd.u,o.v-pd.v)<.42);
   if(toys.length&&Math.random()<.35){pd.toy=toys[Math.random()*toys.length|0];pd.state='goPlay';pd.timer=12;pd.eatA=Math.random()*TAU;pd.stuck=0;return;}
-  let best=null,bd=.22;for(const q of PANDAS){if(q===pd||q.dying||q.starve||q.size<pd.size*1.3)continue;const d=Math.hypot(q.u-pd.u,q.v-pd.v);if(d<bd){bd=d;best=q;}}
+  let best=null,bd=.22;for(const q of PANDAS){if(q===pd||q.dying||q.starve||(q.size<pd.size*1.3&&!(q.age>pd.age+20)))continue;const d=Math.hypot(q.u-pd.u,q.v-pd.v);if(d<bd){bd=d;best=q;}}
   if(best&&Math.random()<.5){pd.leader=best;pd.state='follow';pd.timer=4+Math.random()*4;return;}
   const r=Math.random();
   if(r<.45&&pickTarget(pd)){pd.state='walk';pd.timer=8;}
@@ -954,6 +956,7 @@ function gainCoins(n,pd){G.coins+=n;const s=pandaScreen(pd);PARTICLES.push({kind
 let starveToastT=0;
 function updatePanda(pd,dt){
   if(pd.spawn<1)pd.spawn=Math.min(1,pd.spawn+dt/.55);
+  pd.age+=dt;if(pd.say){pd.say.t+=dt;if(pd.say.t>pd.say.max)pd.say=null;}if(pd.talkT>0)pd.talkT-=dt;else pd.talkN=0;
   pd.blinkT-=dt;if(pd.blinkT<0){pd.blink=true;if(pd.blinkT<-.14){pd.blink=false;pd.blinkT=1.8+Math.random()*3.5;}}
   if(pd.starve!==undefined){pd.pose='sleep';pd.blink=false;pd.starve+=dt/2.6;pd.t+=dt*.2;return;}
   // 飢餓
@@ -1041,12 +1044,12 @@ const Music=(()=>{
     {name:'星空夜盤',bpm:78,swing:.16,cut:2800,amb:'wind',bell:true,snare:true,
      chords:[[51,55,58,62,65],[48,51,55,58,62],[56,60,63,67,70],[58,62,65,68,72]],bass:[39,36,44,46],scale:[70,72,75,77,79,82]},
   ];
-  let ac=null,out,bus,wow,lfo,noise,timer=0,cur=-1,want=0,vol=.6,nextT=0,step=0,bar=0,amb=null,ambG=null,mel=72,rr=mulberry32(7);
+  let ac=null,out,bus,wow,lfo,noise,timer=0,cur=-1,want=0,vol=.85,nextT=0,step=0,bar=0,amb=null,ambG=null,mel=72,rr=mulberry32(7);
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function init(){
     if(ac)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
     ac=new AC();out=ac.createGain();out.gain.value=0;
-    const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;
+    const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.knee.value=8;
     const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;lp.Q.value=.3;
     // 錄音帶抖動：用 LFO 微調延遲時間
     wow=ac.createDelay(.05);wow.delayTime.value=.012;lfo=ac.createOscillator();lfo.frequency.value=.45;const lg=ac.createGain();lg.gain.value=.0018;lfo.connect(lg).connect(wow.delayTime);lfo.start();
@@ -1097,18 +1100,19 @@ const Music=(()=>{
     while(nextT<ac.currentTime+ahead){schedule(step,nextT+(step%2?T.swing*sd:0));nextT+=sd;step++;}
   }
   function play(n){
-    want=n;try{localStorage.setItem('pandaPark.music',String(n));}catch(e){}
+    want=n;try{localStorage.setItem('pandaPark.music2',String(n));}catch(e){}
     if(n<0){if(ac){out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.15);setTimeout(()=>{if(want<0){cur=-1;if(amb){try{amb.stop();}catch(e){}amb=null;}}},700);}refresh();return;}
     if(!init())return;if(ac.state==='suspended')ac.resume();
     cur=n;step=0;bar=0;mel=TRACKS[n].scale[2];rr=mulberry32(n*97+3);nextT=ac.currentTime+.08;ambience(TRACKS[n].amb);
-    out.gain.cancelScheduledValues(ac.currentTime);out.gain.setValueAtTime(.0001,ac.currentTime);out.gain.linearRampToValueAtTime(vol*.6,ac.currentTime+1.2);
+    out.gain.cancelScheduledValues(ac.currentTime);out.gain.setValueAtTime(.0001,ac.currentTime);out.gain.linearRampToValueAtTime(vol*1.5,ac.currentTime+1.2);
     if(!timer)timer=setInterval(tick,25);refresh();
   }
-  function setVol(v){vol=v;try{localStorage.setItem('pandaPark.vol',String(v));}catch(e){}if(ac&&cur>=0)out.gain.setTargetAtTime(vol*.6,ac.currentTime,.05);}
+  function setVol(v){vol=v;try{localStorage.setItem('pandaPark.vol2',String(v));}catch(e){}if(ac&&cur>=0)out.gain.setTargetAtTime(vol*1.5,ac.currentTime,.05);}
   let onChange=()=>{};function refresh(){onChange();}
-  try{const s=localStorage.getItem('pandaPark.music');if(s!==null)want=+s;const v=localStorage.getItem('pandaPark.vol');if(v!==null)vol=+v;}catch(e){}
+  try{const s=localStorage.getItem('pandaPark.music2');if(s!==null)want=+s;const v=localStorage.getItem('pandaPark.vol2');if(v!==null)vol=+v;}catch(e){}
   return{TRACKS,play,setVol,get vol(){return vol;},get want(){return want;},get playing(){return cur>=0&&ac&&ac.state==='running';},
-    unlock(){if(want>=0&&cur<0)play(want);else if(ac&&ac.state==='suspended')ac.resume();},onChange(f){onChange=f;}};
+    get blocked(){return want>=0&&(!ac||ac.state!=='running');},
+    unlock(){if(want>=0&&cur<0)play(want);else if(ac&&ac.state==='suspended')ac.resume().then(refresh,()=>{});},onChange(f){onChange=f;}};
 })();
 
 /* ---------- 熊貓和物品的互動 ---------- */
@@ -1197,6 +1201,64 @@ function updatePlay(pd,dt){
     fx({kind:'heart',x:hx,y:hy,vx:(R()-.5)*12,vy:-30,life:0,max:1.1},.5);}
   if(pd.hopT>0){pd.hopT-=dt;pd.hop=Math.max(pd.hop,Math.sin((1-pd.hopT/.5)*Math.PI));}
   if(pd.timer<0){pd.gave=false;pd.sneezed=false;chooseState(pd);}
+}
+
+/* ---------- 點熊貓的互動台詞 ---------- */
+const LINES={
+  hi:['嗨～我是{n}！','你來看我啦！','今天也要開開心心的喔','摸摸頭～好舒服','嘿嘿，被你發現了','{n}最喜歡你了！','要不要一起玩？','竹子是世界上最好吃的東西','我今天有乖乖的喔','咕嚕咕嚕～','你今天辛苦了，休息一下吧','抱抱～','我在練習滾來滾去','陽光好暖和喔','你看我的黑眼圈，很帥吧'],
+  hungry:['肚子咕嚕咕嚕叫了…','好想吃竹子喔','糧食槽…是空的嗎？','可以倒一點飼料給我嗎？','{n}餓餓…'],
+  starving:['快…快沒力氣了…','救命…想吃東西…','拜託倒飼料給我…'],
+  full:['吃飽飽了～','肚子圓滾滾的','謝謝你的飼料！'],
+  eating:['嚼嚼嚼…好好吃！','不要吵，我在吃飯','這批竹子好新鮮'],
+  sleep:['呼…呼…','嗯…誰叫我？','再睡五分鐘就好…','夢到好多竹筍…'],
+  play:['這個{t}好好玩！','你也想玩{t}嗎？','{t}是我的！','玩{t}最開心了'],
+  music:['這首歌好好聽♪','聽著音樂好放鬆','跟著節奏搖搖搖～'],
+  night:['晚上了耶，該睡覺了吧？','星星好漂亮','你也早點休息喔'],
+  morning:['早安！今天也要加油','剛睡醒，頭毛翹翹的'],
+  market:['今天台股漲了嗎？','記得休息，別一直盯盤喔','我也想買一點竹子概念股'],
+  poke:['好癢喔～哈哈哈','別一直戳啦！','再戳我要滾走囉','哼！（轉過頭）','好啦好啦，陪你玩'],
+};
+function pickLine(pd){
+  const L=k=>LINES[k][Math.random()*LINES[k].length|0],h=new Date().getHours();
+  if(pd.talkN>=3)return L('poke');
+  if(pd.sat<15)return L('starving');
+  if(pd.state==='feeding')return L('eating');
+  if(pd.sat<50)return L('hungry');
+  if(pd.state==='sleep'||pd.act==='bed')return L('sleep');
+  if(pd.state==='play'&&pd.toy)return L('play').replace('{t}',ITEM[pd.toy.k].n);
+  const r=Math.random();
+  if(r<.15&&Music.want>=0&&Music.playing)return L('music');
+  if(r<.3&&(h>=22||h<5))return L('night');
+  if(r<.3&&h>=5&&h<10)return L('morning');
+  if(r<.4)return L('market');
+  if(r<.5&&pd.sat>90)return L('full');
+  return L('hi');
+}
+function talk(pd){
+  pd.talkN++;pd.talkT=2.5;
+  const woke=pd.state==='sleep';
+  pd.say={txt:pickLine(pd).replace('{n}',pd.name||'我'),t:0,max:2.8};
+  if(woke){pd.state='sit';pd.timer=2.5;}
+  if(pd.state!=='feeding'&&pd.state!=='play'&&pd.state!=='goEat'){pd.state='sit';pd.pose='sit';pd.timer=Math.max(pd.timer,2.2);faceCam(pd);}
+  pd.hopT=.5;const s=pandaScreen(pd);
+  for(let i=0;i<(pd.talkN>=3?1:3);i++)PARTICLES.push({kind:'heart',x:s.p[0]+(Math.random()-.5)*s.k*40,y:s.p[1]-s.k*90,vx:(Math.random()-.5)*20,vy:-35,life:0,max:1.2});
+  if(pd.talkN===1&&Math.random()<.25&&pd.sat>=50)gainCoins(1,pd);
+}
+function faceCam(pd){pd.face=Math.random()<.5?1:-1;}
+function drawSay(pd,t){
+  const q=pd.say;if(!q)return;const {p,k}=pandaScreen(pd);
+  const a=Math.min(1,q.t/.15,(q.max-q.t)/.3),pop=q.t<.2?easeOutBack(q.t/.2):1;
+  const top=p[1]-k*(pd.pose==='walk'||pd.pose==='sleep'?82:118)-pd.lift*k*24-(pd.sat<50?34:0);
+  ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.font='700 13px "PingFang TC","Noto Sans CJK TC",sans-serif';
+  // 自動換行（每行最多 11 個字）
+  const lines=[];let cur='';for(const ch of q.txt){cur+=ch;if(cur.length>=11){lines.push(cur);cur='';}}if(cur)lines.push(cur);
+  const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+22,h=lines.length*17+12,x=clamp(p[0],w/2+6,V.W-w/2-6),y=top-h;
+  ctx.translate(x,y+h);ctx.scale(pop,pop);ctx.translate(-x,-(y+h));
+  ctx.shadowColor='rgba(90,60,40,.22)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;ctx.fillStyle='#fffdf8';
+  rrPath(ctx,x-w/2,y,w,h,12);ctx.fill();
+  ctx.beginPath();const tx=clamp(p[0],x-w/2+14,x+w/2-14);ctx.moveTo(tx-7,y+h-1);ctx.lineTo(tx,y+h+8);ctx.lineTo(tx+7,y+h-1);ctx.fill();
+  ctx.shadowColor='transparent';ctx.fillStyle='#6b5440';ctx.textAlign='center';ctx.textBaseline='middle';
+  lines.forEach((l,i)=>ctx.fillText(l,x,y+6+8.5+i*17));ctx.restore();
 }
 
 /* ---------- 倒飼料 ---------- */
@@ -1301,6 +1363,9 @@ Music.onChange&&setTimeout(()=>{$('music').querySelectorAll('button').forEach(b=
 // 瀏覽器規定要先有使用者操作才能出聲：第一次點擊／按鍵就開始播
 window.addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('#music'))Music.unlock();if(!e.target.closest||(!e.target.closest('#music')&&!e.target.closest('#bMusic')))$('music').classList.remove('on');},true);
 window.addEventListener('keydown',()=>Music.unlock(),true);
+for(const ev of['touchend','click'])window.addEventListener(ev,()=>Music.unlock(),true);
+// 預設開啟：瀏覽器允許就直接播；被擋住時提示點一下
+setTimeout(()=>{Music.unlock();setTimeout(()=>{if(Music.blocked)toast('🎵 點一下畫面就會開始播放音樂',3000);},700);},300);
 const OPEN_AT=Date.now();let timeMode='session';
 $('hTime').onclick=()=>{timeMode=timeMode==='session'?'total':'session';tickClock();};
 const fmtDur=s=>{s=Math.floor(s);const h=s/3600|0,m=(s/60|0)%60,x=s%60,p=v=>String(v).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`;};
@@ -1360,10 +1425,13 @@ function openStore(){
 function startPlacing(k){placing={k,u:null,v:null,ok:false};selected=null;selToy=null;toast(matchMedia('(pointer:coarse)').matches?'在草地上點一下放置':'點一下草地放置 ・ Esc 取消',2200);ctxBar();}
 function placeAt(u,v){
   const it=ITEM[placing.k],f=footOf(it.h);
-  if(!terrainOK(u,v,f)||pandaBlock(NOBODY,u,v,f)){toast('這裡放不下，換個地方吧');return false;}
+  const sp=snapPlace(u,v,f);if(!sp){toast('這裡放不下，換個地方吧');return false;}u=sp[0];v=sp[1];
   G.inv[placing.k]--;if(G.inv[placing.k]<=0)delete G.inv[placing.k];
-  const o=addToy(placing.k,u,v);o.pop=0;const s=toScreen(u,v,0);burst(s[0],s[1]-10,14,.7);placing=null;save();ctxBar();return true;
+  const o=addToy(placing.k,u,v);o.pop=0;shoo(o);const s=toScreen(u,v,0);burst(s[0],s[1]-10,14,.7);placing=null;save();ctxBar();return true;
 }
+function snapPlace(u,v,f,ex){if(terrainOK(u,v,f,ex))return[u,v];
+  for(let rad=.006;rad<=.08;rad+=.006){const n=Math.round(rad*500)+8;for(let i=0;i<n;i++){const a=i/n*TAU,uu=u+Math.cos(a)*rad,vv=v+Math.sin(a)*rad;if(terrainOK(uu,vv,f,ex))return[uu,vv];}}return null;}
+function shoo(o){for(const q of PANDAS){if(q.dying||q.starve!==undefined)continue;if(Math.hypot(q.u-o.u,q.v-o.v)<o.foot+footR(q)){const [u,v]=nearestFree(q.u,q.v,footR(q),q);q.u=u;q.v=v;}}}
 function addToy(k,u,v){const it=ITEM[k];const o={type:'toy',k,u,v,spr:emojiSprite(it.e,it.h),foot:footOf(it.h),noFit:true,pop:1};SCENE.push(o);refreshObs();return o;}
 function pickupToy(o){const i=SCENE.indexOf(o);if(i<0)return;SCENE.splice(i,1);refreshObs();G.inv[o.k]=(G.inv[o.k]||0)+1;
   for(const pd of PANDAS)if(pd.toy===o)chooseState(pd);selToy=null;toast(`${ITEM[o.k].n} 收回儲藏室了`);save();ctxBar();}
@@ -1371,7 +1439,7 @@ function ctxBar(){
   const c=$('ctx');
   if(placing){c.style.display='flex';c.innerHTML=`<span>${ITEM[placing.k].e} 放置 ${ITEM[placing.k].n}</span><button id="cCancel">取消</button>`;$('cCancel').onclick=()=>{placing=null;ctxBar();};}
   else if(selToy){c.style.display='flex';c.innerHTML=`<span>${ITEM[selToy.k].e} ${ITEM[selToy.k].n}</span><button id="cPick">收回儲藏室</button>`;$('cPick').onclick=()=>pickupToy(selToy);}
-  else if(selected){c.style.display='flex';const s=selected.sat;c.innerHTML=`<span id="cAct" style="opacity:.75">${actText(selected)}</span><span>飽食度</span><span class="meter"><i style="width:${s}%;background:${s<20?'#e46a5f':s<50?'#f1b34a':'#86c35a'}"></i></span><span id="cSat">${Math.ceil(s)}</span><button id="cDel" class="danger">刪除</button>`;$('cDel').onclick=()=>removePanda(selected);}
+  else if(selected){c.style.display='flex';const s=selected.sat;c.innerHTML=`<b>${selected.name||''}</b><span id="cAct" style="opacity:.75">${actText(selected)}</span><span>飽食度</span><span class="meter"><i style="width:${s}%;background:${s<20?'#e46a5f':s<50?'#f1b34a':'#86c35a'}"></i></span><span id="cSat">${Math.ceil(s)}</span><button id="cDel" class="danger">刪除</button>`;$('cDel').onclick=()=>removePanda(selected);}
   else c.style.display='none';
   c.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>e.stopPropagation()));
 }
@@ -1429,10 +1497,10 @@ function endPointer(e){
   else if(mode==='trough'){if(!ptr.moved)pourFeed();}
   else if(mode==='toy'){const o=ptr.toy;
     if(!ptr.moved){selToy=selToy===o?null:o;selected=null;}
-    else{o.lifted=false;selToy=null;const [u,v]=nearestFree(o.u,o.v,o.foot,null,o);o.u=u;o.v=v;refreshObs();const s=toScreen(u,v,0);burst(s[0],s[1]-6,6,.4);save();}
+    else{o.lifted=false;selToy=null;const sp=snapPlace(o.u,o.v,o.foot,o)||nearestFree(o.u,o.v,o.foot,null,o);o.u=sp[0];o.v=sp[1];refreshObs();shoo(o);const s=toScreen(u,v,0);burst(s[0],s[1]-6,6,.4);save();}
     ptr.toy=null;ctxBar();}
   else if(mode==='drag'){const pd=ptr.pd;
-    if(!ptr.moved){selected=selected===pd?null:pd;selToy=null;}
+    if(!ptr.moved){selected=pd;selToy=null;talk(pd);}
     else{const [u,v]=nearestFree(pd.u,pd.v,footR(pd),pd);pd.u=u;pd.v=v;pd.home={u,v,r:pd.home.r};pd.state='sit';pd.pose='sit';pd.timer=1.2;pd.leader=null;pd.toy=null;
       const s=toScreen(u,v,0);burst(s[0],s[1]-10,6,.5);save();}
     ptr.pd=null;ctxBar();}
@@ -1455,7 +1523,7 @@ function finishCircle(){
   strokeFade={pts:S,t:0};
   if(Math.abs(sweep)<TAU*.72||r<.012){toast('把圈圈畫完整一點喔');return;}
   if(PANDAS.filter(p=>!p.dying&&p.starve===undefined).length>=MAX_PANDAS){toast('樂園已經住滿 30 隻囉');return;}
-  const size=clamp(.5+(r-.02)/.09,.55,1.75),fr=.021*size;
+  const size=.68+Math.random()*.12,fr=.021*size;
   let wet=0;for(const p of S)if(pondF(p[0],p[1])<1.05)wet++;
   let blocked=0,tot=0,spot=null;
   for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const u=cu+i/4*r*.8,v=cv+j/4*r*.8;if(i*i+j*j>16)continue;tot++;
@@ -1531,8 +1599,8 @@ function frame(t,dt){
   // 糧食槽空了要閃
   if(G.trough<=0){const a=.45+.35*Math.sin(t*6);groundRing(TROUGH.obj.u,TROUGH.obj.v,TROUGH.foot*1.5,`rgba(228,106,95,${a})`,false,t);}
   // 放置預覽
-  if(placing&&placing.u!=null){const it=ITEM[placing.k],f=footOf(it.h);placing.ok=terrainOK(placing.u,placing.v,f)&&!pandaBlock(NOBODY,placing.u,placing.v,f);
-    groundRing(placing.u,placing.v,f*1.4,placing.ok?'rgba(255,255,255,.95)':'rgba(228,106,95,.95)',true,t);}
+  if(placing&&placing.u!=null){const it=ITEM[placing.k],f=footOf(it.h);const sp=snapPlace(placing.u,placing.v,f);placing.ok=!!sp;if(sp){placing.su=sp[0];placing.sv=sp[1];}else{placing.su=placing.u;placing.sv=placing.v;}
+    groundRing(placing.su,placing.sv,f*1.4,placing.ok?'rgba(255,255,255,.95)':'rgba(228,106,95,.95)',true,t);}
   if(strokeFade){strokeFade.t+=dt;const a=1-strokeFade.t/.6;if(a<=0)strokeFade=null;else drawStroke(strokeFade.pts,a,strokeFade.bad);}
   if(stroke)drawStroke(stroke,1,false);
   // 豎著的東西 + 熊貓，按螢幕 y 由後往前
@@ -1540,7 +1608,7 @@ function frame(t,dt){
   TROUGH.obj.spr=TROUGH_SPR[troughLevelIdx(G.trough)];
   for(const o of SCENE){if(o.heldBy)continue;const p=toScreen(o.u,o.v,0);items.push({y:p[1]+(o.lifted?40:0),o,p});}
   for(const pd of PANDAS){if(pd.hide>=.99)continue;const [u,v]=pandaUV(pd),p=toScreen(u,v,0);items.push({y:p[1]+(pd.on?1:0)+(pd===ptr.pd&&ptr.moved?40:0),pd,p});}
-  if(placing&&placing.u!=null){const p=toScreen(placing.u,placing.v,0);items.push({y:p[1],ghost:true,p});}
+  if(placing&&placing.u!=null&&placing.su!=null){const p=toScreen(placing.su,placing.sv,0);items.push({y:p[1],ghost:true,p});}
   items.sort((a,b)=>a.y-b.y);
   for(const it of items){const p=it.p;
     if(it.ghost){const I=ITEM[placing.k],s=emojiSprite(I.e,I.h),sc=V.S/(p[2]*K);ctx.globalAlpha=placing.ok?.75:.4;drawSprite(s,p[0],p[1]-4,sc,0);ctx.globalAlpha=1;}
@@ -1570,6 +1638,7 @@ function frame(t,dt){
   for(const pd of PANDAS){if(pd.dying||pd.starve!==undefined||pd.sat>=50||pd.state==='feeding'||pd.spawn<1||pd.hide>.5)continue;
     const {p,k}=pandaScreen(pd),b=bubble(pd.sat<20?'crit':'hungry'),bw=b.width/d,bh=b.height/d,top=p[1]-k*(pd.pose==='walk'||pd.pose==='sleep'?78:112)-pd.lift*k*24;
     const bob=Math.sin(t*4+pd.id*9)*2*(pd.sat<20?1.6:1);ctx.drawImage(b,p[0]-bw/2,top-bh+bob,bw,bh);}
+  for(const pd of PANDAS)if(pd.say&&!(pd.hide>.5))drawSay(pd,t);
   // 糧食槽上方的存量
   {const o=TROUGH.obj,p=toScreen(o.u,o.v,0),k=V.S/p[2],y=p[1]-k*.075,w=64,h=16,f=G.trough/TROUGH.cap;
     pill(p[0],y,w,h,'rgba(255,255,255,.9)');ctx.save();rrPath(ctx,p[0]-w/2+3,y-h/2+3,(w-6)*f,h-6,(h-6)/2);ctx.fillStyle=f<.2?'#e46a5f':f<.5?'#f1b34a':'#86c35a';ctx.fill();ctx.restore();
@@ -1622,10 +1691,10 @@ function setup(){
 }
 function loadGame(){
   const s=store.get();
-  if(!s){newPanda(.255,.62,1.15,{u:.24,v:.64,r:.07},85).state='eat';newPanda(.43,.74,1.0,{u:.45,v:.72,r:.07},70).state='walk';newPanda(.5,.9,.7,{u:.5,v:.88,r:.05},60);for(const p of PANDAS)p.spawn=1;return;}
-  G.coins=s.coins??1500;G.playTime=s.playTime||0;G.feed=s.feed??0;G.trough=clamp(s.trough??0,0,TROUGH.cap);G.inv=s.inv||{};
+  if(!s){newPanda(.255,.62,.72,{u:.24,v:.64,r:.07},85).state='eat';newPanda(.43,.74,.68,{u:.45,v:.72,r:.07},70).state='walk';newPanda(.5,.9,.65,{u:.5,v:.88,r:.05},60);for(const p of PANDAS)p.spawn=1;return;}
+  G.coins=s.coins??5000;G.playTime=s.playTime||0;G.feed=s.feed??0;G.trough=clamp(s.trough??0,0,TROUGH.cap);G.inv=s.inv||{};
   for(const t of s.toys||[])if(ITEM[t.k]){const [u,v]=nearestFree(t.u,t.v,footOf(ITEM[t.k].h),null);addToy(t.k,u,v);}
-  for(const p of s.pandas||[]){const [u,v]=nearestFree(p.u,p.v,.021*p.size,null);newPanda(u,v,p.size,p.home,clamp(p.sat,1,100)).spawn=1;}
+  for(const p of s.pandas||[]){const sz=Math.min(p.size,.8),[u,v]=nearestFree(p.u,p.v,.021*sz,null);const q=newPanda(u,v,sz,p.home,clamp(p.sat,1,100));q.spawn=1;if(p.name)q.name=p.name;}
 }
 let last=performance.now(),T=0,resizeT=0,saveT=0,warnT=0,ctxT=0;
 window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(layout,150);});
