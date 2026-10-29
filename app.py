@@ -336,6 +336,25 @@ def life_quality_calculator():
     return resp
 
 
+@gateway.get("/panda")
+@gateway.get("/panda/")
+def panda_park():
+    """熊貓樂園：畫圈召喚熊貓寶寶的治癒系小遊戲（單一 HTML，Canvas 繪製、WebAudio 背景音樂）。"""
+    html = (ROOT / "static" / "panda.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/panda"
+    head = (
+        '<meta name="description" content="熊貓樂園：在竹林草地上畫圈召喚熊貓寶寶，買玩具、倒飼料照顧牠們，搭配三首 lofi 背景音樂與陪伴計時。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="熊貓樂園｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>熊貓樂園</title>", "<title>熊貓樂園｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @gateway.get("/daytrade")
 @gateway.get("/daytrade/")
 def daytrade_simulator():
