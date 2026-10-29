@@ -871,7 +871,9 @@ const HUNGER_RATE=1/8;      // 每秒掉多少飽食度
 const EAT_RATE=1.4;          // 每秒吃掉多少份飼料
 const SAT_PER_FOOD=3;        // 一份飼料補多少飽食度
 const store={get(){try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){return null;}},set(v){try{localStorage.setItem(SAVE_KEY,JSON.stringify(v));}catch(e){}},clear(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}};
+let resetting=false;
 function save(){
+  if(resetting)return;
   store.set({playTime:Math.floor(G.playTime),coins:G.coins,feed:G.feed,trough:G.trough,inv:G.inv,toys:SCENE.filter(o=>o.type==='toy').map(o=>({k:o.k,u:+o.u.toFixed(4),v:+o.v.toFixed(4)})),
     pandas:PANDAS.filter(p=>!p.dying&&!p.starve).map(p=>({name:p.name,u:+p.u.toFixed(4),v:+p.v.toFixed(4),size:+p.size.toFixed(3),sat:+p.sat.toFixed(1),home:p.home})),t:Date.now()});
 }
@@ -1423,7 +1425,9 @@ function openStore(){
     ${owned.length?`<div class="grid">${owned.map(([k,n])=>card(ITEM[k],`<span class="cnt">×${n}</span>`).replace(/<div class="pr">.*?<\/div>/,'<div class="pr">拿出來放</div>')).join('')}</div>`:'<div class="empty">儲藏室還是空的，去商店逛逛吧 🛒</div>'}
     <button class="reset" id="sReset">重置樂園</button>`;
   $('sPour').onclick=()=>{closeSheet();pourFeed();};
-  $('sReset').onclick=()=>{if(confirm('確定要重置樂園嗎？金幣、玩具、熊貓都會回到最初狀態。')){store.clear();location.reload();}};
+  $('sReset').onclick=()=>{if(!confirm('確定要重置樂園嗎？存檔會先刪除，玩具、熊貓與累計時間都會清空，重新開始時給你 10,000 金幣。'))return;
+    resetting=true;try{for(const k of Object.keys(localStorage))if(k.startsWith('pandaPark.v'))localStorage.removeItem(k);localStorage.setItem('pandaPark.resetBonus','10000');}catch(e){}
+    location.reload();};
   $('pBody').querySelectorAll('.card[data-k]').forEach(b=>b.onclick=()=>{closeSheet();startPlacing(b.dataset.k);});
   hud();
 }
@@ -1687,25 +1691,40 @@ function pickDpr(W,H){const d=window.devicePixelRatio||1;return Math.min(d,W*H<7
 function sizeCanvas(){[V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);cvs.width=Math.round(V.W*V.dpr);cvs.height=Math.round(V.H*V.dpr);cvs.style.width=V.W+'px';cvs.style.height=V.H+'px';}
 function layout(){
   sizeCanvas();
+  if(TEX_T){const r=neededRes();if(r.K>K*1.25||r.T>TEX_T)buildAssets({K:Math.max(r.K,K),PRS:Math.max(r.PRS,PRS),T:Math.max(r.T,TEX_T)});}
   for(const k in bubbleCache)delete bubbleCache[k];
   computeFit();makePaper();makeClouds();makeLight();renderGround(true);fadeT=1;
 }
+// 依實際畫面的像素密度決定素材解析度（FHD 以上也清晰）
+let TEX_T=0;
+function neededRes(){
+  // 先只用地台算一次視角，取得每世界單位的裝置像素數
+  const saved=SCENE.splice(0,SCENE.length);computeFit();SCENE.push(...saved);
+  const ppu=V.S/(cam.D-.45)*V.dpr;            // 地台最靠近鏡頭處
+  return{K:clamp(Math.round(ppu*1.2),500,3200),PRS:clamp(ppu*PANDA_H*.8*1.5/110,2,7),T:clamp(Math.ceil(ppu*1.35/512)*512,1024,4096)};
+}
+function buildAssets(r){
+  K=r.K;PRS=r.PRS;
+  // 裝飾物：重建（buildScene 是確定性的，可直接整批重做），保留玩具與糧食槽
+  const keep=SCENE.filter(o=>o.type==='toy'||o.type==='trough');SCENE.length=0;buildScene();
+  CHERRIES=SCENE.filter(o=>o.type==='cherry').map(o=>({u:o.u,v:o.v,h:o.u>.9?.17:.25}));
+  TROUGH_SPR=[0,20,45,70,100].map(l=>makeSprite(.12,.07,(c,k)=>drawTrough(c,k,{level:l})));
+  emojiCache.clear();for(const o of keep){if(o.type==='toy')o.spr=emojiSprite(ITEM[o.k].e,ITEM[o.k].h);SCENE.push(o);}
+  pandaCache.clear();refreshObs();
+  if(r.T!==TEX_T){TEX_T=r.T;genGroundTex(r.T);genBlades(V.W<700?9000:22000);}
+}
 function setup(){
   [V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);
-  const est=Math.min(V.W*.78/1.05,V.H*.8/1.05)/cam.D*V.dpr;
-  K=clamp(Math.round(est*1.15),380,1800);PRS=clamp(est*PANDA_H*1.9/110,1.5,4);
-  buildScene();refreshObs();
-  CHERRIES=SCENE.filter(o=>o.type==='cherry').map(o=>({u:o.u,v:o.v,h:o.u>.9?.17:.25}));
-  // 糧食槽
-  TROUGH_SPR=[0,20,45,70,100].map(l=>makeSprite(.12,.07,(c,k)=>drawTrough(c,k,{level:l})));
+  const r=neededRes();buildAssets(r);
   const [tu,tv]=nearestFree(TROUGH.u,TROUGH.v,TROUGH.foot+.01,null);
   TROUGH.obj={type:'trough',u:tu,v:tv,spr:TROUGH_SPR[3],foot:TROUGH.foot};SCENE.push(TROUGH.obj);refreshObs();
-  const T=Math.max(V.W,V.H)*V.dpr>1400?2048:1024;genGroundTex(T);genBlades(V.W<700?7000:16000);
   layout();
   for(const pose of['walk','sit','eat','sleep'])for(let i=0;i<PANDA_FRAMES[pose];i++)pandaFrame(pose,i/PANDA_FRAMES[pose],false);
 }
 function loadGame(){
   const s=store.get();
+  let bonus=0;try{bonus=+(localStorage.getItem('pandaPark.resetBonus')||0);localStorage.removeItem('pandaPark.resetBonus');}catch(e){}
+  if(bonus>0&&!s){G.coins=bonus;setTimeout(()=>toast(`樂園已重置，送你 ${fmt(bonus)} 金幣！`,2600),600);}
   if(!s){newPanda(.255,.62,.72,{u:.24,v:.64,r:.07},85).state='eat';newPanda(.43,.74,.68,{u:.45,v:.72,r:.07},70).state='walk';newPanda(.5,.9,.65,{u:.5,v:.88,r:.05},60);for(const p of PANDAS)p.spawn=1;return;}
   G.coins=s.coins??5000;G.playTime=s.playTime||0;G.feed=s.feed??0;G.trough=clamp(s.trough??0,0,TROUGH.cap);G.inv=s.inv||{};
   for(const t of s.toys||[])if(ITEM[t.k]){const [u,v]=nearestFree(t.u,t.v,footOf(ITEM[t.k].h),null);addToy(t.k,u,v);}
