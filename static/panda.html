@@ -788,10 +788,10 @@ function renderGround(full){
   }
   GL=c;GLdraft=!full;
 }
-let fullTimer=0;
+let fullTimer=0,fullPending=false;
 function viewChanged(){
-  computeFit();renderGround(false);
-  clearTimeout(fullTimer);fullTimer=setTimeout(()=>{if(isRotating())return viewChanged();GLprev=newCanvas(GL.width,GL.height);GLprev.getContext('2d').drawImage(GL,0,0);renderGround(true);fadeT=0;},140);
+  computeFit();renderGround(false);fullPending=true;
+  clearTimeout(fullTimer);fullTimer=setTimeout(()=>{if(isRotating())return viewChanged();fullPending=false;GLprev=newCanvas(GL.width,GL.height);GLprev.getContext('2d').drawImage(GL,0,0);renderGround(true);fadeT=0;},140);
 }
 
 /* =========================================================
@@ -1494,7 +1494,7 @@ cvs.addEventListener('pointermove',e=>{
   if(!ptr.mode||e.pointerId!==ptr.id)return;
   const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;ptr.x=e.clientX;ptr.y=e.clientY;
   if(Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>5)ptr.moved=true;
-  if(ptr.mode==='cam'){tween=null;cam.yaw+=dx*.008;cam.pitch=clamp(cam.pitch+dy*.005,PITCH_MIN,PITCH_MAX);viewDirty=true;}
+  if(ptr.mode==='cam'){if(!ptr.moved)return;tween=null;cam.yaw+=dx*.008;cam.pitch=clamp(cam.pitch+dy*.005,PITCH_MIN,PITCH_MAX);viewDirty=true;}
   else if(ptr.mode==='draw'){const uv=screenToUV(e.clientX,e.clientY);if(uv){const l=stroke[stroke.length-1];if(Math.hypot(uv[0]-l[0],uv[1]-l[1])>.004)stroke.push([clamp(uv[0],0,1),clamp(uv[1],0,1)]);}}
   else if(ptr.mode==='drag'&&ptr.moved){const pd=ptr.pd;selected=pd;
     const uv=screenToUV(e.clientX,e.clientY+Math.max(ptr.offY,0)*.3+22);if(uv){pd.u=clamp(uv[0],-.05,1.05);pd.v=clamp(uv[1],-.05,1.05);}}
@@ -1502,7 +1502,7 @@ cvs.addEventListener('pointermove',e=>{
 });
 function endPointer(e){
   if(!ptr.mode||e.pointerId!==ptr.id)return;const mode=ptr.mode;ptr.mode=null;
-  if(mode==='cam'){if(ptr.moved)viewChanged();else{viewDirty=false;}}
+  if(mode==='cam'){viewDirty=false;if(ptr.moved||GLdraft)viewChanged();}
   else if(mode==='draw'){finishCircle();}
   else if(mode==='place'){if(placing){const uv=screenToUV(e.clientX,e.clientY);if(uv)placeAt(uv[0],uv[1]);}}
   else if(mode==='trough'){if(!ptr.moved)pourFeed();}
@@ -1733,7 +1733,7 @@ function loadGame(){
 let last=performance.now(),T=0,resizeT=0,saveT=0,warnT=0,ctxT=0;
 function onResize(){if(!GL)return;const [W,H]=viewSize();if(W===V.W&&H===V.H&&pickDpr(W,H)===V.dpr)return;
   // 先立刻調整畫布尺寸（維持比例不變形），再補畫全畫質
-  sizeCanvas();computeFit();renderGround(false);clearTimeout(resizeT);resizeT=setTimeout(layout,180);}
+  sizeCanvas();computeFit();renderGround(false);fullPending=true;clearTimeout(resizeT);resizeT=setTimeout(()=>{layout();fullPending=false;},180);}
 window.addEventListener('resize',onResize);window.addEventListener('orientationchange',()=>setTimeout(onResize,250));
 if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
@@ -1741,6 +1741,7 @@ function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;G.playTime+=dt;
   if(tween){tween.t=Math.min(1,tween.t+dt/.55);const e=1-Math.pow(1-tween.t,3);cam.yaw=lerp(tween.y0,tween.y1,e);cam.pitch=lerp(tween.p0,tween.p1,e);viewDirty=true;if(tween.t>=1)tween=null;}
   if(viewDirty){viewDirty=false;computeFit();renderGround(false);if(!isRotating())viewChanged();}
+  if(GLdraft&&!fullPending&&!isRotating()&&!viewDirty)viewChanged();
   if(fadeT<1)fadeT=Math.min(1,fadeT+dt/.3);
   for(const pd of PANDAS){updatePanda(pd,dt);if(pd.dying)pd.dying+=dt/.3;}
   for(let i=PANDAS.length-1;i>=0;i--){const p=PANDAS[i];if(p.dying>=1||p.starve>=1)PANDAS.splice(i,1);}
