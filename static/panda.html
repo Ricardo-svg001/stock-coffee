@@ -1731,7 +1731,7 @@ function loadGame(){
   for(const p of s.pandas||[]){const sz=Math.min(p.size,.8),[u,v]=nearestFree(p.u,p.v,.021*sz,null);const q=newPanda(u,v,sz,p.home,clamp(p.sat,1,100));q.spawn=1;if(p.name)q.name=p.name;}
 }
 let last=performance.now(),T=0,resizeT=0,saveT=0,warnT=0,ctxT=0;
-function onResize(){const [W,H]=viewSize();if(W===V.W&&H===V.H&&pickDpr(W,H)===V.dpr)return;
+function onResize(){if(!GL)return;const [W,H]=viewSize();if(W===V.W&&H===V.H&&pickDpr(W,H)===V.dpr)return;
   // 先立刻調整畫布尺寸（維持比例不變形），再補畫全畫質
   sizeCanvas();computeFit();renderGround(false);clearTimeout(resizeT);resizeT=setTimeout(layout,180);}
 window.addEventListener('resize',onResize);window.addEventListener('orientationchange',()=>setTimeout(onResize,250));
@@ -1762,13 +1762,56 @@ function posesSheet(){
     const f=pandaFrame(it[0],it[1],it[2]),s=sc/PRS;ctx.drawImage(f.img,cx-f.ax*s,cy-f.ay*s-(it[0]==='held'?sc*10:0),f.img.width*s,f.img.height*s);
     ctx.fillStyle='#7a6450';ctx.font='600 15px "PingFang TC","Noto Sans CJK TC",sans-serif';ctx.textAlign='center';ctx.fillText(it[3],cx,cy+28);});});
 }
+// 開場載入：先把高畫質素材全部準備好，再進入樂園
+const tick0=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+async function boot(){
+  const bar=$('bootBar'),txt=$('bootTxt'),step=(p,t)=>{bar.style.width=p+'%';if(t)txt.textContent=t;return tick0();};
+  try{if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);}catch(e){}
+  await step(4,'測量螢幕解析度…');
+  [V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);
+  const r=neededRes();K=r.K;PRS=r.PRS;
+  await step(10,'鋪草地（高畫質紋理）…');
+  TEX_T=r.T;genGroundTex(r.T);
+  await step(34,'種小草…');
+  genBlades(V.W<700?9000:22000);
+  await step(42,'種竹子和櫻花樹…');
+  SCENE.length=0;buildScene();
+  CHERRIES=SCENE.filter(o=>o.type==='cherry').map(o=>({u:o.u,v:o.v,h:o.u>.9?.17:.25}));
+  await step(62,'做糧食槽…');
+  TROUGH_SPR=[0,20,45,70,100].map(l=>makeSprite(.12,.07,(c,k)=>drawTrough(c,k,{level:l})));
+  const [tu,tv]=nearestFree(TROUGH.u,TROUGH.v,TROUGH.foot+.01,null);
+  TROUGH.obj={type:'trough',u:tu,v:tv,spr:TROUGH_SPR[3],foot:TROUGH.foot};SCENE.push(TROUGH.obj);refreshObs();
+  loadGame();
+  await step(68,'叫醒熊貓寶寶…');
+  // 熊貓每個動作的每一幀（含眨眼）都先畫好
+  const jobs=[];for(const pose in PANDA_FRAMES)for(let i=0;i<PANDA_FRAMES[pose];i++)for(const bl of[false,true])jobs.push([pose,(i+.01)/PANDA_FRAMES[pose],bl]);
+  for(let j=0;j<jobs.length;j++){pandaFrame(...jobs[j]);if(j%8===7)await step(68+22*j/jobs.length);}
+  for(const k of Object.keys(G.inv))if(ITEM[k])emojiSprite(ITEM[k].e,ITEM[k].h);
+  await step(92,'打光、調色…');
+  layout();
+  await step(100,'完成！');
+  hud();
+  const bt=$('boot');bt.classList.add('done');setTimeout(()=>bt.remove(),600);
+}
 if(location.hash.startsWith('#poses'))posesSheet();
 else{
-  setup();loadGame();hud();
+  const BOOT=document.createElement('div');BOOT.id='boot';BOOT.innerHTML=`<style>
+#boot{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 40%,#fffaf0,#f1e6d4);font-family:"PingFang TC","Noto Sans CJK TC",sans-serif;color:#6b5440;transition:opacity .5s}
+#boot.done{opacity:0;pointer-events:none}
+#boot .pb{font-size:64px;font-family:${EMOJI_FONT};animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-4deg)}}
+#boot h1{margin:0;font-size:24px;letter-spacing:.1em}
+#boot .track{width:min(280px,70vw);height:12px;border-radius:9px;background:#e8dcc8;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+#boot .fill{height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#9fd46a,#6fb84a);transition:width .25s}
+#boot p{margin:0;font-size:13px;opacity:.75;min-height:1.2em}
+</style><div class="pb">🐼</div><h1>熊貓樂園</h1><div class="track"><div class="fill" id="bootBar"></div></div><p id="bootTxt">準備中…</p>`;
+  document.body.appendChild(BOOT);
+  boot().then(()=>{
   window.__dbg={PANDAS,G,SCENE,TROUGH,toScreen,screenToUV,terrainOK,cam,V,get selected(){return selected;},pondF,save,
     setHunger:v=>{for(const p of PANDAS)p.sat=v;},addToy,startPlay,ACT,Music,newPanda,fast:v=>{window.__speed=v;}};
   requestAnimationFrame(t=>{last=t;loop(t);});
   window.__ready=true;
+  }).catch(e=>{console.error(e);$('bootTxt').textContent='載入失敗，請重新整理頁面';});
 }
 </script>
 </body>
