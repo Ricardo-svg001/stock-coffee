@@ -160,7 +160,7 @@ export class WorldState {
 
   addAnimal(kind: string, at?: { x: number; y: number }, extra?: Partial<Animal>): Animal | null {
     if (!ANIMAL[kind] || this.activeAnimals() >= MAX_ANIMALS) return null;
-    const t = at ? this.nearestFree(Math.floor(at.x), Math.floor(at.y)) : this.nearestFree(5 + ((Math.random() * 3) | 0), 5 + ((Math.random() * 3) | 0));
+    const t = at ? this.nearestFree(Math.floor(at.x), Math.floor(at.y)) : this.spawnTile();
     const a: Animal = {
       id: this.nextId++, kind, name: this.pickName(),
       x: (t % MAP_W) + 0.5, y: Math.floor(t / MAP_W) + 0.5, size: 0.92 + Math.random() * 0.14,
@@ -171,6 +171,21 @@ export class WorldState {
     };
     this.animals.push(a); this.version++;
     return a;
+  }
+  /** 新動物出生的格子：中央附近、可以走、而且還沒有其他動物站著（避免一次買很多隻時疊在一起） */
+  private spawnTile(): number {
+    const taken = new Set<number>();
+    for (const a of this.animals) if (a.mode !== 'leave') taken.add(Math.floor(a.y) * MAP_W + Math.floor(a.x));
+    for (let r = 1; r <= 5; r++) {
+      const cands: number[] = [];
+      for (let ty = 6 - r; ty <= 6 + r; ty++) for (let tx = 6 - r; tx <= 6 + r; tx++) {
+        if (tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1) continue;
+        const i = ty * MAP_W + tx;
+        if (this.isFree(tx, ty) && !taken.has(i)) cands.push(i);
+      }
+      if (cands.length) return cands[(Math.random() * cands.length) | 0];
+    }
+    return this.nearestFree(5 + ((Math.random() * 3) | 0), 5 + ((Math.random() * 3) | 0));
   }
   activeAnimals() { return this.animals.filter(a => a.mode !== 'leave').length; }
 

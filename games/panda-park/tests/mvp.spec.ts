@@ -282,7 +282,8 @@ test('點動物：出現對話泡泡與狀態欄（名字、狀態、飽食度�
   await ctx.locator('#cRel').click();
   await expect(ctx.locator('#cRel')).toHaveText('確定送走？');   // 要按兩次才送走
   await ctx.locator('#cRel').click();
-  await page.waitForTimeout(1200);
+  // 離場動畫 0.6 秒（遊戲時間）；軟體模擬的 WebGL 很慢，遊戲時間比實際時間慢，所以等條件成立而不是固定秒數
+  await page.waitForFunction(() => (window as any).__pp.game.state.animals.length === 0, null, { timeout: 10_000 });
   expect((await game(page)).animals.length).toBe(0);
 });
 
