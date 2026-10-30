@@ -32,8 +32,30 @@ def test_panda_page_served_at_panda():
         assert '<canvas id="c"></canvas>' in html
 
 
-def test_panda_page_not_long_cached():
-    assert _get("/panda").headers.get("Cache-Control") == "no-cache"
+def test_panda_page_not_cached():
+    assert _get("/panda").headers.get("Cache-Control") == "no-store, max-age=0"
+
+
+def test_panda_boot_purges_caches_then_loads_hq_assets():
+    html = (gateway.ROOT / "static" / "panda.html").read_text(encoding="utf-8")
+    boot = html[html.index("async function boot()"):]
+    boot = boot[:boot.index("\n}\n")]
+    # 進入頁面先清掉動畫幀與圖片快取
+    assert boot.index("dropMemoryCaches()") < boot.index("neededRes()")
+    assert "purgeBrowserCaches()" in boot
+    for cache in ("pandaCache.clear()", "emojiCache.clear()", "bubbleCache"):
+        assert cache in html[html.index("function dropMemoryCaches"):html.index("async function purgeBrowserCaches")]
+    # 只刪熊貓自己的快取，不動全站 service worker 與存檔
+    purge = html[html.index("async function purgeBrowserCaches"):]
+    purge = purge[:purge.index("\n}\n")]
+    assert "/^panda/i" in purge and "pandaPark.v" in purge
+    # 高畫質素材（含熊貓動畫幀預熱）完成、畫出第一張全畫質畫面後才移除載入畫面
+    assert "assetSteps({...r,warm:true})" in boot
+    assert boot.index("frame(T,0)") < boot.index("classList.add('done')")
+    # 開場與換解析度共用同一條素材管線
+    assert html.count("buildScene();") == 1
+    assert "function setup()" not in html
+    assert "e.persisted" in html
 
 
 def test_panda_page_is_self_contained():

@@ -351,7 +351,8 @@ def panda_park():
     html = html.replace("<title>熊貓樂園</title>", "<title>熊貓樂園｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
     resp = Response(html, mimetype="text/html; charset=utf-8")
-    resp.headers["Cache-Control"] = "no-cache"
+    # 每次進入都重新下載，不讓瀏覽器或 bfcache 沿用舊頁面與舊畫布
+    resp.headers["Cache-Control"] = "no-store, max-age=0"
     return resp
 
 

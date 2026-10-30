@@ -1691,7 +1691,7 @@ function pickDpr(W,H){const d=window.devicePixelRatio||1;return Math.min(d,W*H<7
 function sizeCanvas(){[V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);cvs.width=Math.round(V.W*V.dpr);cvs.height=Math.round(V.H*V.dpr);cvs.style.width=V.W+'px';cvs.style.height=V.H+'px';}
 function layout(){
   sizeCanvas();
-  if(TEX_T){const r=neededRes();if(r.K>K*1.25||r.T>TEX_T)buildAssets({K:Math.max(r.K,K),PRS:Math.max(r.PRS,PRS),T:Math.max(r.T,TEX_T)});}
+  if(TEX_T){const r=neededRes();if(r.K>K*1.25||r.T>TEX_T)buildAssets({K:Math.max(r.K,K),PRS:Math.max(r.PRS,PRS),T:Math.max(r.T,TEX_T),warm:false});}
   for(const k in bubbleCache)delete bubbleCache[k];
   computeFit();makePaper();makeClouds();makeLight();renderGround(true);fadeT=1;
 }
@@ -1703,23 +1703,46 @@ function neededRes(){
   const ppu=V.S/(cam.D-.45)*V.dpr;            // 地台最靠近鏡頭處
   return{K:clamp(Math.round(ppu*1.2),500,3200),PRS:clamp(ppu*PANDA_H*.8*1.5/110,2,7),T:clamp(Math.ceil(ppu*1.35/512)*512,1024,4096)};
 }
-function buildAssets(r){
+/* ---------- 素材管線：開場與放大視窗共用同一份流程 ---------- */
+// 以 generator 逐步產生素材，每一步 yield [進度%, 說明]；開場時逐步讓出畫面更新進度條，換解析度時一次跑完
+function* assetSteps(r){
   K=r.K;PRS=r.PRS;
-  // 裝飾物：重建（buildScene 是確定性的，可直接整批重做），保留玩具與糧食槽
-  const keep=SCENE.filter(o=>o.type==='toy'||o.type==='trough');SCENE.length=0;buildScene();
+  const keep=SCENE.filter(o=>o.type==='toy'||o.type==='trough');   // 玩具與糧食槽留著，其餘裝飾物重建
+  if(r.T!==TEX_T){
+    yield[10,'鋪草地（高畫質紋理）…'];TEX_T=r.T;genGroundTex(r.T);
+    yield[34,'種小草…'];genBlades(V.W<700?9000:22000);
+  }
+  yield[42,'種竹子和櫻花樹…'];
+  SCENE.length=0;buildScene();   // buildScene 是確定性的，可整批重做
   CHERRIES=SCENE.filter(o=>o.type==='cherry').map(o=>({u:o.u,v:o.v,h:o.u>.9?.17:.25}));
+  yield[62,'做糧食槽…'];
   TROUGH_SPR=[0,20,45,70,100].map(l=>makeSprite(.12,.07,(c,k)=>drawTrough(c,k,{level:l})));
   emojiCache.clear();for(const o of keep){if(o.type==='toy')o.spr=emojiSprite(ITEM[o.k].e,ITEM[o.k].h);SCENE.push(o);}
   pandaCache.clear();refreshObs();
-  if(r.T!==TEX_T){TEX_T=r.T;genGroundTex(r.T);genBlades(V.W<700?9000:22000);}
+  if(!r.warm)return;
+  yield[68,'叫醒熊貓寶寶…'];
+  // 熊貓每個動作的每一幀（含眨眼）都先畫好，進場後不會邊玩邊補畫
+  const jobs=[];for(const pose in PANDA_FRAMES)for(let i=0;i<PANDA_FRAMES[pose];i++)for(const bl of[false,true])jobs.push([pose,(i+.01)/PANDA_FRAMES[pose],bl]);
+  for(let j=0;j<jobs.length;j++){pandaFrame(...jobs[j]);if(j%8===7)yield[68+22*j/jobs.length];}
 }
-function setup(){
-  [V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);
-  const r=neededRes();buildAssets(r);
+function buildAssets(r){for(const _ of assetSteps(r));}
+function placeTrough(){
   const [tu,tv]=nearestFree(TROUGH.u,TROUGH.v,TROUGH.foot+.01,null);
   TROUGH.obj={type:'trough',u:tu,v:tv,spr:TROUGH_SPR[3],foot:TROUGH.foot};SCENE.push(TROUGH.obj);refreshObs();
-  layout();
-  for(const pose of['walk','sit','eat','sleep'])for(let i=0;i<PANDA_FRAMES[pose];i++)pandaFrame(pose,i/PANDA_FRAMES[pose],false);
+}
+/* ---------- 快取清除：每次進入頁面都從零產生動畫幀與圖片 ---------- */
+// 記憶體內：熊貓動畫幀、emoji 玩具圖、對話泡泡、地面層、紋理、雲、紙紋
+function dropMemoryCaches(){
+  pandaCache.clear();emojiCache.clear();for(const k in bubbleCache)delete bubbleCache[k];
+  GL=GLprev=draftCanvas=PAPER=null;GLdraft=false;CLOUDS=[];
+  TEX=TEXS=null;TEX_T=0;TROUGH_SPR=[];CHERRIES=[];SCENE.length=0;
+}
+// 瀏覽器端：熊貓樂園自己的 Cache Storage 與舊版素材鍵。
+// 不動全站 service worker 的離線頁／推播快取，也不刪存檔、音樂與音量設定。
+const KEEP_KEYS=new Set(['pandaPark.music2','pandaPark.vol2','pandaPark.resetBonus']);
+async function purgeBrowserCaches(){
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>/^panda/i.test(k)).map(k=>caches.delete(k)));}}catch(e){}
+  try{for(const k of Object.keys(localStorage))if(k.startsWith('pandaPark.')&&!k.startsWith('pandaPark.v')&&!KEEP_KEYS.has(k))localStorage.removeItem(k);}catch(e){}
 }
 function loadGame(){
   const s=store.get();
@@ -1763,37 +1786,31 @@ function posesSheet(){
     const f=pandaFrame(it[0],it[1],it[2]),s=sc/PRS;ctx.drawImage(f.img,cx-f.ax*s,cy-f.ay*s-(it[0]==='held'?sc*10:0),f.img.width*s,f.img.height*s);
     ctx.fillStyle='#7a6450';ctx.font='600 15px "PingFang TC","Noto Sans CJK TC",sans-serif';ctx.textAlign='center';ctx.fillText(it[3],cx,cy+28);});});
 }
-// 開場載入：先把高畫質素材全部準備好，再進入樂園
+// 開場載入：清掉舊快取 → 產生高畫質素材 → 在載入畫面底下畫好第一張全畫質畫面 → 才進入樂園
 const tick0=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 async function boot(){
   const bar=$('bootBar'),txt=$('bootTxt'),step=(p,t)=>{bar.style.width=p+'%';if(t)txt.textContent=t;return tick0();};
+  await step(1,'清除舊的動畫與圖片快取…');
+  dropMemoryCaches();await purgeBrowserCaches();
   try{if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);}catch(e){}
   await step(4,'測量螢幕解析度…');
   [V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);
-  const r=neededRes();K=r.K;PRS=r.PRS;
-  await step(10,'鋪草地（高畫質紋理）…');
-  TEX_T=r.T;genGroundTex(r.T);
-  await step(34,'種小草…');
-  genBlades(V.W<700?9000:22000);
-  await step(42,'種竹子和櫻花樹…');
-  SCENE.length=0;buildScene();
-  CHERRIES=SCENE.filter(o=>o.type==='cherry').map(o=>({u:o.u,v:o.v,h:o.u>.9?.17:.25}));
-  await step(62,'做糧食槽…');
-  TROUGH_SPR=[0,20,45,70,100].map(l=>makeSprite(.12,.07,(c,k)=>drawTrough(c,k,{level:l})));
-  const [tu,tv]=nearestFree(TROUGH.u,TROUGH.v,TROUGH.foot+.01,null);
-  TROUGH.obj={type:'trough',u:tu,v:tv,spr:TROUGH_SPR[3],foot:TROUGH.foot};SCENE.push(TROUGH.obj);refreshObs();
+  const r=neededRes();
+  for(const [p,t] of assetSteps({...r,warm:true}))await step(p,t);
+  placeTrough();
   loadGame();
-  await step(68,'叫醒熊貓寶寶…');
-  // 熊貓每個動作的每一幀（含眨眼）都先畫好
-  const jobs=[];for(const pose in PANDA_FRAMES)for(let i=0;i<PANDA_FRAMES[pose];i++)for(const bl of[false,true])jobs.push([pose,(i+.01)/PANDA_FRAMES[pose],bl]);
-  for(let j=0;j<jobs.length;j++){pandaFrame(...jobs[j]);if(j%8===7)await step(68+22*j/jobs.length);}
   for(const k of Object.keys(G.inv))if(ITEM[k])emojiSprite(ITEM[k].e,ITEM[k].h);
   await step(92,'打光、調色…');
   layout();
+  if(GLdraft)renderGround(true);   // 確保地面層是全畫質而不是草稿
+  fadeT=1;frame(T,0);await nextPaint();
   await step(100,'完成！');
   hud();
   const bt=$('boot');bt.classList.add('done');setTimeout(()=>bt.remove(),600);
 }
+// 從上一頁返回（bfcache 還原）時，畫布與快取是舊的，直接重新載入走完整開場
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 if(location.hash.startsWith('#poses'))posesSheet();
 else{
   const BOOT=document.createElement('div');BOOT.id='boot';BOOT.innerHTML=`<style>
