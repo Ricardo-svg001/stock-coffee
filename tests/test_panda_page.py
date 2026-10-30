@@ -77,3 +77,46 @@ def test_landing_links_to_panda():
     links = links[:links.index("</div>")]
     assert 'class="landing-game" href="/panda"' in links
     assert "熊貓樂園" in links
+
+
+def _panda_html():
+    return (gateway.ROOT / "static" / "panda.html").read_text(encoding="utf-8")
+
+
+def test_panda_save_waits_for_loaded_game():
+    html = _panda_html()
+    # 載入中切 App 或離開頁面時，不可把預設狀態（5000 金幣）寫回存檔
+    save = html[html.index("function save(){"):]
+    save = save[:save.index("\n}\n")]
+    assert "!gameLoaded" in save
+    assert "loadGame();gameLoaded=true;" in html
+
+
+def test_panda_moves_save_to_canonical_host():
+    html = _panda_html()
+    # www 等非正式網址進來時，把存檔帶到正式網址，且只在進度較多時採用
+    assert "link[rel=\"canonical\"]" in html and "#import=" in html
+    imp = html[html.index("function importSaveFromHash()"):]
+    imp = imp[:imp.index("\n}\n")]
+    assert "playTime" in imp and "prog(inc)>prog(cur)" in imp
+    assert "importSaveFromHash();loadGame();" in html
+
+
+def test_panda_shows_build_version():
+    html = _panda_html()
+    assert "const PANDA_BUILD='" in html
+    assert "熊貓樂園 版本 ${PANDA_BUILD}" in html
+
+
+def test_panda_ground_reuses_canvases_and_limits_retries():
+    html = _panda_html()
+    # 所有 2D context 都經過檢查函式（另一處是包在 try 裡的功能偵測）
+    assert html.count("getContext('2d')") == 2
+    for fn in ("function ensureCanvas(", "function releaseCanvas(", "function renderFull(",
+               "function renderDraft(", "function scheduleFull(", "function trimGroundMemory("):
+        assert fn in html
+    # 舊的「草稿就每幀重排重繪」寫法不可回來；失敗最多重試 4 次
+    assert "if(GLdraft&&!fullPending" not in html
+    assert "GQ.attempts>=4" in html
+    # iPhone／觸控裝置像素倍率上限 2
+    assert "if(IS_IOS||IS_TOUCH)return Math.min(d,2);" in html
