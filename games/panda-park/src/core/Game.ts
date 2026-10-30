@@ -3,10 +3,11 @@ import { AssetManager } from '../assets/AssetManager';
 import { buildCatalog } from '../assets/catalog';
 import { Music } from '../audio/Music';
 import { PerfMonitor } from '../debug/PerfMonitor';
-import { ITEM, START_COINS, START_FEED } from '../game/items';
+import { DECOR, ITEM, START_COINS, START_FEED } from '../game/items';
 import { Camera } from '../render/Camera';
 import { QualityManager } from '../render/QualityManager';
 import { Renderer } from '../render/Renderer';
+import { Weather, WEATHERS, WeatherMode } from '../render/Weather';
 import { SAVE_KEY, SaveSystem } from '../save/SaveSystem';
 import { InputSystem } from '../systems/InputSystem';
 import { Hud } from '../ui/Hud';
@@ -14,7 +15,7 @@ import { WorldScene } from '../world/WorldScene';
 import { WorldState } from '../world/WorldState';
 import { GameLoop } from './GameLoop';
 
-export const BUILD = '2.0.0-alpha.2';
+export const BUILD = '2.0.0-beta.1';
 const IS_TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch { return false; } })();
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -35,6 +36,9 @@ export class Game {
   input!: InputSystem;
   perf!: PerfMonitor;
   hud!: Hud;
+  weather!: Weather;
+  /** 旋轉過場：0→1 淡出、換視角、淡入 */
+  private rotAnim: { t: number; to: number; swapped: boolean } | null = null;
   /** 正在擺放的玩具（儲藏室拿出來的） */
   placing: string | null = null;
   private world = new Container();
@@ -63,12 +67,18 @@ export class Game {
     const saved = this.saves.load(START_COINS, START_FEED);
     if (saved) this.state.restore(saved.world); else this.state.newGame();
 
-    this.scene = new WorldScene(this.state, this.assets);
+    this.scene = new WorldScene(this.state, this.assets, saved?.camera.rot ?? 0);
     this.world.addChild(this.scene.root);
-    this.renderer.app.stage.addChild(this.world);
+    this.weather = new Weather(this.world, () => this.hud?.refreshWeather());
+    this.weather.resize(this.renderer.width, this.renderer.height);
+    this.weather.warm(this.renderer.app.renderer as never);
+    this.renderer.app.stage.addChild(this.world, this.weather.layer);
+    const wm = saved?.weather;
+    this.weather.setMode(WEATHERS.some(w => w.k === wm) ? wm as WeatherMode : 'auto');
     this.camera = new Camera(this.world);
-    const b = this.scene.worldBounds();
+    const b = this.scene.worldBounds(), isl = this.scene.islandRect();
     this.camera.setBounds(b.x0, b.y0, b.x1, b.y1);
+    this.camera.setIsland(isl.x0, isl.y0, isl.x1, isl.y1);
     this.camera.setView(this.renderer.width, this.renderer.height);
     const c = this.scene.center();
     this.camera.set(c.x, c.y, this.renderer.width < 600 ? 0.72 : 1);
@@ -77,6 +87,7 @@ export class Game {
     if (this.saves.migrated) this.persist();
 
     this.hud = new Hud(this);
+    this.hud.refreshWeather();
     this.input = new InputSystem(this.renderer.app.canvas, this.camera);
     this.input.onTap = (x, y) => this.onTap(x, y);
     this.input.onFirstTouch = () => { this.music.unlock(); };
@@ -98,6 +109,8 @@ export class Game {
   private renderFrame() {
     const dt = this.dt; this.dt = 0;
     this.state.musicOn = this.music.playing;
+    this.weather.update(dt);
+    this.stepRotation(dt);
     this.scene.sync(dt);
     // 一次性事件：提示文字交給介面，其餘（金幣、愛心）由場景處理
     const fx = this.state.fx;
@@ -112,14 +125,15 @@ export class Game {
     this.hud.hideHint();
     const hit = this.scene.hitTest(x, y);
     if (this.placing) {
-      if (hit.kind === 'tile' && this.state.placeToy(this.placing, hit.tx, hit.ty)) {
-        const it = ITEM[this.placing]; this.placing = null;
-        this.hud.toast(`${it.e} ${it.n} 放好了`); this.persist();
-      } else this.hud.toast('這裡放不下，換個空草地吧');
+      const t = this.scene.tileAt(x, y), k = this.placing, it = ITEM[k] ?? DECOR[k];
+      const ok = !!t && (DECOR[k] ? !!this.state.placeDecor(k, t.tx, t.ty) : this.state.placeToy(k, t.tx, t.ty));
+      if (ok) { this.placing = null; this.hud.toast(`${it.e} ${it.n} 放好了`); this.persist(); }
+      else this.hud.toast(DECOR[k] && (DECOR[k].fw > 1 || DECOR[k].fh > 1) ? `這裡放不下，${it.n}需要 ${DECOR[k].fw}×${DECOR[k].fh} 格空草地` : '這裡放不下，換個空草地吧');
       this.hud.update(true); return;
     }
     if (hit.kind === 'animal') { this.scene.selected = { kind: 'animal', id: hit.id }; this.state.talk(hit.id); this.hud.showSay(hit.id); }
     else if (hit.kind === 'toy') this.scene.selected = { kind: 'toy', id: hit.id };
+    else if (hit.kind === 'decor') this.scene.selected = { kind: 'decor', id: hit.id };
     else if (hit.kind === 'trough') { const r = this.pour(); this.hud.toast(r.msg); this.scene.selected = null; }
     else this.scene.selected = null;
     this.hud.update(true);
@@ -133,11 +147,44 @@ export class Game {
     const t = this.state.toys.find(x => x.id === id); this.state.pickupToy(id); this.scene.selected = null;
     if (t) this.hud.toast(`${ITEM[t.k].n} 收回儲藏室了`); this.persist(); this.hud.update(true);
   }
+  pickupDecor(id: number) {
+    const d = this.state.decors.find(x => x.id === id); this.state.pickupDecor(id); this.scene.selected = null;
+    if (d) this.hud.toast(`${DECOR[d.k].n} 收回儲藏室了`); this.persist(); this.hud.update(true);
+  }
   release(id: number) {
     const a = this.state.animals.find(x => x.id === id); this.state.release(id); this.scene.selected = null;
     if (a) this.hud.toast(`${a.name}回家了，謝謝你的照顧`); this.persist(); this.hud.update(true);
   }
   setMusic(n: number) { this.music.play(n); this.hud.refreshMusic(); }
+  setWeather(m: WeatherMode) { this.weather.setMode(m); this.hud.refreshWeather(); this.persist(); }
+
+  // ---------- 視角 ----------
+  /** 旋轉 90°（dir = 1 順時針、-1 逆時針）：先淡出、換位置、再淡入，鏡頭對準同一個地方 */
+  rotateView(dir: number) {
+    if (this.rotAnim) return;
+    this.rotAnim = { t: 0, to: (this.scene.rot + dir + 4) & 3, swapped: false };
+  }
+  private stepRotation(dt: number) {
+    const r = this.rotAnim; if (!r) return;
+    r.t += Math.min(dt, 1 / 30) / 0.34;
+    if (!r.swapped && r.t >= 0.45) {
+      const from = this.scene.rot, p = this.scene.remap(this.camera.focusX, this.camera.focusY, from, r.to);
+      this.scene.setRotation(r.to); r.swapped = true;
+      this.camera.set(p.x, p.y, this.camera.zoom);
+    }
+    const t = Math.min(1, r.t), fade = t < 0.45 ? 1 - t / 0.45 : (t - 0.45) / 0.55;
+    this.scene.root.alpha = 0.15 + 0.85 * fade;
+    if (r.t >= 1) { this.rotAnim = null; this.scene.root.alpha = 1; this.persist(); }
+  }
+  /** 看全島 */
+  fitIsland() { this.camera.fitIsland(); }
+  /** 復位：視角轉回正面、鏡頭回到中央 */
+  resetView() {
+    const c = this.scene.center();
+    if (this.scene.rot !== 0 && !this.rotAnim) this.rotAnim = { t: 0, to: 0, swapped: false };
+    const done = () => this.camera.set(c.x, c.y, this.renderer.width < 600 ? 0.72 : 1);
+    if (this.rotAnim) { const w = window.setInterval(() => { if (!this.rotAnim) { clearInterval(w); done(); this.persist(); } }, 50); } else { done(); this.persist(); }
+  }
   resetGame() {
     try { localStorage.removeItem(SAVE_KEY); } catch { /* 忽略 */ }
     this.saves.loaded = false;   // 重新載入前不再寫入
@@ -149,7 +196,7 @@ export class Game {
 
   private onResize = () => {
     const { w, h } = this.renderer.measure(this.host);
-    if (this.renderer.resize(w, h)) { this.camera.setView(w, h); this.renderFrame(); }
+    if (this.renderer.resize(w, h)) { this.camera.setView(w, h); this.weather.resize(w, h); this.renderFrame(); }
   };
 
   private bindLifecycle() {
@@ -187,12 +234,13 @@ export class Game {
     this.input?.destroy();
     this.perf?.destroy();
     this.assets?.destroy();
+    this.weather?.destroy();
     this.renderer.app.destroy(true, { children: true });
   }
 
   persist() {
     if (!this.camera) return;
-    this.saves.save({ camera: { x: this.camera.focusX, y: this.camera.focusY, zoom: this.camera.zoom }, world: this.state.snapshot() });
+    this.saves.save({ camera: { x: this.camera.focusX, y: this.camera.focusY, zoom: this.camera.zoom, rot: this.scene.rot }, world: this.state.snapshot(), weather: this.weather.mode });
   }
 
   snapshot() {

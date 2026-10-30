@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const URL = '/panda/next/';
+const URL = '/panda';
 
 async function boot(page: Page) {
   const errors: string[] = [];
@@ -212,13 +212,13 @@ test('商店：買動物、玩具、飼料，金幣正確扣除；錢不夠會�
   await page.click('#pTabs button[data-t=animal]');
   await page.click('.card[data-k=rabbit]');                    // 800
   await page.click('#bShop'); await page.click('#pTabs button[data-t=toy]');
-  await page.click('.card[data-k=basketball]');                // 500
+  await page.click('.card[data-k=teddy]');                     // 50（常駐商品；精選商品每天換，不適合拿來測）
   await page.click('#pTabs button[data-t=feed]');
   await page.click('.card[data-k=feedL]');                     // 180，飼料 +100
   let s = await game(page);
-  expect(s.coins).toBe(30000 - 800 - 500 - 180);
+  expect(s.coins).toBe(30000 - 800 - 50 - 180);
   expect(s.animals).toEqual(['panda', 'rabbit']);
-  expect(s.inv).toEqual({ basketball: 1 });
+  expect(s.inv).toEqual({ teddy: 1 });
   expect(s.feed).toBe(160);
   const r = await page.evaluate(() => { const st = (window as any).__pp.game.state; st.coins = 100; return st.buy('deer'); });
   expect(r.ok).toBe(false);
@@ -313,4 +313,137 @@ test('多隻動物下拖曳縮放 300 次：記憶體與貼圖數不持續成長
   expect(after.nodes).toBe(before.nodes);
   expect(after.gpuTextures).toBeLessThanOrEqual(before.gpuTextures);
   expect(heap1 - heap0).toBeLessThan(5);
+});
+
+test('商店：4,500 元以上的動物下架；已經住在樂園的照樣保留', async ({ page }) => {
+  await boot(page);
+  await page.click('#bShop');
+  await page.click('#pTabs button[data-t=animal]');
+  const keys = await page.locator('#pBody .card[data-k]').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.k));
+  for (const k of ['swan', 'peacock', 'deer']) expect(keys).not.toContain(k);
+  expect(keys).toContain('sloth');
+  const r = await page.evaluate(() => {
+    const g = (window as any).__pp.game, st = g.state;
+    const buy = st.buy('deer');
+    // 舊存檔裡的小鹿：讀取後還在
+    const snap = st.snapshot(); snap.animals.push({ kind: 'deer', name: '小鹿', x: 4.5, y: 6.5, sat: 80, size: 1 });
+    st.restore(snap);
+    return { buy: buy.ok, kinds: st.animals.map((a: any) => a.kind) };
+  });
+  expect(r.buy).toBe(false);
+  expect(r.kinds).toContain('deer');
+});
+
+test('建築與地景：商店分頁、放置會佔滿多格並擋路、可收回；存檔後重新進入還在', async ({ page }) => {
+  await boot(page);
+  await page.click('#bShop');
+  const tabs = await page.locator('#pTabs button').allTextContents();
+  expect(tabs).toEqual(['玩具', '建築', '地景', '動物', '糧食']);
+  await page.click('#pTabs button[data-t=build]');
+  await expect(page.locator('#pBody .card[data-k=pavilion]')).toBeVisible();
+  await page.click('#pBody .card[data-k=pavilion]');
+  await page.click('#pTabs button[data-t=land]');
+  for (const k of ['stonepath', 'pond', 'cherry']) await expect(page.locator(`#pBody .card[data-k=${k}]`)).toBeVisible();
+  await page.click('#pBody .card[data-k=stonepath]');
+  await page.click('#pClose');
+  const r = await page.evaluate(() => {
+    const g = (window as any).__pp.game, st = g.state;
+    // 找一塊 2×2 空地
+    let spot: number[] | null = null;
+    for (let y = 1; y < 10 && !spot; y++) for (let x = 1; x < 10 && !spot; x++) if ([0, 1].every(dx => [0, 1].every(dy => st.canBuild(x + dx, y + dy) && !st.animals.some((a: any) => Math.floor(a.x) === x + dx && Math.floor(a.y) === y + dy)))) spot = [x, y];
+    const d = st.placeDecor('pavilion', spot![0], spot![1]);
+    const blocked = [0, 1].every(dx => [0, 1].every(dy => !st.isFree(d.x + dx, d.y + dy)));
+    let path: number[] | null = null;
+    for (let y = 1; y < 11 && !path; y++) for (let x = 1; x < 11 && !path; x++) if (st.canBuild(x, y)) path = [x, y];
+    const p = st.placeDecor('stonepath', path![0], path![1]);
+    return { ok: !!d, blocked, pathWalkable: st.isFree(p.x, p.y), inv: { ...st.inv }, n: st.decors.length, id: d.id };
+  });
+  expect(r.ok).toBe(true);
+  expect(r.blocked).toBe(true);
+  expect(r.pathWalkable).toBe(true);
+  expect(r.n).toBe(2);
+  expect(r.inv).toEqual({});
+  await page.evaluate(() => (window as any).__pp.game.persist());
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
+  const after = await page.evaluate(() => { const st = (window as any).__pp.game.state; return st.decors.map((d: any) => d.k).sort(); });
+  expect(after).toEqual(['pavilion', 'stonepath']);
+  const back = await page.evaluate(() => { const g = (window as any).__pp.game, st = g.state, d = st.decors.find((x: any) => x.k === 'pavilion'); g.pickupDecor(d.id); return { inv: st.inv.pavilion, free: st.isFree(d.x, d.y) }; });
+  expect(back).toEqual({ inv: 1, free: true });
+});
+
+test('地圖：竹林減半、有水池（不能走）與櫻花樹', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const st = (window as any).__pp.game.state;
+    const count = (k: string) => st.props.filter((p: any) => p.kind === k).length;
+    return { bamboo: count('bamboo'), trees: count('tree'), ground: st.ground.map((g: any) => g.tex), pondFree: st.isFree(9, 6) };
+  });
+  // 1.0 地圖約 40 株竹子，現在約一半
+  expect(r.bamboo).toBeGreaterThan(10);
+  expect(r.bamboo).toBeLessThan(26);
+  expect(r.trees).toBeGreaterThanOrEqual(3);
+  expect(r.ground).toContain('mapPond');
+  expect(r.pondFree).toBe(false);
+});
+
+test('旋轉：四個視角點擊位置都對得上，轉一圈回原位，存檔記得視角', async ({ page }) => {
+  await boot(page);
+  for (let r = 0; r < 4; r++) {
+    const bad = await page.evaluate(() => {
+      const sc = (window as any).__pp.game.scene; let bad = 0;
+      for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const p = sc.tileOnScreen(x + 0.5, y + 0.5), t = sc.tileAt(p.x, p.y); if (!t || t.tx !== x || t.ty !== y) bad++; }
+      return bad;
+    });
+    expect(bad).toBe(0);
+    await page.click('#bRotR');
+    await page.waitForFunction(n => (window as any).__pp.game.scene.rot === n && !(window as any).__pp.game['rotAnim'], (r + 1) % 4, { timeout: 20_000 });
+  }
+  await page.click('#bRotL');
+  await page.waitForFunction(() => (window as any).__pp.game.scene.rot === 3 && !(window as any).__pp.game['rotAnim'], null, { timeout: 20_000 });
+  // 沒有重建場景：Sprite 數量不變；物件仍然依深度排好
+  const s = await page.evaluate(() => { const g = (window as any).__pp.game; g.renderer.render(); return { sorted: g.scene.sorter.isSorted() }; });
+  expect(s.sorted).toBe(true);
+  await page.evaluate(() => (window as any).__pp.game.persist());
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
+  expect(await page.evaluate(() => (window as any).__pp.game.scene.rot)).toBe(3);
+  await page.click('#bHome');
+  await page.waitForFunction(() => (window as any).__pp.game.scene.rot === 0 && !(window as any).__pp.game['rotAnim'], null, { timeout: 20_000 });
+});
+
+test('縮放：可以縮小到整座島放進畫面', async ({ page }) => {
+  await boot(page);
+  await page.click('#bFit');
+  const r = await page.evaluate(() => {
+    const g = (window as any).__pp.game, w = g.renderer.width, h = g.renderer.height, sc = g.scene;
+    const corners = [[0, 0], [12, 0], [0, 12], [12, 12]].map(([x, y]) => sc.tileOnScreen(x, y));
+    return { zoom: g.camera.zoom, min: g.camera.minZoom, inside: corners.every((p: any) => p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) };
+  });
+  expect(r.zoom).toBeCloseTo(r.min, 5);
+  expect(r.inside).toBe(true);
+});
+
+test('天氣：晴天、日落、月夜、銀河、雷雨都能切換，島上色調跟著變，存檔記得', async ({ page }) => {
+  const errors = await boot(page);
+  const names = await page.locator('#weather button').allTextContents();
+  for (const n of ['自動', '晴天', '日落', '月夜', '銀河', '雷雨']) expect(names.some(x => x.includes(n))).toBe(true);
+  const tints: Record<string, number> = {};
+  for (const k of ['day', 'sunset', 'moon', 'galaxy', 'storm']) {
+    await page.click('#bWeather');
+    await page.click(`#weather button[data-w=${k}]`);
+    tints[k] = await page.evaluate(() => (window as any).__pp.game.world.tint);
+  }
+  expect(new Set(Object.values(tints)).size).toBe(5);
+  const rain = await page.evaluate(() => (window as any).__pp.game.weather['rain'].filter((r: any) => r.s.visible).length);
+  expect(rain).toBeGreaterThan(50);
+  // 天空畫在島後面的 2D 畫布，已經畫好（不是空白）
+  const sky = await page.evaluate(() => { const c = document.getElementById('sky') as HTMLCanvasElement; const d = c.getContext('2d')!.getImageData(c.width / 2, 2, 1, 1).data; return { w: c.width, a: d[3] }; });
+  expect(sky.w).toBeGreaterThan(100);
+  expect(sky.a).toBe(255);
+  await page.evaluate(() => (window as any).__pp.game.persist());
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
+  expect(await page.evaluate(() => (window as any).__pp.game.weather.mode)).toBe('storm');
+  expect(errors).toEqual([]);
 });

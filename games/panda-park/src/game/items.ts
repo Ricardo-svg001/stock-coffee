@@ -82,7 +82,9 @@ export const FEEDS: Feed[] = [
  * 動物：熊貓是原版的手繪動畫；其他動物用系統 emoji（原版玩具也是 emoji），以跳動與搖擺表現走路。
  * h：世界高度（原版單位）；speed：Tile／秒；hop：走路時跳起的高度（世界像素）；faceLeft：emoji 原本面朝左。
  */
-export interface AnimalKind { k: string; n: string; e: string; p: number; h: number; speed: number; hop: number; faceLeft: boolean; desc: string }
+export interface AnimalKind { k: string; n: string; e: string; p: number; h: number; speed: number; hop: number; faceLeft: boolean; desc: string; retired?: boolean }
+/** 商店販售中的動物價格上限（以上的先下架；已經住在樂園裡的不受影響） */
+export const ANIMAL_PRICE_LIMIT = 4500;
 export const ANIMALS: AnimalKind[] = [
   { k: 'panda', n: '熊貓寶寶', e: '🐼', p: 3000, h: 0, speed: 1.15, hop: 0, faceLeft: false, desc: '會散步、啃竹筍的熊貓寶寶' },
   { k: 'chick', n: '小雞', e: '🐥', p: 300, h: 0.04, speed: 1.4, hop: 5, faceLeft: true, desc: '跑來跑去的小雞' },
@@ -100,7 +102,36 @@ export const ANIMALS: AnimalKind[] = [
   { k: 'peacock', n: '孔雀', e: '🦚', p: 6000, h: 0.085, speed: 0.8, hop: 1, faceLeft: true, desc: '會開屏的孔雀' },
   { k: 'deer', n: '小鹿', e: '🦌', p: 8000, h: 0.09, speed: 1.2, hop: 5, faceLeft: true, desc: '溫柔的小鹿' },
 ];
+for (const a of ANIMALS) if (a.p >= ANIMAL_PRICE_LIMIT) a.retired = true;
 export const ANIMAL: Record<string, AnimalKind> = Object.fromEntries(ANIMALS.map(a => [a.k, a]));
+/** 商店上架中的動物 */
+export const SHOP_ANIMALS = ANIMALS.filter(a => !a.retired);
+
+/**
+ * 建築與地景（2.0 新增，程式手繪）：
+ * fw×fh 是佔地格數（沿世界 x、y）；ground 代表貼在地面（石板路、池塘），會畫在動物下面；
+ * walk 代表動物可以走過去（石板路）。
+ */
+export type DecorCat = 'build' | 'land';
+export interface DecorKind { k: string; cat: DecorCat; n: string; e: string; p: number; fw: number; fh: number; ground?: boolean; walk?: boolean; desc: string }
+export const DECORS: DecorKind[] = [
+  { k: 'pavilion', cat: 'build', n: '涼亭', e: '⛩️', p: 2800, fw: 2, fh: 2, desc: '紅柱青瓦的四角涼亭（佔 2×2 格）' },
+  { k: 'hut', cat: 'build', n: '竹屋', e: '🛖', p: 3500, fw: 2, fh: 2, desc: '茅草屋頂的高腳竹屋（佔 2×2 格）' },
+  { k: 'paifang', cat: 'build', n: '牌樓', e: '🏮', p: 2200, fw: 2, fh: 1, desc: '掛著匾額的紅色牌樓（佔 2 格）' },
+  { k: 'stonelantern', cat: 'build', n: '石燈籠', e: '🗼', p: 600, fw: 1, fh: 1, desc: '會發光的石燈籠' },
+  { k: 'lanternpost', cat: 'build', n: '燈籠柱', e: '🏮', p: 450, fw: 1, fh: 1, desc: '掛著紅燈籠的木柱' },
+  { k: 'bench', cat: 'build', n: '長椅', e: '🪑', p: 300, fw: 1, fh: 1, desc: '木頭長椅' },
+  { k: 'parasol', cat: 'build', n: '遮陽傘桌', e: '⛱️', p: 800, fw: 1, fh: 1, desc: '有遮陽傘的小圓桌' },
+  { k: 'stonepath', cat: 'land', n: '石板路', e: '🪨', p: 40, fw: 1, fh: 1, ground: true, walk: true, desc: '鋪在草地上的石板，動物可以走' },
+  { k: 'flowerbed', cat: 'land', n: '花圃', e: '🌷', p: 150, fw: 1, fh: 1, desc: '種滿小花的木框花圃' },
+  { k: 'pond', cat: 'land', n: '小池塘', e: '🪷', p: 1200, fw: 2, fh: 2, ground: true, desc: '有荷葉的小池塘（佔 2×2 格）' },
+  { k: 'cherry', cat: 'land', n: '櫻花樹', e: '🌸', p: 900, fw: 1, fh: 1, desc: '粉紅色的櫻花樹' },
+  { k: 'maple', cat: 'land', n: '楓樹', e: '🍁', p: 900, fw: 1, fh: 1, desc: '火紅的楓樹' },
+  { k: 'bush', cat: 'land', n: '灌木', e: '🌳', p: 150, fw: 1, fh: 1, desc: '圓圓的小灌木' },
+  { k: 'boulder', cat: 'land', n: '大石頭', e: '🪨', p: 200, fw: 1, fh: 1, desc: '長了青苔的大石頭' },
+  { k: 'bamboo', cat: 'land', n: '竹子', e: '🎋', p: 120, fw: 1, fh: 1, desc: '一株竹子' },
+];
+export const DECOR: Record<string, DecorKind> = Object.fromEntries(DECORS.map(d => [d.k, d]));
 
 export const START_COINS = 30000;
 export const START_FEED = 60;

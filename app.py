@@ -336,51 +336,62 @@ def life_quality_calculator():
     return resp
 
 
+PANDA_NEXT_DIR = ROOT / "static" / "panda-next"
+
+
 @gateway.get("/panda")
 @gateway.get("/panda/")
 def panda_park():
-    """熊貓樂園：畫圈召喚熊貓寶寶的治癒系小遊戲（單一 HTML，Canvas 繪製、WebAudio 背景音樂）。"""
-    html = (ROOT / "static" / "panda.html").read_text(encoding="utf-8")
+    """熊貓樂園 2.0（PixiJS／WebGL 2.5D 版）。建置結果在 static/panda-next/，原始碼在 games/panda-park/。"""
+    index = PANDA_NEXT_DIR / "index.html"
+    if not index.is_file():
+        return panda_classic()
+    html = index.read_text(encoding="utf-8")
     canonical = PUBLIC_ORIGIN + "/panda"
     head = (
-        '<meta name="description" content="熊貓樂園：在竹林草地上畫圈召喚熊貓寶寶，買玩具、倒飼料照顧牠們，搭配三首 lofi 背景音樂與陪伴計時。">\n'
+        '<meta name="description" content="熊貓樂園：在竹林小島上養熊貓寶寶和小動物，倒飼料、買玩具、蓋涼亭竹屋、種櫻花挖池塘，可旋轉縮放島嶼，有晴天、日落、月夜、銀河、雷雨天氣與 lofi 背景音樂。">\n'
         f'<link rel="canonical" href="{canonical}">\n'
         '<meta property="og:title" content="熊貓樂園｜Stock Coffee">\n'
         f'<meta property="og:url" content="{canonical}">\n'
     )
-    html = html.replace("<title>熊貓樂園</title>", "<title>熊貓樂園｜Stock Coffee</title>\n" + head, 1)
-    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    html = html.replace("<title>熊貓樂園 2.0</title>", "<title>熊貓樂園｜Stock Coffee</title>\n" + head, 1)
     resp = Response(html, mimetype="text/html; charset=utf-8")
-    # 每次進入都重新下載，不讓瀏覽器或 bfcache 沿用舊頁面與舊畫布
+    # 頁面每次都抓最新版；它引用的程式檔名帶雜湊，新版一定是新檔名，不會新舊混用
     resp.headers["Cache-Control"] = "no-store, max-age=0"
     return resp
 
 
-PANDA_NEXT_DIR = ROOT / "static" / "panda-next"
+@gateway.get("/panda/assets/<path:name>")
+def panda_asset(name):
+    resp = send_from_directory(PANDA_NEXT_DIR / "assets", name, max_age=31536000)
+    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
 
 
 @gateway.get("/panda/next")
-def panda_next_slash():
-    return redirect("/panda/next/", code=301)
-
-
 @gateway.get("/panda/next/")
-def panda_next():
-    """熊貓樂園 2.0（PixiJS／WebGL 2.5D 版）測試版。建置結果在 static/panda-next/，原始碼在 games/panda-park/。"""
-    index = PANDA_NEXT_DIR / "index.html"
-    if not index.is_file():
-        return Response("熊貓樂園 2.0 尚未建置", status=404, mimetype="text/plain; charset=utf-8")
-    resp = Response(index.read_text(encoding="utf-8"), mimetype="text/html; charset=utf-8")
-    # 頁面每次都抓最新版；它引用的程式檔名帶雜湊，新版一定是新檔名，不會新舊混用
+def panda_next_moved():
+    """2.0 測試期間的網址，正式上線後導回 /panda。"""
+    return redirect("/panda", code=301)
+
+
+@gateway.get("/panda/classic")
+@gateway.get("/panda/classic/")
+def panda_classic():
+    """原版熊貓樂園（1.0，單一 HTML Canvas 版）保留在這裡，存檔與 2.0 分開。"""
+    html = (ROOT / "static" / "panda.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/panda/classic"
+    head = (
+        '<meta name="description" content="原版熊貓樂園：畫圈召喚熊貓寶寶，買玩具、倒飼料照顧牠們。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="熊貓樂園 原版｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>熊貓樂園</title>", "<title>熊貓樂園 原版｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/panda" class="home-link">← 熊貓樂園 2.0</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    # 每次進入都重新下載，不讓瀏覽器或 bfcache 沿用舊頁面與舊畫布
     resp.headers["Cache-Control"] = "no-store, max-age=0"
-    resp.headers["X-Robots-Tag"] = "noindex"
-    return resp
-
-
-@gateway.get("/panda/next/assets/<path:name>")
-def panda_next_asset(name):
-    resp = send_from_directory(PANDA_NEXT_DIR / "assets", name, max_age=31536000)
-    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return resp
 
 

@@ -7,19 +7,20 @@ import { z } from 'zod';
  *
  * 格式版本：
  *  v1（MVP）：只有攝影機與熊貓位置 → 讀取時自動轉成 v2（保留熊貓，金幣給起始值）
- *  v2：金幣、飼料、糧食槽、儲藏室、場上玩具、動物
+ *  v2：金幣、飼料、糧食槽、儲藏室、場上玩具、動物（之後新增的欄位都是選填：建築地景 decor、視角旋轉 rot、天氣 weather，舊存檔照常讀取）
  */
 export const SAVE_KEY = 'pandaPark2.v1';
 
-const Camera = z.object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().min(0.1).max(5) });
+const Camera = z.object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().min(0.1).max(5), rot: z.number().int().min(0).max(3).optional() });
 const V1 = z.object({ v: z.literal(1), camera: Camera, panda: z.object({ x: z.number().finite(), y: z.number().finite() }), playTime: z.number().min(0), t: z.number() });
 const World = z.object({
   coins: z.number().min(0).finite(), feed: z.number().min(0).finite(), trough: z.number().min(0).finite(),
   inv: z.record(z.string(), z.number().int().min(0)), playTime: z.number().min(0),
   toys: z.array(z.object({ k: z.string(), x: z.number().int(), y: z.number().int() })).max(400),
+  decor: z.array(z.object({ k: z.string(), x: z.number().int(), y: z.number().int() })).max(400).optional(),
   animals: z.array(z.object({ kind: z.string(), name: z.string().max(20), x: z.number().finite(), y: z.number().finite(), sat: z.number().min(0).max(100), size: z.number().min(0.5).max(1.5) })).max(60),
 });
-const V2 = z.object({ v: z.literal(2), camera: Camera, world: World, t: z.number() });
+const V2 = z.object({ v: z.literal(2), camera: Camera, world: World, weather: z.string().max(20).optional(), t: z.number() });
 export type WorldSave = z.infer<typeof World>;
 export type SaveData = z.infer<typeof V2>;
 
