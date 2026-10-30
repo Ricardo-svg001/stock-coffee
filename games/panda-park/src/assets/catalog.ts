@@ -1,0 +1,71 @@
+import { AssetManager } from './AssetManager';
+import { drawBamboo, drawFlowers, drawRock, drawShoot, drawTuft } from '../art/plants';
+import { drawPanda, drawPandaShadow, Eyes } from '../art/panda';
+import { drawEdge, drawGrassTile } from '../art/terrain';
+import { LEGACY_UNIT, SLAB_DEPTH, TILE_H, TILE_W } from '../world/iso';
+
+export const GRASS_VARIANTS = 6;
+export const BAMBOO_VARIANTS = 6;
+export const BAMBOO_HEIGHTS = [0.38, 0.35, 0.32, 0.29, 0.26, 0.23];
+export const WALK_FRAMES = 12;
+export const SIT_FRAMES = 8;
+/** 熊貓在原版的大小係數（PANDA_H × size） */
+const PANDA_HEIGHT_LEGACY = 0.125 * 0.72;
+
+/** 每個步驟是一批精靈；回傳步驟清單讓開場可以逐步更新進度條 */
+export function buildCatalog(am: AssetManager): { label: string; run: () => void }[] {
+  const S = am.scale, k = LEGACY_UNIT * S;           // 原版繪圖的 k（每原版單位多少貼圖像素）
+  const tw = TILE_W * S, th = TILE_H * S, bleed = 1.5;
+  const steps: { label: string; run: () => void }[] = [];
+
+  steps.push({ label: '鋪草地…', run: () => {
+    for (let i = 0; i < GRASS_VARIANTS; i++) {
+      am.add({ name: `grass${i}`, w: tw + 8, h: th + 8, ax: (tw + 8) / 2, ay: (th + 8) / 2, trim: false,
+        draw: c => drawGrassTile(c, tw, th, 100 + i * 17, bleed, { flowers: i % 3, pebbles: (i + 1) % 3 }) });
+    }
+    const dep = SLAB_DEPTH * S;
+    for (const side of ['L', 'R'] as const) {
+      am.add({ name: `edge${side}`, w: tw + 8, h: th / 2 + dep + 8, ax: (tw + 8) / 2, ay: 4, trim: false,
+        draw: c => drawEdge(c, tw, th, dep, side, side === "L" ? 7 : 9) });
+    }
+  } });
+
+  steps.push({ label: '種竹子…', run: () => {
+    for (let i = 0; i < BAMBOO_VARIANTS; i++) {
+      const h = BAMBOO_HEIGHTS[i], W = 0.2 * k, H = (h + 0.07) * k;
+      am.add({ name: `bamboo${i}`, w: W, h: H, ax: W / 2, ay: H - 0.03 * k,
+        draw: c => drawBamboo(c, k, { h, bend: (i % 2 ? 1 : -1) * (0.012 + i * 0.003), seed: 100 + i }) });
+    }
+    for (let i = 0; i < 3; i++) {
+      const W = 0.12 * k, H = 0.16 * k;
+      am.add({ name: `sapling${i}`, w: W, h: H, ax: W / 2, ay: H - 0.03 * k,
+        draw: c => drawBamboo(c, k, { h: 0.08 + i * 0.025, bend: 0.004, seed: 200 + i, thick: 0.007 }) });
+    }
+  } });
+
+  steps.push({ label: '擺石頭和小花…', run: () => {
+    const small = (name: string, ww: number, hh: number, draw: (c: CanvasRenderingContext2D) => void) =>
+      am.add({ name, w: ww * k, h: hh * k, ax: (ww * k) / 2, ay: hh * k * 0.7, draw });
+    small('rock0', 0.05, 0.04, c => drawRock(c, k, { r: 0.012 }));
+    small('rock1', 0.06, 0.04, c => drawRock(c, k, { r: 0.014, two: true, col: '#bdb6ae' }));
+    for (let i = 0; i < 3; i++) small(`flower${i}`, 0.05, 0.04, c => drawFlowers(c, k, { seed: 400 + i, n: 4 + i }));
+    for (let i = 0; i < 3; i++) small(`tuft${i}`, 0.03, 0.04, c => drawTuft(c, k, { seed: 500 + i, n: 6 + i * 2, h: 0.014 + i * 0.004 }));
+    for (let i = 0; i < 2; i++) small(`shoot${i}`, 0.03, 0.05, c => drawShoot(c, k, { h: 0.024 + i * 0.006 }));
+  } });
+
+  steps.push({ label: '叫醒熊貓寶寶…', run: () => {
+    // 原版熊貓高 110 繪製單位 → 換算成貼圖像素
+    const unit = (PANDA_HEIGHT_LEGACY * LEGACY_UNIT * S) / 110;
+    const W = 170 * unit, H = 150 * unit;
+    const frame = (name: string, pose: 'walk' | 'sit', t: number, eyes: Eyes) =>
+      am.add({ name, w: W, h: H, ax: 85 * unit, ay: 140 * unit, grade: [1.06, 1.04],
+        draw: c => { c.scale(unit, unit); drawPanda(c, pose, t, eyes); } });
+    for (let i = 0; i < WALK_FRAMES; i++) frame(`walk${i}`, 'walk', i / WALK_FRAMES, 'open');
+    for (let i = 0; i < SIT_FRAMES; i++) frame(`sit${i}`, 'sit', i / SIT_FRAMES, 'open');
+    frame('sitBlink', 'sit', 0, 'blink');
+    const sw = 40 * unit, sh = 14 * unit;
+    am.add({ name: 'pandaShadow', w: sw * 2 + 4, h: sh * 2 + 4, ax: sw + 2, ay: sh + 2, grade: null,
+      draw: c => drawPandaShadow(c, sw, sh) });
+  } });
+  return steps;
+}

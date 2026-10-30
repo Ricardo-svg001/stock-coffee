@@ -1,0 +1,22 @@
+{
+  "name": "panda-park",
+  "private": true,
+  "version": "2.0.0-mvp.1",
+  "type": "module",
+  "description": "熊貓樂園 2.0：PixiJS + TypeScript 的 2.5D 等角視角版本",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "pixi.js": "8.21.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.4"
+  }
+}

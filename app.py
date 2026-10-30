@@ -356,6 +356,34 @@ def panda_park():
     return resp
 
 
+PANDA_NEXT_DIR = ROOT / "static" / "panda-next"
+
+
+@gateway.get("/panda/next")
+def panda_next_slash():
+    return redirect("/panda/next/", code=301)
+
+
+@gateway.get("/panda/next/")
+def panda_next():
+    """熊貓樂園 2.0（PixiJS／WebGL 2.5D 版）測試版。建置結果在 static/panda-next/，原始碼在 games/panda-park/。"""
+    index = PANDA_NEXT_DIR / "index.html"
+    if not index.is_file():
+        return Response("熊貓樂園 2.0 尚未建置", status=404, mimetype="text/plain; charset=utf-8")
+    resp = Response(index.read_text(encoding="utf-8"), mimetype="text/html; charset=utf-8")
+    # 頁面每次都抓最新版；它引用的程式檔名帶雜湊，新版一定是新檔名，不會新舊混用
+    resp.headers["Cache-Control"] = "no-store, max-age=0"
+    resp.headers["X-Robots-Tag"] = "noindex"
+    return resp
+
+
+@gateway.get("/panda/next/assets/<path:name>")
+def panda_next_asset(name):
+    resp = send_from_directory(PANDA_NEXT_DIR / "assets", name, max_age=31536000)
+    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
+
+
 @gateway.get("/daytrade")
 @gateway.get("/daytrade/")
 def daytrade_simulator():

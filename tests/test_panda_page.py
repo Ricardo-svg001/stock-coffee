@@ -120,3 +120,29 @@ def test_panda_ground_reuses_canvases_and_limits_retries():
     assert "GQ.attempts>=4" in html
     # iPhone／觸控裝置像素倍率上限 2
     assert "if(IS_IOS||IS_TOUCH)return Math.min(d,2);" in html
+
+
+def test_panda_next_serves_built_game_without_cache():
+    resp = _get("/panda/next/")
+    assert resp.status_code == 200
+    assert resp.headers["Cache-Control"] == "no-store, max-age=0"
+    assert resp.headers.get("X-Robots-Tag") == "noindex"
+    html = resp.get_data(as_text=True)
+    assert "<title>熊貓樂園 2.0</title>" in html
+    assert 'src="/panda/next/assets/index-' in html
+    assert _get("/panda/next").status_code == 301
+
+
+def test_panda_next_assets_are_hashed_and_long_cached():
+    assets = gateway.ROOT / "static" / "panda-next" / "assets"
+    name = next(p.name for p in assets.glob("index-*.js"))
+    resp = _get(f"/panda/next/assets/{name}")
+    assert resp.status_code == 200
+    assert resp.headers["Cache-Control"] == "public, max-age=31536000, immutable"
+
+
+def test_panda_classic_is_kept_as_reference():
+    ref = gateway.ROOT / "games" / "panda-park" / "reference" / "panda-classic.html"
+    assert ref.is_file() and "熊貓樂園" in ref.read_text(encoding="utf-8")
+    # /panda 在 2.0 功能追上之前維持原版
+    assert '<canvas id="c"></canvas>' in _get("/panda").get_data(as_text=True)
