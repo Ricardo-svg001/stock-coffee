@@ -86,7 +86,7 @@ test('遮擋：物件依落地點深度排序，熊貓前後關係正確', async
 });
 
 test('連續拖曳與縮放 500 次：記憶體與貼圖數不持續成長', async ({ page }, info) => {
-  test.setTimeout(900_000);   // 軟體模擬的 WebGL 繪製大畫面很慢
+  test.setTimeout(1_800_000);   // 軟體模擬的 WebGL 繪製大畫面很慢（桌面尺寸加上建築後更慢）
   const errors = await boot(page);
   const vp = page.viewportSize()!, cx = vp.width / 2, cy = vp.height / 2;
   const before = await sceneCounts(page), heap0 = await heapAfterGc(page);
