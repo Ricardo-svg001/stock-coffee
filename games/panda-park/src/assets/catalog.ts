@@ -1,6 +1,8 @@
 import { AssetManager } from './AssetManager';
 import { drawBamboo, drawFlowers, drawRock, drawShoot, drawTuft } from '../art/plants';
 import { drawPanda, drawPandaShadow, Eyes } from '../art/panda';
+import { drawBubble, drawCoin, drawEmoji, drawHeart, drawRing, drawTrough, EMOJI_FONT, TROUGH_LEVELS } from '../art/props';
+import { ANIMALS, ITEMS } from '../game/items';
 import { drawEdge, drawGrassTile } from '../art/terrain';
 import { LEGACY_UNIT, SLAB_DEPTH, TILE_H, TILE_W } from '../world/iso';
 
@@ -9,6 +11,7 @@ export const BAMBOO_VARIANTS = 6;
 export const BAMBOO_HEIGHTS = [0.38, 0.35, 0.32, 0.29, 0.26, 0.23];
 export const WALK_FRAMES = 12;
 export const SIT_FRAMES = 8;
+export const EAT_FRAMES = 8;
 /** 熊貓在原版的大小係數（PANDA_H × size） */
 const PANDA_HEIGHT_LEGACY = 0.125 * 0.72;
 
@@ -57,15 +60,41 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
     // 原版熊貓高 110 繪製單位 → 換算成貼圖像素
     const unit = (PANDA_HEIGHT_LEGACY * LEGACY_UNIT * S) / 110;
     const W = 170 * unit, H = 150 * unit;
-    const frame = (name: string, pose: 'walk' | 'sit', t: number, eyes: Eyes) =>
+    const frame = (name: string, pose: 'walk' | 'sit' | 'eat', t: number, eyes: Eyes) =>
       am.add({ name, w: W, h: H, ax: 85 * unit, ay: 140 * unit, grade: [1.06, 1.04],
         draw: c => { c.scale(unit, unit); drawPanda(c, pose, t, eyes); } });
     for (let i = 0; i < WALK_FRAMES; i++) frame(`walk${i}`, 'walk', i / WALK_FRAMES, 'open');
     for (let i = 0; i < SIT_FRAMES; i++) frame(`sit${i}`, 'sit', i / SIT_FRAMES, 'open');
     frame('sitBlink', 'sit', 0, 'blink');
+    for (let i = 0; i < EAT_FRAMES; i++) frame(`eat${i}`, 'eat', i / EAT_FRAMES, i >= EAT_FRAMES / 2 ? 'happy' : 'open');
     const sw = 40 * unit, sh = 14 * unit;
     am.add({ name: 'pandaShadow', w: sw * 2 + 4, h: sh * 2 + 4, ax: sw + 2, ay: sh + 2, grade: null,
       draw: c => drawPandaShadow(c, sw, sh) });
+  } });
+  steps.push({ label: '擺好糧食槽…', run: () => {
+    const W = 0.14 * k, H = 0.1 * k;
+    TROUGH_LEVELS.forEach((lv, i) => am.add({ name: `trough${i}`, w: W, h: H, ax: W / 2, ay: H - 0.02 * k, draw: c => drawTrough(c, k, lv) }));
+    // 小圖示：愛心、金幣、肚子餓泡泡、選取光圈（尺寸是世界像素 × S）
+    am.add({ name: 'heart', w: 24 * S, h: 24 * S, ax: 12 * S, ay: 12 * S, grade: null, draw: c => drawHeart(c, 9 * S) });
+    am.add({ name: 'coin', w: 24 * S, h: 24 * S, ax: 12 * S, ay: 12 * S, grade: null, draw: c => drawCoin(c, 9 * S) });
+    for (const crit of [false, true]) am.add({ name: crit ? 'bubbleCrit' : 'bubble', w: 36 * S, h: 40 * S, ax: 18 * S, ay: 38 * S, grade: null,
+      draw: c => drawBubble(c, 34 * S, crit, EMOJI_FONT) });
+    am.add({ name: 'ring', w: 70 * S, h: 38 * S, ax: 35 * S, ay: 19 * S, grade: null, trim: false, draw: c => drawRing(c, 32 * S, 16 * S, 2.2 * S) });
+  } });
+
+  steps.push({ label: '準備玩具…', run: () => {
+    for (const it of ITEMS) {
+      const px = Math.max(24, Math.round(it.h * k * 1.05));
+      am.add({ name: `toy_${it.k}`, w: px * 1.7, h: px * 1.7, ax: px * 0.85, ay: px * 1.45, anchor: 'bottom', draw: c => drawEmoji(c, it.e, px) });
+    }
+  } });
+
+  steps.push({ label: '叫來其他動物…', run: () => {
+    for (const a of ANIMALS) {
+      if (a.k === 'panda') continue;
+      const px = Math.max(24, Math.round(a.h * k * 1.05));
+      am.add({ name: `animal_${a.k}`, w: px * 1.7, h: px * 1.7, ax: px * 0.85, ay: px * 1.45, anchor: 'bottom', draw: c => drawEmoji(c, a.e, px) });
+    }
   } });
   return steps;
 }

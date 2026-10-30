@@ -1,7 +1,7 @@
 {
   "name": "panda-park",
   "private": true,
-  "version": "2.0.0-mvp.1",
+  "version": "2.0.0-alpha.2",
   "type": "module",
   "description": "熊貓樂園 2.0：PixiJS + TypeScript 的 2.5D 等角視角版本",
   "scripts": {
