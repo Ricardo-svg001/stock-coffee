@@ -18,4 +18,6 @@ async function start() {
     txt.textContent = /webgl/i.test(String(e)) ? '這個瀏覽器無法使用 WebGL，請改用 Safari 或 Chrome 最新版' : '載入失敗，請重新整理頁面';
   }
 }
-start();
+// 存檔存在瀏覽器裡、每個網址各一份：www 進來的先導到正式網址，避免同一個人有兩份進度
+if (/^www\.stock-coffee\.com$/i.test(location.hostname)) location.replace(`https://stock-coffee.com${location.pathname}${location.search}`);
+else start();

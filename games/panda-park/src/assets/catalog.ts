@@ -4,6 +4,8 @@ import { drawPanda, drawPandaShadow, Eyes } from '../art/panda';
 import { drawBubble, drawCoin, drawEmoji, drawHeart, drawRing, drawTrough, EMOJI_FONT, TROUGH_LEVELS } from '../art/props';
 import { ANIMALS, ITEMS } from '../game/items';
 import { drawEdge, drawGrassTile } from '../art/terrain';
+import { drawBench, drawFlowerbed, drawHut, drawLanternPost, drawPaifang, drawParasol, drawPavilion, drawStoneLantern } from '../art/buildings';
+import { drawBush, drawCattail, drawCherry, drawPond, drawStonePath, MAPLE } from '../art/scenery';
 import { LEGACY_UNIT, SLAB_DEPTH, TILE_H, TILE_W } from '../world/iso';
 
 export const GRASS_VARIANTS = 6;
@@ -44,6 +46,39 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
       am.add({ name: `sapling${i}`, w: W, h: H, ax: W / 2, ay: H - 0.03 * k,
         draw: c => drawBamboo(c, k, { h: 0.08 + i * 0.025, bend: 0.004, seed: 200 + i, thick: 0.007 }) });
     }
+  } });
+
+  steps.push({ label: '蓋涼亭和竹屋…', run: () => {
+    // 建築：尺寸是世界像素 × S，落地點（佔地中心）在 (ax, ay)
+    const b = (name: string, w: number, h: number, ay: number, draw: (c: CanvasRenderingContext2D) => void) =>
+      am.add({ name, w: w * S, h: h * S, ax: (w * S) / 2, ay: ay * S, grade: [1.06, 1.04], draw });
+    b('decor_pavilion', 640, 320, 235, c => drawPavilion(c, S));
+    b('decor_hut', 580, 290, 210, c => drawHut(c, S));
+    b('decor_paifang', 260, 250, 195, c => drawPaifang(c, S));
+    b('decor_stonelantern', 90, 120, 100, c => drawStoneLantern(c, S));
+    b('decor_lanternpost', 130, 160, 140, c => drawLanternPost(c, S));
+    b('decor_bench', 130, 70, 52, c => drawBench(c, S));
+    b('decor_parasol', 150, 160, 130, c => drawParasol(c, S));
+    b('decor_flowerbed', 130, 90, 50, c => drawFlowerbed(c, S, k * 0.75, (cc, kk, seed) => drawFlowers(cc, kk, { seed, n: 3 })));
+  } });
+
+  steps.push({ label: '挖池塘、種櫻花…', run: () => {
+    const g = (name: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) =>
+      am.add({ name, w: w * S, h: h * S, ax: (w * S) / 2, ay: (h * S) / 2, trim: false, draw });
+    g('decor_pond', 200, 104, c => drawPond(c, S, 0.95, 31, 4));
+    g('mapPond', 290, 150, c => drawPond(c, S, 1.42, 47, 7));
+    g('decor_stonepath', 136, 72, c => drawStonePath(c, S, 12));
+    const tree = (name: string, h: number, seed: number, maple: boolean) => {
+      const W = (h / 0.27) * 0.34 * k, H = (h / 0.27) * 0.33 * k;
+      am.add({ name, w: W, h: H, ax: W / 2, ay: H - (h / 0.27) * 0.02 * k, draw: c => drawCherry(c, k, { h, seed, pal: maple ? MAPLE : undefined }) });
+    };
+    tree('decor_cherry', 0.2, 5, false);
+    tree('decor_maple', 0.2, 9, true);
+    const small = (name: string, ww: number, hh: number, ay: number, draw: (c: CanvasRenderingContext2D) => void) =>
+      am.add({ name, w: ww * k, h: hh * k, ax: (ww * k) / 2, ay: ay * k, draw });
+    small('decor_bush', 0.1, 0.08, 0.06, c => drawBush(c, k, { r: 0.035, seed: 61 }));
+    small('decor_boulder', 0.1, 0.07, 0.05, c => drawRock(c, k, { r: 0.028, two: true, col: '#b7b3a6' }));
+    for (let i = 0; i < 3; i++) small(`cattail${i}`, 0.07, 0.11, 0.1, c => drawCattail(c, k, { seed: 300 + i, n: 3 + i }));
   } });
 
   steps.push({ label: '擺石頭和小花…', run: () => {

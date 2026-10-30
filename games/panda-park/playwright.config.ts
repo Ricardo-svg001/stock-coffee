@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// 測試對象是網站提供的 /panda/next/（先啟動網站，或用 PP_BASE_URL 指定）。
+// 測試對象是網站提供的 /panda（先啟動網站，或用 PP_BASE_URL 指定）。
 // 注意：這裡是 Chromium 模擬，WebGL 由 CPU 軟體渲染，FPS 不代表 iPhone 實機效能。
 export default defineConfig({
   testDir: './tests',

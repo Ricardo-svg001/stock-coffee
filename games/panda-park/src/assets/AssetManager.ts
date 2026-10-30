@@ -22,7 +22,8 @@ export interface SpriteSpec {
   anchor?: 'bottom';
 }
 
-interface Page { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; shelfY: number; shelfH: number; x: number; source?: CanvasSource }
+interface Seg { x: number; y: number; w: number }
+interface Page { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; sky: Seg[]; source?: CanvasSource }
 
 const PAGE = 2048, PAD = 2;
 
@@ -41,7 +42,7 @@ export class AssetManager {
     canvas.width = PAGE; canvas.height = PAGE;
     const ctx = canvas.getContext('2d', { willReadFrequently: false });
     if (!ctx) throw new Error('無法建立貼圖畫布（記憶體不足）');
-    const p: Page = { canvas, ctx, shelfY: 0, shelfH: 0, x: 0 };
+    const p: Page = { canvas, ctx, sky: [{ x: 0, y: 0, w: PAGE }] };
     this.pages.push(p);
     return p;
   }
@@ -69,14 +70,45 @@ export class AssetManager {
     x.putImageData(img, 0, 0);
 
     const fw = x1 - x0 + 1, fh = y1 - y0 + 1;
-    let page = this.pages[this.pages.length - 1] ?? this.newPage();
-    if (page.x + fw + PAD > PAGE) { page.shelfY += page.shelfH + PAD; page.x = 0; page.shelfH = 0; }
-    if (page.shelfY + fh + PAD > PAGE) page = this.newPage();
     if (fw + PAD > PAGE || fh + PAD > PAGE) throw new Error(`精靈 ${spec.name} 太大`);
-    page.ctx.drawImage(sc, x0, y0, fw, fh, page.x, page.shelfY, fw, fh);
+    const { page, x: px, y: py } = this.slot(fw + PAD, fh + PAD);
+    page.ctx.drawImage(sc, x0, y0, fw, fh, px, py, fw, fh);
     const ax = spec.anchor === 'bottom' ? fw / 2 : spec.ax - x0, ay = spec.anchor === 'bottom' ? fh * 0.97 : spec.ay - y0;
-    this.frames.set(spec.name, { page: this.pages.indexOf(page), x: page.x, y: page.shelfY, w: fw, h: fh, ax, ay });
-    page.x += fw + PAD; page.shelfH = Math.max(page.shelfH, fh);
+    this.frames.set(spec.name, { page: this.pages.indexOf(page), x: px, y: py, w: fw, h: fh, ax, ay });
+  }
+
+  /**
+   * 找位置（Skyline 裝箱）：每頁記錄目前「天際線」，在所有頁面中找最低、最靠左放得下的位置；
+   * 小圖會塞進高圖旁邊的空隙。都放不下才開新頁（每頁 16MB，越少越好）。
+   */
+  private slot(w: number, h: number): { page: Page; x: number; y: number } {
+    let best: { page: Page; i: number; x: number; y: number } | null = null;
+    for (const page of this.pages) {
+      const sky = page.sky;
+      for (let i = 0; i < sky.length; i++) {
+        const x = sky[i].x; if (x + w > PAGE) break;
+        let y = 0, rest = w;
+        for (let j = i; rest > 0 && j < sky.length; j++) { y = Math.max(y, sky[j].y); rest -= sky[j].w; }
+        if (y + h > PAGE) continue;
+        if (!best || y < best.y || (y === best.y && best.page === page && x < best.x)) best = { page, i, x, y };
+      }
+      if (best) break;   // 前面的頁面放得下就不用後面的頁面
+    }
+    if (!best) { const page = this.newPage(); best = { page, i: 0, x: 0, y: 0 }; }
+    // 更新天際線：新段落蓋掉 [x, x+w)
+    const sky = best.page.sky, nx = best.x, nEnd = nx + w, out: Seg[] = [];
+    for (const s of sky) {
+      const e = s.x + s.w;
+      if (e <= nx || s.x >= nEnd) { out.push(s); continue; }
+      if (s.x < nx) out.push({ x: s.x, y: s.y, w: nx - s.x });
+      if (e > nEnd) out.push({ x: nEnd, y: s.y, w: e - nEnd });
+    }
+    out.push({ x: nx, y: best.y + h, w });
+    out.sort((a, b) => a.x - b.x);
+    const merged: Seg[] = [];
+    for (const s of out) { const l = merged[merged.length - 1]; if (l && l.y === s.y && l.x + l.w === s.x) l.w += s.w; else merged.push({ ...s }); }
+    best.page.sky = merged;
+    return { page: best.page, x: best.x, y: best.y };
   }
 
   /** 全部畫完：建立 GPU 貼圖，釋放暫存畫布 */
