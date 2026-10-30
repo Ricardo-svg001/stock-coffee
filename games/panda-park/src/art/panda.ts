@@ -32,7 +32,7 @@ function sole(c: Ctx, x: number, y: number, s: number) {
   for (const d of [-0.45, 0, 0.45]) { c.beginPath(); c.arc(x + d * s, y - s * 0.42 + Math.abs(d) * s * 0.18, s * 0.17, 0, TAU); c.fill(); }
 }
 
-function pandaHead(c: Ctx, cx: number, cy: number, r: number, turn: number, eyes: Eyes, seed: number) {
+function pandaHead(c: Ctx, cx: number, cy: number, r: number, turn: number, eyes: Eyes, seed: number, mouth: 'smile' | 'open' = 'smile') {
   for (const s of [-1, 1]) {
     const far = s * turn < 0, k = far ? 1 - Math.abs(turn) * 0.25 : 1;
     const ex = cx + s * r * 0.72 * (1 - s * turn * 0.18) + turn * r * 0.1, ey = cy - r * 0.7;
@@ -83,12 +83,17 @@ function pandaHead(c: Ctx, cx: number, cy: number, r: number, turn: number, eyes
   c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(nx - r * 0.03, ny - r * 0.03, r * 0.025, r * 0.014, 0, 0, TAU); c.fill();
   c.strokeStyle = '#4a3f4a'; c.lineWidth = r * 0.035; c.lineCap = 'round';
   c.beginPath(); c.moveTo(nx, ny + r * 0.07); c.lineTo(nx, ny + r * 0.1); c.stroke();
-  c.beginPath(); c.arc(nx - r * 0.06, ny + r * 0.1, r * 0.06, 0.1, Math.PI - 0.3); c.stroke();
-  c.beginPath(); c.arc(nx + r * 0.06, ny + r * 0.1, r * 0.06, 0.3, Math.PI - 0.1); c.stroke();
+  if (mouth === 'open') {
+    c.fillStyle = '#a8505c'; c.beginPath(); c.ellipse(nx, ny + r * 0.17, r * 0.06, r * 0.055, 0, 0, TAU); c.fill();
+    c.fillStyle = '#ff9aa8'; c.beginPath(); c.ellipse(nx, ny + r * 0.19, r * 0.035, r * 0.025, 0, 0, TAU); c.fill();
+  } else {
+    c.beginPath(); c.arc(nx - r * 0.06, ny + r * 0.1, r * 0.06, 0.1, Math.PI - 0.3); c.stroke();
+    c.beginPath(); c.arc(nx + r * 0.06, ny + r * 0.1, r * 0.06, 0.3, Math.PI - 0.1); c.stroke();
+  }
 }
 
 /** t：動作循環 0–1 */
-export function drawPanda(c: Ctx, pose: 'walk' | 'sit', t: number, eyes: Eyes) {
+export function drawPanda(c: Ctx, pose: 'walk' | 'sit' | 'eat', t: number, eyes: Eyes) {
   const p = t * TAU;
   if (pose === 'walk') {
     const bob = -(1 - Math.cos(2 * p)) * 0.9;
@@ -109,7 +114,8 @@ export function drawPanda(c: Ctx, pose: 'walk' | 'sit', t: number, eyes: Eyes) {
     leg(16, 0, false); leg(-19, Math.PI, false);
     pandaHead(c, 25, -41 + bob * 1.3, 25, 0.5, eyes, 3);
   } else {
-    const br = 1 + 0.014 * Math.sin(p);
+    const br = 1 + 0.014 * Math.sin(p), eat = pose === 'eat';
+    const chew = eat ? Math.sin(p * 2) : 0, hb = eat ? chew * 1.1 : 0;
     whiteBall(c, 0, -29, 28, 28 * br);
     fur(c, 0, -29, 28, 28 * br, Math.PI * 0.55, Math.PI * 2.45, 60, 2.6, 11);
     const bg = c.createRadialGradient(3, -23, 1, 2, -22, 19);
@@ -118,8 +124,23 @@ export function drawPanda(c: Ctx, pose: 'walk' | 'sit', t: number, eyes: Eyes) {
     c.save(); c.beginPath(); c.ellipse(0, -29, 27, 28 * br, 0, 0, TAU); c.clip();
     c.fillStyle = PB; c.beginPath(); c.ellipse(0, -50, 27, 9, 0, 0, TAU); c.fill(); c.restore();
     for (const s of [-1, 1]) { capsule(c, s * 17, -15, s * 21, -7, 15, false); sole(c, s * 21, -8, 7.2); }
-    for (const s of [-1, 1]) { capsule(c, s * 20, -45, s * 14, -31, 13.5, false); ball(c, s * 13, -29, 7.6, 7, PB2, 0.25, 0.35); }
-    pandaHead(c, 0, -66, 29, 0, eyes, 5);
+    if (!eat) {
+      for (const s of [-1, 1]) { capsule(c, s * 20, -45, s * 14, -31, 13.5, false); ball(c, s * 13, -29, 7.6, 7, PB2, 0.25, 0.35); }
+      pandaHead(c, 0, -66, 29, 0, eyes, 5);
+    } else {
+      // 啃竹筍：頭隨咀嚼上下動，雙手捧著竹筍（照原版）
+      pandaHead(c, 0, -66 + hb, 29, 0, eyes, 5, chew > 0 ? 'open' : 'smile');
+      c.save(); c.translate(0, -38 + hb * 0.6); c.rotate(-0.12 + chew * 0.04);
+      const H = 26, W = 11, g = c.createLinearGradient(-W / 2, 0, W / 2, 0);
+      g.addColorStop(0, '#f2cb86'); g.addColorStop(0.5, '#d59c55'); g.addColorStop(1, '#9a6634');
+      c.fillStyle = g; c.beginPath(); c.moveTo(-W / 2, 8); c.quadraticCurveTo(-W * 0.6, -H * 0.35, 0, -H * 0.55);
+      c.quadraticCurveTo(W * 0.6, -H * 0.35, W / 2, 8); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(120,70,30,.55)'; c.lineWidth = 0.9;
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-W * 0.5 + i, 4 - i * 6); c.quadraticCurveTo(0, -2 - i * 6, W * 0.5 - i, 4 - i * 6); c.stroke(); }
+      c.fillStyle = '#a5c45a'; c.beginPath(); c.moveTo(-2, -H * 0.48); c.quadraticCurveTo(0, -H * 0.62, 2, -H * 0.48); c.fill();
+      c.restore();
+      for (const s of [-1, 1]) { capsule(c, s * 20, -45, s * 9, -36 + hb * 0.5, 13, false); ball(c, s * 7.5, -36 + hb * 0.5, 7.2, 6.6, PB2, 0.25, 0.35); }
+    }
   }
 }
 

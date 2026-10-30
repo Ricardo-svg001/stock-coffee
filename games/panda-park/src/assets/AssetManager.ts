@@ -18,6 +18,8 @@ export interface SpriteSpec {
   trim?: boolean;
   /** 原版的調色參數；null 代表不調色 */
   grade?: [number, number] | null;
+  /** 'bottom'：裁切後把落地點設在圖案實際的底部中央（emoji 字型底部有留白，不這樣會浮在半空） */
+  anchor?: 'bottom';
 }
 
 interface Page { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; shelfY: number; shelfH: number; x: number; source?: CanvasSource }
@@ -72,7 +74,8 @@ export class AssetManager {
     if (page.shelfY + fh + PAD > PAGE) page = this.newPage();
     if (fw + PAD > PAGE || fh + PAD > PAGE) throw new Error(`精靈 ${spec.name} 太大`);
     page.ctx.drawImage(sc, x0, y0, fw, fh, page.x, page.shelfY, fw, fh);
-    this.frames.set(spec.name, { page: this.pages.indexOf(page), x: page.x, y: page.shelfY, w: fw, h: fh, ax: spec.ax - x0, ay: spec.ay - y0 });
+    const ax = spec.anchor === 'bottom' ? fw / 2 : spec.ax - x0, ay = spec.anchor === 'bottom' ? fh * 0.97 : spec.ay - y0;
+    this.frames.set(spec.name, { page: this.pages.indexOf(page), x: page.x, y: page.shelfY, w: fw, h: fh, ax, ay });
     page.x += fw + PAD; page.shelfH = Math.max(page.shelfH, fh);
   }
 

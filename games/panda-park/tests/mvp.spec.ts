@@ -67,7 +67,7 @@ test('遮擋：物件依落地點深度排序，熊貓前後關係正確', async
   for (let i = 0; i < 6; i++) {
     await page.waitForTimeout(700);
     const r = await page.evaluate(() => {
-      const g = (window as any).__pp.game, layer = g.scene.objects, pv = g.scene['panda'], p = g.state.panda;
+      const g = (window as any).__pp.game, layer = g.scene.objects, p = g.state.animals[0], pv = g.scene['animals'].get(p.id).sprite;
       g.renderer.render();   // PixiJS 在繪製前依 zIndex 排序
       const ch = layer.children, pi = ch.indexOf(pv);
       let wrong = 0;
@@ -189,4 +189,128 @@ test('畫質管理：持續偏慢會降級，恢復流暢後會升回上限', as
   expect(r.low).toBeLessThan(r.cap);
   expect(r.final).toBe(r.cap);
   expect(r.res).toBe(r.cap);
+});
+
+// ---------- 2.0 alpha：商店、物品、餵食、其他動物、對話、音樂 ----------
+const game = (page: Page) => page.evaluate(() => {
+  const g = (window as any).__pp.game, s = g.state;
+  return { coins: s.coins, feed: s.feed, trough: s.trough, animals: s.animals.map((a: any) => a.kind), toys: s.toys.map((t: any) => t.k), inv: { ...s.inv } };
+});
+
+test('新玩家：起始 30,000 金幣、一隻熊貓、60 份飼料', async ({ page }) => {
+  await boot(page);
+  const s = await game(page);
+  expect(s.coins).toBe(30000);
+  expect(s.animals).toEqual(['panda']);
+  expect(s.feed).toBe(60);
+  await expect(page.locator('#hCoin')).toHaveText('30,000');
+});
+
+test('商店：買動物、玩具、飼料，金幣正確扣除；錢不夠會拒絕', async ({ page }) => {
+  await boot(page);
+  await page.click('#bShop');
+  await page.click('#pTabs button[data-t=animal]');
+  await page.click('.card[data-k=rabbit]');                    // 800
+  await page.click('#bShop'); await page.click('#pTabs button[data-t=toy]');
+  await page.click('.card[data-k=basketball]');                // 500
+  await page.click('#pTabs button[data-t=feed]');
+  await page.click('.card[data-k=feedL]');                     // 180，飼料 +100
+  let s = await game(page);
+  expect(s.coins).toBe(30000 - 800 - 500 - 180);
+  expect(s.animals).toEqual(['panda', 'rabbit']);
+  expect(s.inv).toEqual({ basketball: 1 });
+  expect(s.feed).toBe(160);
+  const r = await page.evaluate(() => { const st = (window as any).__pp.game.state; st.coins = 100; return st.buy('deer'); });
+  expect(r.ok).toBe(false);
+  s = await game(page);
+  expect(s.animals.length).toBe(2);
+});
+
+test('儲藏室：拿出玩具放到草地、收回儲藏室；糧食槽旁邊不能放', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const st = (window as any).__pp.game.state;
+    st.buy('teddy');
+    const nearTrough = st.placeToy('teddy', 6, 7);            // 糧食槽在 (6,8)
+    let spot: number[] | null = null;
+    for (let ty = 3; ty < 11 && !spot; ty++) for (let tx = 3; tx < 11 && !spot; tx++) if (st.isFree(tx, ty) && Math.abs(tx - 6) + Math.abs(ty - 8) > 2) spot = [tx, ty];
+    const placed = st.placeToy('teddy', spot![0], spot![1]);
+    const blocked = !st.isFree(spot![0], spot![1]);
+    const id = st.toys[0].id; st.pickupToy(id);
+    return { nearTrough, placed, blocked, back: st.inv.teddy, toys: st.toys.length };
+  });
+  expect(r.nearTrough).toBe(false);
+  expect(r.placed).toBe(true);
+  expect(r.blocked).toBe(true);
+  expect(r.back).toBe(1);
+  expect(r.toys).toBe(0);
+});
+
+test('餵食：肚子餓會去糧食槽吃，飼料減少、飽食度上升、吃飽產生金幣', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const g = (window as any).__pp.game, st = g.state; g.loop.stop();
+    st.buy('duck'); for (const a of st.animals) a.sat = 45;
+    const t0 = st.trough, c0 = st.coins; let ate = false;
+    for (let i = 0; i < 60 * 30; i++) { st.update(1 / 60); if (st.animals.some((a: any) => a.mode === 'eat')) ate = true; }
+    const out = { ate, troughUsed: t0 - st.trough, sats: st.animals.map((a: any) => a.sat), coins: st.coins - c0 };
+    g.loop.start(); return out;
+  });
+  expect(r.ate).toBe(true);
+  expect(r.troughUsed).toBeGreaterThan(5);
+  for (const v of r.sats) expect(v).toBeGreaterThan(70);
+  expect(r.coins).toBeGreaterThan(0);
+  // 介面上的倒飼料
+  await page.evaluate(() => { (window as any).__pp.game.state.trough = 10; });
+  await page.click('#bPour');
+  expect((await game(page)).trough).toBe(35);
+});
+
+test('點動物：出現對話泡泡與狀態欄（名字、狀態、飽食度、送走）', async ({ page }) => {
+  await boot(page);
+  const pos = await page.evaluate(() => {
+    const g = (window as any).__pp.game, a = g.state.animals[0], v = g.scene['animals'].get(a.id).sprite;
+    const b = v.getBounds(); return { x: b.x + b.width / 2, y: b.y + b.height * 0.55 };
+  });
+  await page.mouse.click(pos.x, pos.y);
+  await expect(page.locator('#say')).toBeVisible();
+  expect((await page.locator('#say').textContent())!.length).toBeGreaterThan(1);
+  const ctx = page.locator('#ctx');
+  await expect(ctx).toBeVisible();
+  await expect(ctx).toContainText('飽食');
+  await expect(ctx.locator('#cRel')).toHaveText('送走');
+  await ctx.locator('#cRel').click();
+  await expect(ctx.locator('#cRel')).toHaveText('確定送走？');   // 要按兩次才送走
+  await ctx.locator('#cRel').click();
+  // 離場動畫 0.6 秒（遊戲時間）；軟體模擬的 WebGL 很慢，遊戲時間比實際時間慢，所以等條件成立而不是固定秒數
+  await page.waitForFunction(() => (window as any).__pp.game.state.animals.length === 0, null, { timeout: 10_000 });
+  expect((await game(page)).animals.length).toBe(0);
+});
+
+test('音樂：三首 lofi 曲目，沒有白噪音背景層', async ({ page }) => {
+  await boot(page);
+  const names = await page.locator('#music button[data-m]').allTextContents();
+  expect(names.filter(n => /午後咖啡|竹林小雨|星空夜盤/.test(n)).length).toBe(3);
+  const proto = await page.evaluate(() => Object.getOwnPropertyNames(Object.getPrototypeOf((window as any).__pp.game.music)));
+  expect(proto.some(n => /ambien/i.test(n))).toBe(false);
+});
+
+test('多隻動物下拖曳縮放 300 次：記憶體與貼圖數不持續成長', async ({ page }, info) => {
+  test.setTimeout(900_000);
+  await boot(page);
+  await page.evaluate(() => { const st = (window as any).__pp.game.state; for (const k of ['rabbit', 'duck', 'cat', 'dog', 'pig', 'sheep', 'chick', 'turtle', 'panda']) st.buy(k); st.buy('basketball'); });
+  await page.waitForTimeout(800);
+  const vp = page.viewportSize()!, cx = vp.width / 2, cy = vp.height * 0.15;
+  const before = await sceneCounts(page), heap0 = await heapAfterGc(page);
+  for (let i = 0; i < 300; i++) {
+    if (i % 2 === 0) { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + (i % 4 ? 70 : -70), cy + 20, { steps: 3 }); await page.mouse.up(); }
+    else if (info.project.name === 'iphone') await pinch(page, cx, vp.height / 2, i % 4 === 1 ? 120 : 200, i % 4 === 1 ? 200 : 120);
+    else { await page.mouse.move(cx, vp.height / 2); await page.mouse.wheel(0, i % 4 === 1 ? -120 : 120); }
+  }
+  await page.waitForTimeout(500);
+  const after = await sceneCounts(page), heap1 = await heapAfterGc(page);
+  console.log(`[${info.project.name}] 10 animals: heap ${heap0.toFixed(1)} → ${heap1.toFixed(1)} MB, nodes ${before.nodes} → ${after.nodes}, gpu ${before.gpuTextures} → ${after.gpuTextures}`);
+  expect(after.nodes).toBe(before.nodes);
+  expect(after.gpuTextures).toBeLessThanOrEqual(before.gpuTextures);
+  expect(heap1 - heap0).toBeLessThan(5);
 });

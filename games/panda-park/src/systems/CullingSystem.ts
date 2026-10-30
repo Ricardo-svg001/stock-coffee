@@ -5,13 +5,14 @@ export interface Cullable { view: Container; x0: number; y0: number; x1: number;
 
 /**
  * 視野裁切：完全在畫面外的物件設為不可見，不送進 GPU。
- * 靜態物件只在攝影機移動時重算；動態物件每幀更新自己的外框。
+ * 靜態物件只在攝影機移動時重算；動態物件（動物）每幀更新自己的外框。
  */
 export class CullingSystem {
   private items: Cullable[] = [];
   visible = 0;
 
   add(c: Cullable) { this.items.push(c); }
+  remove(c: Cullable) { const i = this.items.indexOf(c); if (i >= 0) this.items.splice(i, 1); }
 
   update(r: { x0: number; y0: number; x1: number; y1: number }) {
     let n = 0;

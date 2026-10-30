@@ -1,15 +1,21 @@
 import type { Camera } from '../render/Camera';
 
 /**
- * 觸控與滑鼠：單指（或滑鼠左鍵）拖曳移動視角、雙指捏合縮放、滑鼠滾輪縮放。
+ * 觸控與滑鼠：單指（或滑鼠左鍵）拖曳移動視角、雙指捏合縮放、滑鼠滾輪縮放、點一下選取。
+ * 「點一下」＝單指、移動不到 8 像素、0.35 秒內放開。
  * 指標狀態存在固定的 Map 裡，事件處理不配置新陣列。
  */
 export class InputSystem {
   private pts = new Map<number, { x: number; y: number }>();
   private pinchDist = 0; private midX = 0; private midY = 0;
   /** 累計操作次數（測試與效能面板用） */
-  pans = 0; zooms = 0;
+  pans = 0; zooms = 0; taps = 0;
   private off: (() => void)[] = [];
+  private downX = 0; private downY = 0; private downT = 0; private multi = false;
+  /** 點一下的回呼（螢幕座標） */
+  onTap: (x: number, y: number) => void = () => {};
+  /** 任何一次按下（用來解鎖音樂等需要使用者操作的功能） */
+  onFirstTouch: () => void = () => {};
 
   constructor(el: HTMLElement, private cam: Camera) {
     const on = <K extends keyof HTMLElementEventMap>(t: K, f: (e: HTMLElementEventMap[K]) => void, opt?: AddEventListenerOptions) => {
@@ -18,15 +24,23 @@ export class InputSystem {
     on('pointerdown', e => {
       el.setPointerCapture?.(e.pointerId);
       this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pts.size === 2) this.beginPinch();
+      if (this.pts.size === 1) { this.downX = e.clientX; this.downY = e.clientY; this.downT = performance.now(); this.multi = false; }
+      if (this.pts.size === 2) { this.multi = true; this.beginPinch(); }
+      this.onFirstTouch();
     });
     on('pointermove', e => {
       const p = this.pts.get(e.pointerId); if (!p) return;
-      if (this.pts.size === 1) { this.cam.panBy(e.clientX - p.x, e.clientY - p.y); this.pans++; }
+      if (this.pts.size === 1 && Math.hypot(e.clientX - this.downX, e.clientY - this.downY) > 8) { this.cam.panBy(e.clientX - p.x, e.clientY - p.y); this.pans++; this.downT = -1e9; }
       p.x = e.clientX; p.y = e.clientY;
       if (this.pts.size === 2) this.movePinch();
     });
-    const end = (e: PointerEvent) => { this.pts.delete(e.pointerId); if (this.pts.size === 2) this.beginPinch(); };
+    const end = (e: PointerEvent) => {
+      if (!this.pts.has(e.pointerId)) return;
+      this.pts.delete(e.pointerId);
+      if (e.type === 'pointerup' && this.pts.size === 0 && !this.multi && performance.now() - this.downT < 350 &&
+          Math.hypot(e.clientX - this.downX, e.clientY - this.downY) <= 8) { this.taps++; this.onTap(e.clientX, e.clientY); }
+      if (this.pts.size === 2) this.beginPinch();
+    };
     on('pointerup', end); on('pointercancel', end); on('lostpointercapture', end);
     on('wheel', e => { e.preventDefault(); this.cam.zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); this.zooms++; }, { passive: false });
     // iOS Safari 的系統縮放手勢會和遊戲搶，關掉

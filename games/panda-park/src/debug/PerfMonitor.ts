@@ -1,6 +1,6 @@
 /**
  * 基礎效能監控：DOM 面板（不用 PixiJS 文字，避免一直產生新貼圖），每 0.5 秒更新一次。
- * 點一下面板可以收合。網址加上 #noperf 預設收合。
+ * 預設收合成一個 FPS 小標籤，點一下展開；網址加上 #perf 預設展開。
  */
 export interface PerfSnapshot {
   fps: number; avgMs: number; p95Ms: number; cpuMs: number;
@@ -15,9 +15,9 @@ export class PerfMonitor {
   collapsed: boolean;
 
   constructor(private read: () => PerfSnapshot) {
-    this.collapsed = location.hash.includes('noperf');
+    this.collapsed = !location.hash.includes('perf');
     const s = this.el.style;
-    s.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:12;' +
+    s.cssText = 'position:fixed;top:calc(62px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:4;' +
       'padding:6px 9px;border-radius:10px;background:rgba(40,32,26,.72);color:#f6efe2;font:11px/1.45 ui-monospace,Menlo,monospace;' +
       'white-space:pre;pointer-events:auto;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-variant-numeric:tabular-nums';
     this.el.id = 'perf';
