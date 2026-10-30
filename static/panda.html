@@ -14,6 +14,16 @@ canvas{display:block;position:fixed;left:0;top:0;touch-action:none}
 <!--home-->
 <script>
 'use strict';
+const PANDA_BUILD='2026.10.30-3';   // 熊貓樂園版本，顯示在儲藏室最下方
+// 存檔存在瀏覽器裡、按網址分開保存：從 www 等非正式網址進來時，把這裡的存檔帶到正式網址再開
+(()=>{try{
+  const canon=document.querySelector('link[rel="canonical"]');if(!canon)return;
+  const u=new URL(canon.href);
+  if(location.hostname===u.hostname||!/(^|\.)stock-coffee\.com$/.test(location.hostname))return;
+  let saved=null;try{saved=localStorage.getItem('pandaPark.v1');}catch(e){}
+  window.__pandaMove=true;
+  location.replace(u.origin+u.pathname+(saved?'#import='+encodeURIComponent(saved):''));
+}catch(e){}})();
 /* =========================================================
    基础工具
    ========================================================= */
@@ -25,6 +35,22 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 function newCanvas(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c;}
+/* ---------- 畫布記憶體管理（iOS Safari 對畫布總記憶體有上限，超過時 getContext 會回傳 null） ---------- */
+// 安全取得 2D context：失敗回傳 null，呼叫端一律要檢查
+function ctx2d(c){if(!c||!c.width||!c.height)return null;try{return c.getContext('2d')||null;}catch(e){return null;}}
+// 尺寸相同就沿用同一張畫布，只有尺寸改變才重新配置；配置失敗回傳 null
+function ensureCanvas(c,w,h){
+  w=Math.max(1,Math.ceil(w));h=Math.max(1,Math.ceil(h));
+  try{if(!c)c=document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h;}}catch(e){releaseCanvas(c);return null;}
+  if(!ctx2d(c)){releaseCanvas(c);return null;}
+  return c;
+}
+// 把寬高設成 0：WebKit 會立刻歸還這張畫布的像素記憶體，不必等垃圾回收
+function releaseCanvas(c){if(c){try{c.width=0;c.height=0;}catch(e){}}}
+const EMPTY_CANVAS=newCanvas(1,1);   // 配置失敗時的透明替身，避免後續 drawImage 出錯
+const EMPTY_SPRITE={img:EMPTY_CANVAS,blur:EMPTY_CANVAS,ax:0,ay:0,w:1,h:1,bp:0,failed:true};
+const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IS_TOUCH=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}})();
 
 const _hc={};
 function hx(h){if(Array.isArray(h))return h;if(_hc[h])return _hc[h];if(h[0]==='r'){return _hc[h]=h.match(/[\d.]+/g).slice(0,3).map(Number);}const s=h.replace('#','');return _hc[h]=[parseInt(s.slice(0,2),16),parseInt(s.slice(2,4),16),parseInt(s.slice(4,6),16)];}
@@ -65,13 +91,29 @@ function gradePixels(d,sat=1.12,con=1.06){
 const FILTER_OK=(()=>{try{const x=newCanvas(2,2).getContext('2d');x.filter='blur(2px)';return x.filter==='blur(2px)';}catch(e){return false;}})();
 function blurredCopy(src,r,pad){
   pad=pad||Math.ceil(r*2.5);
-  const out=newCanvas(src.width+pad*2,src.height+pad*2),o=out.getContext('2d');
+  const out=newCanvas(src.width+pad*2,src.height+pad*2),o=ctx2d(out);
+  if(!o){releaseCanvas(out);return EMPTY_CANVAS;}
   if(r<=0.3){o.drawImage(src,pad,pad);return out;}
   if(FILTER_OK){o.filter=`blur(${r}px)`;o.drawImage(src,pad,pad);o.filter='none';return out;}
   const f=Math.max(1.5,r/1.4);
-  const sm=newCanvas(out.width/f,out.height/f),s=sm.getContext('2d');
+  const sm=newCanvas(out.width/f,out.height/f),s=ctx2d(sm);
+  if(!s){releaseCanvas(sm);return out;}
   s.imageSmoothingQuality='high';s.drawImage(src,pad/f,pad/f,src.width/f,src.height/f);
   o.imageSmoothingQuality='high';o.drawImage(sm,0,0,out.width,out.height);
+  releaseCanvas(sm);
+  return out;
+}
+// 同上，但輸出到重複使用的暫存畫布（GQ.buf[name]），給每次高畫質重繪用；失敗回傳 null
+function blurTo(name,src,r,pad){
+  pad=pad||Math.ceil(r*2.5);const W=src.width+pad*2,H=src.height+pad*2;
+  const out=ensureCanvas(GQ.buf[name],W,H);if(!out){delete GQ.buf[name];return null;}GQ.buf[name]=out;
+  const o=ctx2d(out);o.setTransform(1,0,0,1,0,0);o.globalAlpha=1;o.globalCompositeOperation='source-over';o.filter='none';o.clearRect(0,0,W,H);
+  if(r<=0.3){o.drawImage(src,pad,pad);return out;}
+  if(FILTER_OK){o.filter=`blur(${r}px)`;o.drawImage(src,pad,pad);o.filter='none';return out;}
+  const f=Math.max(1.5,r/1.4),sm=ensureCanvas(GQ.buf[name+'Sm'],W/f,H/f);if(!sm){delete GQ.buf[name+'Sm'];return null;}GQ.buf[name+'Sm']=sm;
+  const s=ctx2d(sm);s.setTransform(1,0,0,1,0,0);s.globalCompositeOperation='source-over';s.clearRect(0,0,sm.width,sm.height);
+  s.imageSmoothingQuality='high';s.drawImage(src,pad/f,pad/f,src.width/f,src.height/f);
+  o.imageSmoothingQuality='high';o.drawImage(sm,0,0,W,H);
   return out;
 }
 
@@ -130,20 +172,22 @@ function pathWidthAt(v){return PATH_W*(v<.22?smooth(.1,.22,v)*.6+.4:1);}
    ========================================================= */
 let K=1200; // 精灵渲染：每世界单位多少设备像素
 function trimCanvas(c,ax,ay,blurPx){
-  const x=c.getContext('2d'),W=c.width,H=c.height,img=x.getImageData(0,0,W,H),d=img.data;
+  const x=ctx2d(c);if(!x)return EMPTY_SPRITE;
+  const W=c.width,H=c.height,img=x.getImageData(0,0,W,H),d=img.data;
   let x0=W,y0=H,x1=-1,y1=-1;
   for(let y=0;y<H;y++)for(let i=0;i<W;i++){if(d[(y*W+i)*4+3]>3){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y;}}
   if(x1<0){x0=y0=0;x1=y1=1;}
   gradePixels(d);x.putImageData(img,0,0);
-  const w=x1-x0+1,h=y1-y0+1,out=newCanvas(w,h);out.getContext('2d').drawImage(c,x0,y0,w,h,0,0,w,h);
+  const w=x1-x0+1,h=y1-y0+1,out=newCanvas(w,h),ox=ctx2d(out);if(!ox){releaseCanvas(out);return EMPTY_SPRITE;}ox.drawImage(c,x0,y0,w,h,0,0,w,h);
   const s={img:out,ax:ax-x0,ay:ay-y0,w,h};
   const bp=Math.ceil(blurPx*2.5);s.blur=blurredCopy(out,blurPx,bp);s.bp=bp;
   return s;
 }
 function makeSprite(bw,bh,draw,below=.03){
-  const w=Math.ceil(bw*K),h=Math.ceil((bh+below)*K),c=newCanvas(w,h),x=c.getContext('2d');
+  const w=Math.ceil(bw*K),h=Math.ceil((bh+below)*K),c=newCanvas(w,h),x=ctx2d(c);
+  if(!x){releaseCanvas(c);return EMPTY_SPRITE;}
   const ax=w/2,ay=h-below*K;x.translate(ax,ay);x.lineCap='round';x.lineJoin='round';draw(x,K);
-  return trimCanvas(c,ax,ay,Math.max(1.5,K*.0035));
+  const s=trimCanvas(c,ax,ay,Math.max(1.5,K*.0035));releaseCanvas(c);return s;
 }
 
 function leaf(c,x,y,len,a,w,base){
@@ -506,7 +550,10 @@ function pandaFrame(pose,t,blink){
   const n=PANDA_FRAMES[pose],fi=((Math.floor(t*n)%n)+n)%n;
   const eyes=pose==='sleep'?'sleep':blink?'blink':(pose==='eat'&&fi>=n/2?'happy':'open');
   const key=pose+fi+eyes;let f=pandaCache.get(key);
-  if(!f){const W=170,H=150,c=newCanvas(W*PRS,H*PRS),x=c.getContext('2d');x.scale(PRS,PRS);x.translate(85,140);drawPanda(x,pose,fi/n,eyes);
+  if(f&&f.failAt&&performance.now()-f.failAt>2000){pandaCache.delete(key);f=null;}
+  if(!f){const W=170,H=150,c=newCanvas(W*PRS,H*PRS),x=ctx2d(c);
+    if(!x){releaseCanvas(c);f={img:EMPTY_CANVAS,ax:0,ay:0,failAt:performance.now()};pandaCache.set(key,f);return f;}
+    x.scale(PRS,PRS);x.translate(85,140);drawPanda(x,pose,fi/n,eyes);
     const img=x.getImageData(0,0,c.width,c.height);gradePixels(img.data,1.06,1.04);x.putImageData(img,0,0);
     f={img:c,ax:85*PRS,ay:140*PRS};pandaCache.set(key,f);}
   return f;
@@ -581,7 +628,8 @@ function buildScene(){
 let TEX=null,TEXS=null,TS=512;
 function pondPath(x,T,k){x.beginPath();for(let i=0;i<=96;i++){const p=pondPt(i/96*TAU,k);i?x.lineTo(p[0]*T,p[1]*T):x.moveTo(p[0]*T,p[1]*T);}x.closePath();}
 function genGroundTex(T){
-  const c=newCanvas(T,T),x=c.getContext('2d'),rr=mulberry32(11),Rr=(a,b)=>a+(b-a)*rr();
+  const c=newCanvas(T,T),x=ctx2d(c),rr=mulberry32(11),Rr=(a,b)=>a+(b-a)*rr();
+  if(!x){releaseCanvas(c);return false;}
   x.save();rrPath(x,0,0,T,T,CORNER*T);x.clip();
   x.fillStyle='#86c158';x.fillRect(0,0,T,T);
   let g=x.createLinearGradient(0,0,T,T);g.addColorStop(0,'rgba(255,255,210,.16)');g.addColorStop(1,'rgba(10,50,10,.1)');x.fillStyle=g;x.fillRect(0,0,T,T);
@@ -643,10 +691,14 @@ function genGroundTex(T){
   x.strokeStyle='rgba(200,240,150,.35)';x.lineWidth=T*.006;rrPath(x,0,0,T,T,CORNER*T);x.stroke();
   x.restore();
   const img=x.getImageData(0,0,T,T);gradePixels(img.data,1.12,1.06);x.putImageData(img,0,0);
+  if(TEX&&TEX!==c)releaseCanvas(TEX);
   TEX=c;
-  const s=newCanvas(TS,TS),sx=s.getContext('2d');sx.drawImage(c,0,0,TS,TS);TEXS=sx.getImageData(0,0,TS,TS).data;
+  const s=newCanvas(TS,TS),sx=ctx2d(s);if(sx){sx.drawImage(c,0,0,TS,TS);TEXS=sx.getImageData(0,0,TS,TS).data;}releaseCanvas(s);
+  return true;
 }
-function texSample(u,v){const i=(clamp(v*TS|0,0,TS-1)*TS+clamp(u*TS|0,0,TS-1))*4;return[TEXS[i],TEXS[i+1],TEXS[i+2]];}
+// 紋理配置失敗時逐級縮小再試，確保地面一定有紋理可畫
+function genGroundTexSafe(T){for(const t of[T,T/2,1024,512]){if(t>T)continue;if(genGroundTex(Math.round(t)))return Math.round(t);}return 0;}
+function texSample(u,v){if(!TEXS)return[128,192,84];const i=(clamp(v*TS|0,0,TS-1)*TS+clamp(u*TS|0,0,TS-1))*4;return[TEXS[i],TEXS[i+1],TEXS[i+2]];}
 
 // 屏幕空间的草叶（每次全画质重绘时画）
 let BLADES=null;
@@ -664,7 +716,7 @@ function genBlades(n){
 /* =========================================================
    视角适配 + 地面层（每换一次视角重画一次）
    ========================================================= */
-const cvs=document.getElementById('c'),ctx=cvs.getContext('2d');
+const cvs=document.getElementById('c'),ctx=ctx2d(cvs);   // 主畫布；拿不到時開場會顯示載入失敗
 let GL=null,GLdraft=false,PAPER=null,CLOUDS=[];
 function computeFit(){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;};
@@ -674,17 +726,22 @@ function computeFit(){
   const top=62,bot=V.H-118,avail=Math.max(200,bot-top);V.S=Math.min(V.W*mW/(x1-x0),avail*.92/(y1-y0));V.ox=V.W/2-V.S*(x0+x1)/2;V.oy=(top+bot)/2-V.S*(y0+y1)/2;
   V.ppu=V.S/cam.D;V.box=[V.S*x0+V.ox,V.S*y0+V.oy,V.S*x1+V.ox,V.S*y1+V.oy];
 }
+let PAPER_NOISE=null;
 function makePaper(){
-  const W=V.W*V.dpr,H=V.H*V.dpr,c=newCanvas(W,H),x=c.getContext('2d');
+  const W=Math.ceil(V.W*V.dpr),H=Math.ceil(V.H*V.dpr),c=ensureCanvas(PAPER,W,H);
+  if(!c){PAPER=null;return;}          // 配置不到就用純色底（frame 會處理）
+  const x=ctx2d(c);x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';
   x.fillStyle='#f6eee0';x.fillRect(0,0,W,H);
   let g=x.createRadialGradient(W*.45,H*.4,0,W*.5,H*.5,Math.max(W,H)*.75);g.addColorStop(0,'rgba(255,252,244,.9)');g.addColorStop(1,'rgba(232,218,196,.6)');x.fillStyle=g;x.fillRect(0,0,W,H);
-  const n=newCanvas(256,256),nx=n.getContext('2d'),id=nx.createImageData(256,256),rr=mulberry32(9);
-  for(let i=0;i<id.data.length;i+=4){const v=200+rr()*55;id.data[i]=v;id.data[i+1]=v*.97;id.data[i+2]=v*.92;id.data[i+3]=rr()*26;}
-  nx.putImageData(id,0,0);x.fillStyle=x.createPattern(n,'repeat');x.fillRect(0,0,W,H);
+  if(!PAPER_NOISE){const n=newCanvas(256,256),nx=ctx2d(n);
+    if(nx){const id=nx.createImageData(256,256),rr=mulberry32(9);
+      for(let i=0;i<id.data.length;i+=4){const v=200+rr()*55;id.data[i]=v;id.data[i+1]=v*.97;id.data[i+2]=v*.92;id.data[i+3]=rr()*26;}
+      nx.putImageData(id,0,0);PAPER_NOISE=n;}}
+  if(PAPER_NOISE){x.fillStyle=x.createPattern(PAPER_NOISE,'repeat');x.fillRect(0,0,W,H);}
   PAPER=c;
 }
 function makeCloud(w,seed){
-  const rr=mulberry32(seed),d=V.dpr,c=newCanvas(w*1.3*d,w*.75*d),x=c.getContext('2d');x.scale(d,d);x.translate(w*.65,w*.52);
+  const rr=mulberry32(seed),d=V.dpr,c=newCanvas(w*1.3*d,w*.75*d),x=ctx2d(c);if(!x){releaseCanvas(c);return null;}x.scale(d,d);x.translate(w*.65,w*.52);
   softShadow(x,w*.04,w*.12,w*.55,w*.08,.12,[160,140,170]);
   const bs=[];for(let i=0;i<9;i++){const t=i/8;bs.push({x:(t-.5)*w*.9,y:-Math.sin(t*Math.PI)*w*.16-rr()*w*.05,r:w*(.12+Math.sin(t*Math.PI)*.12+rr()*.04)});}
   bs.push({x:-w*.05,y:-w*.25,r:w*.18},{x:w*.15,y:-w*.2,r:w*.15});
@@ -694,8 +751,9 @@ function makeCloud(w,seed){
 }
 function makeClouds(){
   const m=Math.min(V.W,V.H),b=V.box;
+  for(const c of CLOUDS)releaseCanvas(c.img);
   CLOUDS=[{x:V.W*.1,y:V.H*.17,w:m*.1,s:1},{x:V.W*.58,y:V.H*.09,w:m*.13,s:2},{x:V.W*.9,y:V.H*.56,w:m*.09,s:3},{x:V.W*.06,y:V.H*.76,w:m*.07,s:4}]
-    .map(o=>({...o,img:makeCloud(o.w,o.s),ph:o.s*1.7}));
+    .map(o=>({...o,img:makeCloud(o.w,o.s),ph:o.s*1.7})).filter(o=>o.img);
 }
 
 function slabFaces(){
@@ -709,10 +767,14 @@ const STRATA=[[0,'#4e6a2c'],[.06,'#5b3e26'],[.12,'#6c4a2f'],[.38,'#7f573a'],[.62
 function drawSlab(x,full){
   const faces=slabFaces();
   // 地台在纸上的软阴影
-  if(full){const pad=40,sh=newCanvas((V.W+pad*2)/2,(V.H+pad*2)/2),sx=sh.getContext('2d');sx.scale(.5,.5);sx.translate(pad,pad);sx.fillStyle='rgba(110,85,60,.42)';sx.beginPath();
-    OUTLINE.forEach(([u,v],i)=>{const p=toScreen(u,v,-SLAB);i?sx.lineTo(p[0]+V.S*.012,p[1]+V.S*.02):sx.moveTo(p[0]+V.S*.012,p[1]+V.S*.02);});sx.fill();
-    const bl=blurredCopy(sh,V.S*.012,20);x.drawImage(bl,-20*2-pad,-20*2-pad,bl.width*2,bl.height*2);}
-  else{x.fillStyle='rgba(110,85,60,.18)';x.beginPath();OUTLINE.forEach(([u,v],i)=>{const p=toScreen(u,v,-SLAB);i?x.lineTo(p[0]+V.S*.012,p[1]+V.S*.02):x.moveTo(p[0]+V.S*.012,p[1]+V.S*.02);});x.fill();}
+  let shadowDone=false;
+  if(full){const pad=40,sh=ensureCanvas(GQ.buf.slab,(V.W+pad*2)/2,(V.H+pad*2)/2);
+    if(sh){GQ.buf.slab=sh;const sx=ctx2d(sh);sx.setTransform(1,0,0,1,0,0);sx.clearRect(0,0,sh.width,sh.height);
+      sx.scale(.5,.5);sx.translate(pad,pad);sx.fillStyle='rgba(110,85,60,.42)';sx.beginPath();
+      OUTLINE.forEach(([u,v],i)=>{const p=toScreen(u,v,-SLAB);i?sx.lineTo(p[0]+V.S*.012,p[1]+V.S*.02):sx.moveTo(p[0]+V.S*.012,p[1]+V.S*.02);});sx.fill();
+      const bl=blurTo('slabBlur',sh,V.S*.012,20);if(bl){x.drawImage(bl,-20*2-pad,-20*2-pad,bl.width*2,bl.height*2);shadowDone=true;}}
+    else delete GQ.buf.slab;}
+  if(!shadowDone){x.fillStyle='rgba(110,85,60,.18)';x.beginPath();OUTLINE.forEach(([u,v],i)=>{const p=toScreen(u,v,-SLAB);i?x.lineTo(p[0]+V.S*.012,p[1]+V.S*.02):x.moveTo(p[0]+V.S*.012,p[1]+V.S*.02);});x.fill();}
   // 切面（分层）：每一层沿可见边整体成带，光照逐面叠加
   const n=faces.length;let st=faces.findIndex((f,i)=>f.vis&&!faces[(i-1+n)%n].vis);if(st<0)st=0;
   const chain=[];for(let k=0;k<n;k++){const f=faces[(st+k)%n];if(!f.vis)break;chain.push(f);}
@@ -769,29 +831,139 @@ function drawTop(x,full){
 }
 function focusY(){return toScreen(.5,.56,0)[1];}
 function tiltAmt(y){const f=focusY(),band=V.H*.2,ramp=V.H*.3;const d=Math.abs(y-f);return smooth(band,band+ramp,d);}
-// 地面層：草稿畫質（轉動中）與全畫質（鬆手後）
-let GLprev=null,fadeT=1,draftCanvas=null;
-function renderGround(full){
-  const d=full?V.dpr:Math.min(V.dpr,1.25),W=Math.ceil(V.W*d),H=Math.ceil(V.H*d);
-  let c;
-  if(full)c=newCanvas(W,H);
-  else{if(!draftCanvas||draftCanvas.width!==W||draftCanvas.height!==H)draftCanvas=newCanvas(W,H);c=draftCanvas;}
-  const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(d,0,0,d,0,0);
+/* =========================================================
+   地面層渲染系統
+   - 草稿（轉動中）：低解析度，畫在固定一張 draft 畫布
+   - 全畫質（停手後）：畫在 back 緩衝區，完整畫好才和 front 互換
+   - 所有大畫布都固定重複使用，只有尺寸改變才重新配置
+   ========================================================= */
+const GD_STEPS=[3,2,1.5,1.25];   // 地面層可用的像素倍率，記憶體不足時往下降
+const GQ={
+  state:'none',     // none / draft / pending / full / failed
+  gd:2,gdMax:2,     // 地面層目前倍率與上限（上限＝主畫布倍率）
+  front:null,back:null,draft:null,buf:{},
+  job:0,timer:0,raf:0,attempts:0,gaveUp:false,okStreak:0,promo:false,lockUp:false,
+  direct:false,     // 最後防線：連草稿畫布都配置不到時，地面直接畫在主畫布上
+  stats:{full:0,fail:0,draft:0,alloc:0,lastErr:''}
+};
+let GLprev=null,fadeT=1;
+function groundSize(d){return[Math.ceil(V.W*d),Math.ceil(V.H*d)];}
+// 把地台與草地畫進已配置好的畫布；任何一步失敗回傳 false，不動到目前畫面
+function drawGroundInto(c,d,full){
+  const x=ctx2d(c);if(!x)return false;const W=c.width,H=c.height;
+  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,W,H);x.setTransform(d,0,0,d,0,0);
   drawSlab(x,full);drawTop(x,full);
-  if(full){ // 移軸模糊：只在快取地面層時做一次；blur 半徑手動乘上渲染倍率
-    const r=2.2*d,bl=blurredCopy(c,r,0),bx=bl.getContext('2d');
+  if(full){ // 移軸模糊（保留原效果）：只在全畫質時做一次；blur 半徑乘上渲染倍率
+    const r=2.2*d,bl=blurTo('tilt',c,r,0);if(!bl)return false;const bx=ctx2d(bl);
     const f=focusY()*d,band=V.H*.2*d,ramp=V.H*.3*d;
     const g=bx.createLinearGradient(0,0,0,H);const st=(y,a)=>g.addColorStop(clamp(y/H,0,1),`rgba(0,0,0,${a})`);
     st(0,1);st(f-band-ramp,1);st(f-band,0);st(f+band,0);st(f+band+ramp,1);st(H,1);
-    bx.globalCompositeOperation='destination-in';bx.fillStyle=g;bx.fillRect(0,0,bl.width,bl.height);
+    bx.setTransform(1,0,0,1,0,0);bx.globalCompositeOperation='destination-in';bx.fillStyle=g;bx.fillRect(0,0,bl.width,bl.height);bx.globalCompositeOperation='source-over';
     x.setTransform(1,0,0,1,0,0);x.drawImage(bl,0,0);
   }
-  GL=c;GLdraft=!full;
+  return true;
 }
-let fullTimer=0,fullPending=false;
-function viewChanged(){
-  computeFit();renderGround(false);fullPending=true;
-  clearTimeout(fullTimer);fullTimer=setTimeout(()=>{if(isRotating())return viewChanged();fullPending=false;GLprev=newCanvas(GL.width,GL.height);GLprev.getContext('2d').drawImage(GL,0,0);renderGround(true);fadeT=0;},140);
+// 草稿：轉動中每幀重畫，固定用同一張畫布
+function renderDraft(){
+  const d=Math.min(V.dpr,GQ.gd,1.25),[W,H]=groundSize(d);
+  const c=ensureCanvas(GQ.draft,W,H);
+  // 連草稿都配置不到：改成每幀直接畫在主畫布上（草稿品質），不額外用記憶體
+  if(!c){GQ.draft=null;GQ.stats.lastErr='draft alloc';GQ.direct=true;GLdraft=true;GLprev=null;fadeT=1;return false;}
+  GQ.draft=c;
+  try{if(!drawGroundInto(c,d,false)){GQ.direct=true;GLdraft=true;return false;}}catch(e){GQ.stats.lastErr=String(e&&e.message||e);GQ.direct=true;GLdraft=true;return false;}
+  GL=c;GLdraft=true;GLprev=null;fadeT=1;GQ.stats.draft++;GQ.direct=false;
+  if(GQ.state!=='failed')GQ.state='draft';
+  return true;
+}
+// 全畫質：先畫進 back，成功才和 front 互換；失敗時釋放這次的大緩衝並回傳 false（畫面保持原樣）
+function renderFull(){
+  computeFit();
+  const d=GQ.gd,[W,H]=groundSize(d);
+  GLprev=null;fadeT=1;   // 避免 back 正被淡出動畫使用
+  const fresh=!GQ.back||GQ.back.width!==W||GQ.back.height!==H;
+  let ok=false;
+  try{
+    const b=ensureCanvas(GQ.back,W,H);
+    if(b){GQ.back=b;if(fresh)GQ.stats.alloc++;ok=drawGroundInto(b,d,true);}
+    else GQ.stats.lastErr='back alloc';
+  }catch(e){GQ.stats.lastErr=String(e&&e.message||e);ok=false;}
+  if(!ok){
+    releaseCanvas(GQ.back);GQ.back=null;
+    for(const k of['tilt','tiltSm','slab','slabBlur','slabBlurSm']){releaseCanvas(GQ.buf[k]);delete GQ.buf[k];}
+    GQ.stats.fail++;return false;
+  }
+  const shown=GL,old=GQ.front;
+  GQ.front=GQ.back;GQ.back=old;
+  // 尺寸已經不同的舊緩衝留著也用不到，立刻釋放
+  if(GQ.back&&(GQ.back.width!==W||GQ.back.height!==H)){releaseCanvas(GQ.back);GQ.back=null;}
+  GL=GQ.front;GLdraft=false;GQ.direct=false;GQ.state='full';GQ.stats.full++;
+  GLprev=(shown&&shown!==GQ.front&&shown.width)?shown:null;fadeT=GLprev?0:1;   // 從原畫面淡入新畫面，不另外複製
+  GQ.promo=false;
+  // 手機上不常駐移軸模糊的暫存畫布：每次用完立刻歸還（下次重繪再配置，不靠垃圾回收）
+  if(IS_IOS||IS_TOUCH)for(const k of['tilt','tiltSm']){releaseCanvas(GQ.buf[k]);delete GQ.buf[k];}
+  return true;
+}
+// 降一級解析度；已在最低級回傳 false
+function stepDown(){
+  if(GQ.promo)GQ.lockUp=true;   // 剛升級就失敗：這次瀏覽不再往上升
+  GQ.promo=false;GQ.okStreak=0;
+  const next=GD_STEPS.find(v=>v<GQ.gd-1e-6);if(!next)return false;
+  GQ.gd=next;return true;
+}
+// 連續成功夠多次、且之前是因為記憶體不足才降級，就試著升回一級
+function maybePromote(){
+  if(GQ.gd>=GQ.gdMax-1e-6||GQ.lockUp)return;
+  if(++GQ.okStreak<6)return;
+  const up=[...GD_STEPS].reverse().find(v=>v>GQ.gd+1e-6&&v<=GQ.gdMax+1e-6);
+  if(up){GQ.gd=up;GQ.promo=true;GQ.okStreak=0;}
+}
+// 使用者正在轉動：有補間動畫，或手指在 0.6 秒內有拖動（避免 iOS 漏掉 pointerup 時永遠卡在轉動中）
+function interacting(){return !!tween||(ptr.mode==='cam'&&performance.now()-(ptr.lastMove||0)<600);}
+const isRotating=interacting;
+// 排程一次全畫質重繪：同一時間只有一個任務，新的會取代舊的
+function scheduleFull(delay){
+  const id=++GQ.job;
+  clearTimeout(GQ.timer);if(GQ.raf)cancelAnimationFrame(GQ.raf);GQ.raf=0;
+  if(GQ.state!=='full')GQ.state='pending';
+  GQ.timer=setTimeout(()=>{GQ.timer=0;GQ.raf=requestAnimationFrame(()=>{GQ.raf=0;runFullJob(id);});},delay);
+}
+function runFullJob(id){
+  if(id!==GQ.job)return;                      // 已有更新的任務，舊的作廢
+  if(document.hidden||resizeT)return;          // 背景中或版面重排中：等回來再畫
+  if(interacting()){scheduleFull(250);return;} // 還在轉：停手後再畫（不建立任何畫布）
+  if(renderFull()){GQ.attempts=0;maybePromote();return;}
+  GQ.attempts++;
+  const lowered=stepDown();
+  if(GQ.attempts>=4){GQ.gaveUp=true;GQ.state='failed';return;}   // 不再自動重試，等使用者下次操作
+  scheduleFull(lowered?120:500*GQ.attempts);
+}
+// 同步版本：開場與版面重排用，逐級降解析度直到成功
+function renderFullNow(){
+  ++GQ.job;clearTimeout(GQ.timer);GQ.timer=0;if(GQ.raf)cancelAnimationFrame(GQ.raf);GQ.raf=0;
+  do{if(renderFull()){GQ.attempts=0;GQ.gaveUp=false;return true;}}while(stepDown());
+  if(GL!==GQ.draft)renderDraft();
+  GQ.gaveUp=true;GQ.state='failed';return false;
+}
+// 視角改變（使用者操作）：先出草稿，停手 140ms 後再畫全畫質
+function viewChanged(skipDraft){
+  computeFit();if(!skipDraft)renderDraft();
+  GQ.gaveUp=false;GQ.attempts=0;
+  scheduleFull(140);
+}
+// 進背景：釋放暫時用不到的大緩衝，只留畫面上那張
+function trimGroundMemory(){
+  ++GQ.job;clearTimeout(GQ.timer);GQ.timer=0;if(GQ.raf)cancelAnimationFrame(GQ.raf);GQ.raf=0;
+  GLprev=null;fadeT=1;
+  releaseCanvas(GQ.back);GQ.back=null;
+  for(const k in GQ.buf){releaseCanvas(GQ.buf[k]);delete GQ.buf[k];}
+  if(GL!==GQ.draft){releaseCanvas(GQ.draft);GQ.draft=null;}
+}
+// 回前景：iOS 可能在背景時清掉畫布內容，重畫紙張與地面；若之前降過級，試著回到上限
+function resumeGround(){
+  if(!GL)return;
+  if(!GQ.lockUp)GQ.gd=GQ.gdMax;
+  GQ.gaveUp=false;GQ.attempts=0;
+  makePaper();scheduleFull(60);
 }
 
 /* =========================================================
@@ -824,9 +996,12 @@ const EMOJI_FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-s
 const emojiCache=new Map();
 function emojiSprite(e,h){
   const key=e+h;if(emojiCache.has(key))return emojiCache.get(key);
-  const px=Math.max(24,Math.round(h*K*1.05)),c=newCanvas(px*1.7,px*1.7),x=c.getContext('2d');
+  const px=Math.max(24,Math.round(h*K*1.05)),c=newCanvas(px*1.7,px*1.7),x=ctx2d(c);
+  if(!x){releaseCanvas(c);return EMPTY_SPRITE;}
   x.font=`${px}px ${EMOJI_FONT}`;x.textAlign='center';x.textBaseline='middle';x.fillText(e,c.width/2,c.height/2);
-  const s=trimCanvas(c,c.width/2,c.height,Math.max(1.5,K*.0035));s.ax=s.w/2;s.ay=s.h*.97;
+  const s0=trimCanvas(c,c.width/2,c.height,Math.max(1.5,K*.0035));releaseCanvas(c);
+  if(s0.failed)return EMPTY_SPRITE;
+  const s=s0;s.ax=s.w/2;s.ay=s.h*.97;
   emojiCache.set(key,s);return s;
 }
 const footOf=h=>clamp(h*.26,.01,.042);
@@ -871,9 +1046,9 @@ const HUNGER_RATE=1/8;      // 每秒掉多少飽食度
 const EAT_RATE=1.4;          // 每秒吃掉多少份飼料
 const SAT_PER_FOOD=3;        // 一份飼料補多少飽食度
 const store={get(){try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){return null;}},set(v){try{localStorage.setItem(SAVE_KEY,JSON.stringify(v));}catch(e){}},clear(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}};
-let resetting=false;
+let resetting=false,gameLoaded=false;   // gameLoaded：存檔讀進來之前，任何情況都不寫入
 function save(){
-  if(resetting)return;
+  if(resetting||!gameLoaded)return;
   store.set({playTime:Math.floor(G.playTime),coins:G.coins,feed:G.feed,trough:G.trough,inv:G.inv,toys:SCENE.filter(o=>o.type==='toy').map(o=>({k:o.k,u:+o.u.toFixed(4),v:+o.v.toFixed(4)})),
     pandas:PANDAS.filter(p=>!p.dying&&!p.starve).map(p=>({name:p.name,u:+p.u.toFixed(4),v:+p.v.toFixed(4),size:+p.size.toFixed(3),sat:+p.sat.toFixed(1),home:p.home})),t:Date.now()});
 }
@@ -1322,6 +1497,7 @@ const UI=document.createElement('div');UI.innerHTML=`
 .card.poor .pr{color:#b2b5c8}.card:active .tile{transform:scale(.96)}
 .card .cnt{position:absolute;top:6px;right:6px;background:#5b62b5;color:#fff;font:800 12px sans-serif;padding:2px 7px;border-radius:9px}
 .empty{padding:30px 10px;text-align:center;color:#6d7192;font-size:14px}
+.ver{margin:10px 0 0;text-align:center;font-size:11px;color:#8a8eab;font-variant-numeric:tabular-nums}
 .reset{margin:28px auto 0;display:block;border:0;background:rgba(255,255,255,.6);color:#a05454;padding:8px 14px;border-radius:10px;font:600 12px inherit;font-family:inherit;cursor:pointer}
 .music{position:fixed;top:64px;right:14px;display:none;flex-direction:column;gap:2px;padding:8px;min-width:168px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 8px 24px rgba(120,90,60,.2);z-index:8;font:600 13px "PingFang TC","Noto Sans CJK TC",sans-serif;color:var(--ink)}
 .music.on{display:flex}.music .mt{font-size:12px;opacity:.6;padding:2px 8px 4px}
@@ -1382,7 +1558,6 @@ $('bShop').onclick=()=>openShop();$('bStore').onclick=()=>openStore();$('bPour')
 $('pClose').onclick=closeSheet;$('sheet').addEventListener('pointerdown',e=>{if(e.target.id==='sheet')closeSheet();});
 for(const b of UI.querySelectorAll('button'))b.addEventListener('pointerdown',e=>e.stopPropagation());
 if(matchMedia('(pointer:coarse)').matches)$('hint').innerHTML='在草地上畫圈召喚熊貓 ・ 記得倒飼料<br>拖動空白處轉視角';
-const isRotating=()=>ptr.mode==='cam'||!!tween;
 
 /* ---------- 商店 / 儲藏室 ---------- */
 let sheetMode=null,shopTab='toy',cdTimer=0;
@@ -1423,7 +1598,7 @@ function openStore(){
     <div class="grid"><button class="card" id="sPour"><div class="tile"><span>🥣</span></div><div class="nm">倒進糧食槽</div><div class="pr">${fmt(G.feed)} 份</div></button></div>
     <div class="sec">玩具</div><div class="sub">點一下拿出來，再點草地放好 ・ 場上已有 ${placed} 個</div>
     ${owned.length?`<div class="grid">${owned.map(([k,n])=>card(ITEM[k],`<span class="cnt">×${n}</span>`).replace(/<div class="pr">.*?<\/div>/,'<div class="pr">拿出來放</div>')).join('')}</div>`:'<div class="empty">儲藏室還是空的，去商店逛逛吧 🛒</div>'}
-    <button class="reset" id="sReset">重置樂園</button>`;
+    <button class="reset" id="sReset">重置樂園</button><div class="ver">熊貓樂園 版本 ${PANDA_BUILD}</div>`;
   $('sPour').onclick=()=>{closeSheet();pourFeed();};
   $('sReset').onclick=()=>{if(!confirm('確定要重置樂園嗎？存檔會先刪除，玩具、熊貓與累計時間都會清空，重新開始時給你 10,000 金幣。'))return;
     resetting=true;try{for(const k of Object.keys(localStorage))if(k.startsWith('pandaPark.v'))localStorage.removeItem(k);localStorage.setItem('pandaPark.resetBonus','10000');}catch(e){}
@@ -1494,7 +1669,7 @@ cvs.addEventListener('pointermove',e=>{
   if(!ptr.mode||e.pointerId!==ptr.id)return;
   const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;ptr.x=e.clientX;ptr.y=e.clientY;
   if(Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>5)ptr.moved=true;
-  if(ptr.mode==='cam'){if(!ptr.moved)return;tween=null;cam.yaw+=dx*.008;cam.pitch=clamp(cam.pitch+dy*.005,PITCH_MIN,PITCH_MAX);viewDirty=true;}
+  if(ptr.mode==='cam'){if(!ptr.moved)return;ptr.lastMove=performance.now();tween=null;cam.yaw+=dx*.008;cam.pitch=clamp(cam.pitch+dy*.005,PITCH_MIN,PITCH_MAX);viewDirty=true;}
   else if(ptr.mode==='draw'){const uv=screenToUV(e.clientX,e.clientY);if(uv){const l=stroke[stroke.length-1];if(Math.hypot(uv[0]-l[0],uv[1]-l[1])>.004)stroke.push([clamp(uv[0],0,1),clamp(uv[1],0,1)]);}}
   else if(ptr.mode==='drag'&&ptr.moved){const pd=ptr.pd;selected=pd;
     const uv=screenToUV(e.clientX,e.clientY+Math.max(ptr.offY,0)*.3+22);if(uv){pd.u=clamp(uv[0],-.05,1.05);pd.v=clamp(uv[1],-.05,1.05);}}
@@ -1516,7 +1691,7 @@ function endPointer(e){
       const s=toScreen(u,v,0);burst(s[0],s[1]-10,6,.5);save();}
     ptr.pd=null;ctxBar();}
 }
-cvs.addEventListener('pointerup',endPointer);cvs.addEventListener('pointercancel',endPointer);
+cvs.addEventListener('pointerup',endPointer);cvs.addEventListener('pointercancel',endPointer);cvs.addEventListener('lostpointercapture',endPointer);
 window.addEventListener('keydown',e=>{
   if(sheetMode){if(e.key==='Escape')closeSheet();return;}
   if(e.key==='ArrowLeft'){rotateBy(-Math.PI/4);e.preventDefault();}
@@ -1581,7 +1756,7 @@ function pill(x,y,w,h,fill){ctx.fillStyle=fill;rrPath(ctx,x-w/2,y-h/2,w,h,h/2);c
 // 頭上的小泡泡
 const bubbleCache={};
 function bubble(kind){
-  if(bubbleCache[kind])return bubbleCache[kind];const d=V.dpr,s=30,c=newCanvas(s*d,(s+8)*d),x=c.getContext('2d');x.scale(d,d);
+  if(bubbleCache[kind])return bubbleCache[kind];const d=V.dpr,s=30,c=newCanvas(s*d,(s+8)*d),x=ctx2d(c);if(!x){releaseCanvas(c);return EMPTY_CANVAS;}x.scale(d,d);
   x.shadowColor='rgba(90,60,40,.25)';x.shadowBlur=4;x.shadowOffsetY=1;x.fillStyle=kind==='crit'?'#ffe3df':'#ffffff';
   x.beginPath();x.arc(s/2,s/2,s/2-3,0,TAU);x.fill();x.beginPath();x.moveTo(s/2-4,s-5);x.lineTo(s/2,s+4);x.lineTo(s/2+4,s-5);x.fill();x.shadowColor='transparent';
   if(kind==='crit'){x.strokeStyle='#e46a5f';x.lineWidth=2;x.beginPath();x.arc(s/2,s/2,s/2-3.5,0,TAU);x.stroke();}
@@ -1592,11 +1767,18 @@ const BF=[[.3,.45,'#ffd36b',0],[.78,.3,'#ffb3d1',2],[.15,.75,'#c9e4ff',4]];
 let CHERRIES=[];
 function frame(t,dt){
   const W=V.W,H=V.H,d=V.dpr,draft=GLdraft;
-  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(PAPER,0,0);ctx.setTransform(d,0,0,d,0,0);
-  for(const c of CLOUDS){const dx=Math.sin(t*.05+c.ph)*14;ctx.drawImage(c.img,c.x-c.w*.65+dx,c.y-c.w*.52+Math.sin(t*.3+c.ph)*2,c.img.width/d,c.img.height/d);}
   ctx.setTransform(1,0,0,1,0,0);
-  if(fadeT<1&&GLprev){ctx.drawImage(GLprev,0,0,cvs.width,cvs.height);ctx.globalAlpha=fadeT;}
-  ctx.drawImage(GL,0,0,cvs.width,cvs.height);ctx.globalAlpha=1;ctx.setTransform(d,0,0,d,0,0);
+  if(PAPER)ctx.drawImage(PAPER,0,0);else{ctx.fillStyle='#f6eee0';ctx.fillRect(0,0,cvs.width,cvs.height);}
+  ctx.setTransform(d,0,0,d,0,0);
+  for(const c of CLOUDS){if(!c.img)continue;const dx=Math.sin(t*.05+c.ph)*14;ctx.drawImage(c.img,c.x-c.w*.65+dx,c.y-c.w*.52+Math.sin(t*.3+c.ph)*2,c.img.width/d,c.img.height/d);}
+  ctx.setTransform(1,0,0,1,0,0);
+  // 地面層倍率可能低於主畫布（省記憶體時），放大時用高品質取樣；熊貓和竹子仍以主畫布倍率繪製
+  const scaled=GL&&GL.width!==cvs.width;if(scaled)ctx.imageSmoothingQuality='high';
+  if(fadeT<1&&GLprev&&GLprev.width){ctx.drawImage(GLprev,0,0,cvs.width,cvs.height);ctx.globalAlpha=fadeT;}
+  if(GQ.direct){ctx.setTransform(d,0,0,d,0,0);drawSlab(ctx,false);drawTop(ctx,false);ctx.setTransform(1,0,0,1,0,0);}
+  else if(GL&&GL.width)ctx.drawImage(GL,0,0,cvs.width,cvs.height);ctx.globalAlpha=1;
+  if(scaled)ctx.imageSmoothingQuality='low';
+  ctx.setTransform(d,0,0,d,0,0);
   drawFish(PC.u+Math.cos(t*.3)*.07,PC.v+Math.sin(t*.3)*.05,t*.3+Math.PI/2,t);
   drawFish(PC.u+Math.cos(-t*.22+2)*.05,PC.v+Math.sin(-t*.22+2)*.07,-t*.22+2-Math.PI/2,t+1);
   for(let i=0;i<3;i++){const ph=(t*.35+i/3)%1,a=i*2.1+Math.floor(t*.35+i/3)*1.3;drawRipple(PC.u+Math.cos(a)*.07,PC.v+Math.sin(a)*.06,ph);}
@@ -1687,13 +1869,20 @@ function makeLight(){const g=ctx.createLinearGradient(0,0,V.W,V.H);g.addColorSto
 let viewDirty=false;
 // 畫布的 CSS 尺寸與像素尺寸永遠一起設定，避免手機網址列伸縮時被拉長變形
 function viewSize(){const vv=window.visualViewport;const W=Math.round(document.documentElement.clientWidth||innerWidth),H=Math.round(vv&&vv.height&&Math.abs(vv.height-innerHeight)<200?vv.height:innerHeight);return[W,H];}
-function pickDpr(W,H){const d=window.devicePixelRatio||1;return Math.min(d,W*H<700000?3:2);}
-function sizeCanvas(){[V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);cvs.width=Math.round(V.W*V.dpr);cvs.height=Math.round(V.H*V.dpr);cvs.style.width=V.W+'px';cvs.style.height=V.H+'px';}
+// 動態像素倍率：iPhone／觸控裝置最高 2 倍；桌面維持原本規則（小視窗可到 3 倍）
+function pickDpr(W,H){const d=window.devicePixelRatio||1;if(IS_IOS||IS_TOUCH)return Math.min(d,2);return Math.min(d,W*H<700000?3:2);}
+function sizeCanvas(){[V.W,V.H]=viewSize();V.dpr=pickDpr(V.W,V.H);
+  const W=Math.round(V.W*V.dpr),H=Math.round(V.H*V.dpr);
+  if(cvs.width!==W||cvs.height!==H){cvs.width=W;cvs.height=H;}   // 尺寸沒變就不重新配置
+  cvs.style.width=V.W+'px';cvs.style.height=V.H+'px';
+  // 地面層上限跟著主畫布；曾因記憶體不足降級的，不自動升回上限
+  const prevMax=GQ.gdMax;GQ.gdMax=V.dpr;
+  if(GQ.gd>GQ.gdMax||GQ.state==='none'||(!GQ.lockUp&&GQ.gd>=prevMax-1e-6))GQ.gd=GQ.gdMax;}
 function layout(){
   sizeCanvas();
   if(TEX_T){const r=neededRes();if(r.K>K*1.25||r.T>TEX_T)buildAssets({K:Math.max(r.K,K),PRS:Math.max(r.PRS,PRS),T:Math.max(r.T,TEX_T),warm:false});}
   for(const k in bubbleCache)delete bubbleCache[k];
-  computeFit();makePaper();makeClouds();makeLight();renderGround(true);fadeT=1;
+  computeFit();makePaper();makeClouds();makeLight();renderFullNow();GLprev=null;fadeT=1;
 }
 // 依實際畫面的像素密度決定素材解析度（FHD 以上也清晰）
 let TEX_T=0;
@@ -1701,7 +1890,7 @@ function neededRes(){
   // 先只用地台算一次視角，取得每世界單位的裝置像素數
   const saved=SCENE.splice(0,SCENE.length);computeFit();SCENE.push(...saved);
   const ppu=V.S/(cam.D-.45)*V.dpr;            // 地台最靠近鏡頭處
-  return{K:clamp(Math.round(ppu*1.2),500,3200),PRS:clamp(ppu*PANDA_H*.8*1.5/110,2,7),T:clamp(Math.ceil(ppu*1.35/512)*512,1024,4096)};
+  return{K:clamp(Math.round(ppu*1.2),500,3200),PRS:clamp(ppu*PANDA_H*.8*1.5/110,2,7),T:clamp(Math.ceil(ppu*1.35/512)*512,1024,IS_IOS?2048:4096)};
 }
 /* ---------- 素材管線：開場與放大視窗共用同一份流程 ---------- */
 // 以 generator 逐步產生素材，每一步 yield [進度%, 說明]；開場時逐步讓出畫面更新進度條，換解析度時一次跑完
@@ -1709,7 +1898,7 @@ function* assetSteps(r){
   K=r.K;PRS=r.PRS;
   const keep=SCENE.filter(o=>o.type==='toy'||o.type==='trough');   // 玩具與糧食槽留著，其餘裝飾物重建
   if(r.T!==TEX_T){
-    yield[10,'鋪草地（高畫質紋理）…'];TEX_T=r.T;genGroundTex(r.T);
+    yield[10,'鋪草地（高畫質紋理）…'];const t=genGroundTexSafe(r.T);if(!t)throw new Error('ground texture');TEX_T=t;
     yield[34,'種小草…'];genBlades(V.W<700?9000:22000);
   }
   yield[42,'種竹子和櫻花樹…'];
@@ -1734,7 +1923,10 @@ function placeTrough(){
 // 記憶體內：熊貓動畫幀、emoji 玩具圖、對話泡泡、地面層、紋理、雲、紙紋
 function dropMemoryCaches(){
   pandaCache.clear();emojiCache.clear();for(const k in bubbleCache)delete bubbleCache[k];
-  GL=GLprev=draftCanvas=PAPER=null;GLdraft=false;CLOUDS=[];
+  for(const c of[GQ.front,GQ.back,GQ.draft])releaseCanvas(c);GQ.front=GQ.back=GQ.draft=null;
+  for(const k in GQ.buf){releaseCanvas(GQ.buf[k]);delete GQ.buf[k];}
+  GQ.state='none';GQ.gaveUp=false;GQ.attempts=0;GQ.direct=false;
+  GL=GLprev=PAPER=null;GLdraft=false;fadeT=1;CLOUDS=[];
   TEX=TEXS=null;TEX_T=0;TROUGH_SPR=[];CHERRIES=[];SCENE.length=0;
 }
 // 瀏覽器端：熊貓樂園自己的 Cache Storage 與舊版素材鍵。
@@ -1743,6 +1935,14 @@ const KEEP_KEYS=new Set(['pandaPark.music2','pandaPark.vol2','pandaPark.resetBon
 async function purgeBrowserCaches(){
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>/^panda/i.test(k)).map(k=>caches.delete(k)));}}catch(e){}
   try{for(const k of Object.keys(localStorage))if(k.startsWith('pandaPark.')&&!k.startsWith('pandaPark.v')&&!KEEP_KEYS.has(k))localStorage.removeItem(k);}catch(e){}
+}
+function importSaveFromHash(){
+  if(!location.hash.startsWith('#import='))return;
+  let inc=null;try{inc=JSON.parse(decodeURIComponent(location.hash.slice(8)));}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  if(!inc||typeof inc!=='object'||typeof inc.coins!=='number')return;
+  const cur=store.get(),prog=x=>x?(+x.playTime||0):-1;
+  if(prog(inc)>prog(cur))store.set(inc);
 }
 function loadGame(){
   const s=store.get();
@@ -1756,15 +1956,18 @@ function loadGame(){
 let last=performance.now(),T=0,resizeT=0,saveT=0,warnT=0,ctxT=0;
 function onResize(){if(!GL)return;const [W,H]=viewSize();if(W===V.W&&H===V.H&&pickDpr(W,H)===V.dpr)return;
   // 先立刻調整畫布尺寸（維持比例不變形），再補畫全畫質
-  sizeCanvas();computeFit();renderGround(false);fullPending=true;clearTimeout(resizeT);resizeT=setTimeout(()=>{layout();fullPending=false;},180);}
+  sizeCanvas();computeFit();renderDraft();++GQ.job;clearTimeout(resizeT);resizeT=setTimeout(()=>{resizeT=0;layout();},180);}
 window.addEventListener('resize',onResize);window.addEventListener('orientationchange',()=>setTimeout(onResize,250));
 if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
-window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();trimGroundMemory();}else resumeGround();});
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeGround();});   // 從上一頁返回（bfcache）
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;G.playTime+=dt;
   if(tween){tween.t=Math.min(1,tween.t+dt/.55);const e=1-Math.pow(1-tween.t,3);cam.yaw=lerp(tween.y0,tween.y1,e);cam.pitch=lerp(tween.p0,tween.p1,e);viewDirty=true;if(tween.t>=1)tween=null;}
-  if(viewDirty){viewDirty=false;computeFit();renderGround(false);if(!isRotating())viewChanged();}
-  if(GLdraft&&!fullPending&&!isRotating()&&!viewDirty)viewChanged();
+  if(viewDirty){viewDirty=false;computeFit();renderDraft();if(!isRotating())viewChanged(true);}
+  // 畫面是草稿、沒有待執行的任務、也沒放棄：補排一次（有次數上限，不會無限重試）
+  if(GLdraft&&!GQ.timer&&!GQ.raf&&!GQ.gaveUp&&!resizeT&&!isRotating()&&!viewDirty&&!document.hidden)scheduleFull(140);
   if(fadeT<1)fadeT=Math.min(1,fadeT+dt/.3);
   for(const pd of PANDAS){updatePanda(pd,dt);if(pd.dying)pd.dying+=dt/.3;}
   for(let i=PANDAS.length-1;i>=0;i--){const p=PANDAS[i];if(p.dying>=1||p.starve>=1)PANDAS.splice(i,1);}
@@ -1777,7 +1980,7 @@ function loop(now){
 }
 function posesSheet(){
   sizeCanvas();PRS=4.5;makePaper();UI.remove();
-  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(PAPER,0,0);ctx.setTransform(V.dpr,0,0,V.dpr,0,0);
+  ctx.setTransform(1,0,0,1,0,0);if(PAPER)ctx.drawImage(PAPER,0,0);ctx.setTransform(V.dpr,0,0,V.dpr,0,0);
   const rows=[[['walk',0,0,'走路 ①'],['walk',.25,0,'走路 ②'],['walk',.5,0,'走路 ③'],['walk',.75,0,'走路 ④']],
               [['sit',0,0,'坐著'],['sit',0,1,'眨眼'],['eat',.0,0,'啃竹筍'],['eat',.6,0,'啃竹筍・開心'],['sleep',.3,0,'趴著打盹'],['held',.2,0,'被拎起']]];
   const sc=Math.min(V.W/6/100,V.H/2.2/92);
@@ -1792,6 +1995,7 @@ const nextPaint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFra
 async function boot(){
   const bar=$('bootBar'),txt=$('bootTxt'),step=(p,t)=>{bar.style.width=p+'%';if(t)txt.textContent=t;return tick0();};
   await step(1,'清除舊的動畫與圖片快取…');
+  if(!ctx)throw new Error('canvas');
   dropMemoryCaches();await purgeBrowserCaches();
   try{if(document.fonts&&document.fonts.ready)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);}catch(e){}
   await step(4,'測量螢幕解析度…');
@@ -1799,11 +2003,11 @@ async function boot(){
   const r=neededRes();
   for(const [p,t] of assetSteps({...r,warm:true}))await step(p,t);
   placeTrough();
-  loadGame();
+  importSaveFromHash();loadGame();gameLoaded=true;
   for(const k of Object.keys(G.inv))if(ITEM[k])emojiSprite(ITEM[k].e,ITEM[k].h);
   await step(92,'打光、調色…');
   layout();
-  if(GLdraft)renderGround(true);   // 確保地面層是全畫質而不是草稿
+  if(GLdraft)renderFullNow();   // 確保地面層是全畫質而不是草稿
   fadeT=1;frame(T,0);await nextPaint();
   await step(100,'完成！');
   hud();
@@ -1811,7 +2015,8 @@ async function boot(){
 }
 // 從上一頁返回（bfcache 還原）時，畫布與快取是舊的，直接重新載入走完整開場
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-if(location.hash.startsWith('#poses'))posesSheet();
+if(window.__pandaMove){/* 正在前往正式網址 */}
+else if(location.hash.startsWith('#poses'))posesSheet();
 else{
   const BOOT=document.createElement('div');BOOT.id='boot';BOOT.innerHTML=`<style>
 #boot{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 40%,#fffaf0,#f1e6d4);font-family:"PingFang TC","Noto Sans CJK TC",sans-serif;color:#6b5440;transition:opacity .5s}
@@ -1826,7 +2031,7 @@ else{
   document.body.appendChild(BOOT);
   boot().then(()=>{
   window.__dbg={PANDAS,G,SCENE,TROUGH,toScreen,screenToUV,terrainOK,cam,V,get selected(){return selected;},pondF,save,
-    setHunger:v=>{for(const p of PANDAS)p.sat=v;},addToy,startPlay,ACT,Music,newPanda,fast:v=>{window.__speed=v;}};
+    setHunger:v=>{for(const p of PANDAS)p.sat=v;},addToy,startPlay,ACT,Music,newPanda,fast:v=>{window.__speed=v;},ground:GQ,build:PANDA_BUILD};
   requestAnimationFrame(t=>{last=t;loop(t);});
   window.__ready=true;
   }).catch(e=>{console.error(e);$('bootTxt').textContent='載入失敗，請重新整理頁面';});
