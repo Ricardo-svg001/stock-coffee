@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { AnimalSheet } from '../assets/AnimalSheet';
 import { AssetManager } from '../assets/AssetManager';
+import { BuildingSheet } from '../assets/BuildingSheet';
 import { buildCatalog } from '../assets/catalog';
 import { Music } from '../audio/Music';
 import { PerfMonitor } from '../debug/PerfMonitor';
@@ -12,11 +13,11 @@ import { Weather, WEATHERS, WeatherMode } from '../render/Weather';
 import { SAVE_KEY, SaveSystem } from '../save/SaveSystem';
 import { InputSystem } from '../systems/InputSystem';
 import { Hud } from '../ui/Hud';
-import { WorldScene } from '../world/WorldScene';
+import { PITCH_DEFAULT, WorldScene } from '../world/WorldScene';
 import { WorldState } from '../world/WorldState';
 import { GameLoop } from './GameLoop';
 
-export const BUILD = '2.0.0-beta.2';
+export const BUILD = '2.0.0-beta.3';
 const IS_TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch { return false; } })();
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -31,6 +32,7 @@ export class Game {
   readonly music = new Music();
   assets!: AssetManager;
   readonly sheet = new AnimalSheet();
+  readonly buildings = new BuildingSheet();
   scene!: WorldScene;
   camera!: Camera;
   quality!: QualityManager;
@@ -39,8 +41,8 @@ export class Game {
   perf!: PerfMonitor;
   hud!: Hud;
   weather!: Weather;
-  /** 旋轉過場：0→1 淡出、換視角、淡入 */
-  private rotAnim: { t: number; to: number; swapped: boolean } | null = null;
+  /** 視角過場（按鈕旋轉、復位）：從目前角度與俯角平滑轉到目標 */
+  private viewAnim: { fa: number; fp: number; ta: number; tp: number; t: number; then?: () => void } | null = null;
   /** 正在擺放的玩具（儲藏室拿出來的） */
   placing: string | null = null;
   private world = new Container();
@@ -60,7 +62,7 @@ export class Game {
 
     // 貼圖解析度：iPhone 2 倍、一般螢幕 1.25～2 倍（與渲染倍率無關，之後不再重畫）
     await progress(6, '叫醒森林裡的動物…');
-    await this.sheet.load();
+    await Promise.all([this.sheet.load(), this.buildings.load()]);
     this.assets = new AssetManager(Math.min(2, Math.max(1.25, Math.min(dpr, 2))));
     const steps = buildCatalog(this.assets);
     for (let i = 0; i < steps.length; i++) { await progress(8 + (i / steps.length) * 76, steps[i].label); steps[i].run(); }
@@ -71,7 +73,7 @@ export class Game {
     const saved = this.saves.load(START_COINS, START_FEED);
     if (saved) this.state.restore(saved.world); else this.state.newGame();
 
-    this.scene = new WorldScene(this.state, this.assets, this.sheet, saved?.camera.rot ?? 0);
+    this.scene = new WorldScene(this.state, this.assets, this.sheet, this.buildings, saved?.camera.angle ?? ((saved?.camera.rot ?? 0) * Math.PI) / 2, saved?.camera.pitch ?? PITCH_DEFAULT);
     this.world.addChild(this.scene.root);
     this.weather = new Weather(this.world, () => this.hud?.refreshWeather());
     this.weather.resize(this.renderer.width, this.renderer.height);
@@ -95,6 +97,8 @@ export class Game {
     this.input = new InputSystem(this.renderer.app.canvas, this.camera);
     this.input.onTap = (x, y) => this.onTap(x, y);
     this.input.onFirstTouch = () => { this.music.unlock(); };
+    this.input.onRotate = rad => this.rotateBy(rad);
+    this.input.onPitch = px => this.pitchBy(px);
     this.loop = new GameLoop({
       update: dt => { this.state.update(dt); this.dt += dt; },
       render: () => this.renderFrame(),
@@ -114,7 +118,7 @@ export class Game {
     const dt = this.dt; this.dt = 0;
     this.state.musicOn = this.music.playing;
     this.weather.update(dt);
-    this.stepRotation(dt);
+    this.stepView(dt);
     this.scene.sync(dt);
     // 一次性事件：提示文字交給介面，其餘（金幣、愛心）由場景處理
     const fx = this.state.fx;
@@ -176,31 +180,44 @@ export class Game {
   setWeather(m: WeatherMode) { this.weather.setMode(m); this.hud.refreshWeather(); this.persist(); }
 
   // ---------- 視角 ----------
-  /** 旋轉 90°（dir = 1 順時針、-1 逆時針）：先淡出、換位置、再淡入，鏡頭對準同一個地方 */
+  /** 換視角，鏡頭繼續對準同一塊地面（任意角度旋轉、俯角） */
+  setView(angle: number, pitch = this.scene.pitch) {
+    const t = this.scene.unproject(this.camera.focusX, this.camera.focusY);
+    this.scene.setView(angle, pitch);
+    const b = this.scene.worldBounds(), isl = this.scene.islandRect();
+    this.camera.setBounds(b.x0, b.y0, b.x1, b.y1);
+    this.camera.setIsland(isl.x0, isl.y0, isl.x1, isl.y1);
+    this.camera.set(this.scene.sx(t.x, t.y), this.scene.sy(t.x, t.y), this.camera.zoom);
+  }
+  /** 手勢：雙指扭轉、滑鼠右鍵左右拖 */
+  rotateBy(rad: number) { this.viewAnim = null; this.setView(this.scene.angle + rad); }
+  /** 手勢：雙指上下滑、滑鼠右鍵上下拖（像素 → 度） */
+  pitchBy(px: number) { this.viewAnim = null; this.setView(this.scene.angle, this.scene.pitch - px * 0.18); }
+  /** 按鈕：轉 45°（dir = 1 順時針、-1 逆時針），平滑轉過去 */
   rotateView(dir: number) {
-    if (this.rotAnim) return;
-    this.rotAnim = { t: 0, to: (this.scene.rot + dir + 4) & 3, swapped: false };
+    const step = Math.PI / 4, base = this.viewAnim ? this.viewAnim.ta : this.scene.angle;
+    this.animateView(Math.round(base / step) * step + dir * step, this.scene.pitch);
   }
-  private stepRotation(dt: number) {
-    const r = this.rotAnim; if (!r) return;
-    r.t += Math.min(dt, 1 / 30) / 0.34;
-    if (!r.swapped && r.t >= 0.45) {
-      const from = this.scene.rot, p = this.scene.remap(this.camera.focusX, this.camera.focusY, from, r.to);
-      this.scene.setRotation(r.to); r.swapped = true;
-      this.camera.set(p.x, p.y, this.camera.zoom);
-    }
-    const t = Math.min(1, r.t), fade = t < 0.45 ? 1 - t / 0.45 : (t - 0.45) / 0.55;
-    this.scene.root.alpha = 0.15 + 0.85 * fade;
-    if (r.t >= 1) { this.rotAnim = null; this.scene.root.alpha = 1; this.persist(); }
+  private animateView(ta: number, tp: number, then?: () => void) {
+    this.viewAnim = { fa: this.scene.angle, fp: this.scene.pitch, ta, tp, t: 0, then };
   }
+  private stepView(dt: number) {
+    const v = this.viewAnim; if (!v) return;
+    v.t = Math.min(1, v.t + Math.min(dt, 1 / 30) / 0.4);
+    const e = v.t < 0.5 ? 2 * v.t * v.t : 1 - Math.pow(-2 * v.t + 2, 2) / 2;
+    this.setView(v.fa + (v.ta - v.fa) * e, v.fp + (v.tp - v.fp) * e);
+    if (v.t >= 1) { this.viewAnim = null; v.then?.(); this.persist(); }
+  }
+  get viewBusy() { return !!this.viewAnim; }
   /** 看全島 */
   fitIsland() { this.camera.fitIsland(); }
-  /** 復位：視角轉回正面、鏡頭回到中央 */
+  /** 復位：視角轉回正面、俯角回到預設、鏡頭回到中央 */
   resetView() {
-    const c = this.scene.center();
-    if (this.scene.rot !== 0 && !this.rotAnim) this.rotAnim = { t: 0, to: 0, swapped: false };
-    const done = () => this.camera.set(c.x, c.y, this.renderer.width < 600 ? 0.72 : 1);
-    if (this.rotAnim) { const w = window.setInterval(() => { if (!this.rotAnim) { clearInterval(w); done(); this.persist(); } }, 50); } else { done(); this.persist(); }
+    const full = Math.PI * 2, ta = Math.round(this.scene.angle / full) * full;
+    this.animateView(ta, PITCH_DEFAULT, () => {
+      this.scene.setView(0, PITCH_DEFAULT);
+      const c = this.scene.center(); this.camera.set(c.x, c.y, this.renderer.width < 600 ? 0.72 : 1); this.persist();
+    });
   }
   resetGame() {
     try { localStorage.removeItem(SAVE_KEY); } catch { /* 忽略 */ }
@@ -251,14 +268,15 @@ export class Game {
     this.input?.destroy();
     this.perf?.destroy();
     this.assets?.destroy();
-    this.sheet.destroy();
+    this.sheet.destroy(); this.buildings.destroy();
     this.weather?.destroy();
     this.renderer.app.destroy(true, { children: true });
   }
 
   persist() {
     if (!this.camera) return;
-    this.saves.save({ camera: { x: this.camera.focusX, y: this.camera.focusY, zoom: this.camera.zoom, rot: this.scene.rot }, world: this.state.snapshot(), weather: this.weather.mode });
+    const ang = this.scene.angle, rot = ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
+    this.saves.save({ camera: { x: this.camera.focusX, y: this.camera.focusY, zoom: this.camera.zoom, rot, angle: +ang.toFixed(4), pitch: +this.scene.pitch.toFixed(2) }, world: this.state.snapshot(), weather: this.weather.mode });
   }
 
   snapshot() {
