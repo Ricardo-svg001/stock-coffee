@@ -149,3 +149,19 @@ export function drawStonePath(c: Ctx, S: number, seed: number) {
     c.fillStyle = lt(base, 0.4, 0.6); c.beginPath(); c.ellipse(hx, hy, r * 30 * S, r * 12 * S, 0, 0, TAU); c.fill();
   }
 }
+
+/** 錦鯉（從上往下看，朝右），原點在魚身中心 */
+export function drawKoi(c: Ctx, L: number, base: string, spot: string) {
+  c.save();
+  c.fillStyle = 'rgba(20,50,70,.18)'; c.beginPath(); c.ellipse(L * 0.06, L * 0.1, L * 0.42, L * 0.14, 0, 0, TAU); c.fill();
+  // 尾巴與鰭
+  c.fillStyle = lt(base, 0.25, 0.85); c.beginPath(); c.moveTo(-L * 0.3, 0); c.quadraticCurveTo(-L * 0.52, -L * 0.2, -L * 0.6, -L * 0.18); c.quadraticCurveTo(-L * 0.48, 0, -L * 0.6, L * 0.18); c.quadraticCurveTo(-L * 0.52, L * 0.2, -L * 0.3, 0); c.fill();
+  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(L * 0.08, s * L * 0.12, L * 0.1, L * 0.05, s * 0.6, 0, TAU); c.fill(); }
+  // 身體
+  const g = c.createLinearGradient(0, -L * 0.12, 0, L * 0.12); g.addColorStop(0, lt(base, 0.3)); g.addColorStop(0.5, base); g.addColorStop(1, lt(base, 0.15));
+  c.fillStyle = g; c.beginPath(); c.moveTo(L * 0.4, 0); c.bezierCurveTo(L * 0.35, -L * 0.15, -L * 0.15, -L * 0.14, -L * 0.34, 0); c.bezierCurveTo(-L * 0.15, L * 0.14, L * 0.35, L * 0.15, L * 0.4, 0); c.fill();
+  c.fillStyle = spot;
+  for (const [x, y, r] of [[0.15, -0.02, 0.07], [-0.08, 0.03, 0.06], [-0.22, -0.01, 0.04]]) { c.beginPath(); c.ellipse(L * x, L * y, L * r, L * r * 0.7, 0, 0, TAU); c.fill(); }
+  c.fillStyle = '#2b211d'; for (const s of [-1, 1]) { c.beginPath(); c.arc(L * 0.3, s * L * 0.055, L * 0.02, 0, TAU); c.fill(); }
+  c.restore();
+}

@@ -1,7 +1,8 @@
 import { TRACKS } from '../audio/Music';
 import { EMOJI_FONT } from '../art/props';
 import { mulberry32 } from '../art/paint';
-import { ANIMAL, DECOR, DECORS, DecorCat, FEEDS, ITEM, ITEMS, MAX_ANIMALS, SHOP_ANIMALS, TROUGH_CAP } from '../game/items';
+import { ANIMAL, DECOR, DECORS, DecorCat, FEEDS, ITEM, ITEMS, LAND_STEPS, MAX_ANIMALS, SHOP_ANIMALS, TROUGH_CAP } from '../game/items';
+import { MAX_SIZE } from '../world/WorldState';
 import { WEATHERS } from '../render/Weather';
 import type { Game } from '../core/Game';
 
@@ -68,6 +69,10 @@ button:active{transform:scale(.95)}
 .wx{font-family:${EMOJI_FONT}}.music .mt{font-size:12px;opacity:.6;padding:2px 8px 4px}
 .music button{border:0;background:transparent;text-align:left;padding:9px 10px;border-radius:9px;font:inherit;color:inherit;cursor:pointer}.music button.on{background:#ffe6c7}
 .music label{display:flex;align-items:center;gap:8px;padding:8px 10px 2px;font-size:12px}.music input{flex:1;accent-color:#c98a4a}
+.land{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px;align-items:start}
+.land-list{display:flex;flex-direction:column;gap:6px;font:700 14px "PingFang TC","Noto Sans CJK TC",sans-serif;color:#4b4f6b}
+.land-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.7)}
+.land-row span{display:flex;align-items:center;gap:5px}.land-row.done{opacity:.55}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 `;
 
@@ -86,7 +91,7 @@ export class Hud {
   private $ = (id: string) => this.root.querySelector<HTMLElement>(`#${id}`)!;
   private toastTimer = 0;
   private sheetMode: 'shop' | 'store' | null = null;
-  private shopTab: 'toy' | DecorCat | 'animal' | 'feed' = 'toy';
+  private shopTab: 'toy' | DecorCat | 'animal' | 'feed' | 'landbuy' = 'toy';
   private last = '';
   private ctxKey = '';
   private openedAt = Date.now();
@@ -237,11 +242,11 @@ export class Hud {
   private card(e: string, n: string, p: number | null, extra = '', cls = '', data = '') {
     return `<button class="card ${cls}" ${data}><div class="tile"><span>${e}</span></div>${extra}<div class="nm">${esc(n)}</div>${p === null ? '' : `<div class="pr"><span class="coin">$</span>${fmt(p)}</div>`}</button>`;
   }
-  openShop(tab?: 'toy' | DecorCat | 'animal' | 'feed') {
+  openShop(tab?: 'toy' | DecorCat | 'animal' | 'feed' | 'landbuy') {
     const st = this.game.state;
     this.sheetMode = 'shop'; if (tab) this.shopTab = tab;
     this.$('pTitle').textContent = '商店'; this.$('sheet').classList.add('on');
-    const tabs: [typeof this.shopTab, string][] = [['toy', '玩具'], ['build', '建築'], ['land', '地景'], ['animal', '動物'], ['feed', '糧食']];
+    const tabs: [typeof this.shopTab, string][] = [['toy', '玩具'], ['build', '建築'], ['land', '地景'], ['animal', '動物'], ['feed', '糧食'], ['landbuy', '土地']];
     this.$('pTabs').innerHTML = tabs.map(([k, n]) => `<button data-t="${k}" class="${this.shopTab === k ? 'on' : ''}">${n}</button>`).join('');
     this.$('pTabs').querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => this.openShop(b.dataset.t as typeof this.shopTab); });
     const poor = (p: number) => (st.coins < p ? 'poor' : '');
@@ -249,8 +254,13 @@ export class Hud {
     if (this.shopTab === 'feed') {
       html = `<div class="sec">動物糧食</div><div class="sub">買來的飼料放進儲藏室，按「倒飼料」倒進糧食槽</div><div class="grid">${FEEDS.map(f => this.card(f.e, `${f.n} ${f.d}`, f.p, '', poor(f.p), `data-k="${f.k}"`)).join('')}</div>`;
     } else if (this.shopTab === 'build' || this.shopTab === 'land') {
-      const cat = this.shopTab, list = DECORS.filter(d => d.cat === cat);
+      const cat = this.shopTab, list = DECORS.filter(d => d.cat === cat && !d.noSale);
       html = `<div class="sec">${cat === 'build' ? '建築' : '地景'}</div><div class="sub">${cat === 'build' ? '涼亭、竹屋、燈籠…幫樂園蓋點東西' : '石板路、池塘、櫻花樹…佈置樂園的風景'} ・ 買來放進儲藏室，再拿出來擺</div><div class="grid">${list.map(d => this.card(d.e, d.n, d.p, '', poor(d.p), `data-k="${d.k}"`).replace('</div><div class="pr">', `</div><div class="ds">${esc(d.desc)}</div><div class="pr">`)).join('')}</div>`;
+    } else if (this.shopTab === 'landbuy') {
+      const n = st.size, next = st.nextLand();
+      const steps = LAND_STEPS.map(l => `<div class="land-row${l.size <= n ? ' done' : ''}"><span>${l.size}×${l.size}</span><span>${l.size <= n ? '✓ 已擴建' : `<span class="coin">$</span>${fmt(l.p)}`}</span></div>`).join('');
+      html = `<div class="sec">土地</div><div class="sub">每次把島往外擴 2 格 ・ 最大 ${MAX_SIZE}×${MAX_SIZE} ・ 目前 ${n}×${n}</div>
+        <div class="land">${next ? this.card('🏝️', `擴建到 ${next.size}×${next.size}`, next.p, '', poor(next.p), 'id="bLand"') : `<div class="empty">🏝️ 已經擴建到上限 ${MAX_SIZE}×${MAX_SIZE} 了</div>`}<div class="land-list">${steps}</div></div>`;
     } else if (this.shopTab === 'animal') {
       html = `<div class="sec">動物</div><div class="sub">買下就會來到樂園 ・ 目前 ${st.activeAnimals()} / ${MAX_ANIMALS} 隻 ・ 記得餵牠們</div><div class="grid">${SHOP_ANIMALS.map(a => this.card(a.e, a.n, a.p, '', poor(a.p), `data-k="${a.k}"`).replace('</div><div class="pr">', `</div><div class="ds">${esc(a.desc)}</div><div class="pr">`)).join('')}</div>`;
     } else {
@@ -259,6 +269,12 @@ export class Hud {
     }
     this.$('pBody').innerHTML = html;
     this.$('pBody').querySelectorAll<HTMLButtonElement>('.card[data-k]').forEach(b => { b.onclick = () => this.buy(b.dataset.k!, b); });
+    const land = this.root.querySelector<HTMLButtonElement>('#bLand');
+    if (land) land.onclick = () => {
+      const r = this.game.buyLand(); this.toast(r.msg, 2600);
+      if (!r.ok) { land.classList.remove('shake'); void land.offsetWidth; land.classList.add('shake'); return; }
+      this.closeSheet(); this.update(true);
+    };
     this.$('pCoin').textContent = fmt(st.coins);
   }
   private buy(k: string, el: HTMLElement) {

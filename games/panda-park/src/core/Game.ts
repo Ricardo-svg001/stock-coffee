@@ -15,7 +15,7 @@ import { WorldScene } from '../world/WorldScene';
 import { WorldState } from '../world/WorldState';
 import { GameLoop } from './GameLoop';
 
-export const BUILD = '2.0.0-beta.1';
+export const BUILD = '2.0.0-beta.2';
 const IS_TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch { return false; } })();
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -140,6 +140,19 @@ export class Game {
   }
 
   buy(k: string) { const r = this.state.buy(k); if (r.ok) this.persist(); return r; }
+  /** 買土地：島變大後更新鏡頭範圍並拉遠讓玩家看到新土地 */
+  buyLand() {
+    const r = this.state.buyLand();
+    if (r.ok) {
+      this.scene.sync(0);
+      const b = this.scene.worldBounds(), isl = this.scene.islandRect();
+      this.camera.setBounds(b.x0, b.y0, b.x1, b.y1);
+      this.camera.setIsland(isl.x0, isl.y0, isl.x1, isl.y1);
+      this.camera.fitIsland();
+      this.persist();
+    }
+    return r;
+  }
   pour() { const r = this.state.pour(); if (r.ok) this.persist(); return r; }
   startPlacing(k: string) { this.placing = k; this.scene.selected = null; this.hud.toast('在草地上點一下放置', 2200); this.hud.update(true); }
   cancelPlacing() { this.placing = null; this.hud.update(true); }

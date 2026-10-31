@@ -113,7 +113,12 @@ export const SHOP_ANIMALS = ANIMALS.filter(a => !a.retired);
  * walk 代表動物可以走過去（石板路）。
  */
 export type DecorCat = 'build' | 'land';
-export interface DecorKind { k: string; cat: DecorCat; n: string; e: string; p: number; fw: number; fh: number; ground?: boolean; walk?: boolean; desc: string }
+export interface DecorKind {
+  k: string; cat: DecorCat; n: string; e: string; p: number; fw: number; fh: number; desc: string;
+  ground?: boolean; walk?: boolean;
+  /** 水面（會有魚，香蒲裝飾） */ water?: boolean;
+  /** 商店不賣（地圖預設的大水池） */ noSale?: boolean;
+}
 export const DECORS: DecorKind[] = [
   { k: 'pavilion', cat: 'build', n: '涼亭', e: '⛩️', p: 2800, fw: 2, fh: 2, desc: '紅柱青瓦的四角涼亭（佔 2×2 格）' },
   { k: 'hut', cat: 'build', n: '竹屋', e: '🛖', p: 3500, fw: 2, fh: 2, desc: '茅草屋頂的高腳竹屋（佔 2×2 格）' },
@@ -124,11 +129,13 @@ export const DECORS: DecorKind[] = [
   { k: 'parasol', cat: 'build', n: '遮陽傘桌', e: '⛱️', p: 800, fw: 1, fh: 1, desc: '有遮陽傘的小圓桌' },
   { k: 'stonepath', cat: 'land', n: '石板路', e: '🪨', p: 40, fw: 1, fh: 1, ground: true, walk: true, desc: '鋪在草地上的石板，動物可以走' },
   { k: 'flowerbed', cat: 'land', n: '花圃', e: '🌷', p: 150, fw: 1, fh: 1, desc: '種滿小花的木框花圃' },
-  { k: 'pond', cat: 'land', n: '小池塘', e: '🪷', p: 1200, fw: 2, fh: 2, ground: true, desc: '有荷葉的小池塘（佔 2×2 格）' },
+  { k: 'pond', cat: 'land', n: '池塘', e: '🪷', p: 1800, fw: 3, fh: 3, ground: true, water: true, desc: '有荷葉和錦鯉的池塘（佔 3×3 格）' },
+  { k: 'bigpond', cat: 'land', n: '大水池', e: '🐟', p: 0, fw: 4, fh: 4, ground: true, water: true, noSale: true, desc: '樂園原本的大水池（佔 4×4 格）' },
   { k: 'cherry', cat: 'land', n: '櫻花樹', e: '🌸', p: 900, fw: 1, fh: 1, desc: '粉紅色的櫻花樹' },
   { k: 'maple', cat: 'land', n: '楓樹', e: '🍁', p: 900, fw: 1, fh: 1, desc: '火紅的楓樹' },
   { k: 'bush', cat: 'land', n: '灌木', e: '🌳', p: 150, fw: 1, fh: 1, desc: '圓圓的小灌木' },
   { k: 'boulder', cat: 'land', n: '大石頭', e: '🪨', p: 200, fw: 1, fh: 1, desc: '長了青苔的大石頭' },
+  { k: 'rock', cat: 'land', n: '小石頭', e: '🪨', p: 60, fw: 1, fh: 1, desc: '草地上的小石頭' },
   { k: 'bamboo', cat: 'land', n: '竹子', e: '🎋', p: 120, fw: 1, fh: 1, desc: '一株竹子' },
 ];
 export const DECOR: Record<string, DecorKind> = Object.fromEntries(DECORS.map(d => [d.k, d]));
@@ -137,3 +144,11 @@ export const START_COINS = 30000;
 export const START_FEED = 60;
 export const TROUGH_CAP = 100;
 export const MAX_ANIMALS = 30;
+
+/** 買土地：每次往外擴 2 格，上限 20×20 */
+export const LAND_STEPS = [
+  { size: 14, p: 5000 },
+  { size: 16, p: 10000 },
+  { size: 18, p: 20000 },
+  { size: 20, p: 40000 },
+];
