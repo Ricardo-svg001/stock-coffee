@@ -5,6 +5,7 @@ import { ANIMAL, DECOR, DECORS, DecorCat, FEEDS, ITEM, ITEMS, LAND_STEPS, MAX_AN
 import { MAX_SIZE } from '../world/WorldState';
 import { WEATHERS } from '../render/Weather';
 import { AnimalSheet } from '../assets/AnimalSheet';
+import { BuildingSheet } from '../assets/BuildingSheet';
 import type { Game } from '../core/Game';
 
 /**
@@ -15,6 +16,11 @@ const CSS = `
 :root{--ink:#6b5440}
 .pp-ui *{box-sizing:border-box}
 .hudbox{position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:6px;z-index:5;max-width:calc(100vw - 170px)}
+.hudbox .more{transition:opacity .2s,transform .2s}
+.hudbox.min .more{display:none}
+#hCoinChip{cursor:pointer;border:0;font:inherit}
+#hCoinChip .caret{font-size:11px;opacity:.55;margin-left:2px;transition:transform .2s}
+.hudbox.min #hCoinChip .caret{transform:rotate(-90deg)}
 .chip{display:flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(120,90,60,.13);color:var(--ink);font:700 13px "PingFang TC","Noto Sans CJK TC",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .coin{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a6,#f6b73c 60%,#d9901c);color:#fff;font:800 11px sans-serif;flex:none}
 .ui{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:6px;padding:5px;background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 4px 16px rgba(120,90,60,.15);z-index:6}
@@ -107,7 +113,7 @@ export class Hud {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     this.root.className = 'pp-ui';
     this.root.innerHTML = `
-<div class="hudbox"><div class="chip"><span class="coin">$</span><span id="hCoin">0</span></div><div class="chip">🌿 飼料 <span id="hFeed">0</span></div><div class="chip" id="hCountChip">🐾 <span id="hCount">0</span></div><div class="chip" id="hTime" style="cursor:pointer">⏱ <span id="hTimeV">00:00</span></div></div>
+<div class="hudbox" id="hudbox"><button class="chip" id="hCoinChip" aria-label="展開或收起資訊" aria-expanded="true"><span class="coin">$</span><span id="hCoin">0</span><span class="caret">▾</span></button><div class="chip more">🌿 飼料 <span id="hFeed">0</span></div><div class="chip more" id="hCountChip">🐾 <span id="hCount">0</span></div><div class="chip more" id="hTime" style="cursor:pointer">⏱ <span id="hTimeV">00:00</span></div></div>
 <div class="ui"><button id="bWeather" class="wx" aria-label="天氣">☀️</button><button id="bMusic" aria-label="背景音樂">♪ 音樂</button></div>
 <div class="music" id="weather"><div class="mt">天氣背景</div>${WEATHERS.map(w => `<button data-w="${w.k}"><span class="wx">${w.e}</span> ${w.n}</button>`).join('')}</div>
 <div class="rot"><button id="bRotL" aria-label="向左旋轉" title="向左旋轉">↺</button><button id="bRotR" aria-label="向右旋轉" title="向右旋轉">↻</button><button id="bFit" class="sm" aria-label="看全島" title="看全島">全島</button><button id="bHome" class="sm" aria-label="復位" title="復位">復位</button></div>
@@ -116,7 +122,7 @@ export class Hud {
 <div class="ctx" id="ctx" hidden></div>
 <div class="say" id="say" hidden></div>
 <div class="toast" id="toast"></div>
-<div class="hint" id="hint">點動物聊天 ・ 拖動畫面移動 ・ 雙指縮放<br>記得在糧食槽倒飼料</div>
+<div class="hint" id="hint">點動物聊天 ・ 拖動畫面移動 ・ 雙指縮放<br>雙指扭轉可旋轉島嶼、雙指一起上下滑可調整俯角</div>
 <div class="sheet" id="sheet"><div class="panel"><div class="ph"><h2 id="pTitle"></h2><div class="chip"><span class="coin">$</span><span id="pCoin"></span></div><button class="x" id="pClose" aria-label="關閉">✕</button></div><div class="tabs" id="pTabs"></div><div class="body" id="pBody"></div></div></div>`;
     document.body.appendChild(this.root);
     // 介面上的點擊不要傳到遊戲畫面（避免拖到地圖）
@@ -126,6 +132,11 @@ export class Hud {
     this.$('bPour').onclick = () => this.pour();
     this.$('pClose').onclick = () => this.closeSheet();
     this.$('sheet').addEventListener('click', e => { if ((e.target as HTMLElement).id === 'sheet') this.closeSheet(); });
+    // 左上角資訊：點金幣展開或收起（收起時只留金幣，不擋住效能面板）；記住上次的選擇，手機預設收起
+    let min = window.innerWidth < 600;
+    try { const v = localStorage.getItem('pandaPark2.hudMin'); if (v !== null) min = v === '1'; } catch { /* 忽略 */ }
+    this.setHudMin(min);
+    this.$('hCoinChip').onclick = () => { const m = !this.$('hudbox').classList.contains('min'); this.setHudMin(m); try { localStorage.setItem('pandaPark2.hudMin', m ? '1' : '0'); } catch { /* 忽略 */ } };
     this.$('hTime').onclick = () => { this.timeMode = this.timeMode === 'session' ? 'total' : 'session'; this.update(true); };
     this.$('bMusic').onclick = e => { e.stopPropagation(); this.game.music.unlock(); this.$('music').classList.toggle('on'); };
     this.$('music').querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => this.game.setMusic(+b.dataset.m!); });
@@ -149,6 +160,11 @@ export class Hud {
     this.$('music').querySelectorAll<HTMLButtonElement>('button').forEach(b => b.classList.toggle('on', +b.dataset.m! === m.want));
     this.$('bMusic').classList.toggle('on', m.want >= 0);
     this.$('bMusic').textContent = m.want >= 0 ? '♪ 音樂' : '♪̸ 靜音';
+  }
+
+  private setHudMin(min: boolean) {
+    this.$('hudbox').classList.toggle('min', min);
+    this.$('hCoinChip').setAttribute('aria-expanded', String(!min));
   }
 
   refreshWeather() {
@@ -252,6 +268,9 @@ export class Hud {
     return ANIMAL[kind]?.e ?? '';
   }
 
+  /** 建築頭像：使用者提供的建築用圖，其他用表情符號 */
+  private dpic(k: string, h: number) { return BuildingSheet.has(k) ? `<i class="pic" style="${BuildingSheet.iconStyle(k, h)}"></i>` : DECOR[k]?.e ?? ''; }
+
   // ---------- 商店 ----------
   private card(e: string, n: string, p: number | null, extra = '', cls = '', data = '') {
     return `<button class="card ${cls}" ${data}><div class="tile"><span>${e}</span></div>${extra}<div class="nm">${esc(n)}</div>${p === null ? '' : `<div class="pr"><span class="coin">$</span>${fmt(p)}</div>`}</button>`;
@@ -269,7 +288,7 @@ export class Hud {
       html = `<div class="sec">動物糧食</div><div class="sub">買來的飼料放進儲藏室，按「倒飼料」倒進糧食槽</div><div class="grid">${FEEDS.map(f => this.card(f.e, `${f.n} ${f.d}`, f.p, '', poor(f.p), `data-k="${f.k}"`)).join('')}</div>`;
     } else if (this.shopTab === 'build' || this.shopTab === 'land') {
       const cat = this.shopTab, list = DECORS.filter(d => d.cat === cat && !d.noSale);
-      html = `<div class="sec">${cat === 'build' ? '建築' : '地景'}</div><div class="sub">${cat === 'build' ? '涼亭、竹屋、燈籠…幫樂園蓋點東西' : '石板路、池塘、櫻花樹…佈置樂園的風景'} ・ 買來放進儲藏室，再拿出來擺</div><div class="grid">${list.map(d => this.card(d.e, d.n, d.p, '', poor(d.p), `data-k="${d.k}"`).replace('</div><div class="pr">', `</div><div class="ds">${esc(d.desc)}</div><div class="pr">`)).join('')}</div>`;
+      html = `<div class="sec">${cat === 'build' ? '建築' : '地景'}</div><div class="sub">${cat === 'build' ? '涼亭、竹屋、燈籠…幫樂園蓋點東西' : '石板路、池塘、櫻花樹…佈置樂園的風景'} ・ 買來放進儲藏室，再拿出來擺</div><div class="grid">${list.map(d => this.card(this.dpic(d.k, 84), d.n, d.p, '', poor(d.p), `data-k="${d.k}"`).replace('</div><div class="pr">', `</div><div class="ds">${esc(d.desc)}</div><div class="pr">`)).join('')}</div>`;
     } else if (this.shopTab === 'landbuy') {
       const n = st.size, next = st.nextLand();
       const steps = LAND_STEPS.map(l => `<div class="land-row${l.size <= n ? ' done' : ''}"><span>${l.size}×${l.size}</span><span>${l.size <= n ? '✓ 已擴建' : `<span class="coin">$</span>${fmt(l.p)}`}</span></div>`).join('');
@@ -310,7 +329,7 @@ export class Hud {
       <div class="sec">玩具</div><div class="sub">點一下拿出來，再點草地放好 ・ 場上已有 ${st.toys.length} 個</div>
       ${owned.length ? `<div class="grid">${owned.map(([k, n]) => this.card(ITEM[k].e, ITEM[k].n, null, `<span class="cnt">×${n}</span>`, '', `data-k="${k}"`)).join('')}</div>` : '<div class="empty">還沒有玩具，去商店逛逛吧 🛒</div>'}
       <div class="sec">建築與地景</div><div class="sub">點一下拿出來，再點草地放好（大的會佔好幾格） ・ 場上已有 ${st.decors.length} 個</div>
-      ${ownedDecor.length ? `<div class="grid">${ownedDecor.map(([k, n]) => this.card(DECOR[k].e, DECOR[k].n, null, `<span class="cnt">×${n}</span>`, '', `data-k="${k}"`)).join('')}</div>` : '<div class="empty">還沒有建築或地景，商店的「建築」「地景」可以買 🏯</div>'}
+      ${ownedDecor.length ? `<div class="grid">${ownedDecor.map(([k, n]) => this.card(this.dpic(k, 84), DECOR[k].n, null, `<span class="cnt">×${n}</span>`, '', `data-k="${k}"`)).join('')}</div>` : '<div class="empty">還沒有建築或地景，商店的「建築」「地景」可以買 🏯</div>'}
       <button class="reset" id="sReset">重置樂園</button>
       <div class="ver">熊貓樂園 ${g.build} ・ <a href="/panda/classic">原版熊貓樂園</a> ・ <a href="/">回 Stock Coffee</a></div>`;
     this.$('sPour').onclick = () => { this.closeSheet(); this.pour(); };

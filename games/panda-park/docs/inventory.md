@@ -78,3 +78,10 @@ Claude Artifact 原版另外保留在使用者的 Artifact，不刪除。2.0 以
   - 原圖（洋紅背景）由 `tools/build_animals.py` 去背、拆成 頭／閉眼頭／身體／左右腳／尾巴，輸出 `src/assets/animals/sheet.webp`＋`sheet.json`（世界大小 3 倍，一個 GPU 貼圖）；去背縮小版留在 `art-src/animals/`。
   - `AnimalRig` 每幀只改部位位置與角度：走路左右腳輪流、兔兔松鼠用跳的、吃飯低頭、坐著呼吸眨眼、尾巴搖。熊貓維持逐格動畫。
   - 舊存檔裡已下架的動物（小雞、鴨子等 10 種）讀取時移除並退還購買價格。
+
+## beta.3：自由視角、可收起的資訊列、新建築
+
+- 視角：任意角度旋轉（雙指扭轉、按鈕每次 45°）與俯角 20°～58°（雙指一起上下滑、滑鼠右鍵拖曳）。
+  地面整層（草地、池塘、石板路、魚、影子）放在一個以俯視座標為本地座標的 Container，套一個仿射矩陣投影；原本畫成等角的地面貼圖先乘上預設投影的反矩陣（INV0）攤平。直立物件只重算位置與深度；島嶼側面改用 Graphics 依朝向畫。存檔 `camera.angle`、`camera.pitch`。
+- 左上角資訊：點金幣收起或展開（手機預設收起），記在 `pandaPark2.hudMin`。
+- 新建築：森林小木屋（2×2）、橡果蜂蜜小舖（3×3），由 `tools/build_buildings.py` 去背打包成 `src/assets/buildings/sheet.webp`（世界大小 2.5 倍，一個 GPU 貼圖），原圖縮小版在 `art-src/buildings/`。

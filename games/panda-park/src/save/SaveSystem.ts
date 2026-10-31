@@ -11,7 +11,7 @@ import { z } from 'zod';
  */
 export const SAVE_KEY = 'pandaPark2.v1';
 
-const Camera = z.object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().min(0.1).max(5), rot: z.number().int().min(0).max(3).optional() });
+const Camera = z.object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().min(0.1).max(5), rot: z.number().int().min(0).max(3).optional(), angle: z.number().finite().optional(), pitch: z.number().min(10).max(80).optional() });
 const V1 = z.object({ v: z.literal(1), camera: Camera, panda: z.object({ x: z.number().finite(), y: z.number().finite() }), playTime: z.number().min(0), t: z.number() });
 const World = z.object({
   coins: z.number().min(0).finite(), feed: z.number().min(0).finite(), trough: z.number().min(0).finite(),

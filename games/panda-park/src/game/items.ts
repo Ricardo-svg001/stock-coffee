@@ -117,6 +117,8 @@ export interface DecorKind {
 export const DECORS: DecorKind[] = [
   { k: 'pavilion', cat: 'build', n: '涼亭', e: '⛩️', p: 2800, fw: 2, fh: 2, desc: '紅柱青瓦的四角涼亭（佔 2×2 格）' },
   { k: 'hut', cat: 'build', n: '竹屋', e: '🛖', p: 3500, fw: 2, fh: 2, desc: '茅草屋頂的高腳竹屋（佔 2×2 格）' },
+  { k: 'cabin', cat: 'build', n: '森林小木屋', e: '🏡', p: 4200, fw: 2, fh: 2, desc: '葉子屋頂的原木小屋，煙囪冒出愛心煙（佔 2×2 格）' },
+  { k: 'acornshop', cat: 'build', n: '橡果蜂蜜小舖', e: '🍯', p: 5600, fw: 3, fh: 3, desc: '樹樁裡賣蜂蜜和莓果的小店，門口有桌椅（佔 3×3 格）' },
   { k: 'paifang', cat: 'build', n: '牌樓', e: '🏮', p: 2200, fw: 2, fh: 1, desc: '掛著匾額的紅色牌樓（佔 2 格）' },
   { k: 'stonelantern', cat: 'build', n: '石燈籠', e: '🗼', p: 600, fw: 1, fh: 1, desc: '會發光的石燈籠' },
   { k: 'lanternpost', cat: 'build', n: '燈籠柱', e: '🏮', p: 450, fw: 1, fh: 1, desc: '掛著紅燈籠的木柱' },

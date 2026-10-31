@@ -3,10 +3,10 @@ import { drawBamboo, drawFlowers, drawRock, drawShoot, drawTuft } from '../art/p
 import { drawPanda, drawPandaShadow, Eyes } from '../art/panda';
 import { drawBubble, drawCoin, drawEmoji, drawHeart, drawRing, drawTrough, EMOJI_FONT, TROUGH_LEVELS } from '../art/props';
 import { ITEMS } from '../game/items';
-import { drawEdge, drawGrassTile } from '../art/terrain';
+import { drawGrassTile } from '../art/terrain';
 import { drawBench, drawFlowerbed, drawHut, drawLanternPost, drawPaifang, drawParasol, drawPavilion, drawStoneLantern } from '../art/buildings';
 import { drawBush, drawCattail, drawCherry, drawKoi, drawPond, drawStonePath, MAPLE } from '../art/scenery';
-import { LEGACY_UNIT, SLAB_DEPTH, TILE_H, TILE_W } from '../world/iso';
+import { LEGACY_UNIT, TILE_H, TILE_W } from '../world/iso';
 
 export const GRASS_VARIANTS = 6;
 export const BAMBOO_VARIANTS = 6;
@@ -27,11 +27,6 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
     for (let i = 0; i < GRASS_VARIANTS; i++) {
       am.add({ name: `grass${i}`, w: tw + 8, h: th + 8, ax: (tw + 8) / 2, ay: (th + 8) / 2, trim: false,
         draw: c => drawGrassTile(c, tw, th, 100 + i * 17, bleed, { flowers: i % 3, pebbles: (i + 1) % 3 }) });
-    }
-    const dep = SLAB_DEPTH * S;
-    for (const side of ['L', 'R'] as const) {
-      am.add({ name: `edge${side}`, w: tw + 8, h: th / 2 + dep + 8, ax: (tw + 8) / 2, ay: 4, trim: false,
-        draw: c => drawEdge(c, tw, th, dep, side, side === "L" ? 7 : 9) });
     }
   } });
 

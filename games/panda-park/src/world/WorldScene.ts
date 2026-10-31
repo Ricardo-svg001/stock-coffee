@@ -1,21 +1,23 @@
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics, Matrix, Sprite } from 'pixi.js';
 import type { AssetManager } from '../assets/AssetManager';
 import { GRASS_VARIANTS } from '../assets/catalog';
 import { troughLevelIdx } from '../art/props';
 import { DECOR } from '../game/items';
 import type { AnimalSheet } from '../assets/AnimalSheet';
+import type { BuildingSheet } from '../assets/BuildingSheet';
 import { AnimalRig } from '../systems/AnimalRig';
 import { AnimationSystem } from '../systems/AnimationSystem';
 import { Cullable, CullingSystem } from '../systems/CullingSystem';
 import { DepthSorter } from '../systems/DepthSorter';
-import { isoX, isoY, screenToTile, SLAB_DEPTH, TILE_H, TILE_W } from './iso';
+import { isoX, isoY, SLAB_DEPTH, TILE_H } from './iso';
 import { Animal, Decor, MAX_SIZE, Toy, TROUGH_TX, TROUGH_TY, WorldState } from './WorldState';
 
 /** 熊貓用逐格動畫的 Sprite；其他動物用可愛風格的部位骨架 */
-interface AnimalView { a: Animal; view: Container; sprite: Sprite | null; rig: AnimalRig | null; shadow: Sprite; bubble: Sprite; cull: Cullable; shadowCull: Cullable }
+interface AnimalView { a: Animal; view: Container; sprite: Sprite | null; rig: AnimalRig | null; shadow: Sprite; bubble: Sprite; cull: Cullable }
 interface ToyView { t: Toy; sprite: Sprite; cull: Cullable }
 interface Fish { s: Sprite; r: number; w: number; ph: number; wob: number }
-interface DecorView { d: Decor; sprite: Sprite; cull: Cullable; ground: boolean; scale: number; jx: number; jy: number; extras: { s: Sprite; dx: number; dy: number; cull: Cullable }[]; fish: Fish[] }
+interface WS { w: number; h: number; ax: number; ay: number }
+interface DecorView { d: Decor; sprite: Sprite; cull: Cullable; ground: boolean; popped?: boolean; ws: WS; base: number; scale: number; jx: number; jy: number; extras: { s: Sprite; dx: number; dy: number; cull: Cullable }[]; fish: Fish[] }
 interface PropView { s: Sprite; x: number; y: number; tx: number; ty: number; tex: string; cull: Cullable }
 interface Particle { s: Sprite; vx: number; vy: number; life: number; max: number; kind: 'coin' | 'heart' | 'crumb' }
 
@@ -29,25 +31,27 @@ const WATER: Record<string, { cat: [number, number][]; fish: number; r: number }
   bigpond: { cat: [[-1.55, -0.45], [-0.9, 1.45], [1.5, 0.65]], fish: 5, r: 1.4 },
 };
 
-/** 把世界座標依視角旋轉（0–3，每次 90°，繞地圖中心；n 是地圖邊長） */
-export function rotate(x: number, y: number, r: number, n: number): [number, number] {
-  switch (r & 3) {
-    case 1: return [n - y, x];
-    case 2: return [n - x, n - y];
-    case 3: return [y, n - x];
-    default: return [x, y];
-  }
-}
+/** 地面圖層的本地座標：每格 64 單位（俯視、未投影） */
+const L = 64;
+/** 預設視角（45° 等角、俯角 30°）投影的反矩陣：原本畫成等角的地面貼圖（草地、池塘、影子）放進地面圖層時先「攤平」 */
+const INV0 = { a: 0.5, b: -0.5, c: 1, d: 1 };
+/** 俯角範圍（度）：越大越接近正上方往下看 */
+export const PITCH_MIN = 20, PITCH_MAX = 58, PITCH_DEFAULT = 30;
+const COS30 = Math.cos(Math.PI / 6);
 
 export type Hit = { kind: 'animal'; id: number } | { kind: 'toy'; id: number } | { kind: 'decor'; id: number } | { kind: 'trough' } | { kind: 'tile'; tx: number; ty: number } | { kind: 'none' };
 
 /**
- * 世界場景：把 WorldState 同步成 PixiJS 顯示物件。
- * 圖層：地形 → 地面裝飾（池塘、石板路）→ 魚 → 影子與選取光圈 → 物件（依深度排序）→ 頭上的泡泡與特效。
- * 視角旋轉只重新擺放既有的 Sprite；買土地擴建時只補新的草地格與土層。
+ * 世界場景：把 WorldState 同步成 PixiJS 顯示物件（2.5D）。
+ * 圖層：島嶼側面（土層）→ 地面（草地、池塘、石板路、魚、影子；整層用一個仿射矩陣投影）→ 直立物件（依深度排序）→ 泡泡與特效。
+ * 視角可以任意角度旋轉、調整俯角：地面整層換矩陣就會正確變形；直立的竹子、建築、動物只重新計算位置與前後順序。
  */
 export class WorldScene {
   readonly root = new Container();
+  /** 島嶼側面（螢幕座標） */
+  readonly sides = new Graphics();
+  /** 地面：本地座標是俯視的地圖（每格 64），整層套投影矩陣 */
+  readonly ground = new Container();
   readonly terrain = new Container();
   readonly groundLayer = new Container();
   readonly fishLayer = new Container();
@@ -57,14 +61,15 @@ export class WorldScene {
   readonly culling = new CullingSystem();
   readonly sorter: DepthSorter;
   readonly anim: AnimationSystem;
-  /** 目前的視角（0–3） */
-  rot = 0;
+  /** 目前的視角：水平旋轉角度（弧度，0 = 原本的方向）與俯角（度） */
+  angle = 0; pitch = PITCH_DEFAULT;
+  private ca = 1; private sa = 0; private k = 1; private vs = 1;
+  private tmp = new Matrix();
   /** 目前畫出來的地圖邊長 */
   size = 0;
   private inv: number;
   private base = new Graphics();
   private grass: { s: Sprite; tx: number; ty: number; cull: Cullable }[] = [];
-  private edges: { s: Sprite; cull: Cullable }[] = [];
   private props: PropView[] = [];
   private animals = new Map<number, AnimalView>();
   private toys = new Map<number, ToyView>();
@@ -77,28 +82,95 @@ export class WorldScene {
   private time = 0;
   selected: { kind: 'animal' | 'toy' | 'decor'; id: number } | null = null;
 
-  constructor(private state: WorldState, private am: AssetManager, private sheet: AnimalSheet, rot = 0) {
-    this.rot = rot & 3;
+  constructor(private state: WorldState, private am: AssetManager, private sheet: AnimalSheet, private bsheet: BuildingSheet, angle = 0, pitch = PITCH_DEFAULT) {
     this.inv = 1 / am.scale;
+    this.setParams(angle, pitch);
     this.terrain.addChild(this.base);
-    this.root.addChild(this.terrain, this.groundLayer, this.fishLayer, this.shadows, this.objects, this.overhead);
+    this.ground.addChild(this.terrain, this.groundLayer, this.fishLayer, this.shadows);
+    this.root.addChild(this.sides, this.ground, this.objects, this.overhead);
     this.sorter = new DepthSorter(this.objects);
     this.anim = new AnimationSystem(am);
     this.trough = this.sprite('trough3', this.objects);
     this.troughCull = { view: this.trough, x0: 0, y0: 0, x1: 0, y1: 0 }; this.culling.add(this.troughCull);
-    this.ring = this.sprite('ring', this.shadows); this.ring.visible = false;
+    this.ring = this.sprite('ring', this.shadows); this.ring.visible = false; this.ring.anchor.set(0.5);
     for (let i = 0; i < POOL; i++) { const s = this.sprite('heart', this.overhead); s.visible = false; this.pool.push({ s, vx: 0, vy: 0, life: 0, max: 0, kind: 'heart' }); }
     this.syncLand();
     this.sync(0);
   }
 
-  // ---------- 投影（含旋轉） ----------
+  // ---------- 投影（任意角度旋轉＋俯角） ----------
   private n() { return this.state.size; }
-  sx(x: number, y: number) { const [a, b] = rotate(x, y, this.rot, this.n()); return isoX(a, b); }
-  sy(x: number, y: number) { const [a, b] = rotate(x, y, this.rot, this.n()); return isoY(a, b); }
-  private depth(view: Container, x: number, y: number, offset = 0) { const [a, b] = rotate(x, y, this.rot, this.n()); this.sorter.set(view, a, b, offset); }
+  private setParams(angle: number, pitch: number) {
+    const T = Math.PI * 2; angle = ((((angle + Math.PI) % T) + T) % T) - Math.PI;   // 保持在 -180°～180°
+    this.angle = angle; this.pitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, pitch));
+    this.ca = Math.cos(angle); this.sa = Math.sin(angle);
+    const ph = (this.pitch * Math.PI) / 180;
+    this.k = Math.sin(ph) / 0.5;            // 地面在畫面上的上下壓縮（預設 30° 時為 1）
+    this.vs = Math.cos(ph) / COS30;         // 直立高度的縮放（島嶼側面的厚度）
+  }
+  /** 世界 Tile 座標繞地圖中心旋轉後的座標 */
+  private rot2(x: number, y: number): [number, number] {
+    const c = this.n() / 2, dx = x - c, dy = y - c;
+    return [this.ca * dx - this.sa * dy + c, this.sa * dx + this.ca * dy + c];
+  }
+  sx(x: number, y: number) { const [a, b] = this.rot2(x, y); return isoX(a, b); }
+  sy(x: number, y: number) { const [a, b] = this.rot2(x, y), c = this.n() / 2; return c * 64 + (isoY(a, b) - c * 64) * this.k; }
+  /** 畫面（世界像素）→ 地面上的 Tile 座標 */
+  unproject(px: number, py: number) {
+    const c = this.n() / 2, A = px / 64, B = (py - c * 64) / (32 * this.k), u = (A + B) / 2, v = (B - A) / 2;
+    return { x: this.ca * u + this.sa * v + c, y: -this.sa * u + this.ca * v + c };
+  }
+  private depth(view: Container, x: number, y: number, offset = 0) { const [a, b] = this.rot2(x, y); this.sorter.set(view, a, b, offset); }
   /** 世界方向 → 畫面上往右（1）或往左（-1），0 表示正上下 */
-  screenDir(dx: number, dy: number) { const [a, b] = rotate(dx, dy, this.rot, 0), s = a - b; return Math.abs(s) < 1e-3 ? 0 : s > 0 ? 1 : -1; }
+  screenDir(dx: number, dy: number) { const s = (this.ca * dx - this.sa * dy) - (this.sa * dx + this.ca * dy); return Math.abs(s) < 1e-3 ? 0 : s > 0 ? 1 : -1; }
+  /** 世界的 x 軸在畫面上朝左時，橫向的建築圖鏡像 */
+  private get mirrored() { return this.ca - this.sa < -1e-6; }
+  /** 把原本畫成等角投影的貼圖放進地面圖層（攤平，交給地面矩陣重新投影）；k 是額外縮放 */
+  private flat(s: Sprite, x: number, y: number, k = 1) {
+    const m = this.tmp, f = this.inv * k;
+    m.set(INV0.a * f, INV0.b * f, INV0.c * f, INV0.d * f, x * L, y * L);
+    s.setFromMatrix(m);
+  }
+  private flatBounds(c: Cullable, x: number, y: number, r: number) {
+    const px = this.sx(x, y), py = this.sy(x, y);
+    c.x0 = px - r; c.x1 = px + r; c.y0 = py - r * 0.6; c.y1 = py + r * 0.6;
+  }
+
+  /** 換視角（角度弧度、俯角度數）：地面換矩陣、側面重畫、直立物件重新擺放 */
+  setView(angle: number, pitch = this.pitch) {
+    this.setParams(angle, pitch);
+    this.layout();
+  }
+
+  private applyGround() {
+    const { ca, sa, k } = this, m = this.tmp;
+    m.set(ca - sa, 0.5 * k * (ca + sa), -(sa + ca), 0.5 * k * (ca - sa), this.sx(0, 0), this.sy(0, 0));
+    this.ground.setFromMatrix(m);
+    this.drawSides();
+  }
+
+  /** 島嶼的側面土層：只畫朝向鏡頭的邊，依朝向深淺不同 */
+  private drawSides() {
+    const n = this.n(), g = this.sides, D = SLAB_DEPTH * this.vs;
+    g.clear();
+    const P = [[0, 0], [n, 0], [n, n], [0, n]].map(([x, y]) => [this.sx(x, y), this.sy(x, y)]);
+    const cy = this.sy(n / 2, n / 2);
+    const bands: [number, number, number][] = [[0, 0.16, 0x6f9c3f], [0.16, 0.5, 0x9a6a43], [0.5, 0.8, 0x845735], [0.8, 1, 0x6b4429]];
+    for (let i = 0; i < 4; i++) {
+      const [ax, ay] = P[i], [bx, by] = P[(i + 1) % 4];
+      if ((ay + by) / 2 <= cy + 1) continue;
+      const shade = bx - ax > 0 ? 0.82 : 1;   // 光從左上來：朝右的面比較暗
+      for (const [o1, o2, col] of bands) {
+        const r = ((col >> 16) & 255) * shade, gg = ((col >> 8) & 255) * shade, b = (col & 255) * shade;
+        g.poly([ax, ay + D * o1 - (o1 ? 0 : 1), bx, by + D * o1 - (o1 ? 0 : 1), bx, by + D * o2, ax, ay + D * o2]).fill((r << 16) | (gg << 8) | b);
+      }
+      // 土裡的小石子
+      for (let j = 1; j < 2 * n; j++) {
+        const t = j / (2 * n), h = 0.55 + 0.3 * Math.abs(Math.sin(j * 12.9898));
+        g.circle(ax + (bx - ax) * t, ay + (by - ay) * t + D * h, 1.6 + (j % 3) * 0.5).fill({ color: 0x5a3a24, alpha: 0.45 });
+      }
+    }
+  }
 
   private sprite(tex: string, parent: Container): Sprite {
     const s = new Sprite(this.am.get(tex));
@@ -107,8 +179,8 @@ export class WorldScene {
     return s;
   }
 
-  private setBounds(c: Cullable, tex: string, sx: number, sy: number, mirror = false, k = 1) {
-    const ws = this.am.worldSize(tex), ax = mirror ? ws.w - ws.ax : ws.ax;
+  private setBounds(c: Cullable, tex: string | WS, sx: number, sy: number, mirror = false, k = 1) {
+    const ws = typeof tex === 'string' ? this.am.worldSize(tex) : tex, ax = mirror ? ws.w - ws.ax : ws.ax;
     c.x0 = sx - ax * k; c.y0 = sy - ws.ay * k; c.x1 = c.x0 + ws.w * k; c.y1 = c.y0 + ws.h * k;
   }
 
@@ -123,20 +195,12 @@ export class WorldScene {
         if (tx < this.size && ty < this.size) continue;
         const v = ((tx * 7 + ty * 13 + ((tx * ty) % 5)) % GRASS_VARIANTS + GRASS_VARIANTS) % GRASS_VARIANTS;
         const s = this.sprite(`grass${v}`, this.terrain), cull: Cullable = { view: s, x0: 0, y0: 0, x1: 0, y1: 0 };
+        this.flat(s, tx + 0.5, ty + 0.5, 1.012);   // 稍微放大一點點，旋轉時格子之間不會露縫
         this.culling.add(cull); this.grass.push({ s, tx, ty, cull });
-      }
-      // 島嶼前緣的土層：固定在畫面上的前兩條邊（旋轉後地形不變，所以不用跟著移動）
-      for (const e of this.edges) { this.culling.remove(e.cull); e.s.destroy(); }
-      this.edges = [];
-      for (let i = 0; i < n; i++) for (const [edge, tx, ty] of [['edgeL', i, n - 1], ['edgeR', n - 1, i]] as const) {
-        const cx = isoX(tx + 0.5, ty + 0.5), cy = isoY(tx + 0.5, ty + 0.5), s = this.sprite(edge, this.terrain);
-        s.position.set(cx, cy);
-        const cull: Cullable = { view: s, x0: 0, y0: 0, x1: 0, y1: 0 }; this.setBounds(cull, edge, cx, cy); this.culling.add(cull);
-        this.edges.push({ s, cull });
       }
       // 草地底色：鋪在所有草地 Tile 下面，避免 Tile 接縫在深色天空前透出細線
       this.base.clear();
-      this.base.poly([isoX(0, 0), isoY(0, 0) + 2, isoX(n, 0) - 2, isoY(n, 0), isoX(n, n), isoY(n, n) - 2, isoX(0, n) + 2, isoY(0, n)]).fill(0x78bd4f);
+      this.base.rect(0.5, 0.5, n * L - 1, n * L - 1).fill(0x78bd4f);
       this.size = n;
     }
     for (let i = this.props.length; i < st.props.length; i++) {
@@ -148,10 +212,8 @@ export class WorldScene {
 
   /** 依目前視角擺放所有靜態物件（開場、旋轉、擴建時呼叫） */
   private layout() {
-    for (const g of this.grass) {
-      const cx = this.sx(g.tx + 0.5, g.ty + 0.5), cy = this.sy(g.tx + 0.5, g.ty + 0.5);
-      g.s.position.set(cx, cy); this.setBounds(g.cull, 'grass0', cx, cy);
-    }
+    this.applyGround();
+    for (const g of this.grass) this.flatBounds(g.cull, g.tx + 0.5, g.ty + 0.5, 100 * Math.max(1, this.k));
     for (const p of this.props) {
       const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y);
       p.s.position.set(x, y); this.depth(p.s, p.x, p.y); this.setBounds(p.cull, p.tex, x, y);
@@ -167,10 +229,16 @@ export class WorldScene {
   }
   private decorCenter(d: Decor) { const k = DECOR[d.k]; return { x: d.x + k.fw / 2, y: d.y + k.fh / 2 }; }
   private layoutDecor(v: DecorView) {
-    const c = this.decorCenter(v.d), wx = c.x + v.jx, wy = c.y + v.jy, x = this.sx(wx, wy), y = this.sy(wx, wy), m = !v.ground && this.rot % 2 === 1;
-    v.sprite.position.set(x, y); v.sprite.scale.x = Math.abs(v.sprite.scale.x) * (m ? -1 : 1);
-    if (!v.ground) this.depth(v.sprite, wx, wy);
-    this.setBounds(v.cull, this.decorTex(v.d), x, y, m, v.scale);
+    const c = this.decorCenter(v.d), wx = c.x + v.jx, wy = c.y + v.jy, x = this.sx(wx, wy), y = this.sy(wx, wy), m = !v.ground && this.mirrored;
+    if (v.ground) {
+      // 地面的池塘、石板路：跟著地面一起投影（任何角度都正確變形）
+      const ws = v.ws, p = v.d.pop < 1 ? Math.max(0.01, easeOutBack(v.d.pop)) : 1;
+      this.flat(v.sprite, wx, wy, p); this.flatBounds(v.cull, wx, wy, Math.max(ws.w, ws.h) * Math.max(1, this.k));
+    } else {
+      v.sprite.position.set(x, y); v.sprite.scale.x = Math.abs(v.sprite.scale.x) * (m ? -1 : 1);
+      this.depth(v.sprite, wx, wy);
+      this.setBounds(v.cull, v.ws, x, y, m, v.scale);
+    }
     for (const e of v.extras) {
       const ex = c.x + e.dx, ey = c.y + e.dy, px = this.sx(ex, ey), py = this.sy(ex, ey);
       e.s.position.set(px, py); this.depth(e.s, ex, ey); this.setBounds(e.cull, 'cattail0', px, py);
@@ -184,22 +252,16 @@ export class WorldScene {
     }
   }
 
-  /** 換視角：只移動既有 Sprite */
-  setRotation(r: number) {
-    r &= 3; if (r === this.rot) return;
-    this.rot = r; this.layout();
+  /** 島嶼在畫面上的範圍（世界像素）；top 是往上留給竹子、樹的空間 */
+  private extent(top: number) {
+    const n = this.n(), xs: number[] = [], ys: number[] = [];
+    for (const [x, y] of [[0, 0], [n, 0], [n, n], [0, n]]) { xs.push(this.sx(x, y)); ys.push(this.sy(x, y)); }
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys) - top, y1: Math.max(...ys) + SLAB_DEPTH * this.vs };
   }
-
-  worldBounds() { const n = this.n(); return { x0: isoX(0, n), x1: isoX(n, 0), y0: isoY(0, 0) - 120, y1: isoY(n, n) + SLAB_DEPTH }; }
-  center() { const n = this.n(); return { x: isoX(n / 2, n / 2), y: isoY(n / 2, n / 2) - TILE_H }; }
+  worldBounds() { return this.extent(120); }
+  center() { const n = this.n(); return { x: this.sx(n / 2, n / 2), y: this.sy(n / 2, n / 2) - TILE_H }; }
   /** 整座島（含高大的竹子與樹）在畫面上的範圍，給「看全島」的縮放用 */
-  islandRect() { const n = this.n(); return { x0: isoX(0, n), x1: isoX(n, 0), y0: isoY(0, 0) - 300, y1: isoY(n, n) + SLAB_DEPTH }; }
-
-  /** 畫面上的某個世界點（世界像素），換視角後應該在哪裡（旋轉時讓鏡頭對準同一個地方） */
-  remap(px: number, py: number, from: number, to: number) {
-    const n = this.n(), t = screenToTile(px, py), [wx, wy] = rotate(t.x, t.y, (4 - from) & 3, n), [a, b] = rotate(wx, wy, to, n);
-    return { x: isoX(a, b), y: isoY(a, b) };
-  }
+  islandRect() { return this.extent(300); }
 
   /** 動物、玩具或建築增減時，建立／移除對應的顯示物件 */
   private reconcile() {
@@ -209,16 +271,17 @@ export class WorldScene {
       alive.add(a.id);
       if (this.animals.has(a.id)) continue;
       const shadow = this.sprite('pandaShadow', this.shadows), bubble = this.sprite('bubble', this.overhead);
+      shadow.anchor.set(0.5);
       let view: Container, sprite: Sprite | null = null, rig: AnimalRig | null = null;
       if (a.kind === 'panda') { sprite = this.sprite('sit0', this.objects); view = sprite; }
       else { rig = new AnimalRig(this.sheet, a.kind); view = rig.root; this.objects.addChild(view); }
       bubble.visible = false;
-      const v: AnimalView = { a, view, sprite, rig, shadow, bubble, cull: { view, x0: 0, y0: 0, x1: 0, y1: 0 }, shadowCull: { view: shadow, x0: 0, y0: 0, x1: 0, y1: 0 } };
-      this.culling.add(v.cull); this.culling.add(v.shadowCull);
+      const v: AnimalView = { a, view, sprite, rig, shadow, bubble, cull: { view, x0: 0, y0: 0, x1: 0, y1: 0 } };
+      this.culling.add(v.cull);
       this.animals.set(a.id, v);
     }
     for (const [id, v] of this.animals) if (!alive.has(id)) {
-      this.culling.remove(v.cull); this.culling.remove(v.shadowCull);
+      this.culling.remove(v.cull);
       if (v.rig) v.rig.destroy(); else v.sprite!.destroy();
       v.shadow.destroy(); v.bubble.destroy();   // 只移除顯示物件，貼圖仍在 Atlas 裡
       this.animals.delete(id);
@@ -240,11 +303,15 @@ export class WorldScene {
     for (const d of st.decors) {
       decAlive.add(d.id);
       if (this.decors.has(d.id)) continue;
-      const k = DECOR[d.k], ground = !!k.ground, sprite = this.sprite(this.decorTex(d), ground ? this.groundLayer : this.objects);
+      const k = DECOR[d.k], ground = !!k.ground, img = this.bsheet.has(d.k);
+      // 使用者提供的建築圖用建築圖集，其他用程式畫的 Atlas
+      let sprite: Sprite, ws: WS, base = this.inv;
+      if (img) { sprite = new Sprite(this.bsheet.get(d.k)); base = 1 / this.bsheet.scale; sprite.scale.set(base); this.objects.addChild(sprite); ws = this.bsheet.worldSize(d.k); }
+      else { sprite = this.sprite(this.decorTex(d), ground ? this.groundLayer : this.objects); ws = this.am.worldSize(this.decorTex(d)); }
       const scale = d.k === 'cherry' || d.k === 'maple' ? TREE_SCALE[d.v] ?? 1 : 1;
       // 竹子、石頭在格子裡稍微錯開，看起來比較自然
       const jit = d.k === 'bamboo' || d.k === 'rock' ? 0.22 : 0, jx = (hash(d.x, d.y) - 0.5) * 2 * jit, jy = (hash(d.y + 7, d.x + 3) - 0.5) * 2 * jit;
-      const v: DecorView = { d, sprite, ground, scale, jx, jy, cull: { view: sprite, x0: 0, y0: 0, x1: 0, y1: 0 }, extras: [], fish: [] };
+      const v: DecorView = { d, sprite, ground, scale, jx, jy, ws, base, cull: { view: sprite, x0: 0, y0: 0, x1: 0, y1: 0 }, extras: [], fish: [] };
       const w = WATER[d.k];
       if (w) {
         w.cat.forEach(([dx, dy], i) => { const s = this.sprite(`cattail${i % 3}`, this.objects), cull: Cullable = { view: s, x0: 0, y0: 0, x1: 0, y1: 0 }; this.culling.add(cull); v.extras.push({ s, dx, dy, cull }); });
@@ -294,12 +361,10 @@ export class WorldScene {
         const ws = this.am.worldSize('walk0'); w = ws.w / 2 * a.size; h = ws.h * a.size;
       }
       v.view.alpha = Math.min(1, a.spawn * 3) * gone;
-      v.shadow.position.set(sx + 2, sy);
       const sh = (1 - Math.min(0.35, lift / 40)) * appear * gone * (v.rig ? 0.85 : 1);
-      v.shadow.scale.set(this.inv * sh);
+      this.flat(v.shadow, a.x, a.y, sh);
       this.depth(v.view, a.x, a.y);
       const c = v.cull; c.x0 = sx - w - 8; c.x1 = sx + w + 8; c.y0 = sy - h - lift - 8; c.y1 = sy + 8;
-      const s2 = v.shadowCull; s2.x0 = sx - TILE_W / 2; s2.x1 = sx + TILE_W / 2; s2.y0 = sy - TILE_H / 2; s2.y1 = sy + TILE_H / 2;
       // 肚子餓泡泡（吃飯中、說話中不顯示）
       const hungry = a.sat < 50 && a.mode !== 'eat' && a.mode !== 'leave' && a.spawn >= 1 && !a.talk;
       v.bubble.visible = hungry;
@@ -315,17 +380,18 @@ export class WorldScene {
     }
     for (const v of this.decors.values()) {
       if (v.fish.length) this.swim(v);
-      const target = this.inv * v.scale;
+      if (v.ground) { if (v.d.pop < 1 || !v.popped) { v.popped = v.d.pop >= 1; this.layoutDecor(v); } continue; }
+      const target = v.base * v.scale;
       if (v.d.pop >= 1 && v.sprite.scale.y === target) continue;
-      const p = v.d.pop < 1 ? Math.max(0.01, easeOutBack(v.d.pop)) : 1, m = !v.ground && this.rot % 2 === 1 ? -1 : 1;
+      const p = v.d.pop < 1 ? Math.max(0.01, easeOutBack(v.d.pop)) : 1, m = this.mirrored ? -1 : 1;
       v.sprite.scale.set(target * p * m, target * p);
     }
     // 選取光圈
     const sel = this.selected;
     let ringOn = false;
-    if (sel?.kind === 'animal') { const v = this.animals.get(sel.id); if (v) { ringOn = true; this.ring.position.set(this.sx(v.a.x, v.a.y), this.sy(v.a.x, v.a.y)); this.ring.scale.set(this.inv * (v.a.kind === 'panda' ? 1 : 0.85)); } }
-    else if (sel?.kind === 'toy') { const v = this.toys.get(sel.id); if (v) { ringOn = true; this.ring.position.set(v.sprite.x, v.sprite.y); this.ring.scale.set(this.inv * 0.9); } }
-    else if (sel?.kind === 'decor') { const v = this.decors.get(sel.id); if (v) { const k = DECOR[v.d.k]; ringOn = true; this.ring.position.set(v.sprite.x, v.sprite.y); this.ring.scale.set(this.inv * 1.1 * Math.max(k.fw, k.fh)); } }
+    if (sel?.kind === 'animal') { const v = this.animals.get(sel.id); if (v) { ringOn = true; this.flat(this.ring, v.a.x, v.a.y, v.a.kind === 'panda' ? 1 : 0.85); } }
+    else if (sel?.kind === 'toy') { const v = this.toys.get(sel.id); if (v) { ringOn = true; this.flat(this.ring, v.t.x, v.t.y, 0.9); } }
+    else if (sel?.kind === 'decor') { const v = this.decors.get(sel.id); if (v) { const k = DECOR[v.d.k], c = this.decorCenter(v.d); ringOn = true; this.flat(this.ring, c.x, c.y, 1.1 * Math.max(k.fw, k.fh)); } }
     this.ring.visible = ringOn;
     if (ringOn) this.ring.alpha = 0.75 + 0.25 * Math.sin(this.time * 5);
     this.updateFx(dt);
@@ -339,10 +405,10 @@ export class WorldScene {
       const a = f.ph + t * f.w, r = f.r * (1 + Math.sin(t * 0.5 + f.ph) * f.wob);
       const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * 0.92;
       const dx = -Math.sin(a) * Math.sign(f.w), dy = Math.cos(a) * Math.sign(f.w);
-      const px = this.sx(x, y), py = this.sy(x, y), qx = this.sx(x + dx * 0.1, y + dy * 0.1), qy = this.sy(x + dx * 0.1, y + dy * 0.1);
-      f.s.position.set(px, py);
-      f.s.rotation = Math.atan2(qy - py, qx - px);
-      f.s.scale.set(this.inv * (1 + Math.sin(t * 9 + f.ph) * 0.06), this.inv * 0.8);
+      // 魚在地面圖層（俯視座標）裡游，視角怎麼轉都跟著水面正確變形
+      f.s.position.set(x * L, y * L);
+      f.s.rotation = Math.atan2(dy, dx);
+      f.s.scale.set(this.inv * 0.85 * (1 + Math.sin(t * 9 + f.ph) * 0.06), this.inv * 0.85);
       f.s.alpha = 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(t * 0.6 + f.ph * 2));
     }
   }
@@ -400,8 +466,8 @@ export class WorldScene {
 
   /** 螢幕座標下的地圖格（世界 Tile），不在島上回傳 null */
   tileAt(sx: number, sy: number) {
-    const n = this.n(), p = this.toWorld(sx, sy), t = screenToTile(p.x, p.y), [wx, wy] = rotate(t.x, t.y, (4 - this.rot) & 3, n);
-    const tx = Math.floor(wx), ty = Math.floor(wy);
+    const n = this.n(), p = this.toWorld(sx, sy), w = this.unproject(p.x, p.y);
+    const tx = Math.floor(w.x), ty = Math.floor(w.y);
     return tx >= 0 && ty >= 0 && tx < n && ty < n ? { tx, ty } : null;
   }
 
@@ -409,9 +475,9 @@ export class WorldScene {
   hitTest(sx: number, sy: number): Hit {
     const p = this.toWorld(sx, sy), pad = 10;
     let best = { kind: 'none' } as Hit, bestZ = -Infinity;
-    const test = (sprite: Sprite, tex: string, scale: number, hit: Hit, pd = pad) => {
+    const test = (sprite: Sprite, tex: string | WS, scale: number, hit: Hit, pd = pad) => {
       if (!sprite.visible) return;
-      const ws = this.am.worldSize(tex), ax = sprite.scale.x < 0 ? ws.w - ws.ax : ws.ax;
+      const ws = typeof tex === 'string' ? this.am.worldSize(tex) : tex, ax = sprite.scale.x < 0 ? ws.w - ws.ax : ws.ax;
       const x0 = sprite.x - ax * scale - pd, y0 = sprite.y - ws.ay * scale - pd;
       if (p.x >= x0 && p.x <= x0 + ws.w * scale + pd * 2 && p.y >= y0 && p.y <= y0 + ws.h * scale + pd * 2 && sprite.zIndex > bestZ) { best = hit; bestZ = sprite.zIndex; }
     };
@@ -428,7 +494,7 @@ export class WorldScene {
     const t = this.tileAt(sx, sy);
     const onTile = t ? this.state.decorAtTile(t.tx, t.ty) : null;
     if (onTile) return { kind: 'decor', id: onTile.id };
-    for (const v of this.decors.values()) if (!v.ground) test(v.sprite, this.decorTex(v.d), v.scale, { kind: 'decor', id: v.d.id }, 0);
+    for (const v of this.decors.values()) if (!v.ground) test(v.sprite, v.ws, v.scale, { kind: 'decor', id: v.d.id }, 0);
     if (best.kind !== 'none') return best;
     return t ? { kind: 'tile', tx: t.tx, ty: t.ty } : { kind: 'none' };
   }

@@ -475,29 +475,64 @@ test('動物：角色圖拆成部位做動作（走路左右腳輪流、吃飯�
   expect(r.hop).toBeGreaterThan(5);
 });
 
-test('旋轉：四個視角點擊位置都對得上，轉一圈回原位，存檔記得視角', async ({ page }) => {
+test('視角：任意角度旋轉與俯角，點擊位置都對得上；按鈕每次轉 45°；存檔記得視角', async ({ page }) => {
   await boot(page);
-  for (let r = 0; r < 4; r++) {
-    const bad = await page.evaluate(() => {
-      const sc = (window as any).__pp.game.scene; let bad = 0;
+  const bad = await page.evaluate(() => {
+    const g = (window as any).__pp.game, sc = g.scene; let bad = 0;
+    for (const [ang, pit] of [[0, 30], [17, 30], [45, 40], [133, 22], [-100, 55], [200, 30]]) {
+      g.setView((ang * Math.PI) / 180, pit);
       for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const p = sc.tileOnScreen(x + 0.5, y + 0.5), t = sc.tileAt(p.x, p.y); if (!t || t.tx !== x || t.ty !== y) bad++; }
-      return bad;
-    });
-    expect(bad).toBe(0);
-    await page.click('#bRotR');
-    await page.waitForFunction(n => (window as any).__pp.game.scene.rot === n && !(window as any).__pp.game['rotAnim'], (r + 1) % 4, { timeout: 20_000 });
+    }
+    g.setView(0, 30);
+    return bad;
+  });
+  expect(bad).toBe(0);
+  const angleDeg = () => page.evaluate(() => Math.round(((window as any).__pp.game.scene.angle * 180) / Math.PI));
+  const idle = () => page.waitForFunction(() => !(window as any).__pp.game.viewBusy, null, { timeout: 20_000 });
+  await page.click('#bRotR'); await idle();
+  expect(await angleDeg()).toBe(45);
+  await page.click('#bRotR'); await idle();
+  await page.click('#bRotL'); await idle();
+  await page.click('#bRotL'); await idle();
+  await page.click('#bRotL'); await idle();
+  expect(await angleDeg()).toBe(-45);
+  // 俯角：雙指一起往上滑
+  const vp = page.viewportSize()!;
+  if (vp.width < 600) {
+    const cdp = await page.context().newCDPSession(page);
+    const pts = (y: number) => [{ x: vp.width / 2 - 60, y, id: 1 }, { x: vp.width / 2 + 60, y, id: 2 }];
+    const p0 = await page.evaluate(() => (window as any).__pp.game.scene.pitch);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(500) });
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(500 - i * 12) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    expect(await page.evaluate(() => (window as any).__pp.game.scene.pitch)).toBeGreaterThan(p0 + 5);
   }
-  await page.click('#bRotL');
-  await page.waitForFunction(() => (window as any).__pp.game.scene.rot === 3 && !(window as any).__pp.game['rotAnim'], null, { timeout: 20_000 });
-  // 沒有重建場景：Sprite 數量不變；物件仍然依深度排好
-  const s = await page.evaluate(() => { const g = (window as any).__pp.game; g.renderer.render(); return { sorted: g.scene.sorter.isSorted() }; });
+  // 沒有重建場景；物件仍然依深度排好
+  const s = await page.evaluate(() => { const g = (window as any).__pp.game; g.renderer.render(); return { sorted: g.scene.sorter.isSorted(), pitch: g.scene.pitch }; });
   expect(s.sorted).toBe(true);
   await page.evaluate(() => (window as any).__pp.game.persist());
   await page.reload();
   await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
-  expect(await page.evaluate(() => (window as any).__pp.game.scene.rot)).toBe(3);
-  await page.click('#bHome');
-  await page.waitForFunction(() => (window as any).__pp.game.scene.rot === 0 && !(window as any).__pp.game['rotAnim'], null, { timeout: 20_000 });
+  expect(await angleDeg()).toBe(-45);
+  expect(await page.evaluate(() => (window as any).__pp.game.scene.pitch)).toBeCloseTo(s.pitch, 1);
+  await page.click('#bHome'); await idle();
+  expect(await angleDeg()).toBe(0);
+  expect(await page.evaluate(() => (window as any).__pp.game.scene.pitch)).toBe(30);
+});
+
+test('左上角資訊可以點金幣收起、展開，記得上次的選擇', async ({ page }, info) => {
+  await boot(page);
+  const box = page.locator('#hudbox');
+  const phone = info.project.name === 'iphone';
+  // 手機預設收起（只留金幣，不擋效能面板），桌面預設展開
+  await expect(box).toHaveClass(phone ? /min/ : /^(?!.*min).*$/);
+  await page.click('#hCoinChip');
+  await expect(box).toHaveClass(phone ? /^(?!.*min).*$/ : /min/);
+  await expect(page.locator('#hTime')).toBeVisible({ visible: phone });
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
+  await expect(page.locator('#hudbox')).toHaveClass(phone ? /^(?!.*min).*$/ : /min/);
 });
 
 test('縮放：可以縮小到整座島放進畫面', async ({ page }) => {
@@ -534,4 +569,33 @@ test('天氣：晴天、日落、月夜、銀河、雷雨都能切換，島上�
   await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
   expect(await page.evaluate(() => (window as any).__pp.game.weather.mode)).toBe('storm');
   expect(errors).toEqual([]);
+});
+
+test('新建築：森林小木屋（2×2）與橡果蜂蜜小舖（3×3）用提供的圖，可放置、擋路、收回', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { (window as any).__pp.game.state.coins = 20000; });
+  await page.click('#bShop');
+  await page.click('#pTabs button[data-t=build]');
+  for (const k of ['cabin', 'acornshop']) {
+    await expect(page.locator(`#pBody .card[data-k=${k}] .pic`)).toBeVisible();
+    await page.click(`#pBody .card[data-k=${k}]`);
+  }
+  await page.click('#pClose');
+  const r = await page.evaluate(() => {
+    const g = (window as any).__pp.game, st = g.state, out: any = {};
+    for (const [k, n] of [['cabin', 2], ['acornshop', 3]] as [string, number][]) {
+      let d = null;
+      for (let y = 0; y < 12 - n && !d; y++) for (let x = 0; x < 12 - n && !d; x++) d = st.placeDecor(k, x, y);
+      if (!d) { out[k] = 'no room'; continue; }
+      let blocked = 0; for (let y = d.y; y < d.y + n; y++) for (let x = d.x; x < d.x + n; x++) if (!st.isFree(x, y)) blocked++;
+      g.scene.sync(0);
+      const v = g.scene['decors'].get(d.id);
+      out[k] = { blocked, fromSheet: v.sprite.texture === g.buildings.get(k) };
+    }
+    return out;
+  });
+  expect(r.cabin).toEqual({ blocked: 4, fromSheet: true });
+  expect(r.acornshop).toEqual({ blocked: 9, fromSheet: true });
+  const back = await page.evaluate(() => { const g = (window as any).__pp.game, st = g.state, d = st.decors.find((x: any) => x.k === 'acornshop'); g.pickupDecor(d.id); return st.inv.acornshop; });
+  expect(back).toBe(1);
 });
