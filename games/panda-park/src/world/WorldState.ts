@@ -3,10 +3,12 @@
 import { mulberry32 } from '../art/paint';
 import { BAMBOO_VARIANTS } from '../assets/catalog';
 import { ANIMAL_LINES, LineKey, PANDA_LINES, SOUNDS } from '../game/dialogue';
-import { ANIMAL, DECOR, FEEDS, ITEM, MAX_ANIMALS, START_COINS, START_FEED, TROUGH_CAP } from '../game/items';
+import { ANIMAL, DECOR, FEEDS, ITEM, LAND_STEPS, MAX_ANIMALS, START_COINS, START_FEED, TROUGH_CAP } from '../game/items';
 
-export const MAP_W = 12;
-export const MAP_H = 12;
+/** 地圖目前的邊長（可以買土地擴建）與上限；陣列一律以上限為寬度配置，擴建時不用重新配置 */
+export const START_SIZE = 12;
+export const MAX_SIZE = 20;
+const W = MAX_SIZE;
 /** 糧食槽的位置（Tile） */
 export const TROUGH_TX = 6, TROUGH_TY = 8;
 
@@ -15,13 +17,16 @@ export const EAT_RATE = 1.4;          // 每秒吃掉多少份飼料
 export const SAT_PER_FOOD = 3;        // 一份飼料補多少飽食度
 const POUR_AMOUNT = 25;               // 「倒飼料」一次最多倒多少
 
-export type PropKind = 'bamboo' | 'sapling' | 'rock' | 'flower' | 'tuft' | 'shoot' | 'tree' | 'cattail';
-export interface Prop { id: number; kind: PropKind; tex: string; x: number; y: number; depthOffset: number; scale?: number }
-/** 貼在地面的地圖裝飾（池塘），畫在動物下面 */
-export interface GroundProp { tex: string; x: number; y: number }
-/** 地圖內建的水池（佔 3×3 格，不能走）與櫻花樹 */
-export const POND = { x: 8, y: 5, w: 3, h: 3 };
-const CHERRY_TILES: [number, number, number][] = [[9, 2, 1.3], [2, 9, 1.12], [10, 10, 1.18], [5, 3, 1.25]];
+export type PropKind = 'sapling' | 'flower' | 'tuft' | 'shoot';
+/** 地面小點綴（小花、草叢、竹筍、小竹苗）：不擋路、不能收回，每格依座標固定產生 */
+export interface Prop { id: number; kind: PropKind; tex: string; x: number; y: number; depthOffset: number; tx: number; ty: number }
+/** 地圖預設的水池、櫻花樹（之後都變成一般的地景物件，可以收回） */
+export const POND = { x: 7, y: 3 };
+const CHERRY_TILES: [number, number, number][] = [[9, 1, 2], [2, 9, 1], [10, 10, 1], [5, 3, 2]];
+/** 竹林範圍（地圖後方角落） */
+const grove = (tx: number, ty: number) => tx + ty < 7 || (tx < 2 && ty < 9) || (ty < 2 && tx < 9);
+/** 每格自己的亂數（地圖擴建後新的格子也固定） */
+const tileRng = (tx: number, ty: number, salt = 0) => mulberry32(((tx + 1) * 73856093) ^ ((ty + 1) * 19349663) ^ (salt * 83492791) ^ 20261031);
 
 export type Mode = 'sit' | 'walk' | 'goEat' | 'eat' | 'goPlay' | 'play' | 'talk' | 'leave';
 export interface Animal {
@@ -41,7 +46,7 @@ export interface Animal {
 }
 export interface Toy { id: number; k: string; x: number; y: number; pop: number }
 /** 建築與地景：(x, y) 是佔地的起點格（整數），佔 fw×fh 格 */
-export interface Decor { id: number; k: string; x: number; y: number; pop: number }
+export interface Decor { id: number; k: string; x: number; y: number; v: number; pop: number }
 
 /** 給畫面的一次性事件（金幣、愛心、提示），由渲染層取走 */
 export type FxEvent = { kind: 'coin' | 'heart' | 'crumb'; x: number; y: number; n?: number } | { kind: 'toast'; text: string };
@@ -50,21 +55,26 @@ const NAMES = ['團團', '圓圓', '湯圓', '糯米', '芝麻', '豆豆', '胖�
 
 export class WorldState {
   readonly props: Prop[] = [];
-  readonly ground: GroundProp[] = [];
   /** 地形阻擋（竹子、石頭、糧食槽）；玩具另外記在 toyAt */
-  readonly blocked = new Uint8Array(MAP_W * MAP_H);
+  readonly blocked = new Uint8Array(W * W);
   /** 每格上的玩具 id（0 表示沒有） */
-  readonly toyAt = new Int32Array(MAP_W * MAP_H);
+  readonly toyAt = new Int32Array(W * W);
   /** 每格上的建築／地景 id；decorBlock 代表那一格不能走（石板路可以走） */
-  readonly decorAt = new Int32Array(MAP_W * MAP_H);
-  readonly decorBlock = new Uint8Array(MAP_W * MAP_H);
+  readonly decorAt = new Int32Array(W * W);
+  readonly decorBlock = new Uint8Array(W * W);
   readonly decors: Decor[] = [];
   readonly animals: Animal[] = [];
   readonly toys: Toy[] = [];
   readonly fx: FxEvent[] = [];
   coins = START_COINS; feed = START_FEED; trough = 60;
   inv: Record<string, number> = {};
+  /** 儲藏室裡地景的樣式（竹子高矮、櫻花樹大小），只在本次遊玩保留 */
+  private invV: Record<string, number[]> = {};
   playTime = 0;
+  /** 地圖邊長（Tile） */
+  size = START_SIZE;
+  /** 地圖擴建或地面點綴增加時遞增（渲染層用來補草地） */
+  landVersion = 0;
   /** 動物或玩具有增減（渲染層用來同步顯示物件） */
   version = 0;
   musicOn = false;
@@ -74,76 +84,87 @@ export class WorldState {
 
   constructor(seed = 20261030) {
     this.rng = mulberry32(seed);
-    this.buildMap();
+    this.addDetails(0, START_SIZE);
+    this.blocked[TROUGH_TY * W + TROUGH_TX] = 1;
   }
 
   // ---------- 地圖 ----------
-  private addProp(kind: PropKind, tex: string, x: number, y: number, blocks: boolean, depthOffset = 0) {
-    this.props.push({ id: this.props.length, kind, tex, x, y, depthOffset });
-    if (blocks) this.blocked[Math.floor(y) * MAP_W + Math.floor(x)] = 1;
+  /** 補上 [from, to) 範圍新出現的格子的小點綴（擴建時只補外圈） */
+  private addDetails(from: number, to: number) {
+    for (let ty = 0; ty < to; ty++) for (let tx = 0; tx < to; tx++) {
+      if (tx < from && ty < from) continue;
+      if (Math.abs(tx - TROUGH_TX) <= 1 && Math.abs(ty - TROUGH_TY) <= 1) continue;
+      const R = tileRng(tx, ty), x = tx + 0.5 + (R() - 0.5) * 0.5, y = ty + 0.5 + (R() - 0.5) * 0.5, r = R(), g = grove(tx, ty);
+      let kind: PropKind | null = null, tex = '';
+      if (g && r < 0.22) { kind = 'sapling'; tex = `sapling${(R() * 3) | 0}`; }
+      else if (r < 0.2 || (g && r < 0.3)) {
+        const q = R();
+        [kind, tex] = q < 0.45 ? ['tuft', `tuft${(R() * 3) | 0}`] : q < 0.85 ? ['flower', `flower${(R() * 3) | 0}`] : ['shoot', `shoot${(R() * 2) | 0}`];
+      }
+      if (kind) this.props.push({ id: this.props.length, kind, tex, x, y, depthOffset: 0, tx, ty });
+    }
+    this.landVersion++;
   }
 
-  /** 固定種子產生地圖：後方角落是竹林，其餘草地點綴小石頭、小花、草叢；糧食槽周圍留空 */
-  private buildMap() {
-    const R = this.rng;
-    const nearTrough = (tx: number, ty: number) => Math.abs(tx - TROUGH_TX) <= 1 && Math.abs(ty - TROUGH_TY) <= 1;
-    const inPond = (tx: number, ty: number) => tx >= POND.x && tx < POND.x + POND.w && ty >= POND.y && ty < POND.y + POND.h;
-    // 水池：地面貼圖＋水面不能走；岸邊幾叢香蒲
-    this.ground.push({ tex: 'mapPond', x: POND.x + POND.w / 2, y: POND.y + POND.h / 2 });
-    for (let ty = POND.y; ty < POND.y + POND.h; ty++) for (let tx = POND.x; tx < POND.x + POND.w; tx++) this.blocked[ty * MAP_W + tx] = 1;
-    for (const [x, y, i] of [[POND.x + 0.35, POND.y + 0.9, 0], [POND.x + 0.6, POND.y + 2.55, 1], [POND.x + 2.7, POND.y + 1.9, 2]]) this.addProp('cattail', `cattail${i}`, x, y, false);
-    // 櫻花樹
-    const cherry = new Set<number>();
-    for (const [tx, ty, sc] of CHERRY_TILES) { cherry.add(ty * MAP_W + tx); this.addProp('tree', 'decor_cherry', tx + 0.5, ty + 0.5, true); this.props[this.props.length - 1].scale = sc; }
-    for (let ty = 0; ty < MAP_H; ty++) for (let tx = 0; tx < MAP_W; tx++) {
-      const grove = tx + ty < 7 || (tx < 2 && ty < 9) || (ty < 2 && tx < 9);
-      const jx = (R() - 0.5) * 0.5, jy = (R() - 0.5) * 0.5;
-      if (nearTrough(tx, ty) || inPond(tx, ty) || cherry.has(ty * MAP_W + tx)) continue;
-      // 竹林密度是 1.0 版的一半
-      if (grove && R() < 0.31) {
+  /**
+   * 地圖預設的地景：4×4 水池、櫻花樹、竹林（密度是 1.0 版的一半）、小石頭。
+   * 它們都是一般的地景物件，可以收回儲藏室、再拿出來擺。
+   */
+  private addDefaultScenery() {
+    const put = (k: string, x: number, y: number, v = 0) => { if (this.fits(k, x, y)) this.putDecor(k, x, y, v); };
+    put('bigpond', POND.x, POND.y);
+    for (const [tx, ty, v] of CHERRY_TILES) put('cherry', tx, ty, v);
+    for (let ty = 0; ty < START_SIZE; ty++) for (let tx = 0; tx < START_SIZE; tx++) {
+      const R = tileRng(tx, ty, 1), r = R();
+      if (grove(tx, ty) && r < 0.5) {
         const back = 1 - Math.min(1, (tx + ty) / 9);
-        const v = Math.min(BAMBOO_VARIANTS - 1, Math.max(0, Math.round((1 - back) * 4 + R() * 2)));
-        this.addProp('bamboo', `bamboo${v}`, tx + 0.5 + jx, ty + 0.5 + jy, true);
-      } else if (grove && R() < 0.35) {
-        this.addProp('sapling', `sapling${(R() * 3) | 0}`, tx + 0.5 + jx, ty + 0.5 + jy, false);
-      } else if (!grove && R() < 0.05) {
-        this.addProp('rock', `rock${(R() * 2) | 0}`, tx + 0.5 + jx, ty + 0.5 + jy, true);
-      } else if (R() < 0.22) {
-        const r = R();
-        const [kind, tex]: [PropKind, string] = r < 0.45 ? ['tuft', `tuft${(R() * 3) | 0}`] : r < 0.85 ? ['flower', `flower${(R() * 3) | 0}`] : ['shoot', `shoot${(R() * 2) | 0}`];
-        this.addProp(kind, tex, tx + 0.5 + jx, ty + 0.5 + jy, false);
-      }
+        put('bamboo', tx, ty, Math.min(BAMBOO_VARIANTS - 1, Math.max(0, Math.round((1 - back) * 4 + R() * 2))));
+      } else if (!grove(tx, ty) && r < 0.05) put('rock', tx, ty, (R() * 2) | 0);
     }
-    for (const [tx, ty] of [[10, 3], [4, 10]]) {
-      if (!this.blocked[ty * MAP_W + tx]) this.addProp('bamboo', `bamboo${BAMBOO_VARIANTS - 1 - ((R() * 2) | 0)}`, tx + 0.5, ty + 0.5, true);
-    }
-    this.blocked[TROUGH_TY * MAP_W + TROUGH_TX] = 1;
+    put('bamboo', 11, 2, BAMBOO_VARIANTS - 1); put('bamboo', 4, 10, BAMBOO_VARIANTS - 2);
+  }
+
+  /** 買土地：島往外擴 2 格（上限 MAX_SIZE） */
+  nextLand() { return LAND_STEPS.find(l => l.size > this.size) ?? null; }
+  buyLand(): { ok: boolean; msg: string } {
+    const next = this.nextLand();
+    if (!next) return { ok: false, msg: `土地已經擴建到上限 ${MAX_SIZE}×${MAX_SIZE} 了` };
+    if (this.coins < next.p) return { ok: false, msg: '金幣不夠喔，讓動物吃飽就會賺金幣' };
+    this.coins -= next.p;
+    this.expandTo(next.size);
+    return { ok: true, msg: `🏝️ 島變大了！現在是 ${next.size}×${next.size}` };
+  }
+  private expandTo(size: number) {
+    const from = this.size;
+    this.size = Math.min(MAX_SIZE, size);
+    this.addDetails(from, this.size);
+    this.version++;
   }
 
   isFree(tx: number, ty: number) {
-    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return false;
-    const i = ty * MAP_W + tx;
+    if (tx < 0 || ty < 0 || tx >= this.size || ty >= this.size) return false;
+    const i = ty * W + tx;
     return !this.blocked[i] && !this.toyAt[i] && !this.decorBlock[i];
   }
   /** 這一格可以放東西（沒有地形、玩具、建築，而且不在糧食槽旁邊） */
   canBuild(tx: number, ty: number) {
-    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return false;
-    const i = ty * MAP_W + tx;
+    if (tx < 0 || ty < 0 || tx >= this.size || ty >= this.size) return false;
+    const i = ty * W + tx;
     if (this.blocked[i] || this.toyAt[i] || this.decorAt[i]) return false;
     return !(Math.abs(tx - TROUGH_TX) <= 1 && Math.abs(ty - TROUGH_TY) <= 1);
   }
   private animalOn(tx: number, ty: number) { return this.animals.some(a => a.mode !== 'leave' && Math.floor(a.x) === tx && Math.floor(a.y) === ty); }
 
   private nearestFree(tx: number, ty: number): number {
-    for (let r = 0; r < MAP_W; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (this.isFree(tx + dx, ty + dy)) return (ty + dy) * MAP_W + tx + dx;
+    for (let r = 0; r < this.size; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (this.isFree(tx + dx, ty + dy)) return (ty + dy) * W + tx + dx;
     }
     return 0;
   }
 
   // BFS 用的暫存陣列，重複使用
-  private prev = new Int16Array(MAP_W * MAP_H);
-  private queue = new Int16Array(MAP_W * MAP_H);
+  private prev = new Int16Array(W * W);
+  private queue = new Int16Array(W * W);
 
   /** 找路（四方向，避開地形與玩具）；回傳由近到遠的 Tile 索引 */
   private findPath(from: number, to: number): number[] {
@@ -152,11 +173,11 @@ export class WorldState {
     let head = 0, tail = 0; q[tail++] = from;
     while (head < tail) {
       const cur = q[head++]; if (cur === to) break;
-      const cx = cur % MAP_W, cy = (cur / MAP_W) | 0;
+      const cx = cur % W, cy = (cur / W) | 0;
       for (let k = 0; k < 4; k++) {
         const nx = cx + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = cy + (k === 2 ? 1 : k === 3 ? -1 : 0);
         if (!this.isFree(nx, ny)) continue;
-        const n = ny * MAP_W + nx;
+        const n = ny * W + nx;
         if (prev[n] < 0) { prev[n] = cur; q[tail++] = n; }
       }
     }
@@ -166,7 +187,7 @@ export class WorldState {
     return path.reverse();
   }
 
-  private tileOf(a: { x: number; y: number }) { return Math.floor(a.y) * MAP_W + Math.floor(a.x); }
+  private tileOf(a: { x: number; y: number }) { return Math.floor(a.y) * W + Math.floor(a.x); }
 
   /** 走到目標格旁邊的空格（吃飯、玩玩具用） */
   private pathBeside(a: Animal, tx: number, ty: number): number[] | null {
@@ -175,7 +196,7 @@ export class WorldState {
     for (const [dx, dy] of opts) {
       const nx = tx + dx, ny = ty + dy;
       if (!this.isFree(nx, ny)) continue;
-      const to = ny * MAP_W + nx;
+      const to = ny * W + nx;
       if (to === from) return [];
       const p = this.findPath(from, to);
       if (p.length) return p;
@@ -194,7 +215,7 @@ export class WorldState {
     const t = at ? this.nearestFree(Math.floor(at.x), Math.floor(at.y)) : this.spawnTile();
     const a: Animal = {
       id: this.nextId++, kind, name: this.pickName(),
-      x: (t % MAP_W) + 0.5, y: Math.floor(t / MAP_W) + 0.5, size: 0.92 + Math.random() * 0.14,
+      x: (t % W) + 0.5, y: Math.floor(t / W) + 0.5, size: 0.92 + Math.random() * 0.14,
       mode: 'sit', path: [], timer: 1 + Math.random() * 2, facing: Math.random() < 0.5 ? 1 : -1,
       animT: Math.random(), blinkT: 1 + Math.random() * 3, blink: false,
       sat: 80, coinT: 4 + Math.random() * 8, dirX: 1, dirY: 0, toyId: 0, spawn: 0, leave: 0, talk: null, talkN: 0, talkT: 0, seekT: 0,
@@ -206,12 +227,13 @@ export class WorldState {
   /** 新動物出生的格子：中央附近、可以走、而且還沒有其他動物站著（避免一次買很多隻時疊在一起） */
   private spawnTile(): number {
     const taken = new Set<number>();
-    for (const a of this.animals) if (a.mode !== 'leave') taken.add(Math.floor(a.y) * MAP_W + Math.floor(a.x));
+    for (const a of this.animals) if (a.mode !== 'leave') taken.add(Math.floor(a.y) * W + Math.floor(a.x));
     for (let r = 1; r <= 5; r++) {
       const cands: number[] = [];
-      for (let ty = 6 - r; ty <= 6 + r; ty++) for (let tx = 6 - r; tx <= 6 + r; tx++) {
-        if (tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1) continue;
-        const i = ty * MAP_W + tx;
+      const c = (this.size / 2) | 0;
+      for (let ty = c - r; ty <= c + r; ty++) for (let tx = c - r; tx <= c + r; tx++) {
+        if (tx < 1 || ty < 1 || tx >= this.size - 1 || ty >= this.size - 1) continue;
+        const i = ty * W + tx;
         if (this.isFree(tx, ty) && !taken.has(i)) cands.push(i);
       }
       if (cands.length) return cands[(Math.random() * cands.length) | 0];
@@ -241,8 +263,8 @@ export class WorldState {
       const from = this.tileOf(a);
       for (let i = 0; i < 16; i++) {
         const tx = Math.floor(a.x) + Math.round((this.rng() - 0.5) * 10), ty = Math.floor(a.y) + Math.round((this.rng() - 0.5) * 10);
-        if (!this.isFree(tx, ty) || tx < 1 || ty < 1 || tx >= MAP_W - 1 || ty >= MAP_H - 1) continue;
-        const p = this.findPath(from, ty * MAP_W + tx);
+        if (!this.isFree(tx, ty) || tx < 1 || ty < 1 || tx >= this.size - 1 || ty >= this.size - 1) continue;
+        const p = this.findPath(from, ty * W + tx);
         if (p.length >= 2) { a.path = p; a.mode = 'walk'; return; }
       }
     }
@@ -253,7 +275,7 @@ export class WorldState {
   private step(a: Animal, dt: number): boolean {
     const next = a.path[0];
     if (next === undefined) return true;
-    const ntx = next % MAP_W, nty = Math.floor(next / MAP_W);
+    const ntx = next % W, nty = Math.floor(next / W);
     if (!this.isFree(ntx, nty)) { a.path = []; return true; }   // 路被玩具擋住了：到此為止，重新決定
     const tx = ntx + 0.5, ty = nty + 0.5, dx = tx - a.x, dy = ty - a.y, dist = Math.hypot(dx, dy);
     const spd = ANIMAL[a.kind].speed * (a.sat < 20 ? 0.7 : 1), step = spd * dt;
@@ -394,7 +416,7 @@ export class WorldState {
     const feed = FEEDS.find(f => f.k === k), item = ITEM[k], animal = ANIMAL[k], decor = DECOR[k];
     const price = feed?.p ?? item?.p ?? decor?.p ?? animal?.p;
     if (price === undefined) return { ok: false, msg: '找不到這個商品' };
-    if (animal?.retired) return { ok: false, msg: `${animal.n}目前沒有販售` };
+    if (animal?.retired || decor?.noSale) return { ok: false, msg: `${(animal ?? decor).n}目前沒有販售` };
     if (this.coins < price) return { ok: false, msg: '金幣不夠喔，讓動物吃飽就會賺金幣' };
     if (animal && this.activeAnimals() >= MAX_ANIMALS) return { ok: false, msg: `樂園已經住滿 ${MAX_ANIMALS} 隻囉` };
     this.coins -= price;
@@ -417,7 +439,7 @@ export class WorldState {
     if (!ITEM[k] || !(this.inv[k] > 0) || !this.canBuild(tx, ty)) return false;   // 糧食槽四周留給動物吃飯
     if (this.animalOn(tx, ty)) return false;
     const toy: Toy = { id: this.nextId++, k, x: tx + 0.5, y: ty + 0.5, pop: 0 };
-    this.toys.push(toy); this.toyAt[ty * MAP_W + tx] = toy.id;
+    this.toys.push(toy); this.toyAt[ty * W + tx] = toy.id;
     this.inv[k]--; if (this.inv[k] <= 0) delete this.inv[k];
     this.version++;
     return true;
@@ -426,7 +448,7 @@ export class WorldState {
   pickupToy(id: number) {
     const i = this.toys.findIndex(t => t.id === id); if (i < 0) return;
     const t = this.toys[i];
-    this.toyAt[Math.floor(t.y) * MAP_W + Math.floor(t.x)] = 0;
+    this.toyAt[Math.floor(t.y) * W + Math.floor(t.x)] = 0;
     this.toys.splice(i, 1); this.inv[t.k] = (this.inv[t.k] || 0) + 1;
     for (const a of this.animals) if (a.toyId === id && a.mode !== 'leave') this.choose(a);
     this.version++;
@@ -438,7 +460,7 @@ export class WorldState {
     for (let oy = 0; oy < d.fh; oy++) for (let ox = 0; ox < d.fw; ox++) {
       const x0 = tx - ox, y0 = ty - oy;
       if (!this.fits(k, x0, y0)) continue;
-      const dec = this.putDecor(k, x0, y0);
+      const dec = this.putDecor(k, x0, y0, this.invV[k]?.pop() ?? 0);
       this.inv[k]--; if (this.inv[k] <= 0) delete this.inv[k];
       return dec;
     }
@@ -452,22 +474,23 @@ export class WorldState {
     }
     return true;
   }
-  private putDecor(k: string, x0: number, y0: number): Decor {
-    const d = DECOR[k], dec: Decor = { id: this.nextId++, k, x: x0, y: y0, pop: 0 };
-    for (let y = y0; y < y0 + d.fh; y++) for (let x = x0; x < x0 + d.fw; x++) { this.decorAt[y * MAP_W + x] = dec.id; if (!d.walk) this.decorBlock[y * MAP_W + x] = 1; }
+  private putDecor(k: string, x0: number, y0: number, v = 0): Decor {
+    const d = DECOR[k], dec: Decor = { id: this.nextId++, k, x: x0, y: y0, v, pop: 0 };
+    for (let y = y0; y < y0 + d.fh; y++) for (let x = x0; x < x0 + d.fw; x++) { this.decorAt[y * W + x] = dec.id; if (!d.walk) this.decorBlock[y * W + x] = 1; }
     this.decors.push(dec); this.version++;
     return dec;
   }
   decorAtTile(tx: number, ty: number): Decor | null {
-    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return null;
-    const id = this.decorAt[ty * MAP_W + tx];
+    if (tx < 0 || ty < 0 || tx >= this.size || ty >= this.size) return null;
+    const id = this.decorAt[ty * W + tx];
     return id ? this.decors.find(d => d.id === id) ?? null : null;
   }
   pickupDecor(id: number) {
     const i = this.decors.findIndex(d => d.id === id); if (i < 0) return;
     const dec = this.decors[i], d = DECOR[dec.k];
-    for (let y = dec.y; y < dec.y + d.fh; y++) for (let x = dec.x; x < dec.x + d.fw; x++) { this.decorAt[y * MAP_W + x] = 0; this.decorBlock[y * MAP_W + x] = 0; }
+    for (let y = dec.y; y < dec.y + d.fh; y++) for (let x = dec.x; x < dec.x + d.fw; x++) { this.decorAt[y * W + x] = 0; this.decorBlock[y * W + x] = 0; }
     this.decors.splice(i, 1); this.inv[dec.k] = (this.inv[dec.k] || 0) + 1;
+    if (dec.v) (this.invV[dec.k] ??= []).push(dec.v);   // 收回時記住樣式（竹子高矮、樹的大小），再拿出來還是同一株
     this.version++;
   }
 
@@ -476,26 +499,30 @@ export class WorldState {
     return {
       coins: Math.floor(this.coins), feed: this.feed, trough: +this.trough.toFixed(2), inv: { ...this.inv }, playTime: Math.floor(this.playTime),
       toys: this.toys.map(t => ({ k: t.k, x: Math.floor(t.x), y: Math.floor(t.y) })),
-      decor: this.decors.map(d => ({ k: d.k, x: d.x, y: d.y })),
+      decor: this.decors.map(d => (d.v ? { k: d.k, x: d.x, y: d.y, v: d.v } : { k: d.k, x: d.x, y: d.y })),
+      size: this.size, mapV: 2,
       animals: this.animals.filter(a => a.mode !== 'leave').map(a => ({ kind: a.kind, name: a.name, x: +a.x.toFixed(2), y: +a.y.toFixed(2), sat: +a.sat.toFixed(1), size: +a.size.toFixed(3) })),
     };
   }
 
-  restore(s: Omit<ReturnType<WorldState['snapshot']>, 'decor'> & { decor?: { k: string; x: number; y: number }[] }) {
+  restore(s: Omit<ReturnType<WorldState['snapshot']>, 'decor' | 'size' | 'mapV'> & { decor?: { k: string; x: number; y: number; v?: number }[]; size?: number; mapV?: number }) {
+    if (s.size && s.size > this.size) this.expandTo(Math.min(MAX_SIZE, s.size - (s.size % 2)));
     this.coins = s.coins; this.feed = s.feed; this.trough = Math.min(TROUGH_CAP, s.trough); this.playTime = s.playTime;
     this.inv = {}; for (const [k, n] of Object.entries(s.inv)) if ((ITEM[k] || DECOR[k]) && n > 0) this.inv[k] = n;
-    for (const d of s.decor ?? []) {
-      if (!DECOR[d.k]) continue;
-      if (this.fits(d.k, d.x, d.y)) this.putDecor(d.k, d.x, d.y);
-      else this.inv[d.k] = (this.inv[d.k] || 0) + 1;   // 放不下（地圖改版）就收回儲藏室
-    }
-    for (const d of this.decors) d.pop = 1;
     for (const t of s.toys) {
       if (!ITEM[t.k]) continue;
       this.inv[t.k] = (this.inv[t.k] || 0) + 1;
       if (!this.placeToy(t.k, t.x, t.y)) { /* 放不下就留在儲藏室 */ }
     }
     for (const t of this.toys) t.pop = 1;
+    for (const d of s.decor ?? []) {
+      if (!DECOR[d.k]) continue;
+      if (this.fits(d.k, d.x, d.y)) this.putDecor(d.k, d.x, d.y, d.v ?? 0);
+      else this.inv[d.k] = (this.inv[d.k] || 0) + 1;   // 放不下（地圖改版）就收回儲藏室
+    }
+    // 舊存檔（地圖上的竹子、水池還不是地景物件）：補上預設地景，放不下的地方跳過
+    if (!s.mapV) { this.addDefaultScenery(); this.version++; }
+    for (const d of this.decors) d.pop = 1;
     this.animals.length = 0;
     for (const a of s.animals) {
       if (!ANIMAL[a.kind]) continue;
@@ -506,5 +533,5 @@ export class WorldState {
   }
 
   /** 第一次進入：一隻熊貓 */
-  newGame() { this.addAnimal('panda', { x: 6, y: 6 }, { spawn: 1 }); }
+  newGame() { this.addDefaultScenery(); for (const d of this.decors) d.pop = 1; this.addAnimal('panda', { x: 6, y: 6 }, { spawn: 1 }); }
 }

@@ -2,10 +2,11 @@ import { AssetManager } from './AssetManager';
 import { drawBamboo, drawFlowers, drawRock, drawShoot, drawTuft } from '../art/plants';
 import { drawPanda, drawPandaShadow, Eyes } from '../art/panda';
 import { drawBubble, drawCoin, drawEmoji, drawHeart, drawRing, drawTrough, EMOJI_FONT, TROUGH_LEVELS } from '../art/props';
-import { ANIMALS, ITEMS } from '../game/items';
+import { ANIMAL, ITEMS } from '../game/items';
 import { drawEdge, drawGrassTile } from '../art/terrain';
 import { drawBench, drawFlowerbed, drawHut, drawLanternPost, drawPaifang, drawParasol, drawPavilion, drawStoneLantern } from '../art/buildings';
-import { drawBush, drawCattail, drawCherry, drawPond, drawStonePath, MAPLE } from '../art/scenery';
+import { drawBush, drawCattail, drawCherry, drawKoi, drawPond, drawStonePath, MAPLE } from '../art/scenery';
+import { RIGS } from '../art/animals';
 import { LEGACY_UNIT, SLAB_DEPTH, TILE_H, TILE_W } from '../world/iso';
 
 export const GRASS_VARIANTS = 6;
@@ -65,8 +66,11 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
   steps.push({ label: '挖池塘、種櫻花…', run: () => {
     const g = (name: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) =>
       am.add({ name, w: w * S, h: h * S, ax: (w * S) / 2, ay: (h * S) / 2, trim: false, draw });
-    g('decor_pond', 200, 104, c => drawPond(c, S, 0.95, 31, 4));
-    g('mapPond', 290, 150, c => drawPond(c, S, 1.42, 47, 7));
+    g('decor_pond', 290, 150, c => drawPond(c, S, 1.42, 31, 6));
+    g('decor_bigpond', 400, 206, c => drawPond(c, S, 1.98, 47, 10));
+    // 錦鯉：三種花色
+    const koi: [string, string][] = [['#ff8a3d', '#fff6ec'], ['#fff6ec', '#e8432f'], ['#f7c844', '#fff2c2']];
+    koi.forEach(([b, sp], i) => am.add({ name: `koi${i}`, w: 30 * S, h: 14 * S, ax: 15 * S, ay: 7 * S, grade: null, trim: false, draw: c => drawKoi(c, 26 * S, b, sp) }));
     g('decor_stonepath', 136, 72, c => drawStonePath(c, S, 12));
     const tree = (name: string, h: number, seed: number, maple: boolean) => {
       const W = (h / 0.27) * 0.34 * k, H = (h / 0.27) * 0.33 * k;
@@ -78,14 +82,14 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
       am.add({ name, w: ww * k, h: hh * k, ax: (ww * k) / 2, ay: ay * k, draw });
     small('decor_bush', 0.1, 0.08, 0.06, c => drawBush(c, k, { r: 0.035, seed: 61 }));
     small('decor_boulder', 0.1, 0.07, 0.05, c => drawRock(c, k, { r: 0.028, two: true, col: '#b7b3a6' }));
+    small('rock0', 0.05, 0.04, 0.028, c => drawRock(c, k, { r: 0.012 }));
+    small('rock1', 0.06, 0.04, 0.028, c => drawRock(c, k, { r: 0.014, two: true, col: '#bdb6ae' }));
     for (let i = 0; i < 3; i++) small(`cattail${i}`, 0.07, 0.11, 0.1, c => drawCattail(c, k, { seed: 300 + i, n: 3 + i }));
   } });
 
   steps.push({ label: '擺石頭和小花…', run: () => {
     const small = (name: string, ww: number, hh: number, draw: (c: CanvasRenderingContext2D) => void) =>
       am.add({ name, w: ww * k, h: hh * k, ax: (ww * k) / 2, ay: hh * k * 0.7, draw });
-    small('rock0', 0.05, 0.04, c => drawRock(c, k, { r: 0.012 }));
-    small('rock1', 0.06, 0.04, c => drawRock(c, k, { r: 0.014, two: true, col: '#bdb6ae' }));
     for (let i = 0; i < 3; i++) small(`flower${i}`, 0.05, 0.04, c => drawFlowers(c, k, { seed: 400 + i, n: 4 + i }));
     for (let i = 0; i < 3; i++) small(`tuft${i}`, 0.03, 0.04, c => drawTuft(c, k, { seed: 500 + i, n: 6 + i * 2, h: 0.014 + i * 0.004 }));
     for (let i = 0; i < 2; i++) small(`shoot${i}`, 0.03, 0.05, c => drawShoot(c, k, { h: 0.024 + i * 0.006 }));
@@ -125,10 +129,15 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
   } });
 
   steps.push({ label: '叫來其他動物…', run: () => {
-    for (const a of ANIMALS) {
-      if (a.k === 'panda') continue;
-      const px = Math.max(24, Math.round(a.h * k * 1.05));
-      am.add({ name: `animal_${a.k}`, w: px * 1.7, h: px * 1.7, ax: px * 0.85, ay: px * 1.45, anchor: 'bottom', draw: c => drawEmoji(c, a.e, px) });
+    // 可愛風格動物：每隻拆成身體、頭（含眨眼）、腳、尾巴
+    for (const r of RIGS) {
+      const U = ANIMAL[r.k].h * 1050 * S;
+      for (const [part, spec] of Object.entries(r.parts)) {
+        if (!spec) continue;
+        const [x0, y0, x1, y1] = spec.box;
+        am.add({ name: `rig_${r.k}_${part}`, w: (x1 - x0) * U, h: (y1 - y0) * U, ax: -x0 * U, ay: -y0 * U, grade: [1.06, 1.04],
+          draw: c => { c.scale(U, U); spec.draw(c); } });
+      }
     }
   } });
   return steps;

@@ -338,7 +338,7 @@ test('建築與地景：商店分頁、放置會佔滿多格並擋路、可收�
   await boot(page);
   await page.click('#bShop');
   const tabs = await page.locator('#pTabs button').allTextContents();
-  expect(tabs).toEqual(['玩具', '建築', '地景', '動物', '糧食']);
+  expect(tabs).toEqual(['玩具', '建築', '地景', '動物', '糧食', '土地']);
   await page.click('#pTabs button[data-t=build]');
   await expect(page.locator('#pBody .card[data-k=pavilion]')).toBeVisible();
   await page.click('#pBody .card[data-k=pavilion]');
@@ -356,7 +356,7 @@ test('建築與地景：商店分頁、放置會佔滿多格並擋路、可收�
     let path: number[] | null = null;
     for (let y = 1; y < 11 && !path; y++) for (let x = 1; x < 11 && !path; x++) if (st.canBuild(x, y)) path = [x, y];
     const p = st.placeDecor('stonepath', path![0], path![1]);
-    return { ok: !!d, blocked, pathWalkable: st.isFree(p.x, p.y), inv: { ...st.inv }, n: st.decors.length, id: d.id };
+    return { ok: !!d, blocked, pathWalkable: st.isFree(p.x, p.y), inv: { ...st.inv }, n: st.decors.filter((x: any) => x.k === 'pavilion' || x.k === 'stonepath').length, id: d.id };
   });
   expect(r.ok).toBe(true);
   expect(r.blocked).toBe(true);
@@ -366,25 +366,109 @@ test('建築與地景：商店分頁、放置會佔滿多格並擋路、可收�
   await page.evaluate(() => (window as any).__pp.game.persist());
   await page.reload();
   await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
-  const after = await page.evaluate(() => { const st = (window as any).__pp.game.state; return st.decors.map((d: any) => d.k).sort(); });
+  const after = await page.evaluate(() => { const st = (window as any).__pp.game.state; return st.decors.map((d: any) => d.k).filter((k: string) => k === 'pavilion' || k === 'stonepath').sort(); });
   expect(after).toEqual(['pavilion', 'stonepath']);
   const back = await page.evaluate(() => { const g = (window as any).__pp.game, st = g.state, d = st.decors.find((x: any) => x.k === 'pavilion'); g.pickupDecor(d.id); return { inv: st.inv.pavilion, free: st.isFree(d.x, d.y) }; });
   expect(back).toEqual({ inv: 1, free: true });
 });
 
-test('地圖：竹林減半、有水池（不能走）與櫻花樹', async ({ page }) => {
+test('地圖：竹林減半、4×4 大水池（不能走、有錦鯉）與櫻花樹', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(() => {
-    const st = (window as any).__pp.game.state;
-    const count = (k: string) => st.props.filter((p: any) => p.kind === k).length;
-    return { bamboo: count('bamboo'), trees: count('tree'), ground: st.ground.map((g: any) => g.tex), pondFree: st.isFree(9, 6) };
+    const g = (window as any).__pp.game, st = g.state;
+    const count = (k: string) => st.decors.filter((d: any) => d.k === k).length;
+    const pond = st.decors.find((d: any) => d.k === 'bigpond');
+    const fish = [...g.scene['decors'].values()].flatMap((v: any) => v.fish);
+    return { bamboo: count('bamboo'), trees: count('cherry'), pond: pond && [pond.x, pond.y], pondFree: st.isFree(pond.x + 1, pond.y + 1), fish: fish.length, fx: fish.map((f: any) => f.s.x) };
   });
   // 1.0 地圖約 40 株竹子，現在約一半
   expect(r.bamboo).toBeGreaterThan(10);
   expect(r.bamboo).toBeLessThan(26);
   expect(r.trees).toBeGreaterThanOrEqual(3);
-  expect(r.ground).toContain('mapPond');
+  expect(r.pond).toBeTruthy();
   expect(r.pondFree).toBe(false);
+  expect(r.fish).toBeGreaterThanOrEqual(5);
+  // 魚會游
+  await page.waitForTimeout(1500);
+  const fx2 = await page.evaluate(() => [...(window as any).__pp.game.scene['decors'].values()].flatMap((v: any) => v.fish).map((f: any) => f.s.x));
+  expect(fx2.some((x: number, i: number) => Math.abs(x - r.fx[i]) > 0.5)).toBe(true);
+});
+
+test('地圖預設的竹子、石頭、櫻花樹、大水池都能收回儲藏室，再拿出來擺', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const g = (window as any).__pp.game, st = g.state, out: Record<string, any> = {};
+    for (const k of ['bamboo', 'rock', 'cherry', 'bigpond']) {
+      const d = st.decors.find((x: any) => x.k === k);
+      if (!d) { out[k] = 'missing'; continue; }
+      const { x, y } = d; g.pickupDecor(d.id);
+      out[k] = { inv: st.inv[k], free: st.isFree(x, y) };
+    }
+    // 大水池拿出來放回原處
+    let placed = null;
+    for (let y = 0; y < 9 && !placed; y++) for (let x = 0; x < 9 && !placed; x++) placed = st.placeDecor('bigpond', x, y);
+    out.replaced = !!placed;
+    return out;
+  });
+  for (const k of ['bamboo', 'rock', 'cherry', 'bigpond']) expect(r[k]).toEqual({ inv: 1, free: true });
+  expect(r.replaced).toBe(true);
+  // 點地圖上的竹子會選取並出現「收回儲藏室」
+  const pos = await page.evaluate(() => {
+    const g = (window as any).__pp.game, d = g.state.decors.find((x: any) => x.k === 'bamboo');
+    g.camera.set(g.scene.sx(d.x + 0.5, d.y + 0.5), g.scene.sy(d.x + 0.5, d.y + 0.5), 1); g.renderFrame();
+    return g.scene.tileOnScreen(d.x + 0.5, d.y + 0.5);
+  });
+  await page.evaluate(() => (window as any).__pp.game.loop.stop());
+  await page.mouse.click(pos.x, pos.y);
+  await page.evaluate(() => (window as any).__pp.game.loop.start());
+  await expect(page.locator('#ctx #cPick')).toBeVisible();
+});
+
+test('土地：每次擴建 2 格，上限 20×20，存檔後還是一樣大', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { (window as any).__pp.game.state.coins = 100000; });
+  await page.click('#bShop');
+  await page.click('#pTabs button[data-t=landbuy]');
+  await page.click('#bLand');
+  let r = await page.evaluate(() => { const g = (window as any).__pp.game; return { size: g.state.size, coins: g.state.coins, grass: g.scene['grass'].length }; });
+  expect(r).toEqual({ size: 14, coins: 95000, grass: 196 });
+  const rest = await page.evaluate(() => { const g = (window as any).__pp.game, out = []; for (let i = 0; i < 4; i++) out.push(g.buyLand().ok); return { out, size: g.state.size, coins: g.state.coins }; });
+  expect(rest.out).toEqual([true, true, true, false]);
+  expect(rest.size).toBe(20);
+  expect(rest.coins).toBe(100000 - 5000 - 10000 - 20000 - 40000);
+  // 新土地可以走、可以放東西；四個角都在畫面範圍內（看全島）
+  const ok = await page.evaluate(() => { const st = (window as any).__pp.game.state; return st.isFree(19, 19) && st.canBuild(18, 19); });
+  expect(ok).toBe(true);
+  await page.evaluate(() => (window as any).__pp.game.persist());
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__ppReady === true, null, { timeout: 90_000 });
+  r = await page.evaluate(() => { const g = (window as any).__pp.game; return { size: g.state.size, coins: g.state.coins, grass: g.scene['grass'].length }; });
+  expect(r).toEqual({ size: 20, coins: 25000, grass: 400 });
+});
+
+test('動物：可愛風格手繪部位（不是 emoji），走路時腳會交替擺動、吃飯會低頭', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const g = (window as any).__pp.game, st = g.state; g.loop.stop();
+    for (const k of ['rabbit', 'cat', 'duck', 'turtle', 'sheep', 'deer']) st.addAnimal(k);
+    g.scene.sync(0);
+    const views = [...g.scene['animals'].values()].filter((v: any) => v.rig);
+    const out: any = { rigs: views.length, parts: views.map((v: any) => v.rig.root.children.length), emoji: (() => { try { g.assets.get('animal_cat'); return true; } catch { return false; } })() };
+    const v = views.find((x: any) => x.a.kind === 'cat'), a = v.a;
+    a.mode = 'walk'; a.animT = 0.25; v.rig.pose(a, 0); const l1 = v.rig['near'][0].rotation;
+    a.animT = 0.75; v.rig.pose(a, 0); const l2 = v.rig['near'][0].rotation;
+    a.mode = 'eat'; a.animT = 0.1; v.rig.pose(a, 0); out.eatHead = v.rig['head'].rotation;
+    a.mode = 'sit'; a.blink = true; v.rig.pose(a, 0); out.blink = v.rig['head'].texture === g.assets.get('rig_cat_headB');
+    out.legSwing = [l1, l2]; g.loop.start();
+    return out;
+  });
+  expect(r.rigs).toBe(6);
+  for (const n of r.parts) expect(n).toBeGreaterThanOrEqual(4);
+  expect(r.emoji).toBe(false);
+  expect(r.legSwing[0]).toBeGreaterThan(0.3);
+  expect(r.legSwing[1]).toBeLessThan(-0.3);
+  expect(r.eatHead).toBeGreaterThan(0.3);
+  expect(r.blink).toBe(true);
 });
 
 test('旋轉：四個視角點擊位置都對得上，轉一圈回原位，存檔記得視角', async ({ page }) => {
