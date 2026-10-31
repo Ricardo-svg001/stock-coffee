@@ -33,6 +33,7 @@ All product/code changes must go through a pull request before reaching `main`.
 
 - Never commit feature or fix work directly to `main`.
 - Create a dedicated branch, make and review the changes there, open a PR, then proactively merge that PR into `main` when the change is ready. Do not leave a completed PR open waiting for a separate merge request.
+- Auto-merge is pre-authorized: the product owner has standing approval for agents to merge their own PRs into `main` immediately after opening them (for example `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=merge -f sha=<head sha>`), without waiting for human review or a separate "please merge" message. Pass the PR's head SHA so only the reviewed commit is merged, and confirm afterwards that the commit is on `main`.
 - Run relevant tests before merging. If a check fails, compare it with `main`; a failure already present on `main` and unrelated to the PR may be documented in the PR and need not delay the merge. Investigate and fix any new failure introduced by the PR before merging.
 - Write every PR title and body as user-facing release notes: clearly state what changed, any important behavior or data-source changes, and notable limitations.
 - The site footer's 「版本更新」 modal reads `/api/version-updates`. The backend automatically fetches the latest 10 PRs merged into `main`, ordered by merge time, and falls back to `version_updates.json` when GitHub is unavailable.
