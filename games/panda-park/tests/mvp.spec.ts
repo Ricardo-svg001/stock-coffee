@@ -250,7 +250,7 @@ test('餵食：肚子餓會去糧食槽吃，飼料減少、飽食度上升、�
   await boot(page);
   const r = await page.evaluate(() => {
     const g = (window as any).__pp.game, st = g.state; g.loop.stop();
-    st.buy('duck'); for (const a of st.animals) a.sat = 45;
+    st.buy('cat'); for (const a of st.animals) a.sat = 45;
     const t0 = st.trough, c0 = st.coins; let ate = false;
     for (let i = 0; i < 60 * 30; i++) { st.update(1 / 60); if (st.animals.some((a: any) => a.mode === 'eat')) ate = true; }
     const out = { ate, troughUsed: t0 - st.trough, sats: st.animals.map((a: any) => a.sat), coins: st.coins - c0 };
@@ -298,7 +298,7 @@ test('音樂：三首 lofi 曲目，沒有白噪音背景層', async ({ page }) 
 test('多隻動物下拖曳縮放 300 次：記憶體與貼圖數不持續成長', async ({ page }, info) => {
   test.setTimeout(900_000);
   await boot(page);
-  await page.evaluate(() => { const st = (window as any).__pp.game.state; for (const k of ['rabbit', 'duck', 'cat', 'dog', 'pig', 'sheep', 'chick', 'turtle', 'panda']) st.buy(k); st.buy('basketball'); });
+  await page.evaluate(() => { const st = (window as any).__pp.game.state; for (const k of ['rabbit', 'cat', 'squirrel', 'fox', 'bear', 'deer', 'rabbit', 'cat', 'panda']) st.buy(k); st.buy('basketball'); });
   await page.waitForTimeout(800);
   const vp = page.viewportSize()!, cx = vp.width / 2, cy = vp.height * 0.15;
   const before = await sceneCounts(page), heap0 = await heapAfterGc(page);
@@ -315,23 +315,24 @@ test('多隻動物下拖曳縮放 300 次：記憶體與貼圖數不持續成長
   expect(heap1 - heap0).toBeLessThan(5);
 });
 
-test('商店：4,500 元以上的動物下架；已經住在樂園的照樣保留', async ({ page }) => {
+test('動物只有熊貓和 6 隻角色；舊存檔裡已下架的動物會退還金幣', async ({ page }) => {
   await boot(page);
   await page.click('#bShop');
   await page.click('#pTabs button[data-t=animal]');
   const keys = await page.locator('#pBody .card[data-k]').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.k));
-  for (const k of ['swan', 'peacock', 'deer']) expect(keys).not.toContain(k);
-  expect(keys).toContain('sloth');
+  expect(keys).toEqual(['panda', 'rabbit', 'cat', 'squirrel', 'fox', 'bear', 'deer']);
+  await expect(page.locator('#pBody')).toContainText('堅果銀行行長');
+  await expect(page.locator('#pBody .card[data-k=fox] .pic')).toBeVisible();
   const r = await page.evaluate(() => {
-    const g = (window as any).__pp.game, st = g.state;
-    const buy = st.buy('deer');
-    // 舊存檔裡的小鹿：讀取後還在
-    const snap = st.snapshot(); snap.animals.push({ kind: 'deer', name: '小鹿', x: 4.5, y: 6.5, sat: 80, size: 1 });
+    const st = (window as any).__pp.game.state;
+    const snap = st.snapshot(), c0 = snap.coins;
+    snap.animals.push({ kind: 'duck', name: '呱呱', x: 4.5, y: 6.5, sat: 80, size: 1 }, { kind: 'deer', name: '小鹿', x: 5.5, y: 6.5, sat: 80, size: 1 });
     st.restore(snap);
-    return { buy: buy.ok, kinds: st.animals.map((a: any) => a.kind) };
+    return { kinds: st.animals.map((a: any) => a.kind), refund: st.coins - c0 };
   });
-  expect(r.buy).toBe(false);
   expect(r.kinds).toContain('deer');
+  expect(r.kinds).not.toContain('duck');
+  expect(r.refund).toBe(900);
 });
 
 test('建築與地景：商店分頁、放置會佔滿多格並擋路、可收回；存檔後重新進入還在', async ({ page }) => {
@@ -446,29 +447,32 @@ test('土地：每次擴建 2 格，上限 20×20，存檔後還是一樣大', a
   expect(r).toEqual({ size: 20, coins: 25000, grass: 400 });
 });
 
-test('動物：可愛風格手繪部位（不是 emoji），走路時腳會交替擺動、吃飯會低頭', async ({ page }) => {
+test('動物：角色圖拆成部位做動作（走路左右腳輪流、吃飯低頭、眨眼）', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(() => {
     const g = (window as any).__pp.game, st = g.state; g.loop.stop();
-    for (const k of ['rabbit', 'cat', 'duck', 'turtle', 'sheep', 'deer']) st.addAnimal(k);
+    for (const k of ['rabbit', 'cat', 'squirrel', 'fox', 'bear', 'deer']) st.addAnimal(k);
     g.scene.sync(0);
     const views = [...g.scene['animals'].values()].filter((v: any) => v.rig);
-    const out: any = { rigs: views.length, parts: views.map((v: any) => v.rig.root.children.length), emoji: (() => { try { g.assets.get('animal_cat'); return true; } catch { return false; } })() };
-    const v = views.find((x: any) => x.a.kind === 'cat'), a = v.a;
-    a.mode = 'walk'; a.animT = 0.25; v.rig.pose(a, 0); const l1 = v.rig['near'][0].rotation;
-    a.animT = 0.75; v.rig.pose(a, 0); const l2 = v.rig['near'][0].rotation;
-    a.mode = 'eat'; a.animT = 0.1; v.rig.pose(a, 0); out.eatHead = v.rig['head'].rotation;
-    a.mode = 'sit'; a.blink = true; v.rig.pose(a, 0); out.blink = v.rig['head'].texture === g.assets.get('rig_cat_headB');
-    out.legSwing = [l1, l2]; g.loop.start();
+    const out: any = { rigs: views.length, parts: views.map((v: any) => v.rig.root.children.length) };
+    const v = views.find((x: any) => x.a.kind === 'fox'), a = v.a, R = v.rig;
+    a.mode = 'walk'; a.animT = 0.25; R.pose(a, 0); const s1 = [R['footL'].y, R['footR'].y];
+    a.animT = 0.75; R.pose(a, 0); const s2 = [R['footL'].y, R['footR'].y];
+    a.mode = 'sit'; R.pose(a, 0); const headSit = R['head'].y;
+    a.mode = 'eat'; a.animT = 0.06; R.pose(a, 0); out.eatDown = R['head'].y - headSit;
+    a.mode = 'sit'; a.blink = true; R.pose(a, 0); out.blink = R['head'].texture === g.sheet.get('fox_headB');
+    const rb = views.find((x: any) => x.a.kind === 'rabbit'); rb.a.mode = 'walk'; rb.a.animT = 0.25; out.hop = rb.rig.pose(rb.a, 0);
+    out.steps = [s1, s2]; g.loop.start();
     return out;
   });
   expect(r.rigs).toBe(6);
   for (const n of r.parts) expect(n).toBeGreaterThanOrEqual(4);
-  expect(r.emoji).toBe(false);
-  expect(r.legSwing[0]).toBeGreaterThan(0.3);
-  expect(r.legSwing[1]).toBeLessThan(-0.3);
-  expect(r.eatHead).toBeGreaterThan(0.3);
+  // 左腳抬起時右腳著地，反過來也一樣
+  expect(r.steps[0][0]).toBeLessThan(r.steps[0][1]);
+  expect(r.steps[1][1]).toBeLessThan(r.steps[1][0]);
+  expect(r.eatDown).toBeGreaterThan(1);
   expect(r.blink).toBe(true);
+  expect(r.hop).toBeGreaterThan(5);
 });
 
 test('旋轉：四個視角點擊位置都對得上，轉一圈回原位，存檔記得視角', async ({ page }) => {

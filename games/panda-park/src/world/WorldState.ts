@@ -3,7 +3,7 @@
 import { mulberry32 } from '../art/paint';
 import { BAMBOO_VARIANTS } from '../assets/catalog';
 import { ANIMAL_LINES, LineKey, PANDA_LINES, SOUNDS } from '../game/dialogue';
-import { ANIMAL, DECOR, FEEDS, ITEM, LAND_STEPS, MAX_ANIMALS, START_COINS, START_FEED, TROUGH_CAP } from '../game/items';
+import { ANIMAL, DECOR, FEEDS, ITEM, LAND_STEPS, MAX_ANIMALS, REMOVED_ANIMALS, START_COINS, START_FEED, TROUGH_CAP } from '../game/items';
 
 /** 地圖目前的邊長（可以買土地擴建）與上限；陣列一律以上限為寬度配置，擴建時不用重新配置 */
 export const START_SIZE = 12;
@@ -416,7 +416,7 @@ export class WorldState {
     const feed = FEEDS.find(f => f.k === k), item = ITEM[k], animal = ANIMAL[k], decor = DECOR[k];
     const price = feed?.p ?? item?.p ?? decor?.p ?? animal?.p;
     if (price === undefined) return { ok: false, msg: '找不到這個商品' };
-    if (animal?.retired || decor?.noSale) return { ok: false, msg: `${(animal ?? decor).n}目前沒有販售` };
+    if (decor?.noSale) return { ok: false, msg: `${decor.n}目前沒有販售` };
     if (this.coins < price) return { ok: false, msg: '金幣不夠喔，讓動物吃飽就會賺金幣' };
     if (animal && this.activeAnimals() >= MAX_ANIMALS) return { ok: false, msg: `樂園已經住滿 ${MAX_ANIMALS} 隻囉` };
     this.coins -= price;
@@ -524,10 +524,19 @@ export class WorldState {
     if (!s.mapV) { this.addDefaultScenery(); this.version++; }
     for (const d of this.decors) d.pop = 1;
     this.animals.length = 0;
+    let refund = 0; const gone: string[] = [];
     for (const a of s.animals) {
-      if (!ANIMAL[a.kind]) continue;
+      if (!ANIMAL[a.kind]) {
+        const r = REMOVED_ANIMALS[a.kind];   // 已下架的動物：退還當初的價格
+        if (r) { refund += r.p; gone.push(r.n); }
+        continue;
+      }
       const added = this.addAnimal(a.kind, a, { name: a.name, sat: Math.max(1, a.sat), size: a.size, spawn: 1 });
       if (added) { added.x = Math.floor(added.x) + 0.5; added.y = Math.floor(added.y) + 0.5; }
+    }
+    if (refund) {
+      this.coins += refund;
+      this.fx.push({ kind: 'toast', text: `${[...new Set(gone)].join('、')}已經回到森林，退還 ${refund.toLocaleString('en-US')} 金幣` });
     }
     this.version++;
   }

@@ -3,6 +3,7 @@ import type { AssetManager } from '../assets/AssetManager';
 import { GRASS_VARIANTS } from '../assets/catalog';
 import { troughLevelIdx } from '../art/props';
 import { DECOR } from '../game/items';
+import type { AnimalSheet } from '../assets/AnimalSheet';
 import { AnimalRig } from '../systems/AnimalRig';
 import { AnimationSystem } from '../systems/AnimationSystem';
 import { Cullable, CullingSystem } from '../systems/CullingSystem';
@@ -76,7 +77,7 @@ export class WorldScene {
   private time = 0;
   selected: { kind: 'animal' | 'toy' | 'decor'; id: number } | null = null;
 
-  constructor(private state: WorldState, private am: AssetManager, rot = 0) {
+  constructor(private state: WorldState, private am: AssetManager, private sheet: AnimalSheet, rot = 0) {
     this.rot = rot & 3;
     this.inv = 1 / am.scale;
     this.terrain.addChild(this.base);
@@ -210,7 +211,7 @@ export class WorldScene {
       const shadow = this.sprite('pandaShadow', this.shadows), bubble = this.sprite('bubble', this.overhead);
       let view: Container, sprite: Sprite | null = null, rig: AnimalRig | null = null;
       if (a.kind === 'panda') { sprite = this.sprite('sit0', this.objects); view = sprite; }
-      else { rig = new AnimalRig(this.am, a.kind); view = rig.root; this.objects.addChild(view); }
+      else { rig = new AnimalRig(this.sheet, a.kind); view = rig.root; this.objects.addChild(view); }
       bubble.visible = false;
       const v: AnimalView = { a, view, sprite, rig, shadow, bubble, cull: { view, x0: 0, y0: 0, x1: 0, y1: 0 }, shadowCull: { view: shadow, x0: 0, y0: 0, x1: 0, y1: 0 } };
       this.culling.add(v.cull); this.culling.add(v.shadowCull);
@@ -285,7 +286,7 @@ export class WorldScene {
         const k = a.size * appear * gone;
         v.view.position.set(sx, sy - lift);
         v.view.scale.set(k * a.facing, k);
-        w = v.rig.spec.half * v.rig.H * a.size; h = -v.rig.spec.top * v.rig.H * a.size;
+        w = v.rig.half * a.size; h = -v.rig.top * a.size;
       } else {
         const s = v.sprite!, tex = this.anim.frameFor(a); if (s.texture !== tex) s.texture = tex;
         const k = this.inv * a.size * appear * gone;
@@ -294,7 +295,7 @@ export class WorldScene {
       }
       v.view.alpha = Math.min(1, a.spawn * 3) * gone;
       v.shadow.position.set(sx + 2, sy);
-      const sh = (1 - Math.min(0.35, lift / 40)) * appear * gone * (v.rig ? Math.min(1, 0.45 + v.rig.spec.half * 0.9) : 1);
+      const sh = (1 - Math.min(0.35, lift / 40)) * appear * gone * (v.rig ? 0.85 : 1);
       v.shadow.scale.set(this.inv * sh);
       this.depth(v.view, a.x, a.y);
       const c = v.cull; c.x0 = sx - w - 8; c.x1 = sx + w + 8; c.y0 = sy - h - lift - 8; c.y1 = sy + 8;
@@ -347,7 +348,7 @@ export class WorldScene {
   }
 
   private headY(v: AnimalView) {
-    if (v.rig) return -v.rig.spec.top * v.rig.H * v.a.size;
+    if (v.rig) return -v.rig.top * v.a.size * 0.97;
     return this.am.worldSize('walk0').h * v.a.size * (this.anim.isMoving(v.a) ? 0.62 : 0.88);
   }
 
@@ -417,7 +418,7 @@ export class WorldScene {
     for (const v of this.animals.values()) {
       if (v.a.mode === 'leave' || !v.view.visible) continue;
       if (v.sprite) { test(v.sprite, 'walk0', v.a.size, { kind: 'animal', id: v.a.id }); continue; }
-      const r = v.rig!, w = r.spec.half * r.H * v.a.size + pad, h = -r.spec.top * r.H * v.a.size + pad, x = v.view.x, y = v.view.y;
+      const r = v.rig!, w = r.half * v.a.size + pad, h = -r.top * v.a.size + pad, x = v.view.x, y = v.view.y;
       if (p.x >= x - w && p.x <= x + w && p.y >= y - h && p.y <= y + pad && v.view.zIndex > bestZ) { best = { kind: 'animal', id: v.a.id }; bestZ = v.view.zIndex; }
     }
     if (best.kind === 'animal') return best;

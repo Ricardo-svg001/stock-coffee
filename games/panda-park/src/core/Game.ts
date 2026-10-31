@@ -1,4 +1,5 @@
 import { Container } from 'pixi.js';
+import { AnimalSheet } from '../assets/AnimalSheet';
 import { AssetManager } from '../assets/AssetManager';
 import { buildCatalog } from '../assets/catalog';
 import { Music } from '../audio/Music';
@@ -29,6 +30,7 @@ export class Game {
   readonly saves = new SaveSystem();
   readonly music = new Music();
   assets!: AssetManager;
+  readonly sheet = new AnimalSheet();
   scene!: WorldScene;
   camera!: Camera;
   quality!: QualityManager;
@@ -57,6 +59,8 @@ export class Game {
     });
 
     // 貼圖解析度：iPhone 2 倍、一般螢幕 1.25～2 倍（與渲染倍率無關，之後不再重畫）
+    await progress(6, '叫醒森林裡的動物…');
+    await this.sheet.load();
     this.assets = new AssetManager(Math.min(2, Math.max(1.25, Math.min(dpr, 2))));
     const steps = buildCatalog(this.assets);
     for (let i = 0; i < steps.length; i++) { await progress(8 + (i / steps.length) * 76, steps[i].label); steps[i].run(); }
@@ -67,7 +71,7 @@ export class Game {
     const saved = this.saves.load(START_COINS, START_FEED);
     if (saved) this.state.restore(saved.world); else this.state.newGame();
 
-    this.scene = new WorldScene(this.state, this.assets, saved?.camera.rot ?? 0);
+    this.scene = new WorldScene(this.state, this.assets, this.sheet, saved?.camera.rot ?? 0);
     this.world.addChild(this.scene.root);
     this.weather = new Weather(this.world, () => this.hud?.refreshWeather());
     this.weather.resize(this.renderer.width, this.renderer.height);
@@ -247,6 +251,7 @@ export class Game {
     this.input?.destroy();
     this.perf?.destroy();
     this.assets?.destroy();
+    this.sheet.destroy();
     this.weather?.destroy();
     this.renderer.app.destroy(true, { children: true });
   }

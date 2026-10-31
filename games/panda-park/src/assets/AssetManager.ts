@@ -121,6 +121,15 @@ export class AssetManager {
     if (this.scratch) { this.scratch.width = 0; this.scratch.height = 0; this.scratch = null; }
   }
 
+  /** 把一張精靈轉成小圖（介面上的頭像用，只在開場做一次） */
+  snapshotDataUrl(name: string, height: number): string {
+    const f = this.frames.get(name); if (!f) return '';
+    const c = document.createElement('canvas'), s = height / f.h;
+    c.width = Math.ceil(f.w * s); c.height = height;
+    c.getContext('2d')!.drawImage(this.pages[f.page].canvas, f.x, f.y, f.w, f.h, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  }
+
   get(name: string): Texture {
     const t = this.textures.get(name);
     if (!t) throw new Error(`找不到貼圖 ${name}`);
