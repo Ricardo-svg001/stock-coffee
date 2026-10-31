@@ -79,33 +79,28 @@ export const FEEDS: Feed[] = [
 ];
 
 /**
- * 動物：熊貓是原版的手繪動畫；其他動物用系統 emoji（原版玩具也是 emoji），以跳動與搖擺表現走路。
- * h：世界高度（原版單位）；speed：Tile／秒；hop：走路時跳起的高度（世界像素）；faceLeft：emoji 原本面朝左。
+ * 動物：熊貓是原版的手繪逐格動畫；另外 6 隻是使用者提供的角色圖，拆成部位做動作（AnimalRig）。
+ * speed：Tile／秒；hop：跳躍高度（世界像素，兔兔和松鼠用跳的）；e：提示文字用的表情符號。
  */
-export interface AnimalKind { k: string; n: string; e: string; p: number; h: number; speed: number; hop: number; faceLeft: boolean; desc: string; retired?: boolean }
-/** 商店販售中的動物價格上限（以上的先下架；已經住在樂園裡的不受影響） */
-export const ANIMAL_PRICE_LIMIT = 4500;
+export interface AnimalKind { k: string; n: string; e: string; p: number; speed: number; hop: number; title: string; desc: string }
 export const ANIMALS: AnimalKind[] = [
-  { k: 'panda', n: '熊貓寶寶', e: '🐼', p: 3000, h: 0, speed: 1.15, hop: 0, faceLeft: false, desc: '會散步、啃竹筍的熊貓寶寶' },
-  { k: 'chick', n: '小雞', e: '🐥', p: 300, h: 0.04, speed: 1.4, hop: 5, faceLeft: true, desc: '跑來跑去的小雞' },
-  { k: 'rabbit', n: '兔子', e: '🐇', p: 800, h: 0.055, speed: 1.7, hop: 12, faceLeft: true, desc: '一蹦一蹦的兔子' },
-  { k: 'duck', n: '鴨子', e: '🦆', p: 900, h: 0.055, speed: 1.0, hop: 3, faceLeft: true, desc: '搖搖擺擺的鴨子' },
-  { k: 'turtle', n: '烏龜', e: '🐢', p: 900, h: 0.045, speed: 0.45, hop: 0, faceLeft: true, desc: '慢慢爬的烏龜' },
-  { k: 'hedgehog', n: '刺蝟', e: '🦔', p: 1300, h: 0.045, speed: 0.9, hop: 2, faceLeft: true, desc: '圓滾滾的刺蝟' },
-  { k: 'cat', n: '貓咪', e: '🐈', p: 1500, h: 0.06, speed: 1.3, hop: 3, faceLeft: true, desc: '自由自在的貓咪' },
-  { k: 'dog', n: '狗狗', e: '🐕', p: 1800, h: 0.065, speed: 1.5, hop: 4, faceLeft: true, desc: '活潑的狗狗' },
-  { k: 'pig', n: '小豬', e: '🐖', p: 2000, h: 0.06, speed: 0.9, hop: 2, faceLeft: true, desc: '愛吃的小豬' },
-  { k: 'sheep', n: '綿羊', e: '🐑', p: 2200, h: 0.065, speed: 0.8, hop: 2, faceLeft: true, desc: '毛茸茸的綿羊' },
-  { k: 'squirrel', n: '松鼠', e: '🐿️', p: 2400, h: 0.05, speed: 1.6, hop: 9, faceLeft: true, desc: '靈活的松鼠' },
-  { k: 'sloth', n: '樹懶', e: '🦥', p: 3500, h: 0.06, speed: 0.3, hop: 0, faceLeft: true, desc: '慢吞吞的樹懶' },
-  { k: 'swan', n: '天鵝', e: '🦢', p: 4500, h: 0.075, speed: 0.8, hop: 1, faceLeft: true, desc: '優雅的天鵝' },
-  { k: 'peacock', n: '孔雀', e: '🦚', p: 6000, h: 0.085, speed: 0.8, hop: 1, faceLeft: true, desc: '會開屏的孔雀' },
-  { k: 'deer', n: '小鹿', e: '🦌', p: 8000, h: 0.09, speed: 1.2, hop: 5, faceLeft: true, desc: '溫柔的小鹿' },
+  { k: 'panda', n: '熊貓寶寶', e: '🐼', p: 3000, speed: 1.15, hop: 0, title: '竹林的主人', desc: '會散步、啃竹筍的熊貓寶寶' },
+  { k: 'rabbit', n: '小兔兔', e: '🐰', p: 800, speed: 1.6, hop: 12, title: '胡蘿蔔收藏家', desc: '手上永遠拿著一根胡蘿蔔' },
+  { k: 'cat', n: '小貓咪', e: '🐱', p: 1500, speed: 1.25, hop: 0, title: '橡果帽探險家', desc: '戴著橡果帽到處探險' },
+  { k: 'squirrel', n: '小松鼠', e: '🐿️', p: 2000, speed: 1.5, hop: 10, title: '堅果銀行行長', desc: '抱著橡果，負責保管大家的堅果' },
+  { k: 'fox', n: '小狐狸', e: '🦊', p: 2600, speed: 1.35, hop: 0, title: '森林嚮導', desc: '圍著葉子圍巾，帶大家認路' },
+  { k: 'bear', n: '小熊熊', e: '🐻', p: 3200, speed: 0.9, hop: 0, title: '蜂蜜背包客', desc: '背著一罐蜂蜜去旅行' },
+  { k: 'deer', n: '小鹿', e: '🦌', p: 3800, speed: 1.2, hop: 0, title: '森林小精靈', desc: '鹿角上會長出小葉子' },
 ];
-for (const a of ANIMALS) if (a.p >= ANIMAL_PRICE_LIMIT) a.retired = true;
 export const ANIMAL: Record<string, AnimalKind> = Object.fromEntries(ANIMALS.map(a => [a.k, a]));
-/** 商店上架中的動物 */
-export const SHOP_ANIMALS = ANIMALS.filter(a => !a.retired);
+/** 商店上架中的動物（熊貓也可以再買） */
+export const SHOP_ANIMALS = ANIMALS;
+/** 已經下架、從樂園移除的動物：讀到舊存檔時退還當初的價格 */
+export const REMOVED_ANIMALS: Record<string, { n: string; p: number }> = {
+  chick: { n: '小雞', p: 300 }, duck: { n: '鴨子', p: 900 }, turtle: { n: '烏龜', p: 900 }, hedgehog: { n: '刺蝟', p: 1300 },
+  dog: { n: '狗狗', p: 1800 }, pig: { n: '小豬', p: 2000 }, sheep: { n: '綿羊', p: 2200 }, sloth: { n: '樹懶', p: 3500 },
+  swan: { n: '天鵝', p: 4500 }, peacock: { n: '孔雀', p: 6000 },
+};
 
 /**
  * 建築與地景（2.0 新增，程式手繪）：

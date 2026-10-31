@@ -4,6 +4,7 @@ import { mulberry32 } from '../art/paint';
 import { ANIMAL, DECOR, DECORS, DecorCat, FEEDS, ITEM, ITEMS, LAND_STEPS, MAX_ANIMALS, SHOP_ANIMALS, TROUGH_CAP } from '../game/items';
 import { MAX_SIZE } from '../world/WorldState';
 import { WEATHERS } from '../render/Weather';
+import { AnimalSheet } from '../assets/AnimalSheet';
 import type { Game } from '../core/Game';
 
 /**
@@ -26,7 +27,9 @@ const CSS = `
 button:active{transform:scale(.95)}
 .ctx{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:rgba(255,255,255,.92);border-radius:14px;box-shadow:0 6px 20px rgba(120,90,60,.18);color:var(--ink);font:600 13px "PingFang TC","Noto Sans CJK TC",sans-serif;z-index:5;white-space:nowrap;max-width:calc(100vw - 24px)}
 .ctx[hidden]{display:none}
-.ctx .em{font-family:${EMOJI_FONT};font-size:18px}
+.ctx .em{font-family:${EMOJI_FONT};font-size:18px;display:inline-flex;align-items:center}
+.tile .pic{filter:drop-shadow(0 3px 3px rgba(0,0,0,.15))}
+.card .ti{font-size:12px;font-weight:800;color:#c27a3a;margin-top:2px}
 .ctx .meter{width:72px;height:8px;border-radius:9px;background:#eee3d4;overflow:hidden;flex:none}.ctx .meter i{display:block;height:100%;border-radius:9px;transition:width .3s}
 .ctx .act{opacity:.72}
 .ctx .danger{color:#c0504d}.ctx .danger.armed{background:#fde3df}
@@ -50,7 +53,7 @@ button:active{transform:scale(.95)}
 .sec .new{background:#f2545b;color:#fff;font-size:12px;padding:2px 7px;border-radius:7px}
 .sub{font-size:13px;color:#6d7192;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
-.card{border:0;background:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;color:#4b4f6b;position:relative;min-width:0}
+.card{display:flex;flex-direction:column;justify-content:flex-start;border:0;background:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;color:#4b4f6b;position:relative;min-width:0}
 .tile{aspect-ratio:1;max-width:100%;border-radius:18px;border:2.5px solid #e6e6ee;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,255,255,1) 22%,rgba(255,255,255,0) 70%),repeating-conic-gradient(from 0deg,#ffffff 0 7deg,#f0f0f4 7deg 14deg)}
 .tile span{font-size:clamp(34px,10vw,58px);font-family:${EMOJI_FONT};filter:drop-shadow(0 3px 3px rgba(0,0,0,.12))}
 .card .nm{margin-top:6px;font-size:14px;color:#6d7192;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -196,10 +199,10 @@ export class Hud {
       c.innerHTML = `<span class="em">${it.e}</span><span>點草地放置 ${esc(it.n)}${size}</span><button id="cCancel">取消</button>`;
       this.$('cCancel').onclick = () => g.cancelPlacing();
     } else if (sel?.kind === 'animal') {
-      const a = st.animals.find(x => x.id === sel.id)!, k = ANIMAL[a.kind], s = Math.ceil(a.sat);
+      const a = st.animals.find(x => x.id === sel.id)!, s = Math.ceil(a.sat);
       const color = s < 20 ? '#e46a5f' : s < 50 ? '#f1b34a' : '#86c35a';
       const armed = this.armedRelease === a.id;
-      c.innerHTML = `<span class="em">${k.e}</span><b>${esc(a.name)}</b><span class="act">${esc(st.activity(a))}</span><span>飽食</span><span class="meter"><i style="width:${s}%;background:${color}"></i></span><span id="cSat">${s}</span><button id="cRel" class="danger${armed ? ' armed' : ''}">${armed ? '確定送走？' : '送走'}</button>`;
+      c.innerHTML = `<span class="em">${this.face(a.kind, 26)}</span><b>${esc(a.name)}</b><span class="act">${esc(st.activity(a))}</span><span>飽食</span><span class="meter"><i style="width:${s}%;background:${color}"></i></span><span id="cSat">${s}</span><button id="cRel" class="danger${armed ? ' armed' : ''}">${armed ? '確定送走？' : '送走'}</button>`;
       this.$('cRel').onclick = () => {
         if (this.armedRelease === a.id) { this.armedRelease = 0; g.release(a.id); return; }
         this.armedRelease = a.id; this.ctxKey = ''; this.updateCtx();
@@ -238,6 +241,17 @@ export class Hud {
   }
   showSay(id: number) { this.sayFor = id; this.sayText = ''; }
 
+  /** 動物頭像：角色動物用圖集裡的頭像，熊貓用開場畫好的熊貓 */
+  private pandaPic = '';
+  private face(kind: string, h: number) {
+    if (AnimalSheet.hasKind(kind)) return `<i class="pic" style="${AnimalSheet.iconStyle(kind, h)}"></i>`;
+    if (kind === 'panda') {
+      if (!this.pandaPic) this.pandaPic = this.game.assets.snapshotDataUrl('sit0', 160);
+      return `<img class="pic" src="${this.pandaPic}" alt="" style="height:${h}px">`;
+    }
+    return ANIMAL[kind]?.e ?? '';
+  }
+
   // ---------- 商店 ----------
   private card(e: string, n: string, p: number | null, extra = '', cls = '', data = '') {
     return `<button class="card ${cls}" ${data}><div class="tile"><span>${e}</span></div>${extra}<div class="nm">${esc(n)}</div>${p === null ? '' : `<div class="pr"><span class="coin">$</span>${fmt(p)}</div>`}</button>`;
@@ -262,7 +276,7 @@ export class Hud {
       html = `<div class="sec">土地</div><div class="sub">每次把島往外擴 2 格 ・ 最大 ${MAX_SIZE}×${MAX_SIZE} ・ 目前 ${n}×${n}</div>
         <div class="land">${next ? this.card('🏝️', `擴建到 ${next.size}×${next.size}`, next.p, '', poor(next.p), 'id="bLand"') : `<div class="empty">🏝️ 已經擴建到上限 ${MAX_SIZE}×${MAX_SIZE} 了</div>`}<div class="land-list">${steps}</div></div>`;
     } else if (this.shopTab === 'animal') {
-      html = `<div class="sec">動物</div><div class="sub">買下就會來到樂園 ・ 目前 ${st.activeAnimals()} / ${MAX_ANIMALS} 隻 ・ 記得餵牠們</div><div class="grid">${SHOP_ANIMALS.map(a => this.card(a.e, a.n, a.p, '', poor(a.p), `data-k="${a.k}"`).replace('</div><div class="pr">', `</div><div class="ds">${esc(a.desc)}</div><div class="pr">`)).join('')}</div>`;
+      html = `<div class="sec">動物</div><div class="sub">買下就會來到樂園 ・ 目前 ${st.activeAnimals()} / ${MAX_ANIMALS} 隻 ・ 記得餵牠們</div><div class="grid">${SHOP_ANIMALS.map(a => this.card(this.face(a.k, 84), a.n, a.p, '', poor(a.p), `data-k="${a.k}"`).replace('</div><div class="pr">', `</div><div class="ti">${esc(a.title)}</div><div class="ds">${esc(a.desc)}</div><div class="pr">`)).join('')}</div>`;
     } else {
       html = `<div class="sec">今日精選 <span class="new">新</span></div><div class="sub">每天換一批</div><div class="grid">${featured().map(i => this.card(i.e, i.n, i.p, '', poor(i.p), `data-k="${i.k}"`)).join('')}</div>
         <div class="sec">常駐系列</div><div class="sub">隨時都能購買</div><div class="grid">${ITEMS.filter(i => !i.feat).map(i => this.card(i.e, i.n, i.p, '', poor(i.p), `data-k="${i.k}"`)).join('')}</div>`;

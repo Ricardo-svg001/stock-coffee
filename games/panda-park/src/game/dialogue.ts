@@ -100,7 +100,6 @@ export const ANIMAL_LINES: Record<LineKey, string[]> = {
 
 /** 各動物的叫聲，會隨機加在台詞前面 */
 export const SOUNDS: Record<string, string[]> = {
-  chick: ['啾啾！', '嗶嗶～'], rabbit: ['（耳朵抖抖）', '（鼻子動動）'], duck: ['呱呱！', '呱～'], turtle: ['（慢慢抬頭）'],
-  hedgehog: ['（縮成一團）', '噗嚕噗嚕'], cat: ['喵～', '喵嗚！'], dog: ['汪汪！', '汪～'], pig: ['齁齁～', '噗噗！'],
-  sheep: ['咩～', '咩咩！'], squirrel: ['吱吱！'], sloth: ['（慢……慢……眨眼）'], swan: ['（優雅地點頭）'], peacock: ['（開屏！）', '嘎～'], deer: ['（輕輕點頭）', '呦～'],
+  rabbit: ['（耳朵抖抖）', '（咬一口胡蘿蔔）'], cat: ['喵～', '喵嗚！', '（扶一下橡果帽）'], squirrel: ['吱吱！', '（數一數堅果）'],
+  fox: ['嗷嗚～', '（甩甩尾巴）'], bear: ['（舔一口蜂蜜）', '嗯～'], deer: ['（輕輕點頭）', '呦～', '（鹿角上的葉子晃了晃）'],
 };

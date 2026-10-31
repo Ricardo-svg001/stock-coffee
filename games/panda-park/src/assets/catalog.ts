@@ -2,11 +2,10 @@ import { AssetManager } from './AssetManager';
 import { drawBamboo, drawFlowers, drawRock, drawShoot, drawTuft } from '../art/plants';
 import { drawPanda, drawPandaShadow, Eyes } from '../art/panda';
 import { drawBubble, drawCoin, drawEmoji, drawHeart, drawRing, drawTrough, EMOJI_FONT, TROUGH_LEVELS } from '../art/props';
-import { ANIMAL, ITEMS } from '../game/items';
+import { ITEMS } from '../game/items';
 import { drawEdge, drawGrassTile } from '../art/terrain';
 import { drawBench, drawFlowerbed, drawHut, drawLanternPost, drawPaifang, drawParasol, drawPavilion, drawStoneLantern } from '../art/buildings';
 import { drawBush, drawCattail, drawCherry, drawKoi, drawPond, drawStonePath, MAPLE } from '../art/scenery';
-import { RIGS } from '../art/animals';
 import { LEGACY_UNIT, SLAB_DEPTH, TILE_H, TILE_W } from '../world/iso';
 
 export const GRASS_VARIANTS = 6;
@@ -128,17 +127,5 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
     }
   } });
 
-  steps.push({ label: '叫來其他動物…', run: () => {
-    // 可愛風格動物：每隻拆成身體、頭（含眨眼）、腳、尾巴
-    for (const r of RIGS) {
-      const U = ANIMAL[r.k].h * 1050 * S;
-      for (const [part, spec] of Object.entries(r.parts)) {
-        if (!spec) continue;
-        const [x0, y0, x1, y1] = spec.box;
-        am.add({ name: `rig_${r.k}_${part}`, w: (x1 - x0) * U, h: (y1 - y0) * U, ax: -x0 * U, ay: -y0 * U, grade: [1.06, 1.04],
-          draw: c => { c.scale(U, U); spec.draw(c); } });
-      }
-    }
-  } });
   return steps;
 }

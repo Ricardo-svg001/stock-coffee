@@ -1,96 +1,74 @@
-import { Container, Sprite, Texture } from 'pixi.js';
-import type { AssetManager } from '../assets/AssetManager';
-import { RIG, RigSpec } from '../art/animals';
+import { Container, Sprite } from 'pixi.js';
+import { AnimalSheet, SHEET_SCALE } from '../assets/AnimalSheet';
 import { ANIMAL } from '../game/items';
 import type { Animal } from '../world/WorldState';
 
 const TAU = Math.PI * 2;
-const FAR = 0xc9c0b6;   // 遠側的腳稍微暗一點，看起來有前後
-
-/** 動物身高（世界像素）：沿用原版 emoji 的大小 */
-export const rigHeight = (kind: string) => ANIMAL[kind].h * 1050;
 
 /**
- * 可愛風格動物的骨架：身體、頭、腳、尾巴各是一張小貼圖，組在一個 Container 裡。
- * 每幀只改各部位的位置與角度（走路四腳交替、兔子松鼠用跳的、鳥搖擺、吃飯低頭、坐著呼吸、眨眼、搖尾巴），
- * 不建立新物件。貼圖都在 Texture Atlas 裡，所以整群動物仍然可以合批繪製。
+ * 角色動物（小狐狸、小兔兔、小貓咪、小熊熊、小鹿、小松鼠）的部位動畫：
+ * 使用者提供的角色圖拆成 尾巴、身體、左右腳、頭（含閉眼的頭），組在一個 Container 裡，
+ * 每幀只改各部位的位置、角度與縮放：走路左右腳輪流踏步、頭跟著點、身體左右晃；兔兔與松鼠用跳的；
+ * 吃飯時低頭；坐著時呼吸、眨眼、輕輕歪頭；聊天時抬頭；玩耍時蹦蹦跳；尾巴一直搖。不建立新物件。
  */
 export class AnimalRig {
   readonly root = new Container();
-  readonly spec: RigSpec;
-  /** 身高（世界像素） */
-  readonly H: number;
-  private body: Sprite; private head: Sprite; private tail: Sprite | null = null;
-  private near: Sprite[] = []; private far: Sprite[] = [];
-  private headTex: Texture; private blinkTex: Texture;
-  private base: { body: [number, number]; neck: [number, number]; tail: [number, number] | null };
+  /** 身高、半寬、頭頂（世界像素） */
+  readonly H: number; readonly half: number; readonly top: number;
   lift = 0;
+  private head: Sprite; private body: Sprite; private footL: Sprite; private footR: Sprite; private tail: Sprite | null = null;
+  private headTex; private blinkTex;
+  private base = new Map<Sprite, [number, number]>();
 
-  constructor(am: AssetManager, kind: string) {
-    const s = RIG[kind], H = rigHeight(kind), inv = 1 / am.scale;
-    this.spec = s; this.H = H;
-    const sp = (name: string) => { const x = new Sprite(am.get(`rig_${kind}_${name}`)); x.scale.set(inv); return x; };
-    this.headTex = am.get(`rig_${kind}_head`); this.blinkTex = am.get(`rig_${kind}_headB`);
-    const dx = s.bird ? 0.07 : 0.035;
-    for (const hx of s.hips) { const f = sp('leg'); f.tint = FAR; f.position.set((hx + dx) * H, (s.hipY - 0.012) * H); this.far.push(f); }
-    if (s.parts.tail && s.tail) { this.tail = sp('tail'); this.tail.position.set(s.tail[0] * H, s.tail[1] * H); }
-    this.body = sp('body'); this.body.position.set(s.body[0] * H, s.body[1] * H);
-    for (const hx of s.hips) { const n = sp('leg'); n.position.set((hx - (s.bird ? dx : 0)) * H, s.hipY * H); this.near.push(n); }
-    this.head = sp('head'); this.head.position.set(s.neck[0] * H, s.neck[1] * H);
-    this.root.addChild(...this.far, ...(this.tail ? [this.tail] : []), this.body, ...this.near, this.head);
-    this.base = { body: [s.body[0] * H, s.body[1] * H], neck: [s.neck[0] * H, s.neck[1] * H], tail: s.tail ? [s.tail[0] * H, s.tail[1] * H] : null };
+  constructor(sheet: AnimalSheet, private kind: string) {
+    const m = sheet.meta(kind), inv = 1 / SHEET_SCALE;
+    this.H = m.H; this.half = m.half; this.top = m.top;
+    const part = (name: string) => {
+      const s = new Sprite(sheet.get(`${kind}_${name}`)), f = sheet.frame(`${kind}_${name}`)!;
+      s.scale.set(inv); s.position.set(f.ox, f.oy); this.base.set(s, [f.ox, f.oy]);
+      return s;
+    };
+    if (sheet.has(`${kind}_tail`)) this.tail = part('tail');
+    this.body = part('body'); this.footL = part('footL'); this.footR = part('footR'); this.head = part('head');
+    this.headTex = this.head.texture; this.blinkTex = sheet.get(`${kind}_headB`);
+    this.root.addChild(...(this.tail ? [this.tail] : []), this.body, this.footL, this.footR, this.head);
   }
 
-  /** 依動物狀態擺姿勢；回傳整隻離地的高度（世界像素，給影子與泡泡用） */
+  private at(s: Sprite, dx: number, dy: number) { const b = this.base.get(s)!; s.position.set(b[0] + dx, b[1] + dy); }
+
+  /** 依動物狀態擺姿勢；回傳整隻離地的高度（世界像素） */
   pose(a: Animal, time: number): number {
-    const s = this.spec, H = this.H, p = a.animT * TAU, k = ANIMAL[a.kind];
+    const k = ANIMAL[this.kind], p = a.animT * TAU, inv = 1 / SHEET_SCALE, id = a.id;
     const moving = a.mode === 'walk' || a.mode === 'goEat' || a.mode === 'goPlay';
-    let lift = 0, bob = 0, tilt = 0, headRot = 0, headDx = 0, tailRot = Math.sin(time * 3 + a.id) * 0.18, breathe = 1;
-    const legs = [0, 0], farLegs = [0, 0];   // 前、後腳角度（正值＝腳往後）
-    if (moving) {
-      switch (s.gait) {
-        case 'hop': {
-          const h = Math.abs(Math.sin(p)); lift = h * Math.max(6, k.hop);
-          legs[0] = farLegs[0] = -0.75 * h; legs[1] = farLegs[1] = 0.95 * h; tilt = -0.14 * Math.cos(p); tailRot = 0.3 * h;
-          break;
-        }
-        case 'waddle': {
-          const w = Math.sin(p); legs[0] = 0.5 * w; farLegs[0] = -0.5 * w; tilt = 0.09 * w; bob = -Math.abs(w) * 0.025 * H; tailRot = 0.25 * Math.sin(p * 2);
-          break;
-        }
-        case 'crawl': {
-          const w = Math.sin(p); legs[0] = 0.32 * w; farLegs[0] = -0.32 * w; legs[1] = -0.32 * w; farLegs[1] = 0.32 * w;
-          bob = -Math.abs(w) * 0.012 * H; headDx = Math.sin(p) * 0.015 * H; break;
-        }
-        default: {
-          const w = Math.sin(p); legs[0] = 0.55 * w; farLegs[0] = -0.55 * w; legs[1] = -0.55 * w; farLegs[1] = 0.55 * w;
-          bob = -Math.abs(Math.sin(p)) * 0.03 * H; headRot = Math.sin(p * 2) * 0.05; tailRot = 0.35 * Math.sin(p * 2);
-        }
-      }
+    let lift = 0, bob = 0, sway = 0, headRot = 0, headDy = 0, squash = 1;
+    let lfL = 0, lfR = 0, tailRot = Math.sin(time * 3.2 + id) * 0.12;
+    if (moving && k.hop > 0) {
+      // 兔兔、松鼠：雙腳一起蹦
+      const h = Math.abs(Math.sin(p)); lift = h * k.hop;
+      squash = 1 + 0.07 * Math.cos(p * 2); lfL = lfR = -h * 2.5; headDy = -h * 1.5; tailRot = 0.25 * h;
+    } else if (moving) {
+      const s = Math.sin(p);
+      lfL = -Math.max(0, s) * 4; lfR = -Math.max(0, -s) * 4;     // 左右腳輪流抬起
+      bob = -Math.abs(s) * 2.2; sway = s * 0.05; headRot = -s * 0.04; tailRot = 0.3 * Math.sin(p * 2);
     } else if (a.mode === 'eat') {
-      headRot = 0.42 + 0.22 * Math.max(0, Math.sin(p * 4)); tilt = 0.06; tailRot = 0.4 * Math.sin(time * 9);
+      const n = Math.max(0, Math.sin(p * 4));
+      headDy = 2 + n * 3; headRot = 0.05 + n * 0.05; squash = 1 - n * 0.02; tailRot = 0.3 * Math.sin(time * 9);
     } else if (a.mode === 'play') {
-      const h = Math.abs(Math.sin(p * 2)); lift = h * 7; headRot = -0.18; tailRot = 0.5 * Math.sin(time * 12);
-      legs[0] = farLegs[0] = -0.4 * h; legs[1] = farLegs[1] = 0.5 * h;
+      const h = Math.abs(Math.sin(p * 2)); lift = h * 8; squash = 1 + 0.06 * Math.cos(p * 4); headRot = Math.sin(time * 6) * 0.1; tailRot = 0.45 * Math.sin(time * 12);
     } else {
-      breathe = 1 + Math.sin(time * 2.2 + a.id) * 0.025;
-      headRot = a.mode === 'talk' ? -0.2 + Math.sin(time * 7) * 0.05 : Math.sin(time * 0.7 + a.id) * 0.06;
+      const br = Math.sin(time * 2.1 + id);
+      squash = 1 + br * 0.018; headDy = -br * 0.6;
+      headRot = a.mode === 'talk' ? -0.1 + Math.sin(time * 7) * 0.05 : Math.sin(time * 0.6 + id * 1.7) * 0.05;
     }
-    // 身體與頭
-    this.body.position.set(this.base.body[0], this.base.body[1] + bob);
-    this.body.rotation = tilt;
-    this.body.scale.y = Math.abs(this.body.scale.x) * breathe;
-    const [nx, ny] = this.base.neck, ct = Math.cos(tilt), st = Math.sin(tilt), bx = this.base.body[0], by = this.base.body[1];
-    // 頭跟著身體傾斜繞身體中心轉
-    this.head.position.set(bx + (nx - bx) * ct - (ny - by) * st + headDx, by + bob + (nx - bx) * st + (ny - by) * ct - (breathe - 1) * H * 0.4);
-    this.head.rotation = headRot + tilt;
+    this.body.rotation = sway;
+    this.body.scale.set(inv / Math.sqrt(squash), inv * squash);
+    this.at(this.body, 0, bob);
+    this.at(this.head, sway * 30, bob * 1.15 + headDy - (squash - 1) * this.H * 0.5);
+    this.head.rotation = headRot + sway * 0.6;
     const ht = a.blink ? this.blinkTex : this.headTex; if (this.head.texture !== ht) this.head.texture = ht;
-    if (this.tail && this.base.tail) {
-      const [tx, ty] = this.base.tail;
-      this.tail.position.set(bx + (tx - bx) * ct - (ty - by) * st, by + bob + (tx - bx) * st + (ty - by) * ct);
-      this.tail.rotation = tailRot + tilt;
-    }
-    for (let i = 0; i < this.near.length; i++) { this.near[i].rotation = legs[i]; this.far[i].rotation = farLegs[i]; }
+    this.at(this.footL, 0, lfL); this.at(this.footR, 0, lfR);
+    this.footL.rotation = lfL * 0.03; this.footR.rotation = -lfR * 0.03;
+    if (this.tail) { this.tail.rotation = tailRot; this.at(this.tail, 0, bob * 0.6); }
     this.lift = lift;
     return lift;
   }
