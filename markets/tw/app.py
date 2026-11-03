@@ -16483,6 +16483,18 @@ def _home_environment_html():
             + '. ' + sample_en + '. Realised returns only.</span></div>')
 
 
+def _taiex_period_return(as_of, period):
+    """加權指數截至 as_of（含）的 period 日報酬 %；資料不足回 None。"""
+    try:
+        taiex = get_taiex_history()
+        taiex = taiex[taiex.index <= pd.Timestamp(as_of)].dropna()
+        if len(taiex) < period + 1 or float(taiex.iloc[-period - 1]) <= 0:
+            return None
+        return (float(taiex.iloc[-1]) / float(taiex.iloc[-period - 1]) - 1) * 100
+    except Exception:
+        return None
+
+
 def _build_home_rs():
     """收盤後建立首頁 RS60 預覽；訪客請求只讀這份快取。"""
     jid = "__home_rs__%s" % uuid.uuid4().hex[:8]
@@ -16492,10 +16504,16 @@ def _build_home_rs():
         result = JOBS[jid]
         if result.get("status") != "done" or not result.get("data_date"):
             return False
-        rows = [r for r in result.get("results", []) if int(r.get("rs") or 0) > 80]
+        # ⚠️ RS 是同一母體的百分位，「RS > 80」永遠約佔母體 19%（300 檔恆為 57 檔），
+        #    不會隨行情變動。首頁檔數另外要求 60 日漲幅跑贏加權指數，數字才有意義。
+        data_date = str(result["data_date"]).replace("/", "-")[:10]
+        bench = _taiex_period_return(data_date, 60)
+        rows = [r for r in result.get("results", []) if int(r.get("rs") or 0) > 80
+                and (bench is None or float(r.get("gain") or 0) > bench)]
         _save_cache("home_rs60.json", {
-            "date": str(result["data_date"]).replace("/", "-")[:10],
+            "date": data_date,
             "n": len(rows),
+            "benchmark_gain": None if bench is None else round(bench, 2),
             "top": [{"code": r["code"], "name": r["name"],
                      "name_en": r.get("name_en") or r["name"], "rs": r["rs"]}
                     for r in rows[:6]],
@@ -16523,9 +16541,9 @@ def _home_rs_html():
         '<a class="home-screen" href="/pro/rs?rs=home">'
         '<span class="hs-head"><b class="q-zh">RS 指數</b>'
         '<b class="q-en" style="display:none">RS Ranking</b>' + count + '</span>'
-        '<span class="hs-meta q-zh">60 日波段・RS &gt; 80・市值前 300 大'
+        '<span class="hs-meta q-zh">60 日波段・RS &gt; 80 且跑贏加權指數・市值前 300 大'
         + (('（' + _h.escape(date) + ' 收盤）') if fresh else '（排名更新中）') + '</span>'
-        '<span class="hs-meta q-en" style="display:none">60 trading days · RS &gt; 80 · Top 300 by cap'
+        '<span class="hs-meta q-en" style="display:none">60 trading days · RS &gt; 80 &amp; beating TAIEX · Top 300 by cap'
         + ((' (as of ' + _h.escape(date) + ')') if fresh else ' (ranking updating)') + '</span>'
         + (('<span class="hs-list q-zh">' + names_zh + '</span>') if names_zh else '')
         + (('<span class="hs-list q-en" style="display:none">' + names_en + '</span>') if names_en else '')

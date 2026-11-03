@@ -3468,6 +3468,19 @@ def _percentile_scores(values):
     return out
 
 
+def _nasdaq_period_return(as_of, period):
+    """納斯達克綜合指數截至 as_of（含）的 period 日報酬 %；資料不足回 None。"""
+    try:
+        idx = _load_cache("nasdaq_index.json", None) or {}
+        dates = sorted(d for d in idx if str(d)[:10] <= str(as_of)[:10] and idx[d])
+        if len(dates) < period + 1:
+            return None
+        base, last = float(idx[dates[-period - 1]]), float(idx[dates[-1]])
+        return (last / base - 1) * 100 if base > 0 else None
+    except Exception:
+        return None
+
+
 def build_rs_cache(universe=None, histories=None):
     """用已預抓的 hist 快取計算四種 RS，頁面查詢時不重跑 250 日。"""
     universe = universe or get_universe(300)
@@ -3497,15 +3510,20 @@ def build_rs_cache(universe=None, histories=None):
         for sym, score in scores.items():
             detail[sym]["rs"] = score
         periods[str(period)] = detail
+    # ⚠️ RS 是同一母體的百分位，「RS > 80」永遠約佔母體 19%（300 檔恆為 57 檔），
+    #    不會隨行情變動。首頁檔數另外要求 60 日漲幅跑贏納斯達克綜合指數。
+    bench = _nasdaq_period_return(as_of, 60)
     home_rows = []
     for u in universe:
         value = (periods.get("60") or {}).get(u["symbol"]) or {}
-        if int(value.get("rs") or 0) > 80:
+        if int(value.get("rs") or 0) > 80 and (
+                bench is None or float(value.get("gain") or 0) > bench):
             home_rows.append({"symbol": u["symbol"], "name_zh": zh_company(u["symbol"], u["name"]),
                               "rs": value["rs"], "gain": value["gain"]})
     home_rows.sort(key=lambda r: (-r["rs"], -r["gain"], r["symbol"]))
     out = {"as_of": as_of, "universe": len(universe), "periods": periods,
-           "home_rs60": {"n": len(home_rows), "top": home_rows[:6]},
+           "home_rs60": {"n": len(home_rows), "top": home_rows[:6],
+                         "benchmark_gain": None if bench is None else round(bench, 2)},
            "updated_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC")}
     _save_cache(RS_CACHE_FILE, out)
     return out
@@ -6201,9 +6219,9 @@ def _home_rs_html():
         '<a class="hs-box" href="/pro/rs?rs=home">'
         '<span class="hs-head"><b class="q-zh">RS 指數</b>'
         '<b class="q-en" style="display:none">RS Ranking</b>' + count + '</span>'
-        '<span class="hs-meta q-zh">60 日波段・RS &gt; 80・市值前 300 大'
+        '<span class="hs-meta q-zh">60 日波段・RS &gt; 80 且跑贏那斯達克・市值前 300 大'
         + (('（' + _h.escape(date) + ' 收盤）') if fresh else '（排名更新中）') + '</span>'
-        '<span class="hs-meta q-en" style="display:none">60 trading days · RS &gt; 80 · Top 300 by cap'
+        '<span class="hs-meta q-en" style="display:none">60 trading days · RS &gt; 80 &amp; beating Nasdaq · Top 300 by cap'
         + ((' (as of ' + _h.escape(date) + ')') if fresh else ' (ranking updating)') + '</span>'
         + (('<span class="hs-list q-zh">' + names_zh + '</span>') if names_zh else '')
         + (('<span class="hs-list q-en" style="display:none">' + names_en + '</span>') if names_en else '')
