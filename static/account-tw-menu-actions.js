@@ -23,7 +23,7 @@ function ensureDialog() {
   dialog.id = "scTwMemberBenefitsDialog";
   dialog.className = "sc-tw-member-dialog";
   dialog.hidden = true;
-  dialog.innerHTML = '<section class="sc-tw-member-card" role="dialog" aria-modal="true" aria-labelledby="scTwMemberBenefitsTitle"><h2 id="scTwMemberBenefitsTitle">會員權益</h2><p>你的 Stock Coffee 會員身份已啟用。目前會員功能以台股工具的雲端同步為主，美股會員功能會逐步擴充。</p><ul><li>台股自選股與風控資料跨裝置同步</li><li>台股已儲存篩選條件雲端同步</li><li>台股價格提醒綁定會員帳號</li><li>公開研究與核心功能仍維持免費使用</li></ul><button id="scTwMemberBenefitsClose" type="button">關閉</button></section>';
+  dialog.innerHTML = '<section class="sc-tw-member-card" role="dialog" aria-modal="true" aria-labelledby="scTwMemberBenefitsTitle"><h2 id="scTwMemberBenefitsTitle">會員權益</h2><p>你的 Stock Coffee 會員身份已啟用。目前會員功能以台股工具的雲端同步為主，美股會員功能會逐步擴充。</p><ul><li>台股自選股與風控資料跨裝置同步</li><li>台股已儲存篩選條件雲端同步</li><li>公開研究與核心功能仍維持免費使用</li></ul><button id="scTwMemberBenefitsClose" type="button">關閉</button></section>';
   document.body.appendChild(dialog);
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.hidden = true; });
   dialog.querySelector("#scTwMemberBenefitsClose").addEventListener("click", () => {

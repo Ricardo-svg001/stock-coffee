@@ -43,7 +43,7 @@ def test_taiwan_menu_status_opens_benefits_or_returns_to_landing():
     assert "已登入・點此查看會員權益" in source
     assert "台股自選股與風控資料跨裝置同步" in source
     assert "台股已儲存篩選條件雲端同步" in source
-    assert "台股價格提醒綁定會員帳號" in source
+    assert "價格提醒" not in source
     assert "公開研究與核心功能仍維持免費使用" in source
     assert "GoogleAuthProvider" not in source
     assert "signInWithPopup" not in source
@@ -90,7 +90,8 @@ def test_privacy_policy_covers_google_sign_in_and_member_data():
     assert "不會取得或保存你的 Google 密碼" in policy
     assert "台股自選股清單與風控狀態" in policy
     assert "已儲存的篩選條件" in policy
-    assert "價格提醒設定" in policy
+    assert "價格提醒" not in policy
+    assert "推播" not in policy
     assert "核心工具可在不登入的情況下使用" in policy
     assert "2026 年 9 月 18 日" in policy
     assert "policies.google.com/privacy" in policy

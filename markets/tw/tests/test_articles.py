@@ -119,13 +119,13 @@ class ArticleContentTest(unittest.TestCase):
         self.assertIn("position:sticky", article)
         self.assertIn('max-width:760px', article)
 
-    def test_macro_and_alerts_desktop_layout_classes_are_wired(self):
+    def test_macro_desktop_layout_classes_are_wired_and_alerts_are_gone(self):
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("macro-countries", html)
         self.assertIn("macro-yields", html)
-        self.assertIn("alert-layout", html)
-        self.assertIn("alert-compose", html)
-        self.assertIn("grid-template-columns:minmax(0,2fr) minmax(280px,1fr)", html)
+        self.assertNotIn('id="p4"', html)
+        self.assertNotIn("alert-compose", html)
+        self.assertNotIn("/api/alerts", html)
         self.assertIn("#pm .alinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", html)
 
 

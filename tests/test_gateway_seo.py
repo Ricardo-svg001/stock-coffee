@@ -64,7 +64,7 @@ def test_us_feature_links_stay_under_us_not_tw():
     html = _us_html("/us/")
     for path in (
         "/us/screener", "/us/articles", "/us/industries",
-        "/us/privacy", "/us/breakout-structure", "/us/alerts", "/us/twr",
+        "/us/privacy", "/us/breakout-structure", "/us/twr",
         "/us/manifest.json",
     ):
         assert path in html, path
@@ -77,7 +77,8 @@ def test_us_feature_links_stay_under_us_not_tw():
     assert 'href="/us/comparison"' not in html
     assert 'href="/tw/privacy"' not in html
     assert "/us/tw/" not in html
-    assert 'register("/us/sw.js"' in html or "register('/us/sw.js'" in html
+    assert "/us/alerts" not in html
+    assert "/api/alerts" not in html
     assert "fetch(\"/us/api/screen\"" in html or "fetch('/us/api/screen'" in html
     assert "上市與上櫃普通股" not in html
     screen = _us_html("/us/screener")

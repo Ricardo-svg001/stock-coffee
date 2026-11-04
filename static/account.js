@@ -206,22 +206,7 @@ async function pushScreenersIfChanged() {
   catch (error) { setStatus(`篩選條件同步失敗：${error.message}`, true); }
 }
 
-function installAlertFetchBridge() {
-  window.fetch = async function accountAwareFetch(input, init = {}) {
-    if (!state.auth?.currentUser || typeof input !== "string") return rawFetch(input, init);
-    let url;
-    try { url = new URL(input, location.origin); } catch (_) { return rawFetch(input, init); }
-    const base = `${PREFIX}/api/alerts`;
-    if (!(url.pathname === base || url.pathname.startsWith(`${base}/`))) return rawFetch(input, init);
-    const suffix = url.pathname.slice(base.length);
-    const accountURL = `${PREFIX}/api/account/alerts${suffix}`;
-    const headers = await authHeaders(init.headers || {});
-    return rawFetch(accountURL, { ...init, headers });
-  };
-}
-
 async function initializeAuth() {
-  installAlertFetchBridge();
   renderMemberStatus();
   new MutationObserver(renderMemberStatus).observe(document.documentElement, {
     attributes: true,

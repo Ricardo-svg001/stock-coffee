@@ -48,7 +48,6 @@ class SidebarMarketSwitchTests(unittest.TestCase):
             "RS 指數",
             "主動式 ETF 報酬",
             "文章區",
-            "到價提醒",
             "均線扣抵法",
             "利率與購買力",
             "正 2 逐月績效",
@@ -61,6 +60,7 @@ class SidebarMarketSwitchTests(unittest.TestCase):
         ]
         positions = [sidebar.index(label) for label in labels]
         self.assertEqual(positions, sorted(positions))
+        self.assertNotIn('href="/alerts"', sidebar)
         self.assertLess(sidebar.index('href="/pullback"'), sidebar.index('href="/pro/rs"'))
         self.assertLess(sidebar.index('href="/pro/rs"'), sidebar.index('href="/active-etfs"'))
         self.assertLess(sidebar.index('href="/active-etfs"'), sidebar.index('data-i18n="nav.sec.learn"'))

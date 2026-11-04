@@ -2134,3 +2134,14 @@ NYSE 沒有公開端點，SEC 是財報資料且有四個會安靜出錯的坑�
 - 20／60 個交易日改為桌面左右兩張卡、手機上下單欄；上漲家數拆成固定群組，避免數字與單位亂斷行。
 - 四分位報酬以 P25、中位數、P75 界定 Q1～Q4 區間。
 - 市場寬度移至回顧卡片下方全寬，三個均線區間桌面並排、手機單欄。
+
+## 2026-11-04｜到價提醒下架
+
+- 台股 `/alerts` 頁面、側欄入口、進 App 未讀彈窗、推播測試與 `/api/alerts`、`/api/test-push`、
+  `/api/run-alerts` 全部移除。舊連結 `/alerts` 與 PWA 長按捷徑改為 301 回台股首頁。
+- `/sw.js` 保留（PWA 安裝與離線頁仍需要），移除 push／notificationclick，並在 activate 時
+  取消舊的推播訂閱、刪除 `push-msgs` 暫存。
+- 會員版 `/api/account/alerts*` 與 `static/account-alerts.js` 一併移除；`price_alerts` 表不再建立。
+- 不再需要 `VAPID_*`、`ALERT_CRON_SECRET`；`CRON_TOKEN` 仍供 `/api/prefetch` 使用。
+- 均線扣抵的股票選擇器原本借用提醒頁的 `loadAlertStocks()`，保留為共用股票清單載入器。
+- 本文件前面提到推播／到價提醒的段落皆為歷史紀錄。

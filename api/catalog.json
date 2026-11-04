@@ -19,7 +19,6 @@
         "/about",
         "/comparison",
         "/risk",
-        "/alerts",
         "/deduction",
         "/pro",
         "/pro/rs"
@@ -110,28 +109,6 @@
           "kind": "api"
         },
         {
-          "path": "/tw/api/alerts",
-          "methods": [
-            "GET",
-            "POST"
-          ],
-          "kind": "api"
-        },
-        {
-          "path": "/tw/api/alerts/<alert_id>",
-          "methods": [
-            "DELETE"
-          ],
-          "kind": "api"
-        },
-        {
-          "path": "/tw/api/test-push",
-          "methods": [
-            "POST"
-          ],
-          "kind": "api"
-        },
-        {
           "path": "/tw/sw.js",
           "methods": [
             "GET"
@@ -156,14 +133,6 @@
           "path": "/tw/api/prefetch",
           "methods": [
             "GET"
-          ],
-          "kind": "api"
-        },
-        {
-          "path": "/tw/api/run-alerts",
-          "methods": [
-            "GET",
-            "POST"
           ],
           "kind": "api"
         },
@@ -402,7 +371,6 @@
         "/comparison",
         "/risk",
         "/deduction",
-        "/alerts",
         "/pro",
         "/pro/rs"
       ],
@@ -466,36 +434,6 @@
         {
           "path": "/us/api/risk",
           "methods": [
-            "POST"
-          ],
-          "kind": "api"
-        },
-        {
-          "path": "/us/api/alerts",
-          "methods": [
-            "GET",
-            "POST"
-          ],
-          "kind": "api"
-        },
-        {
-          "path": "/us/api/alerts/<alert_id>",
-          "methods": [
-            "DELETE"
-          ],
-          "kind": "api"
-        },
-        {
-          "path": "/us/api/test-push",
-          "methods": [
-            "POST"
-          ],
-          "kind": "api"
-        },
-        {
-          "path": "/us/api/run-alerts",
-          "methods": [
-            "GET",
             "POST"
           ],
           "kind": "api"
