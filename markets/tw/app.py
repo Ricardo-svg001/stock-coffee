@@ -6797,8 +6797,7 @@ try {
         "ATR、波動率、Beta 與部位風控管理",
         "年化投報率計算機（時間加權報酬率 TWR）",
         "月營收年增率（YoY）篩選",
-        "台美日公債殖利率與台灣本年度、近五年、近十年累積 CPI",
-        "收盤到價推播提醒"
+        "台美日公債殖利率與台灣本年度、近五年、近十年累積 CPI"
       ],
       "offers": {
         "@type": "Offer",
@@ -7067,7 +7066,6 @@ try {
   /* 無風險利率 */
   .macro-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
   .macro-countries,.macro-yields { display:contents; }
-  .alert-layout { display:contents; }
   .mstat { background:var(--milk); border:1px solid var(--grounds); border-radius:12px; padding:12px 14px; }
   .mstat .ml { font-size:12.5px; color:var(--mocha); }
   .mstat .mv { font-family:var(--font-num); font-size:22px; font-weight:700; color:var(--espresso); margin-top:4px; }
@@ -8267,18 +8265,6 @@ try {
     .macro-yields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
     .macro-yields>.yield-card{height:100%}
 
-    /* 到價提醒：不必全寬。左側約 2/3 新增提醒，右側放說明、清單與測試。 */
-    #p4{max-width:1180px;margin-left:auto;margin-right:auto}
-    #p4 .card,#p4 .gobtn,#p4>.status{max-width:none}
-    .alert-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px 18px;align-items:start}
-    .alert-compose{display:flex;flex-direction:column;min-width:0}
-    .alert-compose>.gobtn{width:100%;margin:0}
-    .alert-note,.alert-test,.alert-list{min-width:0;margin:0}
-    .alert-note{grid-column:2;grid-row:1}
-    .alert-compose{grid-column:1;grid-row:1 / span 3}
-    .alert-list{grid-column:2;grid-row:2}
-    .alert-test{grid-column:2;grid-row:3}
-
     /* 文章區：桌機改兩欄卡片，單篇正文仍走獨立頁的閱讀寬度。 */
     #pm{max-width:1180px;margin-left:auto;margin-right:auto}
     #pm>.card{max-width:none}
@@ -8478,8 +8464,6 @@ try {
     #p10>.card{max-width:none;margin:0}
     #p10>.pgintro{width:100%;max-width:760px;justify-self:center}
     #p10>.gobtn{width:100%;max-width:360px}
-    /* auto 外距會讓新增提醒卡在直排 flex 裡縮成內容寬。 */
-    .alert-compose>.card{width:100%;box-sizing:border-box;margin:0 0 14px}
   }
 </style>
 <script>
@@ -8666,7 +8650,6 @@ try {
   <div class="nav-more">
   <button class="nav-more-toggle" type="button" aria-expanded="false" data-i18n="nav.more">更多</button>
   <div class="nav-more-body">
-  <a class="navitem" data-page="p4" href="/alerts"><i>🔔</i><b data-i18n="nav.alert">到價提醒</b><small data-i18n="nav.alert.sub">收盤到價提醒（測試中）</small></a>
   <a class="navitem" data-page="p10" href="/deduction"><i>📐</i><b data-i18n="nav.deduct">均線扣抵法</b><small data-i18n="nav.deduct.sub">季線與半年線何時追上</small></a>
   <a class="navitem" data-page="pmac" href="/macro"><i>🏦</i><b data-i18n="nav.macro">利率與購買力</b><small data-i18n="nav.macro.sub">台美日公債・台灣 CPI</small></a>
   <a class="navitem" data-page="p11" href="/consolidation"><i>🧭</i><b data-i18n="nav.lev">正 2 逐月績效</b><small data-i18n="nav.lev.sub">00631L・實際倍數</small></a>
@@ -8688,17 +8671,6 @@ try {
       <button id="installCancel" type="button">稍後再說</button>
       <button id="installConfirm" class="primary" type="button">安裝</button>
     </div>
-  </div>
-</div>
-
-<!-- 進 App 時的到價提醒彈窗 -->
-<div id="pushModalBg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);
-     z-index:200;align-items:center;justify-content:center;padding:20px">
-  <div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;
-       box-shadow:0 8px 30px rgba(0,0,0,.3)">
-    <div style="font-size:20px;font-weight:bold;color:var(--primary);margin-bottom:6px">🔔 到價提醒</div>
-    <div id="pushModalBody" style="font-size:15px;color:#333;line-height:1.9;max-height:50vh;overflow:auto"></div>
-    <button onclick="closePushModal()" class="gobtn" style="margin-top:16px">我知道了</button>
   </div>
 </div>
 
@@ -9219,54 +9191,6 @@ try {
   <div id="dedResult"></div>
 </div>
 
-<!-- ============ 選單五：推播通知 ============ -->
-<div class="page" id="p4">
-  <h2 class="ptitle" data-i18n="p4.title">推播通知</h2>
-  <div class="alert-layout">
-  <div class="card alert-note" style="background:#fff8e6;border:1px solid #f0d98a">
-    <div style="font-size:14px;color:#8a6d00;line-height:1.8">
-      <span data-i18n="alert.note">⚠️ 本功能尚在測試中。每天股市收盤後以收盤價為基準通知一次，並非盤中即時服務。可從當天市值前 300 大股票中選最多 3 檔設定提醒。當收盤價落在你設定價位的 ±2% 時，於當日下午 5 點發送通知，期限一個月。</span>
-    </div>
-  </div>
-
-  <div class="alert-compose">
-  <div class="card">
-    <h2 data-i18n="alert.add">新增提醒</h2>
-    <div style="margin-bottom:10px">
-      <div style="font-size:13px;color:#666;margin-bottom:4px" data-i18n="alert.pick">選擇股票（市值前300大）</div>
-      <div class="stockpick">
-        <input id="alSearch" type="text" autocomplete="off" placeholder="輸入代號或名稱，例如 2330 或 台積電" data-i18n-ph="alert.ph">
-        <div id="alSuggest" class="suggest"></div>
-        <div id="alPicked" class="picked" style="display:none"></div>
-      </div>
-      <input type="hidden" id="alStock" value="">
-    </div>
-    <div style="margin-bottom:10px">
-      <div style="font-size:13px;color:#666;margin-bottom:4px" data-i18n="alert.target">目標價位（收盤價落在此價 ±2% 時通知）</div>
-      <input id="alPrice" type="number" step="0.01" placeholder="例如 150.5"
-        style="width:100%;padding:11px;font-size:15px;border:1px solid #ddd;border-radius:10px;box-sizing:border-box">
-    </div>
-  </div>
-  <button class="gobtn" id="alAdd" data-i18n="alert.btn">開啟通知並新增提醒</button>
-  <div class="status" id="status4"></div>
-  </div>
-
-  <div class="card alert-test" style="margin-top:16px">
-    <h2 data-i18n="alert.test">推播測試</h2>
-    <div style="font-size:13px;color:#666;margin-bottom:10px">
-      <span data-i18n="alert.testNote">按下後立即發送一則測試通知到本裝置，用來確認伺服器金鑰與通知權限是否正常。</span>
-    </div>
-    <button class="gobtn" id="alTest" style="background:#6B5540" data-i18n="alert.testBtn">發送測試推播</button>
-    <div class="status" id="statusTest"></div>
-  </div>
-
-  <div class="card alert-list" style="margin-top:16px">
-    <h2 data-i18n="alert.list">已設定的提醒</h2>
-    <div id="alList" style="font-size:14px;color:#999" data-i18n="alert.none">尚無提醒</div>
-  </div>
-  </div>
-</div>
-
 <!-- ============ 選單五：升級專業版 ============ -->
 <div class="page" id="p5">
   <h2 class="ptitle" data-i18n="p5.title">專業版｜創新高</h2>
@@ -9548,7 +9472,6 @@ const I18N = {
     "risk.needEntry": "Enter an entry price to start stop tracking",
     "risk.t1": "Strong uptrend", "risk.t2": "Leaning bullish", "risk.t3": "Mixed",
     "risk.t4": "Leaning bearish", "risk.t5": "Strong downtrend",
-    "nav.alert": "Price Alerts", "nav.alert.sub": "Close-price alerts (beta)",
     "nav.fb": "Send Feedback", "nav.fb.sub": "Email the developer",
     "nav.member": "Articles", "nav.member.sub": "Guides & community",
     "nav.pro": "Go Pro", "nav.pro.sub": "New highs · RS ranking",
@@ -9781,20 +9704,8 @@ const I18N = {
     "twr.vs": "Beat the Market",
     "twr.vsNote": "See the TAIEX monthly moves, annual returns and each year's CPI change over the past two years, comparing nominal performance with price inflation.",
     "twr.vsBtn": "View TAIEX (last 2 years)",
-    /* --- 推播通知 --- */
-    "p4.title": "Price Alerts",
-    "alert.note": "⚠️ This feature is still in beta. Alerts are checked once per day after the market closes, based on the closing price — this is not a real-time intraday service. You may set up to 3 alerts from the day's top 300 stocks by market cap. When the close lands within ±2% of your target, a notification is sent at 5 PM that day. Alerts expire after one month.",
-    "alert.add": "New Alert", "alert.pick": "Select a stock (top 300 by market cap)",
+    /* --- 共用股票選擇器 --- */
     "alert.ph": "Enter a ticker or name, e.g. 2330",
-    "alert.target": "Target price (notify when close is within ±2%)",
-    "alert.btn": "Enable notifications & add alert",
-    "alert.test": "Test Notification",
-    "alert.testNote": "Sends a test notification to this device immediately, to confirm the server keys and notification permission are working.",
-    "alert.testBtn": "Send test notification",
-    "alert.list": "Your Alerts", "alert.none": "No alerts yet",
-    "alert.needStock": "Please search and select a stock first",
-    "alert.needPrice": "Please enter a valid price",
-    "alert.added": "Alert added",
     "alert.notFound": "No match found (top 300 by market cap only)",
     "alert.picked": "Selected", "alert.repick": "Change ✕",
     /* --- 升級專業版 --- */
@@ -9932,7 +9843,6 @@ function applyLang(){
            en:'About Stock Coffee｜Who This Screener Is (and Isn\'t) For' },
     p8:  { zh:'風控管理｜自選股 ATR、波動率、均線趨勢、換手率與 Beta',
            en:'Risk Dashboard｜ATR, Volatility, Trend, Turnover and Beta' },
-    p4:  { zh:'推播通知｜收盤到價提醒', en:'Price Alerts｜Close-Price Notifications' },
     p5:  { zh:'專業版創新高股票篩選', en:'Pro New-high Stock Screener' },
     p9:  { zh:'RS 相對強弱排名｜台股市場百分位',
            en:'RS Relative-Strength Ranking｜Taiwan Stock Percentile' }
@@ -10184,35 +10094,6 @@ document.addEventListener('keydown', function(e){
 });
 showInstallEntry();
 
-/* ---- 進 App 時的到價提醒彈窗 + 清除圖示紅點 ---- */
-function closePushModal(){ $('#pushModalBg').style.display = 'none'; }
-async function checkUnreadPush(){
-  try {
-    if (!('caches' in window)) return;
-    const cache = await caches.open('push-msgs');
-    /* ⚠️⚠️ 這是 Cache API 的**鍵**，不是網頁。
-       但 Googlebot 執行 JS 時會把字串當成網址去抓 ——
-       2026-08-07 Search Console 就報了 `/__unread` 404。
-       移到 `/api/` 底下，robots.txt 的 `Disallow: /api/` 就會擋住，
-       爬蟲不會再去抓一個根本不存在的頁面。
-       📌 404 本身不影響排名（Google 官方說法），這純粹是把報表清乾淨。 */
-    const r = await cache.match('/api/__unread');
-    if (!r) return;
-    const arr = await r.json();
-    if (arr && arr.length){
-      $('#pushModalBody').innerHTML = arr.map(m =>
-        `<div style="padding:8px 0;border-bottom:1px solid #eee">
-           <b>${m.title}</b><br>${m.body}</div>`).join('');
-      $('#pushModalBg').style.display = 'flex';
-      await cache.delete('/api/__unread');            // 顯示後清空未讀
-      await cache.delete('/__unread');                // 舊鍵（2026-08-07 前）順手清掉
-    }
-  } catch(e){}
-  // 清除 App 圖示紅點
-  if (navigator.clearAppBadge){ try { await navigator.clearAppBadge(); } catch(_){} }
-}
-window.addEventListener('load', checkUnreadPush);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUnreadPush(); });
 
 /* ---- 側邊選單 ---- */
 const sidebar = $('#sidebar'), overlay = $('#overlay');
@@ -10235,7 +10116,7 @@ document.querySelectorAll('#sidebar .nav-more-toggle').forEach(btn => {
 /* 分頁 id ↔ 網址路徑。每個功能頁都有自己的網址，伺服器只送出該頁的 HTML（各網址內容獨立，
    避免所有網址內文重複、被搜尋引擎判定為同一頁）。選單是真實連結，直接導覽。 */
 const PAGE_PATH = { home:'/', p1:'/screener', p3:'/pullback', pstructure:'/breakout-structure', p11:'/consolidation',
-                    pmac:'/macro', pind:'/industries', pstock:'/stock', psearch:'/search', p7:'/twr', p4:'/alerts', p8:'/risk', pm:'/member',
+                    pmac:'/macro', pind:'/industries', pstock:'/stock', psearch:'/search', p7:'/twr', p8:'/risk', pm:'/member',
                     p5:'/pro', p9:'/pro/rs', p6:'/about' };
 
 /* 載入後啟動該頁需要的資料（頁面本身已由伺服器標成 show） */
@@ -10249,7 +10130,6 @@ function goPage(pageId){
     el.classList.add('show');
   }
   sidebar.classList.remove('open'); overlay.classList.remove('show');
-  if (pageId === 'p4'){ loadAlertStocks(); loadAlerts(); }
   if (pageId === 'p7'){ buildTwTable(); }
   if (pageId === 'pmac'){ loadMacro(); }
   if (pageId === 'pind'){ loadIndustries(); }
@@ -12379,173 +12259,17 @@ $('#twMarket') && ($('#twMarket').onclick = async () => {
   $('#twMarket').disabled = false;
 });
 
-/* ---- 選單五：推播通知 ---- */
-const VAPID_PUBLIC_KEY = "__VAPID_PUBLIC__";
-// 產生/取得此瀏覽器的識別碼（用來歸屬提醒）
-function clientId(){
-  let id = localStorage.getItem('cid');
-  if (!id) { id = 'c' + Date.now() + Math.random().toString(36).slice(2,8);
-             localStorage.setItem('cid', id); }
-  return id;
-}
-function urlB64ToUint8(b64){
-  const pad = '='.repeat((4 - b64.length % 4) % 4);
-  const s = (b64 + pad).replace(/-/g,'+').replace(/_/g,'/');
-  const raw = atob(s); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
-}
-
-// 載入前300大到下拉選單
+/* ---- 共用股票清單（均線扣抵的股票選擇器會用到） ---- */
 let alStocksLoaded = false;
-let alStockList = [], alSugIdx = -1;
+let alStockList = [];
 async function loadAlertStocks(){
   if (alStocksLoaded) return;
   try {
     alStockList = await (await fetch('/api/stocklist')).json();
     rememberStocks(alStockList);
     alStocksLoaded = true;
-    $('#alSearch').placeholder = '輸入代號或名稱，例如 2330 或 台積電';
-  } catch(e){ $('#alSearch').placeholder = '股票清單載入失敗，請重新整理'; }
-}
-function alRender(items){
-  const box = $('#alSuggest');
-  alSugIdx = -1;
-  if (!items.length){
-    box.innerHTML = '<div class="empty">' + t('alert.notFound','找不到符合的股票（僅限市值前300大）') + '</div>';
-    box.classList.add('show');
-    return;
-  }
-  box.innerHTML = items.map((s, i) =>
-    '<div data-i="' + i + '" onclick="alPick(\'' + s.code + '\',\'' + s.name + '\')">'
-    + '<b>' + s.code + '</b>' + stockName(s) + '</div>').join('');
-  box.classList.add('show');
-}
-function alSearch(){
-  const kw = $('#alSearch').value.trim().toLowerCase();
-  if (!kw){ $('#alSuggest').classList.remove('show'); return; }
-  const hit = alStockList.filter(s => stockMatches(s, kw)).slice(0, 30);
-  alRender(hit);
-}
-function alPick(code, name){
-  $('#alStock').value = code + '|' + name;
-  $('#alSearch').value = '';
-  $('#alSuggest').classList.remove('show');
-  const p = $('#alPicked');
-  p.innerHTML = '<span>' + t('alert.picked','已選擇') + '：<b>' + code + ' ' + stockName({code:code,name:name}) + '</b></span>'
-    + '<span class="clr" onclick="alClear()">' + t('alert.repick','重新選擇 ✕') + '</span>';
-  p.style.display = 'flex';
-}
-function alClear(){
-  $('#alStock').value = '';
-  $('#alPicked').style.display = 'none';
-  $('#alSearch').value = '';
-  $('#alSearch').focus();
-}
-function alKey(e){
-  const box = $('#alSuggest');
-  if (!box.classList.contains('show')) return;
-  const rows = box.querySelectorAll('div[data-i]');
-  if (!rows.length) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
-    e.preventDefault();
-    alSugIdx += (e.key === 'ArrowDown') ? 1 : -1;
-    if (alSugIdx < 0) alSugIdx = rows.length - 1;
-    if (alSugIdx >= rows.length) alSugIdx = 0;
-    rows.forEach(r => r.classList.remove('on'));
-    rows[alSugIdx].classList.add('on');
-    rows[alSugIdx].scrollIntoView({block: 'nearest'});
-  } else if (e.key === 'Enter'){
-    e.preventDefault();
-    (rows[alSugIdx >= 0 ? alSugIdx : 0]).click();
-  } else if (e.key === 'Escape'){
-    box.classList.remove('show');
-  }
-}
-
-async function loadAlerts(){
-  try {
-    const list = await (await fetch('/api/alerts?cid=' + clientId())).json();
-    const box = $('#alList');
-    if (!list.length){ box.innerHTML = '<span style="color:#999">' + t('alert.none','尚無提醒') + '</span>'; return; }
-    box.innerHTML = list.map(a => `
-      <div style="display:flex;justify-content:space-between;align-items:center;
-        padding:10px 4px;border-bottom:1px solid #eee">
-        <div><b>${a.code} ${a.name}</b> 目標 ${a.price}（±2%）<br>
-          <span style="font-size:12px;color:#999">到期 ${a.expires}</span></div>
-        <button onclick="delAlert('${a.id}')" title="刪除"
-          style="background:#c0392b;border:none;color:#fff;width:32px;height:32px;
-          border-radius:8px;cursor:pointer;font-size:16px">🗑</button>
-      </div>`).join('');
   } catch(e){}
 }
-async function delAlert(id){
-  await fetch('/api/alerts/' + id + '?cid=' + clientId(), {method:'DELETE'});
-  loadAlerts();
-}
-
-// 取得本裝置的推播訂閱（會要求通知權限），失敗回傳 {sub, err}
-async function getSubscription(){
-  if (!('serviceWorker' in navigator) || !('PushManager' in window))
-    return {sub:null, err:'此瀏覽器不支援推播（iPhone 請先「加入主畫面」再從桌面圖示開啟）'};
-  if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.startsWith('__'))
-    return {sub:null, err:'伺服器尚未設定推播金鑰（VAPID）'};
-  try {
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') return {sub:null, err:'通知權限未開啟（請到系統/瀏覽器設定允許通知）'};
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlB64ToUint8(VAPID_PUBLIC_KEY)
-    });
-    return {sub, err:null};
-  } catch(e){ return {sub:null, err:'訂閱失敗：' + (e && e.message || e)}; }
-}
-
-// 推播測試按鈕
-$('#alTest') && ($('#alTest').onclick = async () => {
-  $('#alTest').disabled = true;
-  $('#statusTest').textContent = '要求通知權限中...';
-  const {sub, err} = await getSubscription();
-  if (!sub){ $('#statusTest').textContent = '✗ ' + err; $('#alTest').disabled = false; return; }
-  $('#statusTest').textContent = '傳送測試推播中...';
-  try {
-    const r = await fetch('/api/test-push', {method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({subscription: sub})});
-    const j = await r.json();
-    if (j.sent) $('#statusTest').textContent = '✓ 已送出，稍候手機應跳出「推播測試成功」通知';
-    else $('#statusTest').textContent = '✗ 伺服器未送出：' + (j.error || '請檢查 Render 的 VAPID 金鑰是否設定並已重新部署');
-  } catch(e){ $('#statusTest').textContent = '✗ 連線失敗'; }
-  $('#alTest').disabled = false;
-});
-
-if ($('#alSearch')){
-  $('#alSearch').oninput = alSearch;
-  $('#alSearch').onfocus = alSearch;
-  $('#alSearch').onkeydown = alKey;
-}
-document.addEventListener('click', e => {
-  const p = $('.stockpick'), sug = $('#alSuggest');
-  if (p && sug && !p.contains(e.target)) sug.classList.remove('show');
-});
-
-$('#alAdd') && ($('#alAdd').onclick = async () => {
-  const v = $('#alStock').value, price = parseFloat($('#alPrice').value);
-  if (!v){ $('#status4').textContent = t('alert.needStock','請先輸入並選擇股票'); return; }
-  if (!price || price <= 0){ $('#status4').textContent = t('alert.needPrice','請輸入正確價位'); return; }
-  const [code, name] = v.split('|');
-  $('#alAdd').disabled = true;
-  $('#status4').textContent = '設定通知權限中...';
-  const {sub} = await getSubscription();
-  const r = await fetch('/api/alerts', {method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({cid:clientId(), code, name, price,
-                         subscription: sub})});
-  const j = await r.json();
-  $('#alAdd').disabled = false;
-  if (j.ok){ $('#status4').textContent = t('alert.added','已新增提醒'); $('#alPrice').value=''; alClear(); loadAlerts(); }
-  else $('#status4').textContent = j.error || '新增失敗';
-});
-
 
 /* ========== 我的自選股：風控管理 ==========
    ⚠️ 自選股只存 localStorage（純代號），沒有帳號、不上傳。
@@ -13018,61 +12742,6 @@ document.querySelectorAll('#sidebar details.nav-more').forEach(d=>{
 """
 
 
-# ---------------- 推播通知（選單四）----------------
-# 需設定環境變數 VAPID_PUBLIC / VAPID_PRIVATE / VAPID_EMAIL 才能實際推播。
-# 用 py-vapid 產生金鑰：vapid --gen  （或見 部署步驟.md 說明）
-VAPID_PUBLIC = os.environ.get("VAPID_PUBLIC", "")
-VAPID_PRIVATE = os.environ.get("VAPID_PRIVATE", "")
-VAPID_EMAIL = os.environ.get("VAPID_EMAIL", "seer51000@gmail.com")
-ALERTS_FILE = "alerts.json"
-MAX_ALERTS_PER_USER = 3
-# 設定 DATABASE_URL 環境變數即改用雲端 PostgreSQL 永久保存（Render 免費 Postgres 或 Supabase）
-DATABASE_URL = os.environ.get("DATABASE_URL", "")
-
-
-def _db_conn():
-    import psycopg2
-    return psycopg2.connect(DATABASE_URL)
-
-
-def _db_init():
-    with _db_conn() as c:
-        with c.cursor() as cur:
-            cur.execute("CREATE TABLE IF NOT EXISTS kv (k text PRIMARY KEY, v text)")
-        c.commit()
-
-
-def _load_alerts():
-    if DATABASE_URL:
-        try:
-            _db_init()
-            with _db_conn() as c:
-                with c.cursor() as cur:
-                    cur.execute("SELECT v FROM kv WHERE k='alerts'")
-                    row = cur.fetchone()
-            return json.loads(row[0]) if row and row[0] else []
-        except Exception:
-            pass  # DB 連線失敗時退回本機檔案
-    return _load_cache(ALERTS_FILE, 24 * 365 * 10) or []
-
-
-def _save_alerts(alerts):
-    if DATABASE_URL:
-        try:
-            _db_init()
-            with _db_conn() as c:
-                with c.cursor() as cur:
-                    cur.execute(
-                        "INSERT INTO kv (k, v) VALUES ('alerts', %s) "
-                        "ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v",
-                        (json.dumps(alerts, ensure_ascii=False),))
-                c.commit()
-            return
-        except Exception:
-            pass
-    _save_cache(ALERTS_FILE, alerts)
-
-
 def _tag_counts(items):
     """統計各分類的篇數，回傳 [(tag, 篇數), …]，篇數多的排前面。
     純粹用來產生下拉選單的選項，跟檔名編號無關。"""
@@ -13260,12 +12929,6 @@ PAGE_ROUTES = {
                "Pick up to 3 stocks and see 14-day ATR, half-year volatility, moving-average trend, "
                "turnover and beta. Stored only in your browser, no sign-up."),
     },
-    "alerts": {
-        "page": "p4", "index": False,
-        "zh": ("推播通知｜收盤到價提醒", "設定目標價，收盤價落在 ±2% 時通知你。測試中。"),
-        "en": ("Price Alerts｜Close-Price Notifications",
-               "Set a target price and get notified when the close lands within ±2%. In testing."),
-    },
     "deduction": {
         "page": "p10", "index": True,
         "zh": ("均線扣抵法｜盤整推估與近十年大盤回測",
@@ -13373,8 +13036,7 @@ def _page_seo(slug, lang):
 
 @app.route("/")
 def index(slug=None):
-    html = PAGE.replace("__VAPID_PUBLIC__", VAPID_PUBLIC)
-    html = html.replace("__APP_TOKEN__", make_app_token())
+    html = PAGE.replace("__APP_TOKEN__", make_app_token())
     html = html.replace("__HOME_SCREEN__", _home_rs_html())
     html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())
     html = html.replace("__HOME_ENVIRONMENT__", _home_environment_html())
@@ -14289,73 +13951,10 @@ def api_stocklist():
         return jsonify([]), 200
 
 
-@app.route("/api/alerts", methods=["GET", "POST"])
-@guard
-def api_alerts():
-    alerts = _load_alerts()
-    if request.method == "GET":
-        cid = request.args.get("cid", "")
-        mine = [{"id": a["id"], "code": a["code"], "name": a["name"],
-                 "price": a["price"], "expires": a["expires"]}
-                for a in alerts if a.get("cid") == cid]
-        return jsonify(mine)
-    # POST 新增
-    d = request.get_json() or {}
-    cid = d.get("cid", "")
-    if not cid or not d.get("code") or not d.get("price"):
-        return jsonify(ok=False, error="資料不完整"), 400
-    if sum(1 for a in alerts if a.get("cid") == cid) >= MAX_ALERTS_PER_USER:
-        return jsonify(ok=False, error="每人最多設定 3 檔提醒"), 400
-    now = _tpe_now()
-    alerts.append({
-        # 毫秒時戳在連續新增時可能撞號，導致刪一筆把兩筆都刪掉。
-        "id": uuid.uuid4().hex,
-        "cid": cid, "code": d["code"], "name": d.get("name", d["code"]),
-        "price": round(float(d["price"]), 2),
-        "created": now.strftime("%Y-%m-%d"),
-        "expires": (now + timedelta(days=30)).strftime("%Y-%m-%d"),
-        "subscription": d.get("subscription"),
-    })
-    _save_alerts(alerts)
-    return jsonify(ok=True)
-
-
-@app.route("/api/alerts/<alert_id>", methods=["DELETE"])
-@guard
-def api_alerts_delete(alert_id):
-    cid = request.args.get("cid", "")
-    alerts = _load_alerts()
-    alerts = [a for a in alerts if not (a["id"] == alert_id and a.get("cid") == cid)]
-    _save_alerts(alerts)
-    return jsonify(ok=True)
-
-
-@app.route("/api/test-push", methods=["POST"])
-@guard
-def api_test_push():
-    """立即對本裝置發送一則測試推播，回傳明確診斷訊息"""
-    sub = (request.get_json() or {}).get("subscription")
-    if not sub:
-        return jsonify(sent=False, error="沒有收到裝置的推播訂閱")
-    if not VAPID_PUBLIC or not VAPID_PRIVATE:
-        return jsonify(sent=False,
-                       error="伺服器未設定 VAPID_PUBLIC / VAPID_PRIVATE（請到 Render 設定並重新部署）")
-    try:
-        from pywebpush import webpush, WebPushException
-    except Exception:
-        return jsonify(sent=False, error="伺服器缺少 pywebpush 套件")
-    try:
-        from pywebpush import webpush
-        webpush(
-            subscription_info=sub,
-            data=json.dumps({"title": "推播測試成功",
-                             "body": "確認手機並未關閉權限，推播功能正常"}),
-            vapid_private_key=VAPID_PRIVATE,
-            vapid_claims={"sub": f"mailto:{VAPID_EMAIL}"},
-        )
-        return jsonify(sent=True)
-    except Exception as e:
-        return jsonify(sent=False, error=f"推播發送失敗：{type(e).__name__}: {e}")
+@app.route("/alerts")
+def retired_alerts_page():
+    """到價提醒已下架；舊連結與 PWA 捷徑一律回台股首頁。"""
+    return redirect(_market_href("/"), code=301)
 
 
 @app.route("/sw.js")
@@ -14375,7 +13974,11 @@ self.addEventListener('activate', function(e){
         return k.indexOf('stock-coffee-static-') === 0 && k !== STATIC_CACHE;
       }).map(function(k){ return caches.delete(k); }));
     }),
-    self.clients.claim()
+    self.clients.claim(),
+    /* 到價推播已下架：移除舊的推播訂閱與未讀暫存 */
+    self.registration.pushManager && self.registration.pushManager.getSubscription()
+      .then(function(sub){ return sub && sub.unsubscribe(); }).catch(function(){}),
+    caches.delete('push-msgs')
   ]));
 });
 self.addEventListener('message', function(e){
@@ -14399,31 +14002,7 @@ self.addEventListener('fetch', function(e){
   }
 });
 
-async function pushHandler(e){
-  let d = {}; try { d = e.data.json(); } catch(_){ d = {title:'台股提醒', body: e.data ? e.data.text() : ''}; }
-  await self.registration.showNotification(d.title || '台股到價提醒',
-    { body: d.body || '', icon: '/icon.png', badge: '/icon.png', tag: 'tw-alert-'+Date.now() });
-  // 存未讀，供進 App 時彈窗顯示
-  try {
-    const cache = await caches.open('push-msgs');
-    const prev = await cache.match('/api/__unread');
-    let arr = prev ? await prev.json() : [];
-    arr.push({title: d.title || '台股到價提醒', body: d.body || '', t: Date.now()});
-    await cache.put('/api/__unread', new Response(JSON.stringify(arr)));
-    // App 圖示紅點（顯示未讀數）
-    if (self.navigator && self.navigator.setAppBadge) { try { await self.navigator.setAppBadge(arr.length); } catch(_){} }
-  } catch(_){}
-}
-self.addEventListener('push', function(e){ e.waitUntil(pushHandler(e)); });
-self.addEventListener('notificationclick', function(e){
-  e.notification.close();
-  e.waitUntil((async () => {
-    const all = await clients.matchAll({type:'window', includeUncontrolled:true});
-    if (all.length){ all[0].focus(); } else { await clients.openWindow('__SW_HOME__'); }
-  })());
-});
 """
-    js = js.replace("__SW_HOME__", _market_href("/"))
     r = app.response_class(js, mimetype="application/javascript")
     # Service Worker 自己不可被長快取，否則瀏覽器無法及時發現新版本。
     r.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -14783,54 +14362,6 @@ def api_prefetch():
                    note="開 /api/prefetch-status 看進度（stage 會一路往下走）")
 
 
-@app.route("/api/run-alerts", methods=["GET", "POST"])
-def api_run_alerts():
-    """由外部排程於收盤後（約下午5點）呼叫：以當日收盤價檢查提醒並推播。
-    可設 CRON_TOKEN 環境變數，呼叫時帶 ?token= 驗證。"""
-    token = os.environ.get("CRON_TOKEN", "")
-    if token and request.args.get("token") != token:
-        return jsonify(ok=False, error="unauthorized"), 401
-    alerts = _load_alerts()
-    if not alerts:
-        return jsonify(ok=True, checked=0, sent=0, note="no alerts")
-    today = _tpe_now().strftime("%Y-%m-%d")
-    # 取當日全市場收盤價
-    closes = _get_day_closes(_tpe_now())
-    if not closes:
-        return jsonify(ok=True, checked=0, sent=0, note="今日無收盤資料（休市或尚未收盤）")
-    sent, kept = 0, []
-    for a in alerts:
-        if a.get("expires", "9999") < today:
-            continue  # 過期移除
-        kept.append(a)
-        close = closes.get(a["code"])
-        if close is None:
-            continue
-        target = a["price"]
-        if abs(close - target) / target <= 0.02:
-            body = f"{a['code']} {a['name']} 今日收盤 {close}，已進入目標價 {target} 的 ±2% 範圍"
-            if _send_push(a.get("subscription"), "台股到價提醒", body):
-                sent += 1
-    _save_alerts(kept)
-    return jsonify(ok=True, checked=len(kept), sent=sent)
-
-
-def _send_push(subscription, title, body):
-    if not subscription or not VAPID_PUBLIC or not VAPID_PRIVATE:
-        return False
-    try:
-        from pywebpush import webpush
-        webpush(
-            subscription_info=subscription,
-            data=json.dumps({"title": title, "body": body}),
-            vapid_private_key=VAPID_PRIVATE,
-            vapid_claims={"sub": f"mailto:{VAPID_EMAIL}"},
-        )
-        return True
-    except Exception:
-        return False
-
-
 def _start_job(target, params):
     job_id = str(int(time.time() * 1000))
     JOBS[job_id] = {"status": "啟動中..."}
@@ -15007,7 +14538,7 @@ def manifest():
         "name": "台股咖啡館",
         "short_name": "台股咖啡館",
         "description": "台股咖啡館：今日市場、強勢股與產業篩選、RS 指數、飆股結構、"
-                       "ATR 風控、年化投報率與到價推播提醒。",
+                       "ATR 風控與年化投報率。",
         "start_url": _market_href("/"),
         "id": _market_href("/"),
         # 合併站後品牌首頁 / 與 /us/ 同網域。scope 必須是 "/"，否則從台股
@@ -15031,8 +14562,6 @@ def manifest():
             {"name": "強勢股篩選", "short_name": "強勢股", "url": _market_href("/screener?source=pwa-shortcut"),
              "icons": [{"src": _market_href("/icon-192.png?v=3"), "sizes": "192x192", "type": "image/png"}]},
             {"name": "大盤晴雨表", "short_name": "大盤", "url": _market_href("/?source=pwa-shortcut"),
-             "icons": [{"src": _market_href("/icon-192.png?v=3"), "sizes": "192x192", "type": "image/png"}]},
-            {"name": "到價提醒", "short_name": "提醒", "url": _market_href("/alerts?source=pwa-shortcut"),
              "icons": [{"src": _market_href("/icon-192.png?v=3"), "sizes": "192x192", "type": "image/png"}]},
         ],
         "prefer_related_applications": False,
@@ -15467,7 +14996,6 @@ ARTICLE_TOOL_LABELS = {
     "/industries": ("產業分析", "Industries"),
     "/stock": ("個股分析", "Stock page"),
     "/macro": ("利率與購買力", "Rates & purchasing power"),
-    "/alerts": ("到價提醒", "Price alerts"),
     "/risk": ("風控管理", "Risk"),
     "/deduction": ("均線扣抵", "MA deduction"),
     "/twr": ("年化報酬", "TWR calculator"),

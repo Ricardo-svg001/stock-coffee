@@ -105,14 +105,14 @@ class BrandBarAndDesktopZoomTests(unittest.TestCase):
         self.assertIn("openThemePicker();", self.html)
         self.assertIn("toggleLang();", self.html)
 
-    def test_desktop_workspace_widens_screener_industry_macro_alerts_and_articles(self):
+    def test_desktop_workspace_widens_screener_industry_macro_and_articles(self):
         self.assertIn("#p1.page.show,#p3.page.show{display:grid", self.html)
         self.assertIn("#pind>.card:first-of-type{display:grid", self.html)
         self.assertIn(".macro-countries{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}", self.html)
         self.assertIn(".macro-yields{grid-template-columns:repeat(2,minmax(0,1fr))", self.html)
-        self.assertIn(".alert-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr)", self.html)
         self.assertIn("#pm .alinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))", self.html)
-        self.assertIn("alert-compose", self.html)
+        self.assertNotIn("alert-compose", self.html)
+        self.assertNotIn('id="p4"', self.html)
 
     def test_desktop_twr_growth_risk_and_leverage_match_taiwan_layout(self):
         self.assertIn("#p7 .tw-compare{display:grid", self.html)

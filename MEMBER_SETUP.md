@@ -34,19 +34,9 @@ FIREBASE_MESSAGING_SENDER_ID=...
 FIREBASE_SERVICE_ACCOUNT_JSON={...完整 service account JSON...}
 ```
 
-價格推播沿用既有 VAPID：
+其他會員相關設定：
 
 ```text
-VAPID_PUBLIC=...
-VAPID_PRIVATE=...
-VAPID_EMAIL=...
-```
-
-會員版價格提醒檢查另外設定：
-
-```text
-ALERT_CRON_SECRET=<至少 32 bytes 隨機字串>
-
 # 私人研究資料（例如美股 EPS consensus）只允許這些 Firebase 帳戶。
 # 可填 email、UID，或兩者同時設定；未設定時一律拒絕存取（fail closed）。
 PRIVATE_RESEARCH_EMAILS=<你的 Firebase 登入 email>
@@ -58,25 +48,7 @@ FINNHUB_API_KEY=<Finnhub API key>
 # EPS_FORECAST_PROVIDER_ORDER=finnhub,nasdaq
 ```
 
-## 3. 價格提醒排程
-
-收盤資料完成後呼叫：
-
-```http
-POST /tw/api/account/alerts/check
-X-Cron-Secret: <ALERT_CRON_SECRET>
-```
-
-目前邏輯：
-
-- 僅檢查 active 且未過期的提醒
-- 目標價預設 ±2%
-- 同一提醒同一個台北日最多送一次
-- 推播仍使用既有 Web Push / VAPID
-
-可以由 Zeabur 排程功能或其他可信任 scheduler 呼叫；不要把 `ALERT_CRON_SECRET` 放在前端。
-
-## 4. 資料表
+## 3. 資料表
 
 程式第一次收到已登入會員 API 時會用 `CREATE TABLE IF NOT EXISTS` 建立：
 
@@ -85,13 +57,13 @@ X-Cron-Secret: <ALERT_CRON_SECRET>
 - `watchlist_items`
 - `member_state`
 - `saved_screeners`
-- `price_alerts`
+
+舊版建立過的 `price_alerts` 表已不再使用（到價提醒於 2026-11-04 下架），留著不影響運作。
 
 目前免費方案預設限制：
 
 - 自選股 10 檔
 - Saved Screener 20 組
-- 價格提醒 3 組
 
 非 free / guest 方案的暫定上限為 100，之後接訂閱系統時再改成正式 entitlement。
 

@@ -174,7 +174,6 @@ summary: 一句話摘要，顯示在標題下方
    /pro/rs            RS 相對強弱排名
    /breakout-structure 飆股結構
    /risk              風控管理
-   /alerts            到價提醒
    /deduction         均線扣抵法
    /macro             利率與購買力
    /twr               年化投報率計算機

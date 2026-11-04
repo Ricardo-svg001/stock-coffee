@@ -68,9 +68,10 @@ class MobileBottomNavTests(unittest.TestCase):
         app.SITE_URL = "https://stock-coffee.com/us"
         try:
             js = self.client.get("/sw.js").get_data(as_text=True)
-            self.assertIn("/us/alerts", js)
-            self.assertIn("/us/icon.png", js)
-            self.assertNotIn("icon: '/icon.png'", js)
+            # 到價推播已下架：sw 只負責取消舊訂閱，不再開提醒頁或顯示通知。
+            self.assertNotIn("alerts", js)
+            self.assertNotIn("showNotification", js)
+            self.assertIn("unsubscribe", js)
             resp = self.client.get("/sw.js")
             self.assertEqual(resp.headers.get("Service-Worker-Allowed"), "/us/")
             html = self.client.get("/privacy").get_data(as_text=True)

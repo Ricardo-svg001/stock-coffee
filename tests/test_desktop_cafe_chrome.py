@@ -51,7 +51,7 @@ class DesktopCafeChromeTests(unittest.TestCase):
         self.assertIn("#p10.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}", US.replace("#p8.page.show,#p10.page.show", "#p10.page.show"))
         self.assertIn("#p8>:not(.card),#p10>:not(.card){grid-column:1/-1}", US)
         for source in (TW, US):
-            self.assertIn(".alert-compose>.card{width:100%;box-sizing:border-box;margin:0 0 14px}", source)
+            self.assertNotIn(".alert-compose", source)
 
     def test_home_industry_brief_stays_open_with_matching_chips(self):
         for source in (TW, US):

@@ -9,8 +9,8 @@ import member_system
 
 class MemberSystemTests(unittest.TestCase):
     def test_free_and_paid_limits_are_separate(self):
-        self.assertEqual(member_system._plan_limits("free")["alerts"], 3)
-        self.assertEqual(member_system._plan_limits("pro")["alerts"], 100)
+        self.assertNotIn("alerts", member_system._plan_limits("free"))
+        self.assertNotIn("alerts", member_system._plan_limits("pro"))
         self.assertEqual(member_system._plan_limits("free")["watchlist"], 10)
 
     @patch.dict(
