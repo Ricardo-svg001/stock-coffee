@@ -7696,7 +7696,7 @@ try {
   .stock-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .stock-metric { background:var(--milk); border-radius:12px; padding:11px; text-align:center; }
   .stock-metric b { display:block; font:700 20px var(--font-num); margin:4px 0; }
-  .stock-metric small { color:var(--mocha); }.stock-chart svg{width:100%;height:auto;display:block}
+  .stock-metric small { color:var(--mocha); }.stock-chart svg{width:100%;height:auto;display:block}.stock-chart{position:relative}.stock-chart-tip{display:none;position:absolute;z-index:6;pointer-events:none;padding:5px 9px;border-radius:9px;background:var(--espresso);color:var(--foam);box-shadow:0 6px 16px rgba(31,42,34,.22);white-space:nowrap;line-height:1.25;text-align:center}.stock-chart-tip b{display:block;font:700 14px var(--font-num)}.stock-chart-tip small{display:block;font:500 10.5px var(--font-num);opacity:.78}
   .structure-details { min-width:112px; text-align:left; }
   .structure-details > summary { display:inline-flex; align-items:center; gap:5px; cursor:pointer;
     list-style:none; white-space:nowrap; border:1px solid var(--grounds); border-radius:999px;
@@ -10988,7 +10988,7 @@ function stockChart(rows){
   if(!rows||rows.length<2)return '';
   const W=560,H=190,L=42,R=8,T=10,B=22,vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
   const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B),pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r[1]).toFixed(1)}`).join(' ');
-  return `<svg class="stock-detail-price-chart" viewBox="0 0 ${W} ${H}" aria-label="近半年收盤走勢" style="touch-action:none;cursor:crosshair"><text x="${L-5}" y="15" text-anchor="end" font-size="9" fill="#888">${hi.toFixed(0)}</text><text x="${L-5}" y="${H-B}" text-anchor="end" font-size="9" fill="#888">${lo.toFixed(0)}</text><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#d9c9b3"/><polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><line class="stock-chart-guide" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--mocha)" stroke-dasharray="3 3" opacity="0"/><circle class="stock-chart-dot" cx="0" cy="0" r="4" fill="var(--caramel-2)" stroke="var(--milk)" stroke-width="2" opacity="0"/><text x="${L}" y="${H-5}" font-size="9" fill="#888">${rows[0][0]}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#888">${rows.at(-1)[0]}</text></svg><div class="stock-chart-hover-read" style="min-height:22px;margin-top:6px;font:700 12px var(--font-num);color:var(--mocha)">${LANG==='en'?'Hover the line to see date and close.':'滑鼠移到折線上可查看日期與收盤價。'}</div>`;
+  return `<svg class="stock-detail-price-chart" viewBox="0 0 ${W} ${H}" aria-label="近半年收盤走勢" style="touch-action:none;cursor:crosshair"><text x="${L-5}" y="15" text-anchor="end" font-size="9" fill="#888">${hi.toFixed(0)}</text><text x="${L-5}" y="${H-B}" text-anchor="end" font-size="9" fill="#888">${lo.toFixed(0)}</text><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#d9c9b3"/><polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><line class="stock-chart-guide" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--mocha)" stroke-dasharray="3 3" opacity="0"/><circle class="stock-chart-dot" cx="0" cy="0" r="4" fill="var(--caramel-2)" stroke="var(--milk)" stroke-width="2" opacity="0"/><text x="${L}" y="${H-5}" font-size="9" fill="#888">${rows[0][0]}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#888">${rows.at(-1)[0]}</text></svg><div class="stock-chart-hover-read" style="min-height:22px;margin-top:6px;font:700 12px var(--font-num);color:var(--mocha)">${LANG==='en'?'Hover or tap the line to see date and close.':'滑鼠移到折線上（手機點一下）即可在旁邊看到收盤價。'}</div>`;
 }
 function initStockChartHover(svg,rows){
   if(!svg||!rows||rows.length<2||svg.dataset.hoverReady==='1')return;
@@ -11004,11 +11004,26 @@ function initStockChartHover(svg,rows){
     const price=Number(rows[i][1]),xx=x(i),yy=y(price);
     guide.setAttribute('x1',xx);guide.setAttribute('x2',xx);guide.setAttribute('opacity','.55');
     dot.setAttribute('cx',xx);dot.setAttribute('cy',yy);dot.setAttribute('opacity','1');
-    if(read) read.textContent=`${rows[i][0]}　${LANG==='en'?'Close':'收盤價'} ${price.toLocaleString()}`;
+    // 價格直接標在游標（圓點）旁邊；用 getScreenCTM 換算，SVG 被拉伸留白時位置也正確。
+    const host=svg.parentElement,m=svg.getScreenCTM();
+    if(host&&m){
+      if(getComputedStyle(host).position==='static')host.style.position='relative';
+      let tip=host.querySelector('.stock-chart-tip');
+      if(!tip){tip=document.createElement('div');tip.className='stock-chart-tip';host.appendChild(tip);}
+      tip.innerHTML=`<b>${price.toLocaleString()}</b><small>${rows[i][0]}</small>`;
+      const hr=host.getBoundingClientRect(),px=m.a*xx+m.c*yy+m.e-hr.left,py=m.b*xx+m.d*yy+m.f-hr.top;
+      tip.style.display='block';
+      const tw=tip.offsetWidth,th=tip.offsetHeight;
+      let left=px+12,top=py-th-10;
+      if(left+tw>hr.width-4)left=px-tw-12;
+      if(top<4)top=py+12;
+      tip.style.left=Math.max(4,left)+'px';tip.style.top=top+'px';
+    }
   };
+  const hide=()=>{guide.setAttribute('opacity','0');dot.setAttribute('opacity','0');const tip=svg.parentElement&&svg.parentElement.querySelector('.stock-chart-tip');if(tip)tip.style.display='none'};
   svg.addEventListener('pointermove',e=>show(e.clientX));
   svg.addEventListener('pointerdown',e=>{e.preventDefault();show(e.clientX)});
-  svg.addEventListener('mouseleave',()=>{guide.setAttribute('opacity','0');dot.setAttribute('opacity','0')});
+  svg.addEventListener('mouseleave',e=>{if(e.pointerType!=='touch')hide()});
 }
 async function loadStockDetail(){
   const box=$('#stockDetail'),st=$('#stockStatus');if(!box)return;
