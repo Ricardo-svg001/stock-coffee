@@ -14,12 +14,12 @@ def test_version_updates_modal_is_injected_for_both_markets():
     assert "extra_head=US_HEAD + VERSION_UPDATES_HEAD" in source
 
 
-def test_changelog_is_deploy_bundled_and_has_ten_entries():
+def test_changelog_is_deploy_bundled_and_has_five_entries():
     import json
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     data = json.loads((ROOT / "version_updates.json").read_text(encoding="utf-8"))
     assert "VERSION_HISTORY.get()" in source
-    assert len(data["items"]) == 10
+    assert len(data["items"]) == 5
     numbers = [item["number"] for item in data["items"]]
     assert all(isinstance(number, int) and number > 0 for number in numbers)
     assert len(set(numbers)) == len(numbers)

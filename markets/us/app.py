@@ -811,7 +811,7 @@ def get_fundamentals(symbol, max_age_hours=24):
 
 def _get_fundamentals_now(symbol, key):
     out = {"eps_yoy": None, "rev_yoy": None, "period": None,
-           "eps": None, "rev": None, "eps_halves": [], "eps_quarters": []}
+           "eps": None, "rev": None, "eps_halves": [], "eps_quarters": [], "eps_points": []}
     try:
         j = _get(FUND_REV.format(sym=symbol.upper()), timeout=25, tries=2).json()
         rows = (((j or {}).get("data") or {}).get("revenueTable") or {}).get("rows") or []
@@ -859,6 +859,8 @@ def _get_fundamentals_now(symbol, key):
             if len(halves) >= 4:
                 break
         out["eps_halves"] = halves
+        # CAN SLIM 的「近四季 vs 前四季」要用原始的逐季 EPS（依財報期末日期）。
+        out["eps_points"] = sorted([d, round(float(v), 4)] for d, v in set(eps_points))
 
         # 公開個股頁需要今年與去年 Q1～Q4。Nasdaq revenue table 的 EPS
         # 列本來就附實際財報日期，依日期落在自然年度季度整理；尚未公布留空。
@@ -3595,6 +3597,238 @@ def screen_pro_new_high(days=1, status_cb=None):
     as_of = max(set(latest), key=latest.count) if latest else None
     return {"rows": rows, "results": rows, "scanned": len(histories),
             "days": days, "as_of": as_of}
+
+
+# ---------------------------------------------------------------- CAN SLIM
+#
+# 威廉・歐尼爾（William O'Neil）的 CAN SLIM，美股版。股票池：市值前 300 大。
+# 門檻採歐尼爾原書數字（台股版是另一套台股改編）：
+#
+#   C  最近一季 EPS 年增 ≥ 25%（本季 EPS > 0，去年同季 > 0）
+#   A  近四季 EPS 合計年增 ≥ 25%，且最新一季營收年增 ≥ 20%
+#      （Nasdaq 季報表只有三個會計年度並排，算不出三年年度複合成長，
+#       所以用「近四季合計 vs 前四季合計」代替年度成長。）
+#   N  收盤距 52 週（250 日）最高收盤 15% 以內
+#   S  20 日平均成交量 ≥ 40 萬股
+#   L  250 日 RS ≥ 80（市值前 300 大的 1～99 價格百分位）
+#   I  法人持股：本版不納入
+#   M  納斯達克綜合指數收盤站上 50 日均線（大盤濾網，市場層級）
+#
+# ⚠️⚠️ **漏斗順序是效能設計。** 價格面（N、L）只讀本機 hist 快取；
+#    基本面只替 N 或 L 至少通過的股票讀（多半命中每日預抓的快取）；
+#    成交量要逐檔打 Nasdaq，只替「C／A／N／L 最多差一項」的候選股抓。
+
+US_CANSLIM_CACHE = "canslim_us_v1.json"
+US_CANSLIM_CACHE_HOURS = 6
+US_CANSLIM_RULES = {
+    "c_eps_q_yoy": 25.0,
+    "a_eps_ttm_yoy": 25.0,
+    "a_rev_yoy": 20.0,
+    "n_from_high": 15.0,
+    "n_window": 250,
+    "s_min_shares": 400000.0,
+    "s_window": 20,
+    "l_rs_min": 80,
+    "l_days": 250,
+    "m_ma": 50,
+    "exit_trail_pct": 6.0,
+    "exit_trail_days": 20,
+    "exit_fast_ma": 8,
+    "exit_slow_ma": 20,
+}
+
+
+def _ttm_eps_growth(points):
+    """``points`` 為 [(YYYY-MM-DD, eps), …]；近四季合計 vs 前四季合計的年增。
+
+    同一天只取一筆；不足八季回 (None, None, None)。
+    """
+    by_date = {}
+    for row in points or []:
+        try:
+            d, v = str(row[0])[:10], float(row[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        by_date[d] = v
+    ordered = [by_date[d] for d in sorted(by_date, reverse=True)]
+    if len(ordered) < 8:
+        return None, None, None
+    ttm, prev = sum(ordered[:4]), sum(ordered[4:8])
+    return round(ttm, 2), round(prev, 2), _yoy(ttm, prev)
+
+
+def _us_avg_volume(symbol, window=20):
+    """近 window 個交易日平均成交量（股）。逐檔快取 24 小時；抓不到回 None。"""
+    key = "canslim_vol_%s.json" % symbol.upper()
+    cached = _load_cache(key, 24)
+    if cached is not None:
+        return cached.get("avg")
+    avg = None
+    try:
+        to = _utcnow()
+        frm = to - timedelta(days=int(window * 2.2) + 10)
+        j = _get(NASDAQ_HIST.format(sym=symbol.upper(), frm=frm.strftime("%Y-%m-%d"),
+                                    to=to.strftime("%Y-%m-%d")), timeout=30, tries=2).json()
+        raw = ((((j or {}).get("data") or {}).get("tradesTable") or {}).get("rows")) or []
+        rows = []
+        for r in raw:
+            d, v = (r.get("date") or "").strip(), _num(r.get("volume"))
+            if d and v is not None:
+                mm, dd, yy = d.split("/")
+                rows.append(("%s-%s-%s" % (yy, mm, dd), v))
+        rows.sort()
+        vols = [v for _d, v in rows][-window:]
+        if len(vols) >= window:
+            avg = round(sum(vols) / len(vols))
+    except Exception:
+        avg = None
+    if avg is not None:
+        _save_cache(key, {"avg": avg})
+    return avg
+
+
+def _us_canslim_price(hist, rules=US_CANSLIM_RULES):
+    """單檔價格面：收盤、距 52 週高點、出場狀態。hist 為 [(date, close), …]。"""
+    closes = [float(x[1]) for x in hist or [] if x and len(x) >= 2 and x[1] is not None]
+    out = {"close": None, "from_high": None, "drawdown": None,
+           "exit_trail": None, "exit_ma": None}
+    if not closes:
+        return out
+    last = closes[-1]
+    out["close"] = round(last, 2)
+    if len(closes) >= rules["n_window"]:
+        high = max(closes[-rules["n_window"]:])
+        if high > 0:
+            out["from_high"] = round((last / high - 1) * 100, 1)
+    td = rules["exit_trail_days"]
+    if len(closes) >= td:
+        top = max(closes[-td:])
+        if top > 0:
+            dd = (last / top - 1) * 100
+            out["drawdown"] = round(dd, 1)
+            out["exit_trail"] = dd <= -rules["exit_trail_pct"]
+    fast, slow = rules["exit_fast_ma"], rules["exit_slow_ma"]
+    if len(closes) >= slow:
+        out["exit_ma"] = sum(closes[-fast:]) / fast < sum(closes[-slow:]) / slow
+    return out
+
+
+def _us_canslim_market(index, rules=US_CANSLIM_RULES):
+    """M：納斯達克綜合指數收盤是否站上 50MA。index 為 {date: close}。"""
+    items = sorted((str(k)[:10], float(v)) for k, v in (index or {}).items() if v is not None)
+    res = {"close": None, "ma": None, "gap": None, "ok": None,
+           "date": items[-1][0] if items else ""}
+    n = rules["m_ma"]
+    if len(items) >= n:
+        vals = [v for _d, v in items]
+        close, ma = vals[-1], sum(vals[-n:]) / n
+        res.update(close=round(close, 2), ma=round(ma, 2), ok=close > ma,
+                   gap=round((close / ma - 1) * 100, 2))
+    return res
+
+
+def _us_canslim_evaluate(row, rules=US_CANSLIM_RULES):
+    q, ttm, rev = row.get("q_yoy"), row.get("ttm_yoy"), row.get("rev_yoy")
+    return {
+        "C": q is not None and (row.get("q_eps") or 0) > 0 and q >= rules["c_eps_q_yoy"],
+        "A": ttm is not None and ttm >= rules["a_eps_ttm_yoy"]
+             and rev is not None and rev >= rules["a_rev_yoy"],
+        "N": row.get("from_high") is not None and row["from_high"] >= -rules["n_from_high"],
+        "S": row.get("avg_volume") is not None and row["avg_volume"] >= rules["s_min_shares"],
+        "L": row.get("rs") is not None and row["rs"] >= rules["l_rs_min"],
+    }
+
+
+def _compute_us_canslim(status_cb=None):
+    rules = US_CANSLIM_RULES
+    cb = status_cb or (lambda *_a, **_k: None)
+    universe = get_universe(300)
+    histories = load_histories([u["symbol"] for u in universe], status_cb=cb)
+    market = _us_canslim_market(get_nasdaq_index() or {}, rules)
+
+    rows = {}
+    for rank, u in enumerate(universe, 1):
+        sym = u["symbol"]
+        rows[sym] = dict({"rank": rank, "symbol": sym, "name": u["name"],
+                          "name_zh": zh_company(sym, u["name"]), "sector": u["sector"],
+                          "sector_zh": zh_sector(u["sector"])},
+                         **_us_canslim_price(histories.get(sym) or [], rules))
+
+    # L：250 日價格百分位（與 RS 指數頁同一種算法）
+    gains = {}
+    for sym, h in histories.items():
+        closes = [float(x[1]) for x in h if x and len(x) >= 2 and x[1] is not None]
+        if len(closes) > rules["l_days"] and closes[-rules["l_days"] - 1] > 0:
+            gains[sym] = (closes[-1] / closes[-rules["l_days"] - 1] - 1) * 100
+    for sym, score in (_percentile_scores(gains) if gains else {}).items():
+        rows[sym]["rs"] = score
+        rows[sym]["ret"] = round(gains[sym], 1)
+
+    # 基本面：只給 N 或 L 至少通過的股票（N、L 都不過最多 3/5，不可能入選）。
+    funnel = []
+    for sym, r in rows.items():
+        price_checks = _us_canslim_evaluate(r, rules)
+        if price_checks["N"] or price_checks["L"]:
+            funnel.append(sym)
+    done, lock = [0], threading.Lock()
+
+    def fund(sym):
+        f = get_fundamentals(sym) or {}
+        if "eps_points" not in f:          # 舊快取沒有逐季 EPS → 只替這檔重抓一次
+            f = get_fundamentals(sym, max_age_hours=0) or {}
+        ttm, ttm_prev, ttm_yoy = _ttm_eps_growth(f.get("eps_points"))
+        with lock:
+            rows[sym].update(q_eps=f.get("eps"), q_yoy=f.get("eps_yoy"), q_label=f.get("period"),
+                             rev_yoy=f.get("rev_yoy"), ttm_eps=ttm, ttm_eps_prev=ttm_prev,
+                             ttm_yoy=ttm_yoy)
+            done[0] += 1
+            cb(done[0], len(funnel))
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        list(ex.map(fund, funnel))
+
+    pre = [s for s in funnel
+           if sum(not v for k, v in _us_canslim_evaluate(rows[s], rules).items()
+                  if k != "S") <= 1]
+    done[0] = 0
+
+    def vol(sym):
+        v = _us_avg_volume(sym, rules["s_window"])
+        with lock:
+            rows[sym]["avg_volume"] = v
+            done[0] += 1
+            cb(done[0], len(pre))
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(vol, pre))
+
+    results = []
+    for sym in pre:
+        r = rows[sym]
+        checks = _us_canslim_evaluate(r, rules)
+        passed = sum(1 for v in checks.values() if v)
+        if passed >= 4:
+            r.update(checks=checks, passed=passed,
+                     missing=[k for k, v in checks.items() if not v])
+            results.append(r)
+    results.sort(key=lambda r: (-r["passed"], -(r.get("rs") or 0), r["rank"]))
+    latest = [h[-1][0] for h in histories.values() if h]
+    return {"results": results, "market": market, "rules": rules,
+            "universe": len(universe), "volume_checked": len(pre),
+            "as_of": max(set(latest), key=latest.count) if latest else None,
+            "computed_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC")}
+
+
+def screen_canslim(force=False, status_cb=None):
+    """CAN SLIM 美股版。結果快取 6 小時；資料日期落後時自動重算。"""
+    data = None if force else _load_cache(US_CANSLIM_CACHE, US_CANSLIM_CACHE_HOURS)
+    target = _home_screen_target_date()
+    if data and target and str(data.get("as_of") or "") < str(target):
+        data = None
+    if not data:
+        data = _compute_us_canslim(status_cb=status_cb)
+        _save_cache(US_CANSLIM_CACHE, data)
+    return data
 
 
 # ---------------------------------------------------------------- 背景工作
@@ -6775,6 +7009,12 @@ def _prefetch_impl(universe_n=300, force=False):
         build_home_screen()
     except Exception:
         pass                      # 算不出來就讓首頁少一塊，不能拖垮整個預抓
+    # CAN SLIM 先算好，使用者打開頁面就不必等基本面與成交量。
+    PREFETCH_STATE["stage"] = "CAN SLIM 成長股"
+    try:
+        _save_cache(US_CANSLIM_CACHE, _compute_us_canslim())
+    except Exception:
+        pass
     PREFETCH_STATE.update(stage="完成", done=True,
                           finished_at=_utcnow().strftime("%Y-%m-%d %H:%M UTC"))
 
@@ -7795,6 +8035,46 @@ __SEO_HEAD__
   /* 行情紅綠：僅用於數字 */
   .pos { color:var(--up); font-family:var(--font-num); }
   .neg { color:var(--down); font-family:var(--font-num); }
+  /* CAN SLIM：桌機／平板 8 欄表格（儲存格兩行可換行），手機改卡片逐列。 */
+  #pcanslim > .card { max-width:min(1180px,100%); }
+  .cs-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:0 0 14px; }
+  .cs-rule { background:var(--milk); border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.6; color:var(--espresso); }
+  .cs-rule b { display:block; font:900 18px var(--font-head); color:var(--caramel-2); }
+  #canslimResult .concl { font-size:14px; font-weight:500; line-height:1.7; padding:12px 14px; }
+  #canslimResult .concl b { font-weight:800; margin-right:4px; }
+  .cs-views { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  #canslimResult .cs-views button.opt { flex:0 0 auto; padding:8px 14px; border-radius:999px; border:1.5px solid var(--grounds);
+                                        background:var(--foam); color:var(--mocha); font:700 13px var(--font-body); }
+  .cs-miss { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:12px;
+             background:var(--milk); color:var(--mocha); font-weight:700; }
+  .cs-ok { color:var(--caramel-2); font-weight:800; }
+  .cs-no { color:var(--mocha); opacity:.7; }
+  .cs-cell { display:flex; flex-direction:column; align-items:flex-end; gap:1px; line-height:1.35; font-family:var(--font-num); }
+  .cs-cell b { font:800 13px var(--font-num); white-space:nowrap; }
+  .cs-cell small { font-size:11px; color:var(--mocha); font-weight:500; white-space:normal; overflow-wrap:anywhere; }
+  .cs-cell.cs-no b { font-weight:600; }
+  .cs-exit { font-size:12px; line-height:1.5; }
+  .cs-exit.warn { color:#c0392b; font-weight:700; }
+  #canslimResult .res-wide { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  #canslimResult .res-wide table { width:100%; table-layout:auto; }
+  #canslimResult .res-wide th, #canslimResult .res-wide td { white-space:normal; vertical-align:top; padding:9px 6px; }
+  #canslimResult .res-wide th { font-size:12px; text-align:right; }
+  #canslimResult .res-wide th:first-child, #canslimResult .res-wide td:first-child { text-align:left; min-width:110px; }
+  #canslimResult .cs-stock b { display:block; font:800 14px var(--font-head); color:var(--espresso); }
+  #canslimResult .cs-stock a { color:inherit; text-decoration:none; }
+  #canslimResult .cs-stock small { display:block; font-size:11px; color:var(--mocha); }
+  #canslimResult .res-wide td.cs-exit-col { min-width:84px; }
+  .cs-card-meta { grid-column:1/-1; font-size:12px; color:var(--mocha); }
+  .cs-card-rows { grid-column:1/-1; display:flex; flex-direction:column; }
+  .cs-row { display:grid; grid-template-columns:26px auto minmax(0,1fr); gap:8px; align-items:start; padding:8px 0;
+            border-top:1px dashed color-mix(in srgb,var(--grounds) 70%,transparent); font-size:13px; }
+  .cs-row:first-child { border-top:0; }
+  .cs-row > i { font:900 15px var(--font-head); font-style:normal; color:var(--caramel-2); text-align:center; }
+  .cs-label { color:var(--mocha); white-space:nowrap; }
+  .cs-row > .cs-cell { justify-self:end; text-align:right; }
+  .cs-exit-row { padding:8px 0 2px 34px; border-top:1px dashed color-mix(in srgb,var(--grounds) 70%,transparent); font-size:13px; }
+  .cs-exit-row .cs-label { display:block; margin-bottom:2px; }
+  @media (max-width:640px){ #canslimResult .cs-views { gap:6px; } #canslimResult .cs-views .opt { flex:1 1 auto; justify-content:center; } }
   .rs-score { display:inline-flex; min-width:40px; justify-content:center; padding:3px 8px;
              border-radius:999px; background:var(--caramel); color:#fff; font-weight:800;
              font-family:var(--font-num); }
@@ -8661,6 +8941,7 @@ __SEO_HEAD__
   <a class="navitem" data-page="pstructure" href="/breakout-structure"><i>🏗️</i><b data-i18n="nav.structure">飆股結構</b><small data-i18n="nav.structure.sub">6個月～5年・U型底與杯柄</small></a>
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="p3.title">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
   <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
+  <a class="navitem" data-page="pcanslim" href="/canslim"><i>🌱</i><b data-i18n="nav.canslim">CAN SLIM</b><small data-i18n="nav.canslim.sub">歐尼爾成長股條件</small></a>
   <a class="navitem" href="/active-etfs"><i>📊</i><b><span class="q-zh">主動式 ETF 報酬</span><span class="q-en" style="display:none">Active ETF returns</span></b><small><span class="q-zh">前五名・價格走勢與持股</span><span class="q-en" style="display:none">Top five, price charts and holdings</span></small></a>
   <div class="nav-section"><span class="q-zh">教學</span><span class="q-en" style="display:none">Learn</span></div>
   <a class="navitem" data-page="pm" href="/articles"><i>📚</i><b data-i18n="pm.title">文章區</b><small data-i18n="pm.sub">美股大盤與動量交易教學</small></a>
@@ -9252,6 +9533,25 @@ __FED_POLICY_PANEL__
   </div>
 </div>
 
+<!-- ============ CAN SLIM 成長股（歐尼爾，美股版） ============ -->
+<div class="page" id="pcanslim">
+  <h2 class="ptitle" data-i18n="cs.title">CAN SLIM 成長股篩選</h2>
+  <div class="card">
+    <div style="font-size:14px;color:#666;line-height:1.85;margin-bottom:12px" data-i18n-html="cs.body">威廉・歐尼爾的 <b>CAN SLIM</b> 把領導成長股拆成幾個字母：業績在加速、股價在新高附近、大盤順風。這裡用市值前 300 大美股逐條檢查，門檻採歐尼爾原書數字，列出<b>全部通過</b>與<b>只差一項</b>的股票。I（法人持股）本版不納入。</div>
+    <div class="cs-grid">
+      <div class="cs-rule"><b>C</b><span data-i18n="cs.c">最近一季 EPS 年增 ≥ 25%</span></div>
+      <div class="cs-rule"><b>A</b><span data-i18n="cs.a">近四季 EPS 合計年增 ≥ 25%，最新一季營收年增 ≥ 20%</span></div>
+      <div class="cs-rule"><b>N</b><span data-i18n="cs.n">收盤距 52 週最高收盤 15% 以內</span></div>
+      <div class="cs-rule"><b>S</b><span data-i18n="cs.s">20 日平均成交量 ≥ 40 萬股</span></div>
+      <div class="cs-rule"><b>L</b><span data-i18n="cs.l">250 日 RS ≥ 80（市值前 300 大百分位）</span></div>
+      <div class="cs-rule"><b>M</b><span data-i18n="cs.m">納斯達克綜合指數站上 50 日均線才進場</span></div>
+    </div>
+    <div class="screen-summary" style="display:block;margin:0 0 14px" data-i18n="cs.exitRule">出場參考：收盤從近 20 日最高收盤回落 6%，或 8 日均線跌破 20 日均線。表格會標出目前已觸發的出場訊號，方便檢查手上持股。</div>
+    <button class="gobtn" id="canslimBtn" data-i18n="cs.btn">開始檢查 CAN SLIM</button>
+    <div class="status" id="canslimStatus"></div><div id="canslimResult"></div>
+  </div>
+</div>
+
 <!-- ============ 文章區 ============ -->
 <div class="page" id="pm">
   <h2 class="ptitle" data-i18n="pm.title">文章區</h2>
@@ -9345,6 +9645,7 @@ const I18N = { en: {
   "nav.pro": "Upgrade to Pro", "nav.pro.sub": "New highs · RS ranking",
   "nav.proHigh": "New Highs", "nav.proHigh.sub": "Recent breakout leaders",
   "nav.proRs": "RS Ranking", "nav.proRs.sub": "Market relative-strength percentile",
+  "nav.canslim": "CAN SLIM", "nav.canslim.sub": "O'Neil's growth-stock rules",
   "pm.title": "Articles", "pm.sub": "US market and momentum guides",
   "pm.head": "US Market · Beginner Guides",
   "pm.note": "Free to read. Start with the market environment behind this screener.",
@@ -9451,6 +9752,16 @@ const I18N = { en: {
   "pro.nh1": "Last day", "pro.nh3": "Last 3 days", "pro.nh5": "Last 5 days",
   "pro.nhBtn": "Screen new highs",
   "rs.title": "RS relative-strength ranking",
+  "cs.title": "CAN SLIM Growth-Stock Screen",
+  "cs.body": "William O'Neil's <b>CAN SLIM</b> breaks a leading growth stock into letters: accelerating earnings, price near new highs and a supportive market. This page checks every top-300 US stock rule by rule using O'Neil's original thresholds and lists the names that <b>pass all</b> or <b>miss only one</b>. I (institutional sponsorship) is not included.",
+  "cs.c": "Latest quarterly EPS up ≥ 25% year over year",
+  "cs.a": "Trailing-four-quarter EPS up ≥ 25% and latest quarterly revenue up ≥ 20%",
+  "cs.n": "Close within 15% of the 52-week high close",
+  "cs.s": "20-day average volume ≥ 400,000 shares",
+  "cs.l": "250-day RS ≥ 80 (percentile within the top 300)",
+  "cs.m": "Only buy when the Nasdaq Composite is above its 50-day MA",
+  "cs.exitRule": "Exit reference: close falls 6% below the highest close of the last 20 sessions, or the 8-day MA drops below the 20-day MA. The table flags exit signals that are active now, so you can check stocks you already hold.",
+  "cs.btn": "Run CAN SLIM check",
   "rs.body": "<b>RS is not RSI.</b> It compares price gains among the top 300 US stocks over the selected period and converts them to a 1–99 market percentile. RS 90 means the stock outperformed roughly 90% of calculable peers. This is Stock Coffee's price percentile, not IBD's proprietary RS Rating.",
   "rs.period": "Comparison period", "rs.p20": "20 days (short term)",
   "rs.p60": "60 days (swing)", "rs.p120": "120 days (intermediate)",
@@ -11120,6 +11431,67 @@ function sortProRs(value){
   filterProRs($("#proRsResult [data-rs-sector]")?.value||"");
 }
 if($("#proHighBtn")) $("#proHighBtn").onclick=()=>{ $("#proHighResult").innerHTML=""; runProJob("/api/pro/new-high",{days:Number(val("proHighDays")||1)},$("#proHighBtn"),$("#proHighStatus"),renderProHigh); };
+/* ---- CAN SLIM：伺服器回傳全部通過（5/5）與只差一項（4/5）的股票 ---- */
+let lastCanslim=null, canslimView="pass";
+function runCanslim(force){
+  $("#canslimResult").innerHTML="";
+  runProJob("/api/canslim",{force:!!force},$("#canslimBtn"),$("#canslimStatus"),j=>{lastCanslim=j;renderCanslim();});
+}
+function canslimNum(v,suffix){return (v===null||v===undefined)?"—":`${v>0&&suffix==="%"?"+":""}${v}${suffix||""}`;}
+function canslimExit(s){
+  const en=LANG==="en",out=[];
+  if(s.exit_trail)out.push(en?`Down ${s.drawdown}% from 20-day high`:`距 20 日高點 ${s.drawdown}%`);
+  if(s.exit_ma)out.push(en?"8MA below 20MA":"8MA 在 20MA 之下");
+  return out.length?`<span class="cs-exit warn">${en?"Exit signal: ":"出場訊號："}${out.join(en?"; ":"、")}</span>`
+    :`<span class="cs-exit">${en?"No exit signal":"未觸發出場"}</span>`;
+}
+function canslimVol(v){
+  if(v===null||v===undefined)return "—";
+  return LANG==="en"?(v>=1e6?`${(v/1e6).toFixed(1)}M`:`${Math.round(v/1e3)}K`):(v>=1e8?`${(v/1e8).toFixed(2)} 億`:`${Math.round(v/1e4).toLocaleString()} 萬`);
+}
+function renderCanslim(){
+  const j=lastCanslim;if(!j)return;
+  const en=LANG==="en",m=j.market||{},rules=j.rules||{},rows=j.results||[];
+  const pass=rows.filter(r=>r.passed===5),near=rows.filter(r=>r.passed===4),list=canslimView==="near"?near:pass;
+  $("#canslimStatus").innerHTML=(en
+    ?`Checked the top ${j.universe}: <span class="count">${pass.length}</span> pass all five stock rules, <span class="count">${near.length}</span> miss one.`
+    :`檢查市值前 ${j.universe} 大：<span class="count">${pass.length}</span> 檔個股條件全部通過，<span class="count">${near.length}</span> 檔只差一項。`)
+    +`<div class="status" style="margin-top:4px;color:#888;font-size:12px">${en?"Closing data as of ":"收盤資料日期："}${j.as_of||"—"}</div>`;
+  const mText=m.ok===null||m.ok===undefined?(en?"Nasdaq data unavailable":"納斯達克指數資料不足")
+    :(en?`Nasdaq Composite ${Number(m.close).toLocaleString()} vs ${rules.m_ma}MA ${Number(m.ma).toLocaleString()} (${m.gap>0?"+":""}${m.gap}%)`
+        :`納斯達克綜合指數 ${Number(m.close).toLocaleString()}，${rules.m_ma}MA ${Number(m.ma).toLocaleString()}（${m.gap>0?"+":""}${m.gap}%）`);
+  const banner=m.ok?`<div class="concl blue"><b>M ✓</b> ${en?"Market filter passes. ":"大盤濾網通過。"}${mText}</div>`
+    :`<div class="concl gray"><b>M ✕</b> ${en?"Market filter fails: O'Neil would hold off on new buys even if stocks pass. ":"大盤濾網未通過：依歐尼爾原則，即使個股符合也先不進場。"}${mText}</div>`;
+  const views=`<div class="cs-views"><label class="opt" style="margin:0"><input type="radio" name="canslimView" value="pass" ${canslimView==="pass"?"checked":""} onchange="canslimView='pass';renderCanslim()"><span>${en?`All passed (${pass.length})`:`全部通過（${pass.length}）`}</span></label>`
+    +`<label class="opt" style="margin:0"><input type="radio" name="canslimView" value="near" ${canslimView==="near"?"checked":""} onchange="canslimView='near';renderCanslim()"><span>${en?`Missing one (${near.length})`:`只差一項（${near.length}）`}</span></label>`
+    +`<button class="opt" type="button" style="margin:0;cursor:pointer" onclick="runCanslim(true)">${en?"Recalculate":"重新計算"}</button></div>`;
+  if(!list.length){$("#canslimResult").innerHTML=banner+views+`<div class="concl gray">${en?"No stock matches this view right now.":"目前沒有股票符合這個檢視。"}</div>`;return;}
+  const cell=(ok,main,sub)=>`<div class="cs-cell ${ok?"cs-ok":"cs-no"}"><b>${ok?"✓":"✕"} ${main}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+  const cells=s=>{const c=s.checks||{};return{
+    C:cell(c.C,canslimNum(s.q_yoy,"%"),s.q_label||""),
+    A:cell(c.A,`EPS ${canslimNum(s.ttm_yoy,"%")}`,`${en?"Rev":"營收"} ${canslimNum(s.rev_yoy,"%")}`),
+    N:cell(c.N,canslimNum(s.from_high,"%"),en?"from 52w high":"距 52 週高點"),
+    S:cell(c.S,canslimVol(s.avg_volume),en?"shares/day":"股／日"),
+    L:cell(c.L,s.rs==null?"—":`RS ${s.rs}`,s.ret==null?"":`${en?"250d":"250 日"} ${canslimNum(s.ret,"%")}`)}};
+  const miss=s=>(s.missing&&s.missing.length)?`<span class="cs-miss">${en?"Missing":"缺"} ${s.missing.join("")}</span>`:"";
+  const labels=en?{C:"Quarterly EPS YoY",A:"TTM EPS · revenue",N:"From 52-week high",S:"20-day avg volume",L:"250-day RS"}
+    :{C:"單季 EPS 年增",A:"近四季 EPS・營收",N:"距 52 週高點",S:"20 日均量",L:"250 日 RS"};
+  let trs="",cards="";
+  list.forEach(s=>{const c=cells(s),name=coName(s),sector=coSector(s),href=`/stock?code=${encodeURIComponent(s.symbol)}`;
+    const stock=`<div class="cs-stock"><b><a href="${href}">${s.symbol} ${name}</a></b><small>#${s.rank} · ${sector}</small>${miss(s)}</div>`;
+    trs+=`<tr><td>${stock}</td><td>${s.close}</td><td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}</td></tr>`;
+    cards+=`<details class="scard"><summary><span class="sc-l"><b>${s.symbol}</b> ${name}${miss(s)}</span><span class="sc-r">${s.passed}/5</span></summary><div class="scard-body">`
+      +`<div class="cs-card-meta">#${s.rank} · ${sector} · ${t("th.close","收盤")} ${s.close}</div><div class="cs-card-rows">`
+      +["C","A","N","S","L"].map(k=>`<div class="cs-row"><i>${k}</i><span class="cs-label">${labels[k]}</span>${c[k]}</div>`).join("")
+      +`<div class="cs-exit-row"><span class="cs-label">${en?"Exit check":"出場檢查"}</span>${canslimExit(s)}</div></div>`
+      +`<a href="${href}" style="grid-column:1/-1;font-size:12px;color:var(--caramel-2);font-weight:700">${en?"Open stock page →":"看個股頁 →"}</a></div></details>`;});
+  const head=`<table><thead><tr><th>${en?"Stock":"股票"}</th><th>${t("th.close","收盤")}</th><th title="${labels.C}">C</th><th title="${labels.A}">A</th><th title="${labels.N}">N</th><th title="${labels.S}">S</th><th title="${labels.L}">L</th><th>${en?"Exit check":"出場檢查"}</th></tr></thead><tbody>`;
+  $("#canslimResult").innerHTML=banner+views+`<div class="res-wide">${head}${trs}</tbody></table></div><div class="res-cards">${cards}</div>`
+    +`<div style="font-size:12px;color:#999;line-height:1.7;margin-top:10px">${en
+      ?"EPS and revenue come from Nasdaq's quarterly table. Nasdaq lists only three fiscal years side by side, so A compares the last four reported quarters with the four before them instead of a 3-year annual CAGR. A non-positive base cannot produce a growth rate. This is a rule check, not a buy list or a forecast."
+      :"EPS 與營收取自 Nasdaq 季報表。它只並列三個會計年度，算不出三年年度複合成長，所以 A 改用「近四季合計 vs 前四季合計」。基期為負或零無法算成長率。這是條件檢查，不是買進清單，也不預測未來。"}</div>`;
+}
+if($("#canslimBtn")) $("#canslimBtn").onclick=()=>runCanslim(false);
 if($("#proRsBtn")) $("#proRsBtn").onclick=()=>{ $("#proRsResult").innerHTML=""; runProJob("/api/pro/rs",{period:Number(val("proRsPeriod")||60),threshold:Number(val("proRsThreshold")||90),structure_history:!!($("#structureHistoryRs")&&$("#structureHistoryRs").checked)},$("#proRsBtn"),$("#proRsStatus"),renderProRs); };
 
 /* ---- 我的績效：時間加權報酬率（TWR）---- */
@@ -12111,7 +12483,8 @@ if (START_PAGE && $("#" + START_PAGE)){
 const activeTab = START_PAGE === "home" ? "market"
                 : (START_PAGE === "p1" || START_PAGE === "pind"
                    || START_PAGE === "pstructure" || START_PAGE === "p3"
-                   || START_PAGE === "p5" || START_PAGE === "p9") ? "screen"
+                   || START_PAGE === "p5" || START_PAGE === "p9"
+                   || START_PAGE === "pcanslim") ? "screen"
                 : START_PAGE === "psearch" ? "search" : "more";
 document.querySelectorAll(".app-tab").forEach(el =>
   el.classList.toggle("active", el.dataset.tab === activeTab));
@@ -12119,6 +12492,7 @@ if (START_PAGE === "p7") buildTwTable();
 if (START_PAGE === "pmac") loadMacro();
 if (START_PAGE === "pgrow") loadGrowth();
 if (START_PAGE === "pind") loadIndustries();
+if (START_PAGE === "pcanslim" && typeof runCanslim === "function") runCanslim(false);
 if (START_PAGE === "pstructure") loadBreakoutStructureScreen();
 if (START_PAGE === "psearch"){initStockLookup();initPrivateCoverageEntry()}
 initDesktopStockSearch();
@@ -12322,6 +12696,16 @@ PAGE_ROUTES = {
                "Project the 50-, 100- and 150-day moving averages for the Nasdaq Composite or any "
                "top-300 US stock under a flat-price assumption, plus month-3 through month-9 cumulative "
                "150MA-breakdown probabilities from ten years of first-pullback events in the Nasdaq Composite."),
+    },
+    "canslim": {
+        "page": "pcanslim", "index": True,
+        "zh": ("CAN SLIM 成長股篩選｜歐尼爾條件美股版",
+               "用威廉・歐尼爾的 CAN SLIM 逐條檢查市值前 300 大美股：季度與近四季 EPS 成長、營收、"
+               "接近 52 週新高、成交量、RS 與納斯達克均線濾網，並附出場訊號檢查。"),
+        "en": ("CAN SLIM Growth-Stock Screen｜O'Neil's Rules for US Stocks",
+               "Check the top 300 US stocks against William O'Neil's CAN SLIM rules: quarterly and "
+               "trailing EPS growth, revenue, proximity to 52-week highs, volume, RS and a Nasdaq "
+               "trend filter, plus an exit-signal check."),
     },
     "pro/rs": {
         "page": "p9", "index": False,
@@ -12656,6 +13040,7 @@ ARTICLE_TOOL_LABELS = {
     "/twr": ("我的績效", "TWR calculator"),
     "/growth": ("長期成長股", "Growth list"),
     "/pro/rs": ("RS 指數", "RS ranking"),
+    "/canslim": ("CAN SLIM", "CAN SLIM"),
 }
 
 
@@ -15317,6 +15702,14 @@ def api_pro_rs():
     return jsonify(job=start_job(screen_pro_rs, {
         "period": period, "threshold": threshold,
         "structure_history": bool(p.get("structure_history"))}))
+
+
+@app.route("/api/canslim", methods=["POST"])
+def api_canslim():
+    if not _valid_app_token(request.headers.get("X-App-Token")):
+        return jsonify(error="連線憑證已過期，請重新整理頁面"), 403
+    p = request.get_json(silent=True) or {}
+    return jsonify(job=start_job(screen_canslim, {"force": bool(p.get("force"))}))
 
 
 @app.route("/api/growth")
