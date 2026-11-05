@@ -3618,7 +3618,7 @@ def screen_pro_new_high(days=1, status_cb=None):
 #    基本面只替 N 或 L 至少通過的股票讀（多半命中每日預抓的快取）；
 #    成交量要逐檔打 Nasdaq，只替「C／A／N／L 最多差一項」的候選股抓。
 
-US_CANSLIM_CACHE = "canslim_us_v1.json"
+US_CANSLIM_CACHE = "canslim_us_v2.json"   # v2: 結果附走勢圖
 US_CANSLIM_CACHE_HOURS = 6
 US_CANSLIM_RULES = {
     "c_eps_q_yoy": 25.0,
@@ -3657,34 +3657,57 @@ def _ttm_eps_growth(points):
     return round(ttm, 2), round(prev, 2), _yoy(ttm, prev)
 
 
-def _us_avg_volume(symbol, window=20):
-    """近 window 個交易日平均成交量（股）。逐檔快取 24 小時；抓不到回 None。"""
-    key = "canslim_vol_%s.json" % symbol.upper()
-    cached = _load_cache(key, 24)
-    if cached is not None:
-        return cached.get("avg")
-    avg = None
+US_VOLUME_SESSIONS = 140
+
+
+def us_volume_history(symbol, max_age_hours=24, fetch=True):
+    """單檔近 ~140 個交易日成交量 ``{YYYY-MM-DD: 股數}``，逐檔快取 24 小時。
+
+    hist 快取只存收盤價（很多地方用 ``for d, c in h`` 解包，不能多塞一欄），
+    所以成交量另存 ``vol_{SYM}.json``。``fetch=False`` 只讀檔（個股頁用）。
+    抓不到時回舊檔，不寫空快取。
+    """
+    key = "vol_%s.json" % symbol.upper()
+    cached = _load_cache(key, max_age_hours if fetch else None)
+    if cached is not None or not fetch:
+        return cached or {}
+    out = {}
     try:
         to = _utcnow()
-        frm = to - timedelta(days=int(window * 2.2) + 10)
+        frm = to - timedelta(days=int(US_VOLUME_SESSIONS * 1.5))
         j = _get(NASDAQ_HIST.format(sym=symbol.upper(), frm=frm.strftime("%Y-%m-%d"),
                                     to=to.strftime("%Y-%m-%d")), timeout=30, tries=2).json()
         raw = ((((j or {}).get("data") or {}).get("tradesTable") or {}).get("rows")) or []
-        rows = []
         for r in raw:
             d, v = (r.get("date") or "").strip(), _num(r.get("volume"))
-            if d and v is not None:
+            if not d or v is None:
+                continue
+            try:
                 mm, dd, yy = d.split("/")
-                rows.append(("%s-%s-%s" % (yy, mm, dd), v))
-        rows.sort()
-        vols = [v for _d, v in rows][-window:]
-        if len(vols) >= window:
-            avg = round(sum(vols) / len(vols))
+            except ValueError:
+                continue
+            out["%s-%s-%s" % (yy, mm, dd)] = int(v)
     except Exception:
-        avg = None
-    if avg is not None:
-        _save_cache(key, {"avg": avg})
-    return avg
+        out = {}
+    if out:
+        out = {k: out[k] for k in sorted(out)[-US_VOLUME_SESSIONS:]}
+        _save_cache(key, out)
+        return out
+    return _load_cache(key, None) or {}
+
+
+def load_volume_histories(symbols, workers=4):
+    """預抓用：逐檔補成交量（多半命中 24 小時快取）。"""
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        list(ex.map(lambda sym: us_volume_history(sym), symbols))
+
+
+def _us_avg_volume(symbol, window=20):
+    """近 window 個交易日平均成交量（股）；資料不足回 None。"""
+    vols = [v for _d, v in sorted((us_volume_history(symbol) or {}).items()) if v]
+    if len(vols) < window:
+        return None
+    return round(sum(vols[-window:]) / window)
 
 
 def _us_canslim_price(hist, rules=US_CANSLIM_RULES):
@@ -3812,6 +3835,11 @@ def _compute_us_canslim(status_cb=None):
                      missing=[k for k, v in checks.items() if not v])
             results.append(r)
     results.sort(key=lambda r: (-r["passed"], -(r.get("rs") or 0), r["rank"]))
+    # 走勢圖：近 130 個交易日收盤 ＋ 成交量（候選股的成交量剛才已抓好，這裡只讀檔）。
+    for r in results:
+        vol = us_volume_history(r["symbol"], fetch=False)
+        r["chart"] = [[str(d)[:10], round(float(c), 2), vol.get(str(d)[:10])]
+                      for d, c in (histories.get(r["symbol"]) or [])[-130:]]
     latest = [h[-1][0] for h in histories.values() if h]
     return {"results": results, "market": market, "rules": rules,
             "universe": len(universe), "volume_checked": len(pre),
@@ -6992,6 +7020,12 @@ def _prefetch_impl(universe_n=300, force=False):
     def cb2(i, total):
         PREFETCH_STATE["stage"] = "讀取基本面資料 %d / %d" % (i, total)
     load_fundamentals(syms, status_cb=cb2, force=force)   # 預抓時不算本益比，篩選時才用當下價格重算
+    # 個股頁走勢圖與 CAN SLIM 的 S 都讀 vol_*.json；使用者請求期間不連網。
+    PREFETCH_STATE["stage"] = "讀取成交量"
+    try:
+        load_volume_histories(syms)
+    except Exception:
+        pass
     # ⚠️ 市場階段要用的兩份資料，都在這裡算好存檔 —— 首頁只讀快取、絕不自己算
     PREFETCH_STATE["stage"] = "計算市場寬度"
     try:
@@ -7341,6 +7375,100 @@ def _daily_updater_inner():
             SCHED_STATE["next_run"] = "計算失敗，60 秒後重試"
             _beat()
             time.sleep(60)
+
+
+
+# ---------------------------------------------------------------- 股價走勢圖（共用）
+#
+# 美股主站（CAN SLIM）與獨立的個股頁共用同一份走勢圖程式。
+# rows 每列 [日期, 收盤, 成交量(股)|null]；收盤折線在上、成交量柱在下。
+# 繪圖與滑鼠判讀共用 usChartGeo，座標才不會錯位（同台股 stockChartGeo）。
+# ⚠️ 這段會被插進 Jinja 模板（主站 PAGE）與 % 格式化字串之外的個股頁，
+#    不可以出現大括號加井號或百分比格式符號的組合。
+US_PRICE_CHART_CSS = (
+    ".us-chart{position:relative}.us-chart svg{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}"
+    ".us-chart-tip{display:none;position:absolute;z-index:6;pointer-events:none;padding:5px 9px;border-radius:9px;"
+    "background:var(--espresso);color:var(--foam);box-shadow:0 6px 16px rgba(31,42,34,.22);white-space:nowrap;"
+    "line-height:1.25;text-align:center}"
+    ".us-chart-tip b{display:block;font:700 14px ui-monospace,monospace}"
+    ".us-chart-tip small{display:block;font:500 10.5px ui-monospace,monospace;opacity:.8}"
+    ".us-chart-tip small.vol{font-weight:700;opacity:.95;margin:1px 0}"
+    ".us-chart-read{min-height:20px;margin-top:6px;font:700 12px ui-monospace,monospace;color:var(--mocha)}"
+)
+
+US_PRICE_CHART_JS = r"""
+function usChartEn(){return typeof LANG!=="undefined"&&LANG==="en";}
+function usChartGeo(rows){
+  const hasVol=rows.some(r=>r[2]!=null&&Number(r[2])>0);
+  const W=560,L=46,R=8,T=10,B=22,VH=hasVol?46:0,GAP=hasVol?8:0,H=190+VH+GAP;
+  const vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
+  const priceBottom=H-B-VH-GAP,volTop=H-B-VH,volMax=Math.max(1,...rows.map(r=>Number(r[2])||0));
+  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(priceBottom-T);
+  return {W,H,L,R,T,B,VH,hasVol,lo,hi,priceBottom,volTop,volMax,x,y};
+}
+function usFmtVol(v){
+  if(v==null)return "";
+  v=Number(v);
+  if(usChartEn())return "Volume "+(v>=1e6?(v/1e6).toFixed(1)+"M":Math.round(v/1e3)+"K")+" shares";
+  return "成交量 "+(v>=1e8?(v/1e8).toFixed(2)+" 億股":Math.round(v/1e4).toLocaleString()+" 萬股");
+}
+function usPriceChart(rows){
+  if(!rows||rows.length<2)return "";
+  const g=usChartGeo(rows),{W,H,L,R,T,B,lo,hi,x,y}=g,en=usChartEn();
+  const pts=rows.map((r,i)=>x(i).toFixed(1)+","+y(r[1]).toFixed(1)).join(" ");
+  let vol="";
+  if(g.hasVol){
+    const bw=Math.max(1,(W-L-R)/rows.length*.7);
+    vol=rows.map((r,i)=>{const v=Number(r[2])||0;if(!v)return "";const h=v/g.volMax*g.VH,up=i>0&&Number(r[1])>=Number(rows[i-1][1]);
+      return '<rect x="'+(x(i)-bw/2).toFixed(1)+'" y="'+(g.volTop+g.VH-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+(up?"#278153":"#c84335")+'" opacity=".45"/>';}).join("")
+      +'<text x="'+(L-5)+'" y="'+(g.volTop+8)+'" text-anchor="end" font-size="9" fill="#888">'+(en?"Vol":"量")+'</text>';
+  }
+  const base=g.hasVol?g.volTop+g.VH:H-B;
+  return '<svg class="us-chart-svg" viewBox="0 0 '+W+' '+H+'" aria-label="'+(en?"Close and volume":"收盤走勢與成交量")+'">'
+    +'<text x="'+(L-5)+'" y="15" text-anchor="end" font-size="9" fill="#888">'+hi.toFixed(hi<100?2:0)+'</text>'
+    +'<text x="'+(L-5)+'" y="'+g.priceBottom+'" text-anchor="end" font-size="9" fill="#888">'+lo.toFixed(lo<100?2:0)+'</text>'
+    +'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+base+'" y2="'+base+'" stroke="#d9c9b3"/>'+vol
+    +'<polyline points="'+pts+'" fill="none" stroke="var(--caramel-2)" stroke-width="2"/>'
+    +'<line class="us-chart-guide" x1="0" x2="0" y1="'+T+'" y2="'+base+'" stroke="var(--mocha)" stroke-dasharray="3 3" opacity="0"/>'
+    +'<circle class="us-chart-dot" cx="0" cy="0" r="4" fill="var(--caramel-2)" stroke="#fff" stroke-width="2" opacity="0"/>'
+    +'<text x="'+L+'" y="'+(H-5)+'" font-size="9" fill="#888">'+rows[0][0]+'</text>'
+    +'<text x="'+(W-R)+'" y="'+(H-5)+'" text-anchor="end" font-size="9" fill="#888">'+rows[rows.length-1][0]+'</text></svg>'
+    +'<div class="us-chart-read">'+(en?"Hover or tap the chart to see date, close and volume.":"滑鼠移到圖上（手機點一下）即可在旁邊看到收盤價與成交量。")+'</div>';
+}
+function usInitChartHover(svg,rows){
+  if(!svg||!rows||rows.length<2||svg.dataset.hoverReady==="1")return;
+  svg.dataset.hoverReady="1";
+  const g=usChartGeo(rows),{W,L,R,x,y}=g;
+  const guide=svg.querySelector(".us-chart-guide"),dot=svg.querySelector(".us-chart-dot");
+  const show=clientX=>{
+    const rect=svg.getBoundingClientRect();
+    let i=Math.round(((clientX-rect.left)/Math.max(1,rect.width)*W-L)/Math.max(1,W-L-R)*(rows.length-1));
+    i=Math.max(0,Math.min(rows.length-1,i));
+    const price=Number(rows[i][1]),xx=x(i),yy=y(price);
+    guide.setAttribute("x1",xx);guide.setAttribute("x2",xx);guide.setAttribute("opacity",".55");
+    dot.setAttribute("cx",xx);dot.setAttribute("cy",yy);dot.setAttribute("opacity","1");
+    const host=svg.parentElement,m=svg.getScreenCTM();if(!host||!m)return;
+    let tip=host.querySelector(".us-chart-tip");
+    if(!tip){tip=document.createElement("div");tip.className="us-chart-tip";host.appendChild(tip);}
+    const vol=usFmtVol(rows[i][2]);
+    tip.innerHTML="<b>"+price.toLocaleString()+"</b>"+(vol?'<small class="vol">'+vol+"</small>":"")+"<small>"+rows[i][0]+"</small>";
+    const hr=host.getBoundingClientRect(),px=m.a*xx+m.c*yy+m.e-hr.left,py=m.b*xx+m.d*yy+m.f-hr.top;
+    tip.style.display="block";
+    const tw=tip.offsetWidth,th=tip.offsetHeight;let left=px+12,top=py-th-10;
+    if(left+tw>hr.width-4)left=px-tw-12;if(top<4)top=py+12;
+    tip.style.left=Math.max(4,left)+"px";tip.style.top=top+"px";
+  };
+  const hide=()=>{guide.setAttribute("opacity","0");dot.setAttribute("opacity","0");const tip=svg.parentElement&&svg.parentElement.querySelector(".us-chart-tip");if(tip)tip.style.display="none";};
+  svg.addEventListener("pointermove",e=>show(e.clientX));
+  svg.addEventListener("pointerdown",e=>{e.preventDefault();show(e.clientX);});
+  svg.addEventListener("mouseleave",hide);
+}
+function usDrawChart(box,rows){
+  if(!box||box.dataset.drawn==="1"||!rows||rows.length<2)return;
+  box.dataset.drawn="1";box.innerHTML=usPriceChart(rows);
+  usInitChartHover(box.querySelector("svg"),rows);
+}
+"""
 
 
 PAGE = r"""<!DOCTYPE html>
@@ -8035,7 +8163,13 @@ __SEO_HEAD__
   /* 行情紅綠：僅用於數字 */
   .pos { color:var(--up); font-family:var(--font-num); }
   .neg { color:var(--down); font-family:var(--font-num); }
+  /* __US_PRICE_CHART_CSS__ */
   /* CAN SLIM：桌機／平板 8 欄表格（儲存格兩行可換行），手機改卡片逐列。 */
+  .cs-chart-btn { display:inline-block; margin-top:5px; padding:2px 10px; border-radius:999px; border:1.5px solid var(--grounds);
+                  background:var(--foam); color:var(--caramel-2); font:700 12px var(--font-body); cursor:pointer; }
+  .cs-chart-btn.on { background:var(--caramel-2); border-color:var(--caramel-2); color:var(--foam); }
+  #canslimResult tr.cs-chart-row td { padding:6px 10px 14px; background:color-mix(in srgb,var(--milk) 45%,transparent); text-align:left; }
+  .cs-chart { grid-column:1/-1; margin:4px 0 6px; max-width:760px; }
   #pcanslim > .card { max-width:min(1180px,100%); }
   .cs-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:0 0 14px; }
   .cs-rule { background:var(--milk); border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.6; color:var(--espresso); }
@@ -11431,6 +11565,7 @@ function sortProRs(value){
   filterProRs($("#proRsResult [data-rs-sector]")?.value||"");
 }
 if($("#proHighBtn")) $("#proHighBtn").onclick=()=>{ $("#proHighResult").innerHTML=""; runProJob("/api/pro/new-high",{days:Number(val("proHighDays")||1)},$("#proHighBtn"),$("#proHighStatus"),renderProHigh); };
+/* __US_PRICE_CHART_JS__ */
 /* ---- CAN SLIM：伺服器回傳全部通過（5/5）與只差一項（4/5）的股票 ---- */
 let lastCanslim=null, canslimView="pass";
 function runCanslim(force){
@@ -11477,11 +11612,13 @@ function renderCanslim(){
   const labels=en?{C:"Quarterly EPS YoY",A:"TTM EPS · revenue",N:"From 52-week high",S:"20-day avg volume",L:"250-day RS"}
     :{C:"單季 EPS 年增",A:"近四季 EPS・營收",N:"距 52 週高點",S:"20 日均量",L:"250 日 RS"};
   let trs="",cards="";
-  list.forEach(s=>{const c=cells(s),name=coName(s),sector=coSector(s),href=`/stock?code=${encodeURIComponent(s.symbol)}`;
-    const stock=`<div class="cs-stock"><b><a href="${href}">${s.symbol} ${name}</a></b><small>#${s.rank} · ${sector}</small>${miss(s)}</div>`;
-    trs+=`<tr><td>${stock}</td><td>${s.close}</td><td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}</td></tr>`;
-    cards+=`<details class="scard"><summary><span class="sc-l"><b>${s.symbol}</b> ${name}${miss(s)}</span><span class="sc-r">${s.passed}/5</span></summary><div class="scard-body">`
-      +`<div class="cs-card-meta">#${s.rank} · ${sector} · ${t("th.close","收盤")} ${s.close}</div><div class="cs-card-rows">`
+  list.forEach((s,i)=>{const c=cells(s),name=coName(s),sector=coSector(s),href=`/stock?code=${encodeURIComponent(s.symbol)}`;
+    const btn=(s.chart||[]).length>1?`<button type="button" class="cs-chart-btn" data-cs-chart="${i}" aria-expanded="false">${en?"Chart":"走勢"}</button>`:"";
+    const stock=`<div class="cs-stock"><b><a href="${href}">${s.symbol} ${name}</a></b><small>#${s.rank} · ${sector}</small>${miss(s)}${btn}</div>`;
+    trs+=`<tr data-cs-row="${i}"><td>${stock}</td><td>${s.close}</td><td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}</td></tr>`;
+    cards+=`<details class="scard" data-cs-card="${i}"><summary><span class="sc-l"><b>${s.symbol}</b> ${name}${miss(s)}</span><span class="sc-r">${s.passed}/5</span></summary><div class="scard-body">`
+      +`<div class="cs-card-meta">#${s.rank} · ${sector} · ${t("th.close","收盤")} ${s.close}</div>`
+      +`<div class="us-chart cs-chart" data-cs-chart-box="${i}"></div><div class="cs-card-rows">`
       +["C","A","N","S","L"].map(k=>`<div class="cs-row"><i>${k}</i><span class="cs-label">${labels[k]}</span>${c[k]}</div>`).join("")
       +`<div class="cs-exit-row"><span class="cs-label">${en?"Exit check":"出場檢查"}</span>${canslimExit(s)}</div></div>`
       +`<a href="${href}" style="grid-column:1/-1;font-size:12px;color:var(--caramel-2);font-weight:700">${en?"Open stock page →":"看個股頁 →"}</a></div></details>`;});
@@ -11490,6 +11627,16 @@ function renderCanslim(){
     +`<div style="font-size:12px;color:#999;line-height:1.7;margin-top:10px">${en
       ?"EPS and revenue come from Nasdaq's quarterly table. Nasdaq lists only three fiscal years side by side, so A compares the last four reported quarters with the four before them instead of a 3-year annual CAGR. A non-positive base cannot produce a growth rate. This is a rule check, not a buy list or a forecast."
       :"EPS 與營收取自 Nasdaq 季報表。它只並列三個會計年度，算不出三年年度複合成長，所以 A 改用「近四季合計 vs 前四季合計」。基期為負或零無法算成長率。這是條件檢查，不是買進清單，也不預測未來。"}</div>`;
+  const root=$("#canslimResult");
+  /* 走勢圖：桌機按「走勢」在該列下方展開；手機打開卡片時才畫。 */
+  root.querySelectorAll("[data-cs-chart]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.csChart),tr=root.querySelector(`tr[data-cs-row="${i}"]`),next=tr&&tr.nextElementSibling;
+    if(next&&next.classList.contains("cs-chart-row")){next.remove();b.classList.remove("on");b.setAttribute("aria-expanded","false");return;}
+    const row=document.createElement("tr");row.className="cs-chart-row";
+    row.innerHTML='<td colspan="8"><div class="us-chart cs-chart"></div></td>';tr.after(row);
+    usDrawChart(row.querySelector(".cs-chart"),list[i].chart);b.classList.add("on");b.setAttribute("aria-expanded","true");});
+  root.querySelectorAll("details[data-cs-card]").forEach(d=>d.addEventListener("toggle",()=>{
+    if(d.open)usDrawChart(d.querySelector("[data-cs-chart-box]"),list[Number(d.dataset.csCard)].chart);}));
 }
 if($("#canslimBtn")) $("#canslimBtn").onclick=()=>runCanslim(false);
 if($("#proRsBtn")) $("#proRsBtn").onclick=()=>{ $("#proRsResult").innerHTML=""; runProJob("/api/pro/rs",{period:Number(val("proRsPeriod")||60),threshold:Number(val("proRsThreshold")||90),structure_history:!!($("#structureHistoryRs")&&$("#structureHistoryRs").checked)},$("#proRsBtn"),$("#proRsStatus"),renderProRs); };
@@ -12509,6 +12656,9 @@ applyLang();
 </body>
 </html>
 """
+# 共用走勢圖程式碼只維護一份（見 US_PRICE_CHART_JS）。
+PAGE = (PAGE.replace("/* __US_PRICE_CHART_CSS__ */", US_PRICE_CHART_CSS, 1)
+            .replace("/* __US_PRICE_CHART_JS__ */", US_PRICE_CHART_JS, 1))
 
 
 # ---------------------------------------------------------------- Flask
@@ -14641,11 +14791,29 @@ try{const cfg=await (await fetch('/api/account/config',{cache:'no-store'})).json
         html_escape(fmt(ma50)), html_escape(fmt(ma150)),
         html_escape((fmt(fund.get("eps_yoy")) + "%") if fund.get("eps_yoy") is not None else "—"),
         quarterly_html, html_escape(symbol, quote=True))
-    html = html.replace("__STOCK_OUTLOOK__", outlook_html)
+    # 近半年收盤走勢與成交量（只讀 hist_／vol_ 快取，不連網）
+    vol = us_volume_history(symbol, fetch=False)
+    chart_rows = [[str(row[0])[:10], round(float(row[1]), 2), vol.get(str(row[0])[:10])]
+                  for row in hist[-130:] if len(row) > 1 and num(row[1]) is not None]
+    chart_html = ""
+    if len(chart_rows) > 1:
+        chart_html = ("<section class='panel'><h2>近半年收盤走勢與成交量</h2>"
+                      "<div class='us-chart' id='usStockChart' data-rows='%s'></div></section>"
+                      % html_escape(json.dumps(chart_rows, separators=(",", ":")), quote=True))
+    html = html.replace("__STOCK_OUTLOOK__", chart_html + outlook_html)
+    if chart_html:
+        html = html.replace(
+            "</body></html>",
+            "<script>" + US_PRICE_CHART_JS
+            + "(function(){var box=document.getElementById('usStockChart');if(!box)return;"
+              "try{usDrawChart(box,JSON.parse(box.dataset.rows||'[]'));}catch(e){}})();"
+            + "</script></body></html>", 1)
     html = _active_etf_module().add_cafe_navigation(html, "美股", _public_base_path())
     # The shared helper also injects a green top bar. This page already has the
     # milk café bar used by the main app, so keep only the drawer.
     html = re.sub(r'<header class="cafe-topbar">.*?</header>', "", html, count=1, flags=re.S)
+    if chart_html:
+        html = html.replace("</style>", US_PRICE_CHART_CSS + "</style>", 1)
     html = html.replace(
         "</style>",
         ".cafe-drawer{z-index:120}.cafe-overlay{z-index:110}" + STOCK_PAGE_DESKTOP_CSS + "</style>",

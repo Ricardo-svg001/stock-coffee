@@ -109,6 +109,43 @@ class UsCanslimJobTests(unittest.TestCase):
                                              ["2026-03-28", 2.01]])
 
 
+class UsVolumeAndChartTests(unittest.TestCase):
+    def setUp(self):
+        self.old_cache_dir = app.CACHE_DIR
+        self.tmp = tempfile.TemporaryDirectory()
+        app.CACHE_DIR = self.tmp.name
+
+    def tearDown(self):
+        app.CACHE_DIR = self.old_cache_dir
+        self.tmp.cleanup()
+
+    def test_volume_history_parses_nasdaq_and_caches(self):
+        resp = mock.Mock()
+        resp.json.return_value = {"data": {"tradesTable": {"rows": [
+            {"date": "11/04/2026", "close": "$10", "volume": "1,234,567"},
+            {"date": "11/03/2026", "close": "$9", "volume": "N/A"}]}}}
+        with mock.patch.object(app, "_get", return_value=resp) as get:
+            self.assertEqual(app.us_volume_history("abc"), {"2026-11-04": 1234567})
+            self.assertEqual(app.us_volume_history("abc"), {"2026-11-04": 1234567})
+        self.assertEqual(get.call_count, 1)
+        self.assertEqual(app.us_volume_history("zzz", fetch=False), {})
+
+    def test_stock_page_has_hover_chart_with_volume(self):
+        app._save_cache("universe.json", [{"symbol": "ABC", "name": "Abc Inc", "sector": "Technology",
+                                           "mktcap": 100}])
+        app._save_cache("hist_ABC.json", [["2026-10-%02d" % d, 10 + d] for d in range(1, 29)])
+        app._save_cache("vol_ABC.json", {"2026-10-28": 500000})
+        with mock.patch("stock_outlook.get_outlook", return_value={}), \
+                mock.patch("stock_outlook.render_outlook", return_value=""):
+            res = app.app.test_client().get("/stock?code=ABC")
+        html = res.get_data(as_text=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("id='usStockChart'", html)
+        self.assertIn("function usInitChartHover", html)
+        self.assertIn("500000]", html.replace("&quot;", '"'))
+        self.assertIn(".us-chart-tip", html)
+
+
 class UsCanslimPageTests(unittest.TestCase):
     def test_page_is_wired(self):
         self.assertEqual(app.PAGE_ROUTES["canslim"]["page"], "pcanslim")
@@ -117,6 +154,8 @@ class UsCanslimPageTests(unittest.TestCase):
         self.assertIn("function renderCanslim", app.PAGE)
         self.assertIn('START_PAGE === "pcanslim"', app.PAGE)
         self.assertIn("cs-card-rows", app.PAGE)
+        self.assertIn("function usDrawChart", app.PAGE)
+        self.assertNotIn("__US_PRICE_CHART_JS__", app.PAGE)
         self.assertNotIn("{#", app.PAGE[app.PAGE.index("function runCanslim"):
                                          app.PAGE.index("function renderCanslim")])
 

@@ -112,3 +112,32 @@ class StockChartVolumeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FinmindVolumeFallbackTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.patch = mock.patch.object(app, "CACHE_DIR", self.tmp.name)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.tmp.cleanup()
+
+    def test_finmind_download_keeps_volume_and_stock_page_falls_back(self):
+        resp = mock.Mock()
+        resp.raise_for_status = lambda: None
+        resp.json.return_value = {"status": 200, "data": [
+            {"date": "2026-11-03", "close": 100, "Trading_Volume": 1234567},
+            {"date": "2026-11-04", "close": 101, "Trading_Volume": 2000400}]}
+        with mock.patch.object(app.requests, "get", return_value=resp):
+            app._finmind_stock_long_close("6488")
+        # dayvol 有的那天用 dayvol，沒有的那天退回 FinMind 逐檔成交量
+        app._save_cache("dayvol_20261104.json", {"volumes": {"6488": 9000000}, "otc": True})
+        got = app.get_volume_bulk(["6488"], ["2026-11-03", "2026-11-04"])
+        self.assertEqual(got, {"6488": {"2026-11-03": 1235, "2026-11-04": 9000}})
+        self.assertEqual(app.get_volume_series("6488", ["2026-11-03"]), {"2026-11-03": 1235})
+
+    def test_canslim_chart_rows_include_volume(self):
+        self.assertIn("canslimWireCharts(list)", app.PAGE)
+        self.assertIn("data-cs-chart-box", app.PAGE)
