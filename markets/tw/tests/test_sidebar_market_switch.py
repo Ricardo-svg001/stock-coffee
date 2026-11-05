@@ -46,6 +46,7 @@ class SidebarMarketSwitchTests(unittest.TestCase):
             "飆股結構",
             "拉回篩選",
             "RS 指數",
+            "CAN SLIM",
             "主動式 ETF 報酬",
             "文章區",
             "均線扣抵法",

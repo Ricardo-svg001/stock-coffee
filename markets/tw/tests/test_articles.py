@@ -78,7 +78,7 @@ class ArticleContentTest(unittest.TestCase):
             self.assertIn(f"https://stock-coffee.com/en/article/{slug}", sitemap)
         self.assertNotIn("/article/how-to-short-with-moving-averages", sitemap)
         self.assertNotIn("/article/smart-money-concepts-explained", sitemap)
-        self.assertEqual(sitemap.count("<lastmod>"), 42)
+        self.assertEqual(sitemap.count("<lastmod>"), 43)  # +1: /canslim
         self.assertIn("<lastmod>2026-09-04</lastmod>", sitemap)
 
         response = self.client.get("/article/recent-stock-selection-market-guide")
