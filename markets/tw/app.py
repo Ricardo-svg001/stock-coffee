@@ -3032,7 +3032,7 @@ MOPS_HEADERS = {
 }
 
 
-def _fetch_mops_eps(roc_year, season):
+def _fetch_mops_eps(roc_year, season, timeout=60):
     out = {}
     for typek in ("sii", "otc"):
         data = {"encodeURIComponent": "1", "step": "1", "firstin": "1",
@@ -3042,7 +3042,7 @@ def _fetch_mops_eps(roc_year, season):
         for host in ("mopsov.twse.com.tw", "mops.twse.com.tw"):
             try:
                 r = requests.post(f"https://{host}/mops/web/ajax_t163sb04",
-                                  data=data, headers=MOPS_HEADERS, timeout=60)
+                                  data=data, headers=MOPS_HEADERS, timeout=timeout)
                 r.encoding = "utf-8"
                 tables = pd.read_html(io.StringIO(r.text))
             except Exception:
@@ -6934,8 +6934,57 @@ def _mops_season_available(roc_year, season, now=None):
     return now >= datetime(year, end_month + 1, 1)
 
 
+CANSLIM_MOPS_TIMEOUT = 15            # 秒；MOPS 擋 IP 時常常整整卡滿逾時
+CANSLIM_MOPS_DOWN = "canslim_mops_down_v1.json"
+CANSLIM_MOPS_DOWN_HOURS = 6
+
+
+def _canslim_mops_fetch(roc_year, season, status_cb=None):
+    if status_cb:
+        status_cb("向 MOPS 抓取 EPS 財報…（民國%d年 Q%d）" % (roc_year, season))
+    try:
+        return _fetch_mops_eps(roc_year, season, timeout=CANSLIM_MOPS_TIMEOUT) or {}
+    except Exception:
+        return {}
+
+
+def _canslim_mops_ok(now=None, status_cb=None, memo=None):
+    """MOPS 這次能不能用。
+
+    ⚠️⚠️ **一定要先探測，不能逐季試到底。** MOPS 會依來源 IP 啟用安全阻擋，
+       被擋時每一季都要等滿逾時（上市＋上櫃 × 兩個主機），十季就是十幾分鐘，
+       頁面會一直停在「向 MOPS 抓取 EPS 財報」。
+    探測用一季「必定已公布」的年報；抓不到就判定 MOPS 不可用 6 小時，改走 FinMind。
+    季別抓回空集合不能拿來判斷 —— 申報期初本來就還沒有公司公布。
+    """
+    if memo is not None and "__mops_ok__" in memo:
+        return memo["__mops_ok__"]
+    ok = True
+    if _load_cache(CANSLIM_MOPS_DOWN, CANSLIM_MOPS_DOWN_HOURS) is not None:
+        ok = False
+    else:
+        now = now or _tpe_now()
+        roc = now.year - 1911
+        probe = (roc - 1, 4) if _mops_season_final(roc - 1, 4, now) else (roc - 2, 4)
+        name = "canslim_mops_eps_%d_%d.json" % probe
+        if not _load_cache(name, None):
+            got = _canslim_mops_fetch(probe[0], probe[1], status_cb)
+            if got:
+                _save_cache(name, got)
+            else:
+                ok = False
+                _save_cache(CANSLIM_MOPS_DOWN, {"at": _tpe_now().strftime("%Y-%m-%d %H:%M"),
+                                                "probe": "%d_%d" % probe})
+    if memo is not None:
+        memo["__mops_ok__"] = ok
+    return ok
+
+
 def _mops_cum_eps_cached(roc_year, season, status_cb=None, memo=None):
-    """全市場某一季的累計基本 EPS ``{code: eps}``，逐季快取。"""
+    """全市場某一季的累計基本 EPS ``{code: eps}``，逐季快取。
+
+    MOPS 不可用時只讀既有快取（即使過期），不再連線。
+    """
     key = (roc_year, season)
     if memo is not None and key in memo:
         return memo[key]
@@ -6946,21 +6995,99 @@ def _mops_cum_eps_cached(roc_year, season, status_cb=None, memo=None):
         cached = _load_cache(name, None if final else 24)
         if cached is not None:
             out = cached
-        else:
-            if status_cb:
-                status_cb("向 MOPS 抓取 EPS 財報…（民國%d年 Q%d）" % (roc_year, season))
-            try:
-                out = _fetch_mops_eps(roc_year, season) or {}
-            except Exception:
-                out = {}
+        elif _canslim_mops_ok(status_cb=status_cb, memo=memo):
+            out = _canslim_mops_fetch(roc_year, season, status_cb)
             if out:
                 _save_cache(name, out)
             else:
-                # 抓不到就退回舊快取（即使已過期），不要讓整季消失。
                 out = _load_cache(name, None) or {}
             time.sleep(1)
+        else:
+            out = _load_cache(name, None) or {}
     if memo is not None:
         memo[key] = out
+    return out
+
+
+def _canslim_finmind_quarters(code):
+    """FinMind 單檔近 5 年單季 EPS ``{(西元年, 季): eps}``，逐檔快取 24 小時。"""
+    key = "canslim_fm_eps_%s.json" % code
+    cached = _load_cache(key, 24)
+    if cached is None:
+        now = _tpe_now()
+        params = {"dataset": "TaiwanStockFinancialStatements", "data_id": code,
+                  "start_date": "%d-01-01" % (now.year - 5),
+                  "end_date": now.strftime("%Y-%m-%d")}
+        if FINMIND_TOKEN:
+            params["token"] = FINMIND_TOKEN
+        cached = {}
+        try:
+            r = requests.get("https://api.finmindtrade.com/api/v4/data",
+                             params=params, timeout=20)
+            for row in r.json().get("data", []) or []:
+                if row.get("type") != "EPS":
+                    continue
+                dt = str(row.get("date", ""))
+                try:
+                    cached["%dQ%d" % (int(dt[:4]), (int(dt[5:7]) + 2) // 3)] = float(row["value"])
+                except (TypeError, ValueError):
+                    continue
+        except Exception:
+            cached = {}
+        if cached:
+            _save_cache(key, cached)
+    out = {}
+    for k, v in (cached or {}).items():
+        try:
+            out[(int(k[:4]), int(k[5]))] = float(v)
+        except (TypeError, ValueError, IndexError):
+            continue
+    return out
+
+
+def _canslim_eps_from_quarters(q):
+    """由單季 EPS 算出 C（最新一季年增）與 A（年度三年複合成長）。"""
+    row = {"q_label": None, "q_eps": None, "q_eps_prev": None, "q_yoy": None,
+           "y_label": None, "y_eps": None, "y_eps_base": None, "y_cagr": None}
+    if not q:
+        return row
+    y, s = max(q)
+    cur, prev = q[(y, s)], q.get((y - 1, s))
+    yoy = _canslim_growth_pct(cur, prev)
+    row.update(q_label="%dQ%d" % (y, s), q_eps=round(cur, 2),
+               q_eps_prev=None if prev is None else round(prev, 2),
+               q_yoy=None if yoy is None else round(yoy, 1))
+    full = sorted({yy for yy, _ in q if all((yy, k) in q for k in (1, 2, 3, 4))},
+                  reverse=True)
+    if full:
+        yy = full[0]
+        cur_y = sum(q[(yy, k)] for k in (1, 2, 3, 4))
+        base = (sum(q[(yy - 3, k)] for k in (1, 2, 3, 4))
+                if all((yy - 3, k) in q for k in (1, 2, 3, 4)) else None)
+        cagr = None
+        if base is not None and base > 0 and cur_y > 0:
+            cagr = ((cur_y / base) ** (1 / 3) - 1) * 100
+        row.update(y_label="%d vs %d" % (yy, yy - 3), y_eps=round(cur_y, 2),
+                   y_eps_base=None if base is None else round(base, 2),
+                   y_cagr=None if cagr is None else round(cagr, 1))
+    return row
+
+
+def _canslim_eps_finmind(codes, status_cb=None):
+    """MOPS 不可用時逐檔改抓 FinMind；只給可能入選的候選股，數量有限。"""
+    out, done, lock = {}, [0], threading.Lock()
+
+    def work(code):
+        row = _canslim_eps_from_quarters(_canslim_finmind_quarters(code))
+        with lock:
+            out[code] = row
+            done[0] += 1
+            if status_cb and (done[0] % 5 == 0 or done[0] == len(codes)):
+                status_cb("MOPS 無回應，改用 FinMind 抓 EPS… %d/%d" % (done[0], len(codes)),
+                          int(done[0] / max(1, len(codes)) * 100))
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(work, list(codes)))
     return out
 
 
@@ -6989,6 +7116,8 @@ def get_canslim_eps(codes, status_cb=None, now=None):
     now = now or _tpe_now()
     roc = now.year - 1911
     memo = {}
+    if not _canslim_mops_ok(now=now, status_cb=status_cb, memo=memo):
+        return _canslim_eps_finmind(codes, status_cb=status_cb)
 
     def cum(y, s):
         return _mops_cum_eps_cached(y, s, status_cb=status_cb, memo=memo)
@@ -7173,7 +7302,13 @@ def _compute_canslim(status_cb=None):
         avg, n, ym = _canslim_revenue_avg(rev_hist.get(code) or {})
         r.update(rev_avg=avg, rev_months=n, rev_ym=ym)
 
-    eps = get_canslim_eps(list(rows), status_cb=cb)
+    # N、L 都不過的股票最多 3/5，不可能進「只差一項」，不必查 EPS。
+    eps_codes = []
+    for c, r in rows.items():
+        price_checks = _canslim_evaluate(r, market, rules)
+        if price_checks["N"] or price_checks["L"]:
+            eps_codes.append(c)
+    eps = get_canslim_eps(eps_codes, status_cb=cb)
     for code, r in rows.items():
         r.update(eps.get(code) or {})
 
@@ -16459,6 +16594,13 @@ def _prefetch_stocks(force=False):
         except Exception as e:
             PREFETCH_STATE["breadth_error"] = str(e)[:160]
             _stage("均線家數統計失敗：%s" % str(e)[:80])
+        # CAN SLIM 結果先算好，使用者打開頁面就不用等 MOPS／FinMind。
+        _stage("CAN SLIM 成長股")
+        try:
+            _save_cache(CANSLIM_CACHE, _compute_canslim(
+                status_cb=lambda msg, pct=None: _stage("CAN SLIM：%s" % msg)))
+        except Exception as e:
+            _stage("CAN SLIM 失敗：%s" % str(e)[:80])
         _stage("總體經濟")
         _prefetch_macro()
         # ⚠️ 正2 逐月績效要打 28 次證交所，只能放背景，不能掛在使用者請求上（見 _lev_fetch_months）

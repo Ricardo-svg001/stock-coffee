@@ -35,7 +35,8 @@ class CanslimRuleTests(unittest.TestCase):
             return cum.get((y, s), {})
 
         now = datetime(2026, 11, 5, tzinfo=app.ZoneInfo("Asia/Taipei"))
-        with mock.patch.object(app, "_mops_cum_eps_cached", side_effect=fake):
+        with mock.patch.object(app, "_mops_cum_eps_cached", side_effect=fake), \
+                mock.patch.object(app, "_canslim_mops_ok", return_value=True):
             eps = app.get_canslim_eps(["A", "B"], now=now)
         self.assertEqual(eps["A"]["q_label"], "2026Q3")
         self.assertEqual(eps["A"]["q_eps"], 2.0)          # 4.5 − 2.5
@@ -81,6 +82,50 @@ class CanslimRuleTests(unittest.TestCase):
             app._canslim_revenue_history({"A": {"m": 10.0, "ym": "11508"}})
             hist = app._canslim_revenue_history({"A": {"m": 30.0, "ym": "11509"}})
         self.assertEqual(app._canslim_revenue_avg(hist["A"]), (20.0, 2, "11509"))
+
+
+class CanslimMopsFallbackTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.patches = [mock.patch.object(app, "CACHE_DIR", self.tmp.name),
+                        mock.patch.object(app.time, "sleep")]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in reversed(self.patches):
+            p.stop()
+        self.tmp.cleanup()
+
+    def test_quarters_to_c_and_a(self):
+        q = {(2022, k): 1.0 for k in (1, 2, 3, 4)}
+        q.update({(2025, k): 2.0 for k in (1, 2, 3, 4)})
+        q.update({(2025, 3): 2.0, (2026, 1): 2.5, (2026, 2): 3.0, (2026, 3): 3.0})
+        row = app._canslim_eps_from_quarters(q)
+        self.assertEqual(row["q_label"], "2026Q3")
+        self.assertEqual(row["q_yoy"], 50.0)           # 3.0 vs 2.0
+        self.assertEqual(row["y_label"], "2025 vs 2022")
+        self.assertEqual(row["y_cagr"], 26.0)          # 8 vs 4 over 3 years
+
+    def test_blocked_mops_is_probed_once_then_finmind_is_used(self):
+        now = datetime(2026, 11, 5)
+        with mock.patch.object(app, "_fetch_mops_eps", return_value={}) as mops, \
+                mock.patch.object(app, "_canslim_finmind_quarters",
+                                  return_value={(2026, 3): 2.0, (2025, 3): 1.0}) as fm:
+            eps = app.get_canslim_eps(["1111", "2222"], now=now)
+            self.assertEqual(mops.call_count, 1)        # 只探測一次
+            self.assertEqual(eps["1111"]["q_yoy"], 100.0)
+            self.assertEqual(fm.call_count, 2)
+            # 6 小時內不再碰 MOPS
+            app.get_canslim_eps(["1111"], now=now)
+            self.assertEqual(mops.call_count, 1)
+
+    def test_working_mops_keeps_bulk_path(self):
+        now = datetime(2026, 11, 5)
+        with mock.patch.object(app, "_fetch_mops_eps", return_value={"1111": 8.0}), \
+                mock.patch.object(app, "_canslim_eps_finmind") as fm:
+            app.get_canslim_eps(["1111"], now=now)
+        fm.assert_not_called()
 
 
 class CanslimJobTests(unittest.TestCase):
