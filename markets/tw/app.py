@@ -2672,6 +2672,199 @@ def _get_day_closes(dt):
     return closes
 
 
+# ---------------- 個股逐日成交量 ----------------
+#
+# ``day_*.json`` 只存收盤價，而且有十幾個地方在讀它，所以成交量另外存一份
+# ``dayvol_YYYYMMDD.json``：``{"volumes": {code: 成交股數}, "otc": bool}``。
+#   · 上市：證交所 MI_INDEX（與逐日收盤同一張表，多讀「成交股數」欄）
+#   · 上櫃：櫃買中心每日收盤行情（新版 dailyQ → 舊版 stk_quote_result 備援）
+#   · 兩者缺一 → FinMind 當日全市場 TaiwanStockPrice 的 Trading_Volume 補齊
+# ⚠️ **只在預抓流程抓。** 個股頁只讀檔，不在使用者請求期間連網。
+# ⚠️ 與 ``_get_day_closes`` 相同：休市（來源正常回答但沒資料）要快取 null，
+#    抓取失敗絕不能快取；上櫃缺資料的那天只暫存，下次預抓再補。
+
+DAY_VOLUME_SESSIONS = 130          # 個股頁走勢圖顯示近半年
+DAY_VOLUME_RETRY_HOURS = 6         # 上櫃缺漏的檔多久後重試
+
+
+def _volume_map_from_json(j):
+    """從證交所／櫃買中心的 JSON 找出「代號 → 成交股數」。
+
+    欄位用表頭名稱比對（含「代號」與「成交股數」），不寫死欄位位置；
+    櫃買中心改版過好幾次，舊版沒有表頭的 ``aaData`` 才退回固定位置。
+    """
+    out = {}
+
+    def ingest(fields, rows):
+        fields = [str(f) for f in (fields or [])]
+        ic = next((i for i, f in enumerate(fields) if "代號" in f), None)
+        iv = next((i for i, f in enumerate(fields) if "成交股數" in f), None)
+        if ic is None or iv is None:
+            return False
+        for row in rows or []:
+            try:
+                code = str(row[ic]).strip()
+                raw = str(row[iv]).replace(",", "").strip()
+            except (IndexError, TypeError):
+                continue
+            if not _is_equity_code(code) or not raw:
+                continue
+            try:
+                out[code] = int(float(raw))
+            except ValueError:
+                continue
+        return True
+
+    if not isinstance(j, dict):
+        return out
+    for tbl in j.get("tables") or []:
+        if isinstance(tbl, dict) and ingest(tbl.get("fields"), tbl.get("data")):
+            if out:
+                return out
+    if j.get("fields") and ingest(j.get("fields"), j.get("data")) and out:
+        return out
+    # 櫃買舊版：aaData 每列 [代號, 名稱, 收盤, 漲跌, 開盤, 最高, 最低, 均價, 成交股數, ...]
+    if j.get("aaData"):
+        ingest(["代號", "名稱", "收盤", "漲跌", "開盤", "最高", "最低", "均價", "成交股數"],
+               j.get("aaData"))
+    return out
+
+
+def _twse_day_volumes(date_str):
+    """上市當日成交股數；休市回 None，連線失敗拋例外。"""
+    url = ("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
+           f"?date={date_str}&type=ALLBUT0999&response=json")
+    j = requests.get(url, headers=HEADERS, timeout=30).json()
+    if j.get("stat") != "OK":
+        return None
+    return _volume_map_from_json(j) or None
+
+
+def _tpex_day_volumes(dt):
+    """上櫃當日成交股數。兩個官方端點都失敗回空 dict。"""
+    roc = "%d/%02d/%02d" % (dt.year - 1911, dt.month, dt.day)
+    urls = (
+        "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQ"
+        "?date=%s&type=EW&response=json" % dt.strftime("%Y/%m/%d"),
+        "https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/"
+        "stk_quote_result.php?l=zh-tw&d=%s&o=json" % roc,
+    )
+    for url in urls:
+        try:
+            got = _volume_map_from_json(
+                requests.get(url, headers=HEADERS, timeout=30).json())
+        except Exception:
+            continue
+        got = _tpex_keep_otc_closes(got)      # 只排除已知的上市代號
+        if got:
+            return got
+    return {}
+
+
+def _finmind_day_volumes(date_iso):
+    params = {"dataset": "TaiwanStockPrice",
+              "start_date": date_iso, "end_date": date_iso}
+    if FINMIND_TOKEN:
+        params["token"] = FINMIND_TOKEN
+    r = requests.get("https://api.finmindtrade.com/api/v4/data",
+                     params=params, timeout=30)
+    out = {}
+    for row in r.json().get("data", []) or []:
+        code = str(row.get("stock_id", "")).strip()
+        if _is_equity_code(code) and row.get("Trading_Volume") is not None:
+            try:
+                out[code] = int(float(row["Trading_Volume"]))
+            except (TypeError, ValueError):
+                continue
+    return out
+
+
+def _get_day_volumes(dt, fetch=True):
+    """某交易日全市場成交股數 ``{code: shares}``；休市回 None。
+
+    ``fetch=False`` 只讀檔（個股頁用）。
+    """
+    name = "dayvol_%s.json" % dt.strftime("%Y%m%d")
+    cached = _load_cache(name, None)
+    if cached is not None:
+        if cached.get("volumes") is None:
+            return None                      # 已確認休市
+        stale_partial = (not cached.get("otc")) and fetch and \
+            _load_cache(name, DAY_VOLUME_RETRY_HOURS) is None
+        if not stale_partial:
+            return cached.get("volumes") or {}
+    if not fetch:
+        return {}
+    listed, answered = None, False
+    try:
+        listed = _twse_day_volumes(dt.strftime("%Y%m%d"))
+        answered = True
+        time.sleep(1.2)
+    except Exception:
+        pass
+    otc = {}
+    if listed is not None or not answered:
+        otc = _tpex_day_volumes(dt)
+        time.sleep(0.8)
+    volumes = dict(listed or {})
+    volumes.update(otc)
+    if (listed is None and answered is False) or not otc:
+        try:
+            fm = _finmind_day_volumes(dt.strftime("%Y-%m-%d"))
+        except Exception:
+            fm = {}
+        if fm:
+            answered = True
+            for code, v in fm.items():
+                volumes.setdefault(code, v)
+            otc = otc or {c: v for c, v in fm.items() if c not in (listed or {})}
+    settled = dt.date() != _tpe_now().date() or _tpe_now().hour >= TW_SETTLE_HOUR
+    if answered and settled:
+        if listed is None and not volumes:
+            _save_cache(name, {"volumes": None})          # 證交所說當天沒開盤
+            return None
+        if volumes:
+            _save_cache(name, {"volumes": volumes, "otc": bool(otc)})
+    return volumes
+
+
+def _prefetch_day_volumes(sessions=DAY_VOLUME_SESSIONS, status_cb=None):
+    """依已存在的 ``day_*.json``（交易日）補齊近 N 個交易日的成交量檔。"""
+    days = []
+    for fn in sorted(f for f in os.listdir(CACHE_DIR)
+                     if f.startswith("day_") and f.endswith(".json")):
+        payload = _load_cache(fn, None) or {}
+        if payload.get("closes"):
+            days.append(fn[4:12])
+    days = days[-sessions:]
+    done = 0
+    for i, ymd in enumerate(days):
+        dt = datetime.strptime(ymd, "%Y%m%d")
+        try:
+            if _get_day_volumes(dt) is not None:
+                done += 1
+        except Exception:
+            pass
+        if status_cb and (i % 10 == 0 or i + 1 == len(days)):
+            status_cb("個股成交量 %d/%d 個交易日" % (i + 1, len(days)))
+    return done
+
+
+def get_volume_series(code, dates):
+    """只讀檔：``{date_iso: 成交張數}``，給個股頁走勢圖用。"""
+    out = {}
+    for d in dates:
+        try:
+            dt = datetime.strptime(str(d)[:10], "%Y-%m-%d")
+        except ValueError:
+            continue
+        vols = _get_day_volumes(dt, fetch=False) or {}
+        v = vols.get(str(code))
+        if v is not None:
+            out[str(d)[:10]] = round(v / 1000)
+    return out
+
+
 def _long_close_raw_from_disk(code):
     """只讀已落地的長期收盤，不打 FinMind。"""
     cached = _load_cache("long_close_%s_v2.json" % code, None)
@@ -6005,6 +6198,10 @@ def get_stock_detail(code):
     industry = next((r for r in (get_industry_analysis().get("industries") or [])
                      if r["name"] == meta["industry"]), None)
     chart = [[d.strftime("%Y-%m-%d"), round(float(v), 2)] for d, v in s.tail(130).items()]
+    # 第三欄：當日成交張數（只讀 dayvol_*.json；尚未預抓的日期為 None）
+    lots = get_volume_series(requested_code, [row[0] for row in chart])
+    for row in chart:
+        row.append(lots.get(row[0]))
     from stock_outlook import get_outlook, render_outlook
     outlook = get_outlook("tw", requested_code, stocks=stocks)
     return {"outlook_html": render_outlook(outlook, "tw"),
@@ -8079,7 +8276,7 @@ try {
   .stock-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .stock-metric { background:var(--milk); border-radius:12px; padding:11px; text-align:center; }
   .stock-metric b { display:block; font:700 20px var(--font-num); margin:4px 0; }
-  .stock-metric small { color:var(--mocha); }.stock-chart svg{width:100%;height:auto;display:block}.stock-chart{position:relative}.stock-chart-tip{display:none;position:absolute;z-index:6;pointer-events:none;padding:5px 9px;border-radius:9px;background:var(--espresso);color:var(--foam);box-shadow:0 6px 16px rgba(31,42,34,.22);white-space:nowrap;line-height:1.25;text-align:center}.stock-chart-tip b{display:block;font:700 14px var(--font-num)}.stock-chart-tip small{display:block;font:500 10.5px var(--font-num);opacity:.78}
+  .stock-metric small { color:var(--mocha); }.stock-chart svg{width:100%;height:auto;display:block}.stock-chart{position:relative}.stock-chart-tip{display:none;position:absolute;z-index:6;pointer-events:none;padding:5px 9px;border-radius:9px;background:var(--espresso);color:var(--foam);box-shadow:0 6px 16px rgba(31,42,34,.22);white-space:nowrap;line-height:1.25;text-align:center}.stock-chart-tip b{display:block;font:700 14px var(--font-num)}.stock-chart-tip small{display:block;font:500 10.5px var(--font-num);opacity:.78}.stock-chart-tip small.stock-chart-tip-vol{font:700 11.5px var(--font-num);opacity:.95;margin:1px 0}
   .structure-details { min-width:112px; text-align:left; }
   .structure-details > summary { display:inline-flex; align-items:center; gap:5px; cursor:pointer;
     list-style:none; white-space:nowrap; border:1px solid var(--grounds); border-radius:999px;
@@ -10070,7 +10267,7 @@ const I18N = {
     "stock.needCode": "Pick a stock from the screener results.",
     "stock.rank": "Cap rank", "stock.asof": "As of", "stock.close": "Close",
     "stock.strength": "Price strength", "stock.retDay": "-day return",
-    "stock.chart": "Six-month close", "stock.trendVol": "Trend and volatility",
+    "stock.chart": "Six-month close and volume", "stock.trendVol": "Trend and volatility",
     "stock.align": "MA alignment", "stock.vol": "Half-year annualised volatility",
     "stock.sectorPos": "Industry position", "stock.industry": "Industry",
     "stock.ind20": "Industry 20-day median", "stock.ind60": "Industry 60-day median",
@@ -11284,17 +11481,41 @@ if(homeActionPanel&&window.ResizeObserver){
 }
 
 function stockPct(v){return v==null?'—':`<span class="${Number(v)>=0?'pos':'neg'}">${Number(v)>0?'+':''}${Number(v).toFixed(2)}%</span>`;}
+/* 個股走勢圖：上方收盤折線，有成交量時下方加一條量柱。
+   rows 每列 [日期, 收盤, 成交張數|null]；繪圖與滑鼠判讀共用 stockChartGeo，座標才不會錯位。 */
+function stockChartGeo(rows){
+  const hasVol=rows.some(r=>r[2]!=null&&Number(r[2])>0);
+  const W=560,L=42,R=8,T=10,B=22,VH=hasVol?46:0,GAP=hasVol?8:0,H=190+VH+GAP;
+  const vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
+  const priceBottom=H-B-VH-GAP,volTop=H-B-VH,volMax=Math.max(1,...rows.map(r=>Number(r[2])||0));
+  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(priceBottom-T);
+  return {W,H,L,R,T,B,VH,hasVol,lo,hi,priceBottom,volTop,volMax,x,y};
+}
+function stockLots(v){
+  if(v==null)return '';
+  return LANG==='en'?`Volume ${Number(v).toLocaleString()} lots`:`成交量 ${Number(v).toLocaleString()} 張`;
+}
 function stockChart(rows){
   if(!rows||rows.length<2)return '';
-  const W=560,H=190,L=42,R=8,T=10,B=22,vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
-  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B),pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r[1]).toFixed(1)}`).join(' ');
-  return `<svg class="stock-detail-price-chart" viewBox="0 0 ${W} ${H}" aria-label="近半年收盤走勢" style="touch-action:none;cursor:crosshair"><text x="${L-5}" y="15" text-anchor="end" font-size="9" fill="#888">${hi.toFixed(0)}</text><text x="${L-5}" y="${H-B}" text-anchor="end" font-size="9" fill="#888">${lo.toFixed(0)}</text><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#d9c9b3"/><polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><line class="stock-chart-guide" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--mocha)" stroke-dasharray="3 3" opacity="0"/><circle class="stock-chart-dot" cx="0" cy="0" r="4" fill="var(--caramel-2)" stroke="var(--milk)" stroke-width="2" opacity="0"/><text x="${L}" y="${H-5}" font-size="9" fill="#888">${rows[0][0]}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#888">${rows.at(-1)[0]}</text></svg><div class="stock-chart-hover-read" style="min-height:22px;margin-top:6px;font:700 12px var(--font-num);color:var(--mocha)">${LANG==='en'?'Hover or tap the line to see date and close.':'滑鼠移到折線上（手機點一下）即可在旁邊看到收盤價。'}</div>`;
+  const g=stockChartGeo(rows),{W,H,L,R,T,B,lo,hi,x,y}=g;
+  const pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r[1]).toFixed(1)}`).join(' ');
+  let vol='';
+  if(g.hasVol){
+    const bw=Math.max(1,(W-L-R)/rows.length*.7);
+    vol=rows.map((r,i)=>{
+      const v=Number(r[2])||0;if(!v)return '';
+      const h=v/g.volMax*g.VH,up=i>0&&Number(r[1])>=Number(rows[i-1][1]);
+      return `<rect x="${(x(i)-bw/2).toFixed(1)}" y="${(g.volTop+g.VH-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${up?'var(--up)':'var(--down)'}" opacity=".45"/>`;
+    }).join('')
+    +`<text x="${L-5}" y="${g.volTop+8}" text-anchor="end" font-size="9" fill="#888">${LANG==='en'?'Vol':'量'}</text>`;
+  }
+  const yTop=g.hasVol?g.volTop+g.VH:H-B;
+  return `<svg class="stock-detail-price-chart" viewBox="0 0 ${W} ${H}" aria-label="${LANG==='en'?'Six-month close and volume':'近半年收盤走勢與成交量'}" style="touch-action:none;cursor:crosshair"><text x="${L-5}" y="15" text-anchor="end" font-size="9" fill="#888">${hi.toFixed(0)}</text><text x="${L-5}" y="${g.priceBottom}" text-anchor="end" font-size="9" fill="#888">${lo.toFixed(0)}</text><line x1="${L}" x2="${W-R}" y1="${yTop}" y2="${yTop}" stroke="#d9c9b3"/>${vol}<polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><line class="stock-chart-guide" x1="0" x2="0" y1="${T}" y2="${yTop}" stroke="var(--mocha)" stroke-dasharray="3 3" opacity="0"/><circle class="stock-chart-dot" cx="0" cy="0" r="4" fill="var(--caramel-2)" stroke="var(--milk)" stroke-width="2" opacity="0"/><text x="${L}" y="${H-5}" font-size="9" fill="#888">${rows[0][0]}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="9" fill="#888">${rows.at(-1)[0]}</text></svg><div class="stock-chart-hover-read" style="min-height:22px;margin-top:6px;font:700 12px var(--font-num);color:var(--mocha)">${LANG==='en'?(g.hasVol?'Hover or tap the chart to see date, close and volume.':'Hover or tap the line to see date and close.'):(g.hasVol?'滑鼠移到圖上（手機點一下）即可在旁邊看到收盤價與成交量。':'滑鼠移到折線上（手機點一下）即可在旁邊看到收盤價。')}</div>`;
 }
 function initStockChartHover(svg,rows){
   if(!svg||!rows||rows.length<2||svg.dataset.hoverReady==='1')return;
   svg.dataset.hoverReady='1';
-  const W=560,H=190,L=42,R=8,T=10,B=22,vals=rows.map(x=>Number(x[1])),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(.01,hi-lo);
-  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B);
+  const g=stockChartGeo(rows),{W,L,R,x,y}=g;
   const guide=svg.querySelector('.stock-chart-guide'),dot=svg.querySelector('.stock-chart-dot'),read=svg.nextElementSibling;
   const show=clientX=>{
     const rect=svg.getBoundingClientRect();
@@ -11304,13 +11525,14 @@ function initStockChartHover(svg,rows){
     const price=Number(rows[i][1]),xx=x(i),yy=y(price);
     guide.setAttribute('x1',xx);guide.setAttribute('x2',xx);guide.setAttribute('opacity','.55');
     dot.setAttribute('cx',xx);dot.setAttribute('cy',yy);dot.setAttribute('opacity','1');
-    // 價格直接標在游標（圓點）旁邊；用 getScreenCTM 換算，SVG 被拉伸留白時位置也正確。
+    // 價格與成交量直接標在游標（圓點）旁邊；用 getScreenCTM 換算，SVG 被拉伸留白時位置也正確。
     const host=svg.parentElement,m=svg.getScreenCTM();
     if(host&&m){
       if(getComputedStyle(host).position==='static')host.style.position='relative';
       let tip=host.querySelector('.stock-chart-tip');
       if(!tip){tip=document.createElement('div');tip.className='stock-chart-tip';host.appendChild(tip);}
-      tip.innerHTML=`<b>${price.toLocaleString()}</b><small>${rows[i][0]}</small>`;
+      const lots=stockLots(rows[i][2]);
+      tip.innerHTML=`<b>${price.toLocaleString()}</b>${lots?`<small class="stock-chart-tip-vol">${lots}</small>`:''}<small>${rows[i][0]}</small>`;
       const hr=host.getBoundingClientRect(),px=m.a*xx+m.c*yy+m.e-hr.left,py=m.b*xx+m.d*yy+m.f-hr.top;
       tip.style.display='block';
       const tw=tip.offsetWidth,th=tip.offsetHeight;
@@ -11337,7 +11559,7 @@ async function loadStockDetail(){
     box.innerHTML=`<div class="card"><div class="stock-hero"><div><h2>${d.code} ${stockName(d)}</h2><small>${t('stock.rank','市值排名')} ${d.rank} · ${industryName(d.industry)} · ${t('stock.asof','資料截至')} ${d.as_of}</small></div><div class="stock-price">${d.close}<small style="display:block">${t('stock.close','收盤價')}</small></div></div></div>
       ${d.outlook_html||''}
       <div class="card"><h2>${t('stock.strength','價格強弱')}</h2><div class="stock-metrics">${['20','60','120','250'].map(metric).join('')}</div></div>
-      <div class="card stock-chart"><h2>${t('stock.chart','近半年收盤走勢')}</h2>${stockChart(d.chart)}</div>
+      <div class="card stock-chart"><h2>${t('stock.chart','近半年收盤走勢與成交量')}</h2>${stockChart(d.chart)}</div>
       <div class="card stock-trend-card"><h2>${t('stock.trendVol','目前趨勢與波動')}</h2><div class="stock-facts"><div><span>${t('stock.align','均線排列')}</span><b>${alignName(d.trend)}</b></div><div><span>${t('stock.vol','近半年年化波動率')}</span><b>${d.volatility==null?'—':d.volatility+'%'}</b></div>${Object.entries(d.mas||{}).map(([p,v])=>`<div><span>${p}MA</span><b>${v}</b></div>`).join('')}</div></div>
       <div class="card stock-industry-card"><h2>${t('stock.sectorPos','所屬產業位置')}</h2><div class="stock-facts"><div><span>${t('stock.industry','產業')}</span><b>${industryName(d.industry)}</b></div><div><span>${t('stock.ind20','產業 20 日中位')}</span><b>${stockPct(ind.median20)}</b></div><div><span>${t('stock.ind60','產業 60 日中位')}</span><b>${stockPct(ind.median60)}</b></div><div><span>${t('stock.above60','站上季線比例')}</span><b>${ind.above60_pct==null?'—':ind.above60_pct+'%'}</b></div></div></div>
       <div class="card stock-fundamentals-card"><h2>${t('stock.fund','基本面摘要')}</h2><div class="stock-facts"><div><span>${t('stock.per','本益比')}</span><b>${f.per??'—'}</b></div><div><span>${t('stock.yield','殖利率')}</span><b>${f.yield==null?'—':f.yield+'%'}</b></div><div><span>${t('stock.revM','月營收年增')}</span><b>${stockPct(f.revenue_m)}</b></div><div><span>${t('stock.revAcc','累計營收年增')}</span><b>${stockPct(f.revenue_acc)}</b></div><div><span>${f.eps_label||'最近半年'} ${t('stock.epsYoY','EPS 年增')}</span><b>${stockPct(f.eps_half)}</b></div></div></div>
@@ -16044,9 +16266,13 @@ def _cleanup_cache(keep_days=400):
         cutoff = (_tpe_now() - timedelta(days=keep_days)).strftime("%Y%m%d")
         removed = 0
         for fn in os.listdir(CACHE_DIR):
-            if not (fn.startswith("day_") and fn.endswith(".json")):
+            if fn.startswith("day_") and fn.endswith(".json"):
+                ymd = fn[4:12]
+            elif fn.startswith("dayvol_") and fn.endswith(".json"):
+                ymd = fn[7:15]
+            else:
                 continue
-            if fn[4:12] < cutoff:
+            if ymd < cutoff:
                 try:
                     os.remove(os.path.join(CACHE_DIR, fn))
                     removed += 1
@@ -16177,6 +16403,14 @@ def _prefetch_stocks(force=False):
             _prefetch_rs_history(status_cb=lambda msg, pct=None: _stage(msg))
             _stage("首頁 RS60 強勢股")
             _build_home_rs()
+        except Exception:
+            pass
+
+        # 個股頁走勢圖的成交量。冷啟動要補 130 個交易日（每天上市＋上櫃各一次請求），
+        # 之後每天只多抓一天；排在首頁之後，不阻塞首頁就緒。
+        _stage("個股成交量（個股頁走勢圖）")
+        try:
+            _prefetch_day_volumes(status_cb=lambda msg, pct=None: _stage(msg))
         except Exception:
             pass
 
