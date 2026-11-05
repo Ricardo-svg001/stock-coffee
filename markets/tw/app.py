@@ -2850,19 +2850,38 @@ def _prefetch_day_volumes(sessions=DAY_VOLUME_SESSIONS, status_cb=None):
     return done
 
 
-def get_volume_series(code, dates):
-    """只讀檔：``{date_iso: 成交張數}``，給個股頁走勢圖用。"""
-    out = {}
+def get_volume_bulk(codes, dates):
+    """只讀檔：``{code: {date_iso: 成交張數}}``。每個 dayvol 檔只讀一次。
+
+    先讀全市場的 ``dayvol_*.json``；某天沒有時退回 FinMind 逐檔下載時存的
+    ``long_vol_{code}.json``（股價下載本來就附成交量）。兩者都不連網。
+    """
+    by_day = {}
     for d in dates:
+        key = str(d)[:10]
         try:
-            dt = datetime.strptime(str(d)[:10], "%Y-%m-%d")
+            dt = datetime.strptime(key, "%Y-%m-%d")
         except ValueError:
             continue
-        vols = _get_day_volumes(dt, fetch=False) or {}
-        v = vols.get(str(code))
-        if v is not None:
-            out[str(d)[:10]] = round(v / 1000)
+        by_day[key] = _get_day_volumes(dt, fetch=False) or {}
+    out = {}
+    for code in codes:
+        code = str(code)
+        backup = _load_cache("long_vol_%s.json" % code, None) or {}
+        one = {}
+        for key, vols in by_day.items():
+            v = vols.get(code)
+            if v is not None:
+                one[key] = round(v / 1000)
+            elif backup.get(key) is not None:
+                one[key] = int(backup[key])
+        out[code] = one
     return out
+
+
+def get_volume_series(code, dates):
+    """只讀檔：``{date_iso: 成交張數}``，給個股頁走勢圖用。"""
+    return get_volume_bulk([code], dates).get(str(code), {})
 
 
 def _long_close_raw_from_disk(code):
@@ -3106,12 +3125,19 @@ def _finmind_stock_long_close(code):
     payload = r.json()
     if payload.get("status") not in (None, 200):
         raise RuntimeError("FinMind: %s" % payload.get("msg", "request failed"))
-    d = {}
+    d, lots = {}, {}
     for row in payload.get("data", []):
         try:
             d[row["date"]] = float(row["close"])
         except (ValueError, TypeError, KeyError):
             continue
+        try:
+            lots[row["date"]] = round(float(row["Trading_Volume"]) / 1000)
+        except (ValueError, TypeError, KeyError):
+            pass
+    # 同一次下載順便留成交張數，個股頁走勢圖在 dayvol_*.json 缺漏時用它補。
+    if lots:
+        _save_cache("long_vol_%s.json" % code, {k: lots[k] for k in sorted(lots)[-400:]})
     return pd.Series(d).sort_index()
 
 
@@ -6893,7 +6919,7 @@ def run_pro_rs(job_id, params):
 #    每一季的全市場結果各存一份快取；財報申報期內每天重抓一次，
 #    申報期過後就不再變動，永久沿用。
 
-CANSLIM_CACHE = "canslim_v1.json"
+CANSLIM_CACHE = "canslim_v2.json"   # v2: 結果附走勢圖
 CANSLIM_CACHE_HOURS = 6
 CANSLIM_RULES = {
     "c_eps_q_yoy": 18.0,     # C：單季 EPS 年增 %
@@ -7345,6 +7371,18 @@ def _compute_canslim(status_cb=None):
         r["missing"] = [k for k, v in checks.items() if not v]
         results.append(r)
     results.sort(key=lambda r: (-r["passed"], -(r.get("rs") or 0), r["rank"]))
+    # 走勢圖：近 130 個交易日還原收盤 ＋ 成交張數（只讀檔）。
+    chart_dates = set()
+    for r in results:
+        s = history.get(r["code"])
+        if s is not None and len(s):
+            r["chart"] = [[d.strftime("%Y-%m-%d"), round(float(v), 2)] for d, v in s.tail(130).items()]
+            chart_dates.update(row[0] for row in r["chart"])
+    lots = get_volume_bulk([r["code"] for r in results], sorted(chart_dates)) if results else {}
+    for r in results:
+        vol = lots.get(r["code"], {})
+        for row in r.get("chart") or []:
+            row.append(vol.get(row[0]))
     _stamp_name_en_tree(results)
     rev_months = max([r.get("rev_months") or 0 for r in rows.values()] or [0])
     q_labels = sorted({r.get("q_label") for r in rows.values() if r.get("q_label")},
@@ -8335,6 +8373,13 @@ try {
   /* CAN SLIM 結果：桌機／平板 8 欄表格（儲存格兩行可換行），手機改卡片逐列。 */
   /* 預設 .card 在中寬度只有 560px，8 欄表格放不下；這頁放寬到與首頁同寬。 */
   #pcanslim > .card { max-width:min(1180px,100%); }
+  .cs-chart-btn { display:inline-block; margin-top:5px; padding:2px 10px; border-radius:999px; border:1.5px solid var(--grounds);
+                  background:var(--foam); color:var(--caramel-2); font:700 12px var(--font-body); cursor:pointer; }
+  .cs-chart-btn.on { background:var(--caramel-2); border-color:var(--caramel-2); color:var(--foam); }
+  #canslimResult tr.cs-chart-row td { padding:6px 10px 14px; background:color-mix(in srgb,var(--milk) 45%,transparent); text-align:left; }
+  .cs-chart { position:relative; grid-column:1/-1; margin:4px 0 6px; max-width:760px; }
+  .cs-chart svg { width:100%; height:auto; display:block; }
+  .cs-chart .stock-chart-hover-read { font-size:11px !important; }
   #canslimResult .concl { font-size:14px; font-weight:500; line-height:1.7; padding:12px 14px; }
   #canslimResult .concl b { font-weight:800; margin-right:4px; }
   .cs-ok, .cs-no { font-family:var(--font-num); }
@@ -12998,14 +13043,16 @@ function renderCanslim(){
     ? {C:'Quarterly EPS YoY', A:'3Y EPS CAGR · revenue', N:'From 240-day high', S:'20-day avg volume', L:'120-day gain'}
     : {C:'單季 EPS 年增', A:'EPS 三年複合・營收', N:'距 240 日高點', S:'20 日均量', L:'120 日漲幅'};
   let rows = '', cards = '';
-  for (const s of list){
+  const chartBtn = i => `<button type="button" class="cs-chart-btn" data-cs-chart="${i}" aria-expanded="false">${en ? 'Chart' : '走勢'}</button>`;
+  for (const [i, s] of list.entries()){
     const c = cells(s);
-    const stock = `<div class="cs-stock"><b><a href="/stock?code=${encodeURIComponent(s.code)}">${s.code} ${stockName(s)}</a></b><small>#${s.rank} · ${industryName(s.industry)}</small>${miss(s)}</div>`;
-    rows += `<tr data-ind="${s.industry}"><td>${stock}</td><td>${s.close}</td>`
+    const stock = `<div class="cs-stock"><b><a href="/stock?code=${encodeURIComponent(s.code)}">${s.code} ${stockName(s)}</a></b><small>#${s.rank} · ${industryName(s.industry)}</small>${miss(s)}${(s.chart||[]).length > 1 ? chartBtn(i) : ''}</div>`;
+    rows += `<tr data-ind="${s.industry}" data-cs-row="${i}"><td>${stock}</td><td>${s.close}</td>`
       + `<td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}</td></tr>`;
-    cards += `<details class="scard" data-ind="${s.industry}"><summary><span class="sc-l"><b>${s.code}</b> ${stockName(s)}${miss(s)}</span>`
+    cards += `<details class="scard" data-ind="${s.industry}" data-cs-card="${i}"><summary><span class="sc-l"><b>${s.code}</b> ${stockName(s)}${miss(s)}</span>`
       + `<span class="sc-r">${s.passed}/5</span></summary><div class="scard-body">`
       + `<div class="cs-card-meta">#${s.rank} · ${industryName(s.industry)} · ${t('col.close','收盤價')} ${s.close}</div>`
+      + `<div class="stock-chart cs-chart" data-cs-chart-box="${i}"></div>`
       + `<div class="cs-card-rows">`
       + ['C','A','N','S','L'].map(k => `<div class="cs-row"><i>${k}</i><span class="cs-label">${labels[k]}</span>${c[k]}</div>`).join('')
       + `<div class="cs-exit-row"><span class="cs-label">${en ? 'Exit check' : '出場檢查'}</span>${canslimExit(s)}</div>`
@@ -13018,6 +13065,33 @@ function renderCanslim(){
     + `<div style="font-size:12px;color:#999;line-height:1.7;margin-top:10px">${en
       ? 'C uses the latest quarter each company has filed (single quarter = cumulative minus prior cumulative, from MOPS, or FinMind when MOPS is unreachable). A compares the latest full-year EPS with three years earlier; a non-positive base year cannot produce a growth rate. RS is a 1–99 percentile of 120-day gains among the top 300, shown for reference only. This is a rule check, not a buy list or a forecast.'
       : 'C 採各公司已申報的最新一季（單季＝本季累計減上季累計，資料來源 MOPS，無法連線時改用 FinMind）；A 比較最近完整年度與三年前的 EPS，基期為負或零無法算成長率。RS 是前 300 大 120 日漲幅的 1～99 百分位，僅供參考。這是條件檢查，不是買進清單，也不預測未來。'}</div>`;
+  canslimWireCharts(list);
+}
+/* 走勢圖：桌機按「走勢」在該列下方展開；手機打開卡片時才畫，避免一次畫幾十張。 */
+function canslimDrawChart(box, rows){
+  if(!box || box.dataset.drawn === '1' || !rows || rows.length < 2) return;
+  box.dataset.drawn = '1';
+  box.innerHTML = stockChart(rows);
+  initStockChartHover(box.querySelector('.stock-detail-price-chart'), rows);
+}
+function canslimWireCharts(list){
+  const root = $('#canslimResult'); if(!root) return;
+  root.querySelectorAll('[data-cs-chart]').forEach(btn => btn.onclick = () => {
+    const i = Number(btn.dataset.csChart), tr = root.querySelector(`tr[data-cs-row="${i}"]`);
+    const next = tr && tr.nextElementSibling;
+    if(next && next.classList.contains('cs-chart-row')){
+      next.remove(); btn.setAttribute('aria-expanded','false'); btn.classList.remove('on'); return;
+    }
+    const row = document.createElement('tr');
+    row.className = 'cs-chart-row';
+    row.innerHTML = `<td colspan="8"><div class="stock-chart cs-chart"></div></td>`;
+    tr.after(row);
+    canslimDrawChart(row.querySelector('.cs-chart'), list[i].chart);
+    btn.setAttribute('aria-expanded','true'); btn.classList.add('on');
+  });
+  root.querySelectorAll('details[data-cs-card]').forEach(d => d.addEventListener('toggle', () => {
+    if(d.open) canslimDrawChart(d.querySelector('[data-cs-chart-box]'), list[Number(d.dataset.csCard)].chart);
+  }));
 }
 
 /* ---- 選單四：年化投報率計算機（TWR）---- */

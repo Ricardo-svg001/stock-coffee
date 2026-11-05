@@ -217,6 +217,10 @@ def test_us_stock_page_actually_renders_scoped_outlook(symbol, expected, archive
         "_active_etf_module": lambda: SimpleNamespace(add_cafe_navigation=lambda html, *a: html),
         "_public_base_path": lambda: "/us",
         "STOCK_PAGE_DESKTOP_CSS": "",
+        "us_volume_history": lambda *args, **kwargs: {},
+        "json": __import__("json"),
+        "US_PRICE_CHART_JS": "",
+        "US_PRICE_CHART_CSS": "",
         "app": SimpleNamespace(response_class=lambda html, **kwargs: SimpleNamespace(body=html, headers={})),
     }
     with pytest.MonkeyPatch.context() as patch:
