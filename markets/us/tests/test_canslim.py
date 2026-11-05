@@ -1,0 +1,133 @@
+import os
+import sys
+import tempfile
+import types
+import unittest
+from unittest import mock
+
+os.environ.setdefault("ENABLE_PREFETCH", "0")
+os.environ.setdefault("ENABLE_DAILY_UPDATE", "0")
+try:
+    import holidays  # noqa: F401
+except ModuleNotFoundError:
+    sys.modules["holidays"] = types.SimpleNamespace(
+        country_holidays=lambda *args, **kwargs: {})
+
+import app
+
+
+def _hist(values):
+    return [("2025-%03d" % i, float(v)) for i, v in enumerate(values, 1)]
+
+
+class UsCanslimRuleTests(unittest.TestCase):
+    def test_ttm_eps_growth_needs_eight_quarters(self):
+        pts = [["2026-%02d-01" % m, 2.0] for m in (1, 4, 7, 10)]
+        pts += [["2025-%02d-01" % m, 1.5] for m in (1, 4, 7, 10)]
+        self.assertEqual(app._ttm_eps_growth(pts), (8.0, 6.0, 33.3))
+        self.assertEqual(app._ttm_eps_growth(pts[:7]), (None, None, None))
+        neg = [["2026-%02d-01" % m, 1.0] for m in (1, 4, 7, 10)]
+        neg += [["2025-%02d-01" % m, -0.5] for m in (1, 4, 7, 10)]
+        self.assertEqual(app._ttm_eps_growth(neg)[2], None)     # 前四季虧損
+
+    def test_price_metrics_52_week_high_and_exits(self):
+        closes = [100.0] * 230 + [100 + i for i in range(1, 21)] + [112.0]
+        m = app._us_canslim_price(_hist(closes))
+        self.assertEqual(m["from_high"], -6.7)
+        self.assertTrue(m["exit_trail"])
+        self.assertFalse(m["exit_ma"])
+
+    def test_market_filter_uses_50ma(self):
+        up = {"2025-%03d" % i: 1000.0 + i for i in range(1, 80)}
+        self.assertTrue(app._us_canslim_market(up)["ok"])
+        down = {"2025-%03d" % i: 1000.0 - i for i in range(1, 80)}
+        self.assertFalse(app._us_canslim_market(down)["ok"])
+
+    def test_evaluate_uses_oneil_thresholds(self):
+        row = {"q_eps": 1.2, "q_yoy": 30.0, "ttm_yoy": 26.0, "rev_yoy": 22.0,
+               "from_high": -12.0, "avg_volume": 500000, "rs": 85}
+        self.assertTrue(all(app._us_canslim_evaluate(row).values()))
+        row.update(q_yoy=20.0, from_high=-16.0)
+        checks = app._us_canslim_evaluate(row)
+        self.assertFalse(checks["C"])
+        self.assertFalse(checks["N"])
+
+
+class UsCanslimJobTests(unittest.TestCase):
+    def setUp(self):
+        self.old_cache_dir = app.CACHE_DIR
+        self.tmp = tempfile.TemporaryDirectory()
+        app.CACHE_DIR = self.tmp.name
+
+    def tearDown(self):
+        app.CACHE_DIR = self.old_cache_dir
+        self.tmp.cleanup()
+
+    def test_compute_returns_pass_and_near_only_fetching_needed_volume(self):
+        universe = [{"symbol": s, "name": s, "sector": "Technology"}
+                    for s in ("AAA", "BBB", "CCC", "DDD")]
+        rising = _hist([100 + i * 0.5 for i in range(260)])
+        flat = _hist([100.0] * 260)
+        falling = _hist([300 - i * 0.5 for i in range(260)])
+        histories = {"AAA": rising, "BBB": rising, "CCC": flat, "DDD": falling}
+        points = [["2026-%02d-01" % m, 2.0] for m in (1, 4, 7, 10)]
+        points += [["2025-%02d-01" % m, 1.0] for m in (1, 4, 7, 10)]
+        good = {"eps": 2.0, "eps_yoy": 100.0, "rev_yoy": 30.0, "period": "Sep 2026",
+                "eps_points": points}
+        weak_rev = dict(good, rev_yoy=5.0)
+        funds = {"AAA": good, "BBB": weak_rev, "CCC": good, "DDD": good}
+        index = {"2025-%03d" % i: 10000.0 + i for i in range(1, 80)}
+        with mock.patch.object(app, "get_universe", return_value=universe), \
+                mock.patch.object(app, "load_histories", return_value=histories), \
+                mock.patch.object(app, "get_nasdaq_index", return_value=index), \
+                mock.patch.object(app, "get_fundamentals",
+                                  side_effect=lambda s, max_age_hours=24: funds[s]) as fund, \
+                mock.patch.object(app, "_us_avg_volume", return_value=900000) as vol, \
+                mock.patch.object(app, "_home_screen_target_date", return_value=""):
+            data = app.screen_canslim(force=True)
+        by = {r["symbol"]: r for r in data["results"]}
+        self.assertEqual(by["AAA"]["passed"], 5)
+        self.assertEqual(by["BBB"]["missing"], ["A"])
+        self.assertNotIn("DDD", by)                      # N、L 都不過
+        fetched = sorted(c.args[0] for c in fund.call_args_list)
+        self.assertNotIn("DDD", fetched)                 # 不浪費基本面請求
+        self.assertTrue(set(c.args[0] for c in vol.call_args_list) <= {"AAA", "BBB", "CCC"})
+        self.assertTrue(data["market"]["ok"])
+
+    def test_fundamentals_keep_raw_eps_points(self):
+        payload = {"data": {"revenueTable": {"rows": [
+            {"value1": "March", "value2": "", "value3": "", "value4": ""},
+            {"value1": "Revenue", "value2": "$100(m)", "value3": "$80(m)", "value4": "$70(m)"},
+            {"value1": "EPS", "value2": "$2.01 (03/28/2026)", "value3": "$1.65 (03/29/2025)",
+             "value4": "$1.50 (03/30/2024)"},
+        ]}}}
+        resp = mock.Mock()
+        resp.json.return_value = payload
+        with mock.patch.object(app, "_get", return_value=resp):
+            out = app._get_fundamentals_now("TEST", "fund_v3_TEST.json")
+        self.assertEqual(out["eps_points"], [["2024-03-30", 1.5], ["2025-03-29", 1.65],
+                                             ["2026-03-28", 2.01]])
+
+
+class UsCanslimPageTests(unittest.TestCase):
+    def test_page_is_wired(self):
+        self.assertEqual(app.PAGE_ROUTES["canslim"]["page"], "pcanslim")
+        self.assertIn('href="/canslim"', app.PAGE)
+        self.assertIn('id="pcanslim"', app.PAGE)
+        self.assertIn("function renderCanslim", app.PAGE)
+        self.assertIn('START_PAGE === "pcanslim"', app.PAGE)
+        self.assertIn("cs-card-rows", app.PAGE)
+        self.assertNotIn("{#", app.PAGE[app.PAGE.index("function runCanslim"):
+                                         app.PAGE.index("function renderCanslim")])
+
+    def test_canslim_route_renders(self):
+        client = app.app.test_client()
+        res = client.get("/canslim")
+        self.assertEqual(res.status_code, 200)
+        html = res.get_data(as_text=True)
+        self.assertIn("CAN SLIM 成長股篩選", html)
+        self.assertIn('id="canslimBtn"', html)
+
+
+if __name__ == "__main__":
+    unittest.main()

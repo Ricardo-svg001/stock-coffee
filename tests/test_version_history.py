@@ -19,34 +19,34 @@ def response(rows, next_page=False):
     return Mock(json=Mock(return_value=rows), links={'next': {'url': 'unused'}} if next_page else {})
 
 
-def test_latest_ten_sorted_by_merge_time_not_number_or_last_comment(monkeypatch):
+def test_latest_releases_sorted_by_merge_time_not_number_or_last_comment(monkeypatch):
     rows = [pr(1, '2026-01-01T00:00:00Z', '2026-09-20T00:00:00Z')]
     rows += [pr(i, f'2026-09-{i:02d}T00:00:00Z') for i in range(2, 14)]
     rows += [pr(99, None, '2026-09-21T00:00:00Z'), pr(100, '2026-09-22T00:00:00Z', base='other')]
     get = Mock(return_value=response(rows))
     monkeypatch.setattr(history.requests, 'get', get)
     result = history.fetch_merged_updates()
-    assert [r['number'] for r in result] == list(range(13, 3, -1))
+    assert [r['number'] for r in result] == list(range(13, 13 - history.RELEASE_LIMIT, -1))
     assert result[0]['date'] == '2026-09-13'
     assert get.call_args.kwargs['params']['state'] == 'closed'
     assert get.call_args.kwargs['params']['base'] == 'main'
 
 
-def test_pagination_does_not_stop_after_ten_old_prs_with_recent_comments(monkeypatch):
+def test_pagination_does_not_stop_after_old_prs_with_recent_comments(monkeypatch):
     old = [pr(i, '2026-01-01T00:00:00Z', '2026-09-22T00:00:00Z') for i in range(10)]
     recent = [pr(i, '2026-09-20T00:00:00Z') for i in range(10, 20)]
     get = Mock(side_effect=[response(old, True), response(recent)])
     monkeypatch.setattr(history.requests, 'get', get)
-    assert [x['number'] for x in history.fetch_merged_updates()] == list(range(19, 9, -1))
+    assert [x['number'] for x in history.fetch_merged_updates()] == list(range(19, 19 - history.RELEASE_LIMIT, -1))
     assert get.call_count == 2
     assert get.call_args.kwargs['params']['page'] == 2
 
 
-def test_stop_when_later_pages_cannot_change_latest_ten(monkeypatch):
+def test_stop_when_later_pages_cannot_change_latest_releases(monkeypatch):
     rows = [pr(i, f'2026-09-{i:02d}T00:00:00Z') for i in range(20, 8, -1)]
     get = Mock(return_value=response(rows, True))
     monkeypatch.setattr(history.requests, 'get', get)
-    assert len(history.fetch_merged_updates()) == 10
+    assert len(history.fetch_merged_updates()) == history.RELEASE_LIMIT
     assert get.call_count == 1
 
 
@@ -103,7 +103,7 @@ def test_invalid_response_falls_back(service, monkeypatch, rows):
     assert service.get()['source'] == 'bundled'
 
 
-def test_pagination_limit_falls_back_instead_of_claiming_wrong_latest_ten(service, monkeypatch):
+def test_pagination_limit_falls_back_instead_of_claiming_wrong_latest_releases(service, monkeypatch):
     get = Mock(return_value=response([pr(1, '2026-01-01T00:00:00Z', '2026-09-20T00:00:00Z')], True))
     monkeypatch.setattr(history.requests, 'get', get)
     assert service.get()['source'] == 'bundled'
@@ -131,7 +131,7 @@ def test_real_route_returns_fallback_with_no_store(service, monkeypatch):
     assert result.status_code == 200
     assert result.headers['Cache-Control'] == 'no-store'
     assert result.json['source'] == 'bundled'
-    assert len(result.json['items']) == 10
+    assert len(result.json['items']) == history.RELEASE_LIMIT
     service.fallback_file.unlink()
     service._expires = 0
     result = gateway.test_client().get('/api/version-updates')

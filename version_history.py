@@ -11,6 +11,8 @@ import requests
 
 REPOSITORY = "Ricardo-svg001/stock-coffee"
 PULLS_URL = f"https://api.github.com/repos/{REPOSITORY}/pulls"
+# 頁尾「版本更新」只顯示最近幾次；使用者不會往回看更早的紀錄。
+RELEASE_LIMIT = 5
 LOG = logging.getLogger(__name__)
 
 
@@ -25,7 +27,7 @@ def fetch_merged_updates():
     if token:
         headers["Authorization"] = f"Bearer {token}"
     merged = {}
-    # updated_at >= merged_at. A page older than our tenth merge proves that
+    # updated_at >= merged_at. A page older than our last listed merge proves that
     # later pages cannot contain a newer release, even when old PRs get comments.
     for page in range(1, 6):
         response = requests.get(PULLS_URL, headers=headers, timeout=(3, 5), params={
@@ -45,13 +47,13 @@ def fetch_merged_updates():
                                   "url": f"https://github.com/{REPOSITORY}/pull/{number}"}
         ordered = sorted(merged.values(), key=lambda item: (_timestamp(item["merged_at"]), item["number"]), reverse=True)
         exhausted = not response.links.get("next")
-        older_page = (len(ordered) >= 10 and rows and
-                      _timestamp(rows[-1]["updated_at"]) <= _timestamp(ordered[9]["merged_at"]))
+        older_page = (len(ordered) >= RELEASE_LIMIT and rows and
+                      _timestamp(rows[-1]["updated_at"]) <= _timestamp(ordered[RELEASE_LIMIT - 1]["merged_at"]))
         if exhausted or older_page:
             if not ordered:
                 raise ValueError("GitHub returned no merged releases")
-            return ordered[:10]
-    # Do not silently return the wrong ten when pagination could not prove it.
+            return ordered[:RELEASE_LIMIT]
+    # Do not silently return the wrong list when pagination could not prove it.
     raise ValueError("GitHub release pagination limit reached")
 
 
@@ -75,7 +77,7 @@ class VersionHistory:
                 items = data["items"]
                 if not isinstance(items, list) or not items:
                     raise ValueError("Bundled changelog is empty or invalid")
-                payload = {"items": items[:10], "source": "bundled"}
+                payload = {"items": items[:RELEASE_LIMIT], "source": "bundled"}
                 ttl = 60
             self._payload = payload
             self._expires = time.monotonic() + ttl
