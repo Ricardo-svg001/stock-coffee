@@ -8332,9 +8332,39 @@ try {
   .cs-rule { background:var(--milk); border-radius:12px; padding:10px 12px; font-size:13px; line-height:1.6; color:var(--espresso); }
   .cs-rule b { display:block; font:900 18px var(--font-head); color:var(--caramel-2); }
   .cs-rule.off { opacity:.6; }
-  .cs-ok, .cs-no { display:inline-flex; align-items:center; gap:3px; font-family:var(--font-num); white-space:nowrap; }
+  /* CAN SLIM 結果：桌機／平板 8 欄表格（儲存格兩行可換行），手機改卡片逐列。 */
+  /* 預設 .card 在中寬度只有 560px，8 欄表格放不下；這頁放寬到與首頁同寬。 */
+  #pcanslim > .card { max-width:min(1180px,100%); }
+  #canslimResult .concl { font-size:14px; font-weight:500; line-height:1.7; padding:12px 14px; }
+  #canslimResult .concl b { font-weight:800; margin-right:4px; }
+  .cs-ok, .cs-no { font-family:var(--font-num); }
   .cs-ok { color:var(--caramel-2); font-weight:800; }
-  .cs-no { color:var(--mocha); opacity:.65; }
+  .cs-no { color:var(--mocha); opacity:.7; }
+  .cs-cell { display:flex; flex-direction:column; align-items:flex-end; gap:1px; line-height:1.35; }
+  .cs-cell b { font:800 13px var(--font-num); white-space:nowrap; }
+  .cs-cell small { font-size:11px; color:var(--mocha); font-weight:500; white-space:normal; overflow-wrap:anywhere; }
+  .cs-cell.cs-no b { font-weight:600; }
+  #canslimResult .res-wide { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  #canslimResult .res-wide table { width:100%; table-layout:auto; }
+  #canslimResult .res-wide th, #canslimResult .res-wide td { white-space:normal; vertical-align:top; padding:9px 6px; }
+  #canslimResult .res-wide th { font-size:12px; }
+  #canslimResult .res-wide th:first-child, #canslimResult .res-wide td:first-child { text-align:left; min-width:96px; }
+  #canslimResult .cs-stock b { display:block; font:800 14px var(--font-head); color:var(--espresso); }
+  #canslimResult .cs-stock a { color:inherit; text-decoration:none; }
+  #canslimResult .cs-stock small { display:block; font-size:11px; color:var(--mocha); }
+  #canslimResult .res-wide td.cs-exit-col { min-width:84px; }
+  .cs-card-rows { grid-column:1/-1; display:flex; flex-direction:column; gap:0; }
+  .cs-row { display:grid; grid-template-columns:26px auto minmax(0,1fr); gap:8px; align-items:start; padding:8px 0;
+            border-top:1px dashed color-mix(in srgb,var(--grounds) 70%,transparent); font-size:13px; }
+  .cs-row:first-child { border-top:0; }
+  .cs-row > i { font:900 15px var(--font-head); font-style:normal; color:var(--caramel-2); text-align:center; }
+  .cs-label { color:var(--mocha); white-space:nowrap; }
+  .cs-row > .cs-cell { justify-self:end; align-items:flex-end; text-align:right; }
+  .cs-exit-row { padding:8px 0 2px 34px; border-top:1px dashed color-mix(in srgb,var(--grounds) 70%,transparent); font-size:13px; }
+  .cs-exit-row .cs-label { display:block; margin-bottom:2px; }
+  #canslimResult .cs-views button.opt { flex:0 0 auto; }
+  .cs-card-meta { grid-column:1/-1; font-size:12px; color:var(--mocha); }
+  @media (max-width:640px){ #canslimResult .cs-views { gap:6px; } #canslimResult .cs-views .opt { flex:1 1 auto; justify-content:center; } }
   .cs-miss { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:12px;
              background:var(--milk); color:var(--mocha); font-weight:700; }
   .cs-exit { font-size:12px; line-height:1.5; }
@@ -12912,9 +12942,6 @@ function runCanslim(force){
     CANSLIM_DATA = j; renderCanslim();
   });
 }
-function canslimMark(ok, text){
-  return ok ? `<span class="cs-ok">✓ ${text}</span>` : `<span class="cs-no">✕ ${text}</span>`;
-}
 function canslimNum(v, suffix){
   return (v === null || v === undefined) ? '—' : `${v > 0 && suffix === '%' ? '+' : ''}${v}${suffix||''}`;
 }
@@ -12955,42 +12982,42 @@ function renderCanslim(){
       ? 'No stock matches this view right now.' : '目前沒有股票符合這個檢視。'}</div>`;
     return;
   }
+  const cell = (ok, main, sub) => `<div class="cs-cell ${ok ? 'cs-ok' : 'cs-no'}"><b>${ok ? '✓' : '✕'} ${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const cells = s => {
     const c = s.checks || {};
     return {
-      C: canslimMark(c.C, `${canslimNum(s.q_yoy, '%')}${s.q_label ? ` <small>${s.q_label}</small>` : ''}`),
-      A: canslimMark(c.A, `EPS ${canslimNum(s.y_cagr, '%')} · ${en ? 'Rev' : '營收'} ${canslimNum(s.rev_avg, '%')}`),
-      N: canslimMark(c.N, canslimNum(s.from_high, '%')),
-      S: canslimMark(c.S, s.avg_lots === null ? '—' : `${Number(s.avg_lots).toLocaleString()} ${en ? 'lots' : '張'}`),
-      L: canslimMark(c.L, `${canslimNum(s.ret, '%')}${s.rs ? ` · RS ${s.rs}` : ''}`),
+      C: cell(c.C, canslimNum(s.q_yoy, '%'), s.q_label || ''),
+      A: cell(c.A, `EPS ${canslimNum(s.y_cagr, '%')}`, `${en ? 'Rev' : '營收'} ${canslimNum(s.rev_avg, '%')}`),
+      N: cell(c.N, canslimNum(s.from_high, '%'), en ? 'from high' : '距高點'),
+      S: cell(c.S, s.avg_lots === null || s.avg_lots === undefined ? '—' : Number(s.avg_lots).toLocaleString(), en ? 'lots/day' : '張／日'),
+      L: cell(c.L, canslimNum(s.ret, '%'), s.rs ? `RS ${s.rs}` : ''),
     };
   };
   const miss = s => (s.missing && s.missing.length) ? `<span class="cs-miss">${en ? 'Missing' : '缺'} ${s.missing.join('')}</span>` : '';
+  const labels = en
+    ? {C:'Quarterly EPS YoY', A:'3Y EPS CAGR · revenue', N:'From 240-day high', S:'20-day avg volume', L:'120-day gain'}
+    : {C:'單季 EPS 年增', A:'EPS 三年複合・營收', N:'距 240 日高點', S:'20 日均量', L:'120 日漲幅'};
   let rows = '', cards = '';
   for (const s of list){
     const c = cells(s);
-    rows += `<tr data-ind="${s.industry}"><td>${s.rank}</td><td><a href="/stock?code=${encodeURIComponent(s.code)}">${s.code}</a></td>`
-      + `<td>${stockName(s)}${miss(s)}</td><td>${industryName(s.industry)}</td><td>${s.close}</td>`
-      + `<td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td>${canslimExit(s)}</td></tr>`;
+    const stock = `<div class="cs-stock"><b><a href="/stock?code=${encodeURIComponent(s.code)}">${s.code} ${stockName(s)}</a></b><small>#${s.rank} · ${industryName(s.industry)}</small>${miss(s)}</div>`;
+    rows += `<tr data-ind="${s.industry}"><td>${stock}</td><td>${s.close}</td>`
+      + `<td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}</td></tr>`;
     cards += `<details class="scard" data-ind="${s.industry}"><summary><span class="sc-l"><b>${s.code}</b> ${stockName(s)}${miss(s)}</span>`
       + `<span class="sc-r">${s.passed}/5</span></summary><div class="scard-body">`
-      + kv(t('col.rank','市值排名'), s.rank) + kv(t('col.industry','產業'), industryName(s.industry))
-      + kv(t('col.close','收盤價'), s.close)
-      + kv(en ? 'C · Quarterly EPS YoY' : 'C・單季 EPS 年增', c.C)
-      + kv(en ? 'A · EPS CAGR / revenue' : 'A・EPS 三年複合／營收', c.A)
-      + kv(en ? 'N · From 240-day high' : 'N・距 240 日高點', c.N)
-      + kv(en ? 'S · 20-day avg volume' : 'S・20 日均量', c.S)
-      + kv(en ? 'L · 120-day gain' : 'L・120 日漲幅', c.L)
-      + kv(en ? 'Exit check' : '出場檢查', canslimExit(s)) + `</div></details>`;
+      + `<div class="cs-card-meta">#${s.rank} · ${industryName(s.industry)} · ${t('col.close','收盤價')} ${s.close}</div>`
+      + `<div class="cs-card-rows">`
+      + ['C','A','N','S','L'].map(k => `<div class="cs-row"><i>${k}</i><span class="cs-label">${labels[k]}</span>${c[k]}</div>`).join('')
+      + `<div class="cs-exit-row"><span class="cs-label">${en ? 'Exit check' : '出場檢查'}</span>${canslimExit(s)}</div>`
+      + `</div><a href="/stock?code=${encodeURIComponent(s.code)}" style="grid-column:1/-1;font-size:12px;color:var(--caramel-2);font-weight:700">${en ? 'Open stock page →' : '看個股頁 →'}</a></div></details>`;
   }
-  const head = `<table><thead><tr><th>${t('col.rank','市值排名')}</th><th>${t('col.code','代號')}</th>`
-    + `<th>${t('col.name','公司名稱')}</th><th>${t('col.industry','產業')}</th><th>${t('col.close','收盤價')}</th>`
-    + `<th>C</th><th>A</th><th>N</th><th>S</th><th>L</th><th>${en ? 'Exit check' : '出場檢查'}</th></tr></thead><tbody>`;
+  const head = `<table><thead><tr><th>${en ? 'Stock' : '股票'}</th><th>${t('col.close','收盤價')}</th>`
+    + `<th title="${labels.C}">C</th><th title="${labels.A}">A</th><th title="${labels.N}">N</th><th title="${labels.S}">S</th><th title="${labels.L}">L</th><th>${en ? 'Exit check' : '出場檢查'}</th></tr></thead><tbody>`;
   $('#canslimResult').innerHTML = banner + views
     + `<div class="res-wide">${head}${rows}</tbody></table></div><div class="res-cards">${cards}</div>`
     + `<div style="font-size:12px;color:#999;line-height:1.7;margin-top:10px">${en
-      ? 'C uses the latest quarter each company has filed (single quarter = cumulative minus prior cumulative, from MOPS). A compares the latest full-year EPS with three years earlier; a non-positive base year cannot produce a growth rate. RS is a 1–99 percentile of 120-day gains among the top 300, shown for reference only. This is a rule check, not a buy list or a forecast.'
-      : 'C 採各公司已申報的最新一季（單季＝本季累計減上季累計，資料來源 MOPS）；A 比較最近完整年度與三年前的 EPS，基期為負或零無法算成長率。RS 是前 300 大 120 日漲幅的 1～99 百分位，僅供參考。這是條件檢查，不是買進清單，也不預測未來。'}</div>`;
+      ? 'C uses the latest quarter each company has filed (single quarter = cumulative minus prior cumulative, from MOPS, or FinMind when MOPS is unreachable). A compares the latest full-year EPS with three years earlier; a non-positive base year cannot produce a growth rate. RS is a 1–99 percentile of 120-day gains among the top 300, shown for reference only. This is a rule check, not a buy list or a forecast.'
+      : 'C 採各公司已申報的最新一季（單季＝本季累計減上季累計，資料來源 MOPS，無法連線時改用 FinMind）；A 比較最近完整年度與三年前的 EPS，基期為負或零無法算成長率。RS 是前 300 大 120 日漲幅的 1～99 百分位，僅供參考。這是條件檢查，不是買進清單，也不預測未來。'}</div>`;
 }
 
 /* ---- 選單四：年化投報率計算機（TWR）---- */
