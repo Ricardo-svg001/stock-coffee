@@ -5450,22 +5450,22 @@ def get_nasdaq_index():
 
 # 站上均線的家數（首頁「大盤詳細數據」用）
 # ⚠️⚠️ **這裡是美股的線，不是台股的。**
-#   首頁市場寬度採站內約定：50／100／150MA 對應季線／半年線／年線。
+#   首頁市場寬度採站內約定：50／150／200MA 對應季線／半年線／年線。
 #   這是首頁橫斷面寬度的產品口徑，不改動其他頁面的趨勢模板或回測定義。
-SNAP_MAS = ((50, "50MA"), (100, "100MA"), (150, "150MA"))
+SNAP_MAS = ((50, "50MA"), (150, "150MA"), (200, "200MA"))
 SNAP_NH_WINDOW = 60          # 創新高看幾個交易日
 SNAP_NH_TOL = 0.02           # 2% 容差，與創新高篩選頁一致
-SNAP_CACHE = "ma_breadth_snapshot_v3.json"  # v3: 首頁市場寬度改為 50／100／150MA
+SNAP_CACHE = "ma_breadth_snapshot_v4.json"  # v4: 首頁市場寬度改為 50／150／200MA
 
 
 def build_ma_breadth_snapshot(universe=None, histories=None):
-    """今天有多少家站上 50／100／150MA，以及多少家創 60 日新高。
+    """今天有多少家站上 50／150／200MA，以及多少家創 60 日新高。
 
     ⚠️ **只能在預抓流程裡呼叫**（同 `build_breadth()`）：要讀幾百個快取檔。
     ⚠️ **純 Python，不用 pandas** —— 這個專案沒裝（見 5.2）。
 
     ⚠️⚠️ **每條均線的分母不一樣，不可以共用一個總數。**
-    新上市的股票湊不滿 150 天，算進 150MA 的分母會系統性低估比例。
+    新上市的股票湊不滿 200 天，算進 200MA 的分母會系統性低估比例。
     每條線各自回報「有足夠資料的家數」當分母。
     """
     above = {p: 0 for p, _ in SNAP_MAS}
@@ -6367,41 +6367,41 @@ def _home_daily_menu_share_html():
     share_full = _market_share_url()
     win20, med20 = pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True)
     win60, med60 = pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True)
-    ma50, ma100, ma150 = (pct(ma_rows.get(50, {}).get("pct")),
-                          pct(ma_rows.get(100, {}).get("pct")),
-                          pct(ma_rows.get(150, {}).get("pct")))
+    ma50, ma150, ma200 = (pct(ma_rows.get(50, {}).get("pct")),
+                          pct(ma_rows.get(150, {}).get("pct")),
+                          pct(ma_rows.get(200, {}).get("pct")))
     template_one = """☕ 美股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
 60日：上漲 %s、中位報酬 %s
 
-站上 50MA %s｜100MA %s｜150MA %s
+站上 50MA %s｜150MA %s｜200MA %s
 
 今日符合「市值前300・嚴格多頭・站上10日」：%s
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-%s""" % (date, win20, med20, win60, med60, ma50, ma100, ma150,
+%s""" % (date, win20, med20, win60, med60, ma50, ma150, ma200,
          screen_count_zh, sector_brief_zh, share_short)
     template_one_en = """☕ US Stock Coffee · Today’s Menu (%s)
 
 20 sessions: advancers %s, median return %s
 60 sessions: advancers %s, median return %s
 
-Above 50MA %s · 100MA %s · 150MA %s
+Above 50MA %s · 150MA %s · 200MA %s
 
 Today matching “Top 300 · strict bullish · above 10-day”: %s
 Sector tilt: %s
 
 Not a buy list — today’s market setting.
-%s""" % (date, win20, med20, win60, med60, ma50, ma100, ma150,
+%s""" % (date, win20, med20, win60, med60, ma50, ma150, ma200,
          screen_count_en, sector_brief_en, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
 先講限制：以下是市值前300大美股已實現收盤資料，只描述過去選股環境，不預測下一段。
 【寬度】
 過去20日：上漲家數 %s（%s），中位報酬 %s
 過去60日：上漲家數 %s（%s），中位報酬 %s
-站上 50MA %s／100MA %s／150MA %s
+站上 50MA %s／150MA %s／200MA %s
 【今日篩選】
 條件：市值前300 + 嚴格多頭排列（10＞20＞50＞150）+ 站上10日線
 結果：%s
@@ -6412,13 +6412,13 @@ Not a buy list — today’s market setting.
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
 工具：%s""" % (
         date, count(r20), win20, med20, count(r60), win60, med60,
-        ma50, ma100, ma150, screen_count_zh, leaders, leading_sector_zh, share_full)
+        ma50, ma150, ma200, screen_count_zh, leaders, leading_sector_zh, share_full)
     template_two_en = """After the close｜Breadth & MA leaders (%s)
 Limits first: realised closes for the current US top 300 — past selection environment only, not a forecast.
 【Breadth】
 Past 20 sessions: advancers %s (%s), median return %s
 Past 60 sessions: advancers %s (%s), median return %s
-Above 50MA %s / 100MA %s / 150MA %s
+Above 50MA %s / 150MA %s / 200MA %s
 【Today’s screen】
 Rules: Top 300 + strict bullish stack (10＞20＞50＞150) + above 10-day MA
 Result: %s
@@ -6429,7 +6429,7 @@ Moving averages describe average buyer cost over a stretch — not a golden-cros
 Many names and tight sector clustering mean crowded trends; fewer names mean the set that clears all filters is thinning.
 Tool: %s""" % (
         date, count(r20), win20, med20, count(r60), win60, med60,
-        ma50, ma100, ma150, screen_count_en, leaders_en, leading_sector_en, share_full)
+        ma50, ma150, ma200, screen_count_en, leaders_en, leading_sector_en, share_full)
 
     # 特殊股名或產業名稱只能作為文字內容，不能改變 HTML attribute 結構。
     t1 = _h.escape(template_one, quote=True)
@@ -6690,7 +6690,7 @@ def _phase_compute():
     try:
         snap = get_ma_breadth_snapshot() or {}
         long_rows = [r for r in snap.get("rows", [])
-                     if int(r.get("period") or 0) in (100, 150)]
+                     if int(r.get("period") or 0) in (150, 200)]
         long_breadth = (sum(float(r.get("pct") or 0) for r in long_rows) / len(long_rows)
                         if long_rows else None)
         phase, date, detail = _market_stage_from_index(
@@ -7872,7 +7872,7 @@ __SEO_HEAD__
   .support-cafe-link{flex:0 0 auto;padding:10px 14px;border-radius:10px;background:#2F4A3A;color:#fff;text-decoration:none;font:800 13px var(--font-head);white-space:nowrap}
   .support-cafe-link:hover{background:#8A4F2D;color:#fff}
   @media(max-width:600px){.support-cafe-card{align-items:flex-start;flex-direction:column}.support-cafe-link{width:100%;box-sizing:border-box;text-align:center}}
-  /* 首頁新版市場儀表板：季線／半年線／年線使用 50／100／150MA。 */
+  /* 首頁新版市場儀表板：季線／半年線／年線使用 50／150／200MA。 */
   #home{max-width:1180px;margin:0 auto}
   #topBrand{position:fixed;z-index:97;top:19px;left:76px;display:block;color:var(--espresso);line-height:1.1;pointer-events:none}
   #topBrand b{display:block;font:800 20px var(--font-brand)}
@@ -10726,8 +10726,8 @@ function wireBreadthHover(j){
   svg.addEventListener("pointercancel", rest);
 }
 
-/* 今日快照：站上 50／100／150MA 的家數 ＋ 創 60 日新高家數。
-   首頁標示為季線 50MA、半年線 100MA、年線 150MA。
+/* 今日快照：站上 50／150／200MA 的家數 ＋ 創 60 日新高家數。
+   首頁標示為季線 50MA、半年線 150MA、年線 200MA。
    📌 折線圖看的是「150MA 寬度的歷史走勢」，這裡看的是「今天各條線的橫斷面」——
       兩者互補：一個回答「現在算高還是低」，一個回答「現在是誰在撐」。 */
 function maSnapshotHtml(j){
@@ -10759,10 +10759,10 @@ function maSnapshotHtml(j){
     h += `<div class="baro-row"><span>${t("br.nh","創 "+nh.window+" 日新高")}</span>`+
          `<b style="color:${col(nh.pct,20)}">${nh.above} / ${nh.base}　${nh.pct}%</b></div>`;
   }
-  /* ⚠️⚠️ 分母不一樣一定要講。新上市的股票湊不滿 150 天，
-     不列入 150MA 的分母；不說明的話讀者會以為三條線可以直接互比。 */
+  /* ⚠️⚠️ 分母不一樣一定要講。新上市的股票湊不滿 200 天，
+     不列入 200MA 的分母；不說明的話讀者會以為三條線可以直接互比。 */
   h += `<div style="font-size:12px;color:#999;line-height:1.7;margin-top:6px">
-    ${t("br.snapNote","分母是「有足夠交易日可以計算該均線」的家數，所以三條線的分母可能不同（新上市股票可能湊不滿 150 天）。創新高採 2% 容差（收盤達 60 日高點的 98% 即算）。均線家數看「還站在趨勢上」，創新高家數看「正在突破」——後者通常掉得更早，因為它需要新的買盤。")}
+    ${t("br.snapNote","分母是「有足夠交易日可以計算該均線」的家數，所以三條線的分母可能不同（新上市股票可能湊不滿 200 天）。創新高採 2% 容差（收盤達 60 日高點的 98% 即算）。均線家數看「還站在趨勢上」，創新高家數看「正在突破」——後者通常掉得更早，因為它需要新的買盤。")}
     ${s.date ? "<br>" + t("br.snapAsOf","資料日期") + " " + s.date : ""}</div></div>`;
   return h;
 }
@@ -13712,7 +13712,7 @@ def _home_market_dashboard_html():
     med20 = float(r20.get("median_return") or 0)
     med60 = float(r60.get("median_return") or 0)
     snap = get_ma_breadth_snapshot() or {}
-    long_rows = [r for r in snap.get("rows", []) if int(r.get("period") or 0) in (100, 150)]
+    long_rows = [r for r in snap.get("rows", []) if int(r.get("period") or 0) in (150, 200)]
     long_breadth = (sum(float(r.get("pct") or 0) for r in long_rows) / len(long_rows)
                     if long_rows else None)
     if not r20:
@@ -13798,7 +13798,7 @@ def _home_market_dashboard_html():
                 + '<div class="market-return-stats"><div class="market-return-participation"><small><span class="q-zh">上漲家數</span><span class="q-en" style="display:none">Advancers</span></small><div class="market-return-count"><b>%s</b><span>/ %s <span class="q-zh">檔</span><span class="q-en" style="display:none">stocks</span></span></div><strong class="market-return-rate">%.1f%%</strong></div>' % (r.get("winners",0),r.get("base",0),float(r.get("win_pct") or 0))
                 + '<div class="market-return-med">%s</div></div>%s%s%s</article>' % (med_cell,quartiles,stddev,moments))
     breadth_rows = ""
-    labels = {50:("季線（50MA）","50MA"),100:("半年線（100MA）","100MA"),150:("年線（150MA）","150MA")}
+    labels = {50:("季線（50MA）","50MA"),150:("半年線（150MA）","150MA"),200:("年線（200MA）","200MA")}
     for r in snap.get("rows", []):
         p=int(r.get("period") or 0)
         if p not in labels or r.get("pct") is None: continue
