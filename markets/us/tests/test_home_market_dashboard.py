@@ -63,8 +63,8 @@ class HomeMarketDashboardTest(unittest.TestCase):
         })
         breadth = {"date": "2026-09-01", "rows": [
             {"period": 50, "pct": 55},
-            {"period": 100, "pct": 60},
-            {"period": 150, "pct": 65},
+            {"period": 150, "pct": 60},
+            {"period": 200, "pct": 65},
         ]}
         with mock.patch.object(app, "get_ma_breadth_snapshot", return_value=breadth):
             html = app._home_market_dashboard_html()
@@ -114,7 +114,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("market-breadth-card", html)
         self.assertIn("半年線", html)
         self.assertNotIn("中長期", html)
-        for label in ("季線（50MA）", "半年線（100MA）", "年線（150MA）"):
+        for label in ("季線（50MA）", "半年線（150MA）", "年線（200MA）"):
             self.assertIn(label, html)
 
     def test_kurtosis_guide_dialog_is_wired(self):
@@ -152,8 +152,8 @@ class HomeMarketDashboardTest(unittest.TestCase):
         })
         breadth = {"date": "2026-09-01", "rows": [
             {"period": 50, "pct": 55},
-            {"period": 100, "pct": 60},
-            {"period": 150, "pct": 65},
+            {"period": 150, "pct": 60},
+            {"period": 200, "pct": 65},
         ]}
         with mock.patch.object(app, "get_ma_breadth_snapshot", return_value=breadth):
             html = app._home_market_dashboard_html()
@@ -205,12 +205,12 @@ class HomeMarketDashboardTest(unittest.TestCase):
             '.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center',
             app.PAGE)
 
-    def test_home_breadth_uses_50_100_150_moving_averages(self):
-        self.assertEqual(app.SNAP_MAS, ((50, "50MA"), (100, "100MA"), (150, "150MA")))
-        history = [["2026-%03d" % day, float(day)] for day in range(1, 151)]
+    def test_home_breadth_uses_50_150_200_moving_averages(self):
+        self.assertEqual(app.SNAP_MAS, ((50, "50MA"), (150, "150MA"), (200, "200MA")))
+        history = [["2026-%03d" % day, float(day)] for day in range(1, 201)]
         result = app.build_ma_breadth_snapshot(
             universe=[{"symbol": "TEST"}], histories={"TEST": history})
-        self.assertEqual([row["period"] for row in result["rows"]], [50, 100, 150])
+        self.assertEqual([row["period"] for row in result["rows"]], [50, 150, 200])
         self.assertEqual([row["base"] for row in result["rows"]], [1, 1, 1])
 
     def test_liquidity_chart_has_four_period_buttons(self):

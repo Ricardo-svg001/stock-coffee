@@ -41,8 +41,8 @@ class DailyMenuShareTests(unittest.TestCase):
             "date": "2026-09-03",
             "rows": [
                 {"period": 50, "pct": 60.7},
-                {"period": 100, "pct": 68.8},
-                {"period": 150, "pct": 73.5},
+                {"period": 150, "pct": 68.8},
+                {"period": 200, "pct": 73.5},
             ],
         }
 
