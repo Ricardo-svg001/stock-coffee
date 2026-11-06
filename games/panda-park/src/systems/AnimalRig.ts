@@ -41,7 +41,7 @@ export class AnimalRig {
     const k = ANIMAL[this.kind], p = a.animT * TAU, inv = 1 / SHEET_SCALE, id = a.id;
     const moving = a.mode === 'walk' || a.mode === 'goEat' || a.mode === 'goPlay';
     let lift = 0, bob = 0, sway = 0, headRot = 0, headDy = 0, squash = 1;
-    let lfL = 0, lfR = 0, tailRot = Math.sin(time * 3.2 + id) * 0.12;
+    let lfL = 0, lfR = 0, tailRot = Math.sin(time * 3.2 + id) * 0.12, closed = false;
     if (moving && k.hop > 0) {
       // 兔兔、松鼠：雙腳一起蹦
       const h = Math.abs(Math.sin(p)); lift = h * k.hop;
@@ -53,6 +53,27 @@ export class AnimalRig {
     } else if (a.mode === 'eat') {
       const n = Math.max(0, Math.sin(p * 4));
       headDy = 2 + n * 3; headRot = 0.05 + n * 0.05; squash = 1 - n * 0.02; tailRot = 0.3 * Math.sin(time * 9);
+    } else if (a.mode === 'play' && a.act) {
+      // 跟玩具互動（和熊貓同一套 15 種動作；整隻的移動、坐上去、躺下由 WorldScene 處理，這裡只動頭、腳、尾巴）
+      const br = Math.sin(time * 2.1 + id), ph = a.ph;
+      squash = 1 + br * 0.018; headDy = -br * 0.6; tailRot = 0.22 * Math.sin(time * 4 + id);
+      switch (a.act) {
+        case 'kick': { const h = Math.abs(Math.sin(ph * 8)); lift = h * (k.hop || 6); lfR = -h * 5; headRot = Math.sin(time * 6) * 0.08; tailRot = 0.45 * Math.sin(time * 12); break; }
+        case 'bed': closed = true; squash = 1 + Math.sin(time * 1.6 + id) * 0.03; headDy = 0; tailRot = 0.05 * Math.sin(time * 1.6); break;
+        case 'bath': headRot = Math.sin(time * 6) * 0.12; squash = 1 + 0.04 * Math.sin(time * 6); tailRot = 0.5 * Math.sin(time * 10); closed = Math.sin(time * 1.3 + id) > 0.3; break;
+        case 'music': { const n = Math.sin(time * 5); headRot = n * 0.14; headDy = -Math.abs(n) * 1.5; lfL = -Math.max(0, n) * 2.5; tailRot = 0.4 * n; break; }   // 搖頭晃腦、腳打拍子
+        case 'screen': headRot = -0.06 + Math.sin(time * 1.3 + id) * 0.03; headDy = 0.8; break;   // 專心盯著螢幕
+        case 'sniff':
+          if (ph < 2.2) { headDy = 1.5 + Math.sin(time * 10) * 0.7; headRot = 0.1; closed = ph > 0.8; }
+          else if (ph < 2.6) headRot = -0.25;   // 哈啾！往後仰
+          break;
+        case 'ouch': closed = ph < 0.9; tailRot = ph < 0.9 ? 0.7 : tailRot; headRot = ph < 0.9 ? Math.sin(time * 30) * 0.08 : 0; break;
+        case 'hug': headRot = -0.05 + Math.sin(time * 2.2) * 0.07; closed = Math.sin(time * 0.9 + id) > 0.55; break;
+        case 'wear': headRot = Math.sin(time * 2.5) * 0.09; tailRot = 0.35 * Math.sin(time * 6); break;
+        case 'float': headRot = -0.16 + Math.sin(time * 1.7 + id) * 0.04; headDy = -1; break;   // 抬頭看氣球
+        case 'admire': headRot = -0.12 + Math.sin(time * 1.2) * 0.04; tailRot = 0.3 * Math.sin(time * 5); break;
+        case 'seat': case 'ride': case 'beam': tailRot = 0.35 * Math.sin(time * 5 + id); lfL = lfR = -1.5; break;
+      }
     } else if (a.mode === 'play') {
       const h = Math.abs(Math.sin(p * 2)); lift = h * 8; squash = 1 + 0.06 * Math.cos(p * 4); headRot = Math.sin(time * 6) * 0.1; tailRot = 0.45 * Math.sin(time * 12);
     } else {
@@ -65,7 +86,7 @@ export class AnimalRig {
     this.at(this.body, 0, bob);
     this.at(this.head, sway * 30, bob * 1.15 + headDy - (squash - 1) * this.H * 0.5);
     this.head.rotation = headRot + sway * 0.6;
-    const ht = a.blink ? this.blinkTex : this.headTex; if (this.head.texture !== ht) this.head.texture = ht;
+    const ht = a.blink || closed ? this.blinkTex : this.headTex; if (this.head.texture !== ht) this.head.texture = ht;
     this.at(this.footL, 0, lfL); this.at(this.footR, 0, lfR);
     this.footL.rotation = lfL * 0.03; this.footR.rotation = -lfR * 0.03;
     if (this.tail) { this.tail.rotation = tailRot; this.at(this.tail, 0, bob * 0.6); }

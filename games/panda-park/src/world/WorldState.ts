@@ -384,7 +384,6 @@ export class WorldState {
     const chase = a.act === 'kick' && a.kicks > 0;
     a.mode = 'play'; a.ph = 0; a.once = false;
     this.faceTo(a, toy.x, toy.y);
-    if (a.kind !== 'panda') { a.act = ''; a.timer = 4 + this.rng() * 3; return; }
     let act: ToyAct = TOY_ACT[toy.k] ?? 'admire';
     // 抱著的、坐上去的同一時間只能一隻，其他熊貓在旁邊欣賞
     if ((HOLD_ACTS.has(act) || RIDE_ACTS.has(act)) && this.animals.some(o => o !== a && o.mode === 'play' && o.toyId === toy.id && o.act === act)) act = 'admire';
@@ -434,7 +433,10 @@ export class WorldState {
         if (toy.k === 'headphone' && p(1.8)) this.spark(a, 'note', 0x7d86d8);
         break;
       case 'music': if (p(3.5)) this.spark(a, 'note', [0x7d86d8, 0xe88fb0, 0x6fae5a][(R() * 3) | 0]); break;
-      case 'screen': if (p(2)) this.spark(a, 'star', 0xbfe8ff); break;
+      case 'screen':   // 電視、電腦的畫面自己會動；跟機器人玩才冒星星，看卡通偶爾笑出來
+        if (toy.k === 'robot') { if (p(2)) this.spark(a, 'star', 0xbfe8ff); }
+        else if (toy.k === 'tv' && p(0.25)) this.spark(a, 'hehe');
+        break;
       case 'sniff':
         if (p(3)) this.spark(a, 'star', 0xfff6a0);
         if (a.ph > 2.2 && !a.once) { a.once = true; if (R() < 0.4) this.spark(a, 'sneeze'); }
