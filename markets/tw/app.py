@@ -6907,7 +6907,7 @@ def run_pro_rs(job_id, params):
 #    「跑贏」有一小部分來自配息，頁面上要講清楚。
 # ⚠️ 指數與個股的最後交易日必須相同，否則比較期間錯位；不同時不判定勝負。
 OUTPERFORM_PERIODS = (5, 10, 20, 60)
-OUTPERFORM_CACHE = "outperform_v1.json"
+OUTPERFORM_CACHE = "outperform_v2.json"   # v2：縫入上櫃最新收盤
 
 
 def _taiex_aligned_return(as_of, period):
@@ -6930,10 +6930,24 @@ def build_outperform(status_cb=None):
                      "industry": row[3] if len(row) > 3 else "-"}
             for i, row in enumerate(stocks)}
     history = get_price_history(list(info), status_cb=status_cb, sessions=130)
-    data_date = _history_last_date(history).replace("/", "-")
-    if not data_date:
+    # ⚠️ 上櫃日檔多半只有歷史長檔，最後一天會比上市少一天；不縫進上櫃最新收盤，
+    #    約 50 檔上櫃全被當成「資料未更新」，分母只剩上市約 250 檔（同首頁上漲家數）。
+    history = _stitch_latest_otc_closes(history, list(info))
+    # 比較日取「至少 80% 股票都有收盤」的最新日期（同首頁），
+    # 避免上櫃快照或部分快取先更新時，把多數股票誤判成過期。
+    coverage = {}
+    for s in history.values():
+        if s is None:
+            continue
+        for d in s.dropna().index:
+            coverage[d] = coverage.get(d, 0) + 1
+    need = max(1, int(len(history) * 0.8))
+    covered = [d for d, n in coverage.items() if n >= need]
+    last_ts = max(covered) if covered else (max(coverage) if coverage else None)
+    if last_ts is None:
         raise RuntimeError("沒有足夠股價資料可比較大盤")
-    last_ts = pd.Timestamp(data_date)
+    last_ts = pd.Timestamp(last_ts).normalize()
+    data_date = last_ts.strftime("%Y-%m-%d")
 
     benches = {}
     for p in OUTPERFORM_PERIODS:
@@ -6943,8 +6957,12 @@ def build_outperform(status_cb=None):
     rows, stale = [], 0
     for code, meta in info.items():
         s = history.get(code)
-        s = s.dropna() if s is not None else None
+        if s is not None:
+            s = s.dropna().copy()
+            s.index = _naive_session_index(s.index)
+            s = s[s.index <= last_ts]
         if s is None or not len(s):
+            stale += 1
             continue
         if s.index[-1] != last_ts:          # 停牌或資料未更新，不拿舊收盤比
             stale += 1
