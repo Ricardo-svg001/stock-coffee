@@ -40,7 +40,10 @@ class OutperformTests(unittest.TestCase):
             mock.patch.object(app, "get_price_history", return_value=self.history),
             mock.patch.object(app, "get_taiex_history", side_effect=lambda: self.taiex),
             mock.patch.object(app, "_stamp_name_en_tree", lambda rows: rows),
+            mock.patch.object(app, "_stitch_latest_otc_closes",
+                              side_effect=lambda hist, codes=None: self.stitch(hist)),
         ]
+        self.stitch = lambda hist: hist
         for p in self.patches:
             p.start()
 
@@ -62,6 +65,32 @@ class OutperformTests(unittest.TestCase):
             self.assertAlmostEqual(rows["2330"]["excess"][k],
                                    (1.01 ** p - 1) * 100 - bench, places=1)
             self.assertLess(rows["2317"]["excess"][k], 0)
+
+    def test_otc_stocks_missing_last_day_are_stitched_into_the_denominator(self):
+        """上櫃少最後一天時要縫入最新收盤，不能讓分母只剩上市（300 → 251 的 bug）。"""
+        last = self.idx[-1]
+
+        def stitch(hist):
+            hist = dict(hist)
+            s = hist["1101"].copy()
+            s.loc[last] = float(s.iloc[-1]) * 1.2
+            hist["1101"] = s
+            return hist
+        self.stitch = stitch
+        d = app.build_outperform()
+        self.assertEqual(d["stale"], 0)
+        self.assertEqual(d["summary"]["20"]["total"], 3)
+        self.assertIn("1101", {r["code"] for r in d["rows"]})
+
+    def test_one_stock_ahead_does_not_make_the_rest_stale(self):
+        """少數股票先有隔日收盤時，比較日仍取八成股票都有資料的那天。"""
+        nxt = self.idx[-1] + pd.offsets.BDay(1)
+        s = self.history["2330"].copy()
+        s.loc[nxt] = float(s.iloc[-1])
+        self.history["2330"] = s
+        d = app.build_outperform()
+        self.assertEqual(d["as_of"], self.as_of)
+        self.assertEqual(d["summary"]["20"]["total"], 2)
 
     def test_lagging_taiex_does_not_declare_winners(self):
         self.taiex = self.taiex.iloc[:-1]
