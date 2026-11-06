@@ -149,3 +149,57 @@ export const LAND_STEPS = [
   { size: 18, p: 20000 },
   { size: 20, p: 40000 },
 ];
+
+/**
+ * 熊貓跟玩具的互動（照原版 15 類）：熊貓走到玩具旁邊後，依玩具決定做什麼動作。
+ * 其他動物維持原本的「坐在旁邊冒愛心」。
+ */
+export type ToyAct = 'kick' | 'float' | 'seat' | 'bed' | 'bath' | 'hug' | 'wear' | 'music' | 'screen' | 'sniff' | 'ouch' | 'enter' | 'ride' | 'beam' | 'admire';
+const ACT_GROUPS: [ToyAct, string][] = [
+  ['kick', 'basketball soccer ball8 dice yoyo'],
+  ['float', 'balloon kite'],
+  ['seat', 'chair sofa'],
+  ['bed', 'bed'],
+  ['bath', 'bathtub shower soap faucet lotion tissue'],
+  ['hug', 'teddy gift books newspaper bouquet phone camera gamepad'],
+  ['wear', 'crown tophat headphone'],
+  ['music', 'piano violin'],
+  ['screen', 'tv laptop robot'],
+  ['sniff', 'daisy plant sakura lotus palm pine tree tanabata leaf'],
+  ['ouch', 'cactus'],
+  ['enter', 'house castle'],
+  ['ride', 'carousel ferris sailboat train rocket'],
+  ['beam', 'ufo'],
+  ['admire', 'satellite diamond trophy fountain moai candle diya clock frame cabinet'],
+];
+export const TOY_ACT: Record<string, ToyAct> = {};
+for (const [a, ks] of ACT_GROUPS) for (const k of ks.split(' ')) TOY_ACT[k] = a;
+/** 會把玩具抱在手上、戴在頭上或拿著線（同一個玩具一次只能一隻） */
+export const HOLD_ACTS = new Set<ToyAct>(['float', 'hug', 'wear']);
+/** 會坐上去、躺上去、搭乘、被吸上去（同一個玩具一次只能一隻） */
+export const RIDE_ACTS = new Set<ToyAct>(['seat', 'bed', 'ride', 'beam']);
+/** 動作長度（秒）；沒列的是 4–7 秒隨機 */
+export const ACT_TIME: Partial<Record<ToyAct, number>> = { beam: 5.5, bed: 8, enter: 4.5, ouch: 1.4, ride: 7, seat: 6, music: 6, kick: 3 };
+const HUG_VERB: Record<string, string> = { books: '看書', newspaper: '看報紙', phone: '滑手機', camera: '拍照', gamepad: '打電動', bouquet: '抱花束', gift: '拆禮物', teddy: '抱泰迪熊' };
+
+/** 狀態欄顯示的動作文字 */
+export function actText(act: ToyAct, k: string): string {
+  const n = ITEM[k]?.n ?? '玩具';
+  switch (act) {
+    case 'kick': return `踢${n}`;
+    case 'float': return `玩${n}`;
+    case 'seat': return `坐${n}`;
+    case 'bed': return '在床上睡覺';
+    case 'bath': return '洗香香';
+    case 'hug': return HUG_VERB[k] ?? `抱${n}`;
+    case 'wear': return `戴${n}`;
+    case 'music': return `演奏${n}`;
+    case 'screen': return k === 'robot' ? '跟機器人玩' : `看${n}`;
+    case 'sniff': return `聞${n}`;
+    case 'ouch': return '被仙人掌刺到';
+    case 'enter': return `在${n}裡`;
+    case 'ride': return `搭${n}`;
+    case 'beam': return '坐飛碟兜風';
+    case 'admire': return k === 'satellite' ? '看衛星' : `欣賞${n}`;
+  }
+}

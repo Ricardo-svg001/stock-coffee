@@ -76,3 +76,35 @@ export const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoj
 export function drawEmoji(c: Ctx, e: string, px: number) {
   c.font = `${px}px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(e, 0, 0);
 }
+
+/** 玩耍特效（白色為主，畫面上再染色）：星星、音符、泡泡、Zzz、字、閃光；原點在中心 */
+export function drawStar(c: Ctx, r: number) {
+  c.fillStyle = '#ffffff'; c.beginPath();
+  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 - Math.PI / 2, rr = i % 2 ? r * 0.38 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  c.closePath(); c.fill();
+}
+export function drawGlyph(c: Ctx, g: string, px: number, col = '#ffffff') {
+  c.font = `800 ${px}px "Avenir Next","PingFang TC","Noto Sans CJK TC",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = px * 0.16; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeText(g, 0, 0);
+  c.fillStyle = col; c.fillText(g, 0, 0);
+}
+export function drawSoapBubble(c: Ctx, r: number) {
+  const g = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  g.addColorStop(0, 'rgba(255,255,255,.15)'); g.addColorStop(0.75, 'rgba(200,235,255,.35)'); g.addColorStop(1, 'rgba(160,210,255,.8)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(-r * 0.38, -r * 0.4, r * 0.22, r * 0.13, -0.7, 0, TAU); c.fill();
+}
+/** 字的小泡泡（好痛！、哈啾！） */
+export function drawWord(c: Ctx, t: string, px: number, col: string) {
+  c.font = `800 ${px}px "PingFang TC","Noto Sans CJK TC",sans-serif`;
+  const w = c.measureText(t).width + px * 0.9, h = px * 1.5;
+  c.shadowColor = 'rgba(90,60,40,.25)'; c.shadowBlur = px * 0.3; c.shadowOffsetY = px * 0.08;
+  c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, h / 2); c.fill();
+  c.shadowColor = 'transparent';
+  c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, px * 0.05);
+}
+export function drawFlash(c: Ctx, r: number) {
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,240,.8)'); g.addColorStop(1, 'rgba(255,255,220,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+}
