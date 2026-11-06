@@ -3,7 +3,7 @@
 import { mulberry32 } from '../art/paint';
 import { BAMBOO_VARIANTS } from '../assets/catalog';
 import { ANIMAL_LINES, LineKey, PANDA_LINES, SOUNDS } from '../game/dialogue';
-import { ANIMAL, DECOR, FEEDS, ITEM, LAND_STEPS, MAX_ANIMALS, REMOVED_ANIMALS, START_COINS, START_FEED, TROUGH_CAP } from '../game/items';
+import { ACT_TIME, actText, ANIMAL, DECOR, FEEDS, HOLD_ACTS, ITEM, LAND_STEPS, MAX_ANIMALS, REMOVED_ANIMALS, RIDE_ACTS, START_COINS, START_FEED, TOY_ACT, ToyAct, TROUGH_CAP } from '../game/items';
 
 /** 地圖目前的邊長（可以買土地擴建）與上限；陣列一律以上限為寬度配置，擴建時不用重新配置 */
 export const START_SIZE = 12;
@@ -43,13 +43,21 @@ export interface Animal {
   talk: { text: string; t: number; max: number } | null;
   talkN: number; talkT: number;
   seekT: number;          // 肚子餓卻走不到糧食槽時，隔多久再試
+  /** 熊貓正在跟玩具做的動作（'' 表示一般的坐在旁邊）；ph 是這個動作開始後經過的秒數 */
+  act: ToyAct | ''; ph: number;
+  kicks: number;          // 踢球：這一輪追著球踢了幾次
+  once: boolean;          // 這次動作的一次性效果（拆禮物給金幣、聞花打噴嚏）已經發生
 }
-export interface Toy { id: number; k: string; x: number; y: number; pop: number }
+/** 玩具；被踢的時候從 (fromX, fromY) 滾到 (x, y)，rollT 從 0 跑到 1 */
+export interface Toy { id: number; k: string; x: number; y: number; pop: number; fromX: number; fromY: number; rollT: number }
 /** 建築與地景：(x, y) 是佔地的起點格（整數），佔 fw×fh 格 */
 export interface Decor { id: number; k: string; x: number; y: number; v: number; pop: number }
 
 /** 給畫面的一次性事件（金幣、愛心、提示），由渲染層取走 */
-export type FxEvent = { kind: 'coin' | 'heart' | 'crumb'; x: number; y: number; n?: number } | { kind: 'toast'; text: string };
+export type FxEvent = { kind: 'coin' | 'heart' | 'crumb'; x: number; y: number; n?: number } | { kind: 'toast'; text: string }
+  /** 跟著某隻動物冒出來的小特效：音符、星星、泡泡、Zzz、字（好痛！哈啾！）、閃光；c 是顏色 */
+  | { kind: 'spark'; tex: SparkTex; id: number; c?: number };
+export type SparkTex = 'star' | 'note' | 'bubble' | 'zzz' | 'ouch' | 'sneeze' | 'hehe' | 'flash';
 
 const NAMES = ['團團', '圓圓', '湯圓', '糯米', '芝麻', '豆豆', '胖胖', '毛毛', '咕嚕', '小竹', '阿福', '麻糬', '奶茶', '布丁', '飯糰', '可可', '妞妞', '米粒', '丸子', '嘟嘟', '咩咩', '點點', '小筍', '咖啡', '小白', '花生', '芋圓', '豆花', '小橘', '寶寶'];
 
@@ -218,7 +226,7 @@ export class WorldState {
       x: (t % W) + 0.5, y: Math.floor(t / W) + 0.5, size: 0.92 + Math.random() * 0.14,
       mode: 'sit', path: [], timer: 1 + Math.random() * 2, facing: Math.random() < 0.5 ? 1 : -1,
       animT: Math.random(), blinkT: 1 + Math.random() * 3, blink: false,
-      sat: 80, coinT: 4 + Math.random() * 8, dirX: 1, dirY: 0, toyId: 0, spawn: 0, leave: 0, talk: null, talkN: 0, talkT: 0, seekT: 0,
+      sat: 80, coinT: 4 + Math.random() * 8, dirX: 1, dirY: 0, toyId: 0, spawn: 0, leave: 0, talk: null, talkN: 0, talkT: 0, seekT: 0, act: '', ph: 0, kicks: 0, once: false,
       ...extra,
     };
     this.animals.push(a); this.version++;
@@ -249,7 +257,7 @@ export class WorldState {
   }
 
   private choose(a: Animal) {
-    a.toyId = 0;
+    a.toyId = 0; a.act = ''; a.kicks = 0;
     if (a.sat < 50 && this.trough > 0) {
       const p = this.pathBeside(a, TROUGH_TX, TROUGH_TY);
       if (p) { a.path = p; a.mode = 'goEat'; return; }
@@ -341,18 +349,25 @@ export class WorldState {
         case 'goPlay': {
           const toy = this.toys.find(t => t.id === a.toyId);
           if (!toy) { this.choose(a); break; }
-          if (this.step(a, dt)) { a.mode = 'play'; a.timer = 4 + this.rng() * 3; this.faceTo(a, toy.x, toy.y); }
+          if (this.step(a, dt)) {
+            // 踢球追過去，結果球滾到別的地方（又被別隻踢走）：重新走過去
+            if (Math.abs(Math.floor(a.x) - Math.floor(toy.x)) + Math.abs(Math.floor(a.y) - Math.floor(toy.y)) !== 1) { this.choose(a); break; }
+            this.startPlay(a, toy);
+          }
           break;
         }
         case 'play': {
-          a.animT = (a.animT + dt * 0.6) % 1; a.timer -= dt;
-          if (!this.toys.some(t => t.id === a.toyId)) { this.choose(a); break; }
-          if (this.rng() < dt * 0.9) this.fx.push({ kind: 'heart', x: a.x, y: a.y });
-          if (a.timer <= 0) this.choose(a);
+          a.animT = (a.animT + dt * 0.6) % 1; a.timer -= dt; a.ph += dt;
+          const toy = this.toys.find(t => t.id === a.toyId);
+          if (!toy) { this.choose(a); break; }
+          if (a.act) this.updatePlay(a, toy, dt);
+          else if (this.rng() < dt * 0.9) this.fx.push({ kind: 'heart', x: a.x, y: a.y });
+          if (a.mode === 'play' && a.timer <= 0) this.choose(a);
           break;
         }
       }
     }
+    for (const t of this.toys) if (t.rollT < 1) t.rollT = Math.min(1, t.rollT + dt / 0.7);
     if (removed) {
       for (let i = this.animals.length - 1; i >= 0; i--) if (this.animals[i].mode === 'leave' && this.animals[i].leave >= 1) this.animals.splice(i, 1);
       this.version++;
@@ -360,6 +375,76 @@ export class WorldState {
     this.warnT -= dt;
     if (this.trough <= 0 && this.warnT < 0 && this.animals.some(a => a.sat < 50 && a.mode !== 'leave')) {
       this.warnT = 25; this.fx.push({ kind: 'toast', text: '糧食槽空了！快幫動物們倒飼料' });
+    }
+  }
+
+  // ---------- 跟玩具互動 ----------
+  /** 走到玩具旁邊：熊貓依玩具決定動作（踢、抱、戴、坐、睡、洗澡、演奏…） */
+  private startPlay(a: Animal, toy: Toy) {
+    const chase = a.act === 'kick' && a.kicks > 0;
+    a.mode = 'play'; a.ph = 0; a.once = false;
+    this.faceTo(a, toy.x, toy.y);
+    if (a.kind !== 'panda') { a.act = ''; a.timer = 4 + this.rng() * 3; return; }
+    let act: ToyAct = TOY_ACT[toy.k] ?? 'admire';
+    // 抱著的、坐上去的同一時間只能一隻，其他熊貓在旁邊欣賞
+    if ((HOLD_ACTS.has(act) || RIDE_ACTS.has(act)) && this.animals.some(o => o !== a && o.mode === 'play' && o.toyId === toy.id && o.act === act)) act = 'admire';
+    if (toy.k === 'bathtub' && this.animals.some(o => o !== a && o.mode === 'play' && o.toyId === toy.id && o.act === 'bath')) act = 'admire';
+    a.act = act; if (!chase) a.kicks = 0;
+    a.timer = ACT_TIME[act] ?? 4 + this.rng() * 3;
+    if (act === 'kick') this.kickToy(a, toy);
+    if (act === 'ouch') this.spark(a, 'ouch');
+  }
+
+  /** 踢一下：球往熊貓面對的方向滾一格（前面有東西就原地彈一下） */
+  private kickToy(a: Animal, toy: Toy) {
+    const dx = Math.sign(Math.floor(toy.x) - Math.floor(a.x)), dy = Math.sign(Math.floor(toy.y) - Math.floor(a.y));
+    const ox = Math.floor(toy.x), oy = Math.floor(toy.y), nx = ox + dx, ny = oy + dy;
+    toy.fromX = toy.x; toy.fromY = toy.y; toy.rollT = 0;
+    if ((dx || dy) && this.canBuild(nx, ny) && !this.animalOn(nx, ny)) {
+      this.toyAt[oy * W + ox] = 0; this.toyAt[ny * W + nx] = toy.id;
+      toy.x = nx + 0.5; toy.y = ny + 0.5;
+    }
+  }
+
+  private spark(a: Animal, tex: SparkTex, c?: number) { this.fx.push({ kind: 'spark', tex, id: a.id, c }); }
+
+  private updatePlay(a: Animal, toy: Toy, dt: number) {
+    const R = this.rng, p = (rate: number) => R() < dt * rate;
+    switch (a.act) {
+      case 'kick':
+        if (p(2)) this.spark(a, 'star', 0xffe27a);
+        if (toy.rollT >= 1 && a.ph > 0.9 && a.kicks < 2) {
+          a.kicks++;
+          const path = this.pathBeside(a, Math.floor(toy.x), Math.floor(toy.y));
+          if (path === null) break;
+          if (path.length) { a.path = path; a.mode = 'goPlay'; break; }   // 追過去再踢一次
+          this.kickToy(a, toy); a.ph = 0; a.timer = Math.max(a.timer, 1.5);
+        }
+        break;
+      case 'float': case 'seat': case 'ride': if (p(0.8)) this.fx.push({ kind: 'heart', x: a.x, y: a.y }); break;
+      case 'bed': if (p(1.1)) this.spark(a, 'zzz'); break;
+      case 'bath': if (p(7)) this.spark(a, 'bubble'); break;
+      case 'hug':
+        if (p(toy.k === 'teddy' || toy.k === 'bouquet' ? 1.6 : 0.5)) this.fx.push({ kind: 'heart', x: a.x, y: a.y });
+        if (toy.k === 'camera' && p(0.6)) this.spark(a, 'flash');
+        if (toy.k === 'gift' && a.ph > 2 && !a.once) { a.once = true; this.coins += 20; this.fx.push({ kind: 'coin', x: a.x, y: a.y, n: 20 }); }
+        break;
+      case 'wear':
+        if (p(2.5)) this.spark(a, 'star', 0xfff2a8);
+        if (toy.k === 'headphone' && p(1.8)) this.spark(a, 'note', 0x7d86d8);
+        break;
+      case 'music': if (p(3.5)) this.spark(a, 'note', [0x7d86d8, 0xe88fb0, 0x6fae5a][(R() * 3) | 0]); break;
+      case 'screen': if (p(2)) this.spark(a, 'star', 0xbfe8ff); break;
+      case 'sniff':
+        if (p(3)) this.spark(a, 'star', 0xfff6a0);
+        if (a.ph > 2.2 && !a.once) { a.once = true; if (R() < 0.4) this.spark(a, 'sneeze'); }
+        break;
+      case 'enter': if (a.ph > 0.5 && a.timer > 0.5 && p(0.7)) this.spark(a, R() < 0.5 ? 'note' : 'hehe', 0x6b5440); break;
+      case 'beam': if (p(5)) this.spark(a, 'star', 0xc9f4ff); break;
+      case 'admire':
+        if (p(2.5)) this.spark(a, 'star', toy.k === 'diamond' ? 0xbfe8ff : 0xfff2a8);
+        if (p(0.5)) this.fx.push({ kind: 'heart', x: a.x, y: a.y });
+        break;
     }
   }
 
@@ -371,7 +456,7 @@ export class WorldState {
       case 'goEat': return '去吃飯';
       case 'walk': return '散步';
       case 'goPlay': return toy ? `去找${ITEM[toy.k].n}` : '散步';
-      case 'play': return toy ? `玩${ITEM[toy.k].n}` : '玩耍';
+      case 'play': return toy ? (a.act ? actText(a.act, toy.k) : `玩${ITEM[toy.k].n}`) : '玩耍';
       case 'talk': return '聊天';
       case 'leave': return '離開中';
       default: return '發呆';
@@ -390,6 +475,7 @@ export class WorldState {
     if (a.talkN >= 3) line = pick('poke');
     else if (a.sat < 15) line = pick('starving');
     else if (a.mode === 'eat') line = pick('eating');
+    else if (a.mode === 'play' && a.act === 'bed') line = pick('sleep');
     else if (a.sat < 50) line = pick('hungry');
     else if (a.mode === 'play' && toy) line = pick('play').replace('{t}', ITEM[toy.k].n);
     else {
@@ -438,7 +524,7 @@ export class WorldState {
   placeToy(k: string, tx: number, ty: number): boolean {
     if (!ITEM[k] || !(this.inv[k] > 0) || !this.canBuild(tx, ty)) return false;   // 糧食槽四周留給動物吃飯
     if (this.animalOn(tx, ty)) return false;
-    const toy: Toy = { id: this.nextId++, k, x: tx + 0.5, y: ty + 0.5, pop: 0 };
+    const toy: Toy = { id: this.nextId++, k, x: tx + 0.5, y: ty + 0.5, pop: 0, fromX: tx + 0.5, fromY: ty + 0.5, rollT: 1 };
     this.toys.push(toy); this.toyAt[ty * W + tx] = toy.id;
     this.inv[k]--; if (this.inv[k] <= 0) delete this.inv[k];
     this.version++;

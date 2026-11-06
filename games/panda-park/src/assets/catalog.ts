@@ -1,7 +1,7 @@
 import { AssetManager } from './AssetManager';
 import { drawBamboo, drawFlowers, drawRock, drawShoot, drawTuft } from '../art/plants';
-import { drawPanda, drawPandaShadow, Eyes } from '../art/panda';
-import { drawBubble, drawCoin, drawEmoji, drawHeart, drawRing, drawTrough, EMOJI_FONT, TROUGH_LEVELS } from '../art/props';
+import { drawPanda, drawPandaShadow, drawPaws, Eyes, Pose } from '../art/panda';
+import { drawBubble, drawCoin, drawEmoji, drawFlash, drawGlyph, drawHeart, drawRing, drawSoapBubble, drawStar, drawTrough, drawWord, EMOJI_FONT, TROUGH_LEVELS } from '../art/props';
 import { ITEMS } from '../game/items';
 import { drawGrassTile } from '../art/terrain';
 import { drawBench, drawFlowerbed, drawHut, drawLanternPost, drawPaifang, drawParasol, drawPavilion, drawStoneLantern } from '../art/buildings';
@@ -14,8 +14,12 @@ export const BAMBOO_HEIGHTS = [0.38, 0.35, 0.32, 0.29, 0.26, 0.23];
 export const WALK_FRAMES = 12;
 export const SIT_FRAMES = 8;
 export const EAT_FRAMES = 8;
+export const HUG_FRAMES = 8;
+export const SLEEP_FRAMES = 8;
 /** 熊貓在原版的大小係數（PANDA_H × size） */
 const PANDA_HEIGHT_LEGACY = 0.125 * 0.72;
+/** 熊貓繪圖座標（drawPanda）的 1 單位＝多少世界像素（size＝1 時） */
+export const PANDA_UNIT = (PANDA_HEIGHT_LEGACY * LEGACY_UNIT) / 110;
 
 /** 每個步驟是一批精靈；回傳步驟清單讓開場可以逐步更新進度條 */
 export function buildCatalog(am: AssetManager): { label: string; run: () => void }[] {
@@ -93,13 +97,18 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
     // 原版熊貓高 110 繪製單位 → 換算成貼圖像素
     const unit = (PANDA_HEIGHT_LEGACY * LEGACY_UNIT * S) / 110;
     const W = 170 * unit, H = 150 * unit;
-    const frame = (name: string, pose: 'walk' | 'sit' | 'eat', t: number, eyes: Eyes) =>
+    const frame = (name: string, pose: Pose, t: number, eyes: Eyes) =>
       am.add({ name, w: W, h: H, ax: 85 * unit, ay: 140 * unit, grade: [1.06, 1.04],
         draw: c => { c.scale(unit, unit); drawPanda(c, pose, t, eyes); } });
     for (let i = 0; i < WALK_FRAMES; i++) frame(`walk${i}`, 'walk', i / WALK_FRAMES, 'open');
     for (let i = 0; i < SIT_FRAMES; i++) frame(`sit${i}`, 'sit', i / SIT_FRAMES, 'open');
     frame('sitBlink', 'sit', 0, 'blink');
     for (let i = 0; i < EAT_FRAMES; i++) frame(`eat${i}`, 'eat', i / EAT_FRAMES, i >= EAT_FRAMES / 2 ? 'happy' : 'open');
+    for (let i = 0; i < HUG_FRAMES; i++) frame(`hug${i}`, 'hug', i / HUG_FRAMES, 'happy');
+    for (let i = 0; i < SLEEP_FRAMES; i++) frame(`sleep${i}`, 'sleep', i / SLEEP_FRAMES, 'sleep');
+    // 手掌：和熊貓同一個座標系，疊在抱著的東西前面
+    for (const w of ['both', 'one'] as const) am.add({ name: w === 'both' ? 'pawsHug' : 'pawOne', w: W, h: H, ax: 85 * unit, ay: 140 * unit, grade: [1.06, 1.04],
+      draw: c => { c.scale(unit, unit); drawPaws(c, w); } });
     const sw = 40 * unit, sh = 14 * unit;
     am.add({ name: 'pandaShadow', w: sw * 2 + 4, h: sh * 2 + 4, ax: sw + 2, ay: sh + 2, grade: null,
       draw: c => drawPandaShadow(c, sw, sh) });
@@ -112,6 +121,15 @@ export function buildCatalog(am: AssetManager): { label: string; run: () => void
     am.add({ name: 'coin', w: 24 * S, h: 24 * S, ax: 12 * S, ay: 12 * S, grade: null, draw: c => drawCoin(c, 9 * S) });
     for (const crit of [false, true]) am.add({ name: crit ? 'bubbleCrit' : 'bubble', w: 36 * S, h: 40 * S, ax: 18 * S, ay: 38 * S, grade: null,
       draw: c => drawBubble(c, 34 * S, crit, EMOJI_FONT) });
+    // 玩耍特效
+    am.add({ name: 'fx_star', w: 20 * S, h: 20 * S, ax: 10 * S, ay: 10 * S, grade: null, draw: c => drawStar(c, 8 * S) });
+    am.add({ name: 'fx_note', w: 22 * S, h: 26 * S, ax: 11 * S, ay: 13 * S, grade: null, draw: c => drawGlyph(c, '♪', 20 * S) });
+    am.add({ name: 'fx_zzz', w: 22 * S, h: 24 * S, ax: 11 * S, ay: 12 * S, grade: null, draw: c => drawGlyph(c, 'z', 18 * S, '#7d8cc4') });
+    am.add({ name: 'fx_bubble', w: 20 * S, h: 20 * S, ax: 10 * S, ay: 10 * S, grade: null, draw: c => drawSoapBubble(c, 8 * S) });
+    am.add({ name: 'fx_flash', w: 40 * S, h: 40 * S, ax: 20 * S, ay: 20 * S, grade: null, draw: c => drawFlash(c, 18 * S) });
+    am.add({ name: 'fx_ouch', w: 80 * S, h: 30 * S, ax: 40 * S, ay: 15 * S, grade: null, draw: c => drawWord(c, '好痛！', 13 * S, '#d0604f') });
+    am.add({ name: 'fx_sneeze', w: 80 * S, h: 30 * S, ax: 40 * S, ay: 15 * S, grade: null, draw: c => drawWord(c, '哈啾！', 13 * S, '#6b5440') });
+    am.add({ name: 'fx_hehe', w: 70 * S, h: 30 * S, ax: 35 * S, ay: 15 * S, grade: null, draw: c => drawWord(c, '嘿嘿', 13 * S, '#6b5440') });
     am.add({ name: 'ring', w: 70 * S, h: 38 * S, ax: 35 * S, ay: 19 * S, grade: null, trim: false, draw: c => drawRing(c, 32 * S, 16 * S, 2.2 * S) });
   } });
 

@@ -1,8 +1,8 @@
 import { Container, Graphics, Matrix, Sprite } from 'pixi.js';
 import type { AssetManager } from '../assets/AssetManager';
-import { GRASS_VARIANTS } from '../assets/catalog';
+import { GRASS_VARIANTS, PANDA_UNIT } from '../assets/catalog';
 import { troughLevelIdx } from '../art/props';
-import { DECOR } from '../game/items';
+import { DECOR, HOLD_ACTS } from '../game/items';
 import type { AnimalSheet } from '../assets/AnimalSheet';
 import type { BuildingSheet } from '../assets/BuildingSheet';
 import { AnimalRig } from '../systems/AnimalRig';
@@ -13,18 +13,29 @@ import { isoX, isoY, SLAB_DEPTH, TILE_H } from './iso';
 import { Animal, Decor, MAX_SIZE, Toy, TROUGH_TX, TROUGH_TY, WorldState } from './WorldState';
 
 /** 熊貓用逐格動畫的 Sprite；其他動物用可愛風格的部位骨架 */
-interface AnimalView { a: Animal; view: Container; sprite: Sprite | null; rig: AnimalRig | null; shadow: Sprite; bubble: Sprite; cull: Cullable }
-interface ToyView { t: Toy; sprite: Sprite; cull: Cullable }
+interface AnimalView {
+  a: Animal; view: Container; sprite: Sprite | null; rig: AnimalRig | null; shadow: Sprite; bubble: Sprite; cull: Cullable;
+  /** 熊貓玩玩具用：手上的玩具、疊在玩具前面的手掌、風箏線／飛碟光束 */
+  held: Sprite | null; paws: Sprite | null; line: Graphics | null; lineOn: boolean;
+  /** 這一幀實際畫的位置（玩耍時會坐到玩具上）與離地高度 */
+  wx: number; wy: number; lift: number;
+}
+interface ToyView { t: Toy; sprite: Sprite; cull: Cullable; rolling: boolean }
+/** 熊貓玩耍時的姿勢：on＝往玩具中心移動的比例、elev＝離地（世界像素）、hop＝跳（原版單位）、sway＝搖擺（弧度）、hide＝透明、rideX＝橫移（世界像素） */
+interface PlayPose { on: number; elev: number; hop: number; sway: number; hide: number; rideX: number; beam: number }
 interface Fish { s: Sprite; r: number; w: number; ph: number; wob: number }
 interface WS { w: number; h: number; ax: number; ay: number }
 interface DecorView { d: Decor; sprite: Sprite; cull: Cullable; ground: boolean; popped?: boolean; ws: WS; base: number; scale: number; jx: number; jy: number; extras: { s: Sprite; dx: number; dy: number; cull: Cullable }[]; fish: Fish[] }
 interface PropView { s: Sprite; x: number; y: number; tx: number; ty: number; tex: string; cull: Cullable }
-interface Particle { s: Sprite; vx: number; vy: number; life: number; max: number; kind: 'coin' | 'heart' | 'crumb' }
+interface Particle { s: Sprite; vx: number; vy: number; life: number; max: number; kind: string; grow: number }
 
-const POOL = 48;
+const POOL = 72;
 const easeOutBack = (x: number) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 const hash = (x: number, y: number) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 const TREE_SCALE = [1, 1.12, 1.25];
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const smooth = (e0: number, e1: number, x: number) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
+const REST: PlayPose = { on: 0, elev: 0, hop: 0, sway: 0, hide: 0, rideX: 0, beam: 0 };
 /** 水面上的香蒲（相對池塘中心，Tile）與魚的數量 */
 const WATER: Record<string, { cat: [number, number][]; fish: number; r: number }> = {
   pond: { cat: [[-1.05, -0.35], [0.85, 0.95]], fish: 3, r: 1.0 },
@@ -93,7 +104,7 @@ export class WorldScene {
     this.trough = this.sprite('trough3', this.objects);
     this.troughCull = { view: this.trough, x0: 0, y0: 0, x1: 0, y1: 0 }; this.culling.add(this.troughCull);
     this.ring = this.sprite('ring', this.shadows); this.ring.visible = false; this.ring.anchor.set(0.5);
-    for (let i = 0; i < POOL; i++) { const s = this.sprite('heart', this.overhead); s.visible = false; this.pool.push({ s, vx: 0, vy: 0, life: 0, max: 0, kind: 'heart' }); }
+    for (let i = 0; i < POOL; i++) { const s = this.sprite('heart', this.overhead); s.visible = false; this.pool.push({ s, vx: 0, vy: 0, life: 0, max: 0, kind: 'heart', grow: 0 }); }
     this.syncLand();
     this.sync(0);
   }
@@ -224,8 +235,13 @@ export class WorldScene {
     for (const v of this.decors.values()) this.layoutDecor(v);
   }
   private layoutToy(v: ToyView) {
-    const x = this.sx(v.t.x, v.t.y), y = this.sy(v.t.x, v.t.y);
-    v.sprite.position.set(x, y); this.depth(v.sprite, v.t.x, v.t.y); this.setBounds(v.cull, `toy_${v.t.k}`, x, y);
+    const t = v.t, e = t.rollT < 1 ? 1 - (1 - t.rollT) * (1 - t.rollT) : 1;
+    const wx = t.fromX + (t.x - t.fromX) * e, wy = t.fromY + (t.y - t.fromY) * e;
+    // 被踢：滾過去、彈兩下、轉圈
+    const bounce = t.rollT < 1 ? Math.abs(Math.sin(t.rollT * Math.PI * 2)) * (1 - t.rollT) * 14 : 0;
+    const x = this.sx(wx, wy), y = this.sy(wx, wy) - bounce;
+    v.sprite.position.set(x, y); v.sprite.rotation = t.rollT < 1 ? (1 - e) * -2.4 * Math.sign(this.screenDir(t.x - t.fromX, t.y - t.fromY) || 1) : 0;
+    this.depth(v.sprite, wx, wy); this.setBounds(v.cull, `toy_${t.k}`, x, y);
   }
   private decorCenter(d: Decor) { const k = DECOR[d.k]; return { x: d.x + k.fw / 2, y: d.y + k.fh / 2 }; }
   private layoutDecor(v: DecorView) {
@@ -273,10 +289,16 @@ export class WorldScene {
       const shadow = this.sprite('pandaShadow', this.shadows), bubble = this.sprite('bubble', this.overhead);
       shadow.anchor.set(0.5);
       let view: Container, sprite: Sprite | null = null, rig: AnimalRig | null = null;
-      if (a.kind === 'panda') { sprite = this.sprite('sit0', this.objects); view = sprite; }
+      let held: Sprite | null = null, paws: Sprite | null = null, line: Graphics | null = null;
+      if (a.kind === 'panda') {
+        sprite = this.sprite('sit0', this.objects); view = sprite;
+        line = new Graphics(); line.visible = false; this.objects.addChild(line);
+        held = this.sprite('heart', this.objects); held.visible = false;
+        paws = this.sprite('pawsHug', this.objects); paws.visible = false;
+      }
       else { rig = new AnimalRig(this.sheet, a.kind); view = rig.root; this.objects.addChild(view); }
       bubble.visible = false;
-      const v: AnimalView = { a, view, sprite, rig, shadow, bubble, cull: { view, x0: 0, y0: 0, x1: 0, y1: 0 } };
+      const v: AnimalView = { a, view, sprite, rig, shadow, bubble, cull: { view, x0: 0, y0: 0, x1: 0, y1: 0 }, held, paws, line, lineOn: false, wx: a.x, wy: a.y, lift: 0 };
       this.culling.add(v.cull);
       this.animals.set(a.id, v);
     }
@@ -284,6 +306,7 @@ export class WorldScene {
       this.culling.remove(v.cull);
       if (v.rig) v.rig.destroy(); else v.sprite!.destroy();
       v.shadow.destroy(); v.bubble.destroy();   // 只移除顯示物件，貼圖仍在 Atlas 裡
+      v.held?.destroy(); v.paws?.destroy(); v.line?.destroy();
       this.animals.delete(id);
       if (this.selected?.kind === 'animal' && this.selected.id === id) this.selected = null;
     }
@@ -292,7 +315,7 @@ export class WorldScene {
       toyAlive.add(t.id);
       if (this.toys.has(t.id)) continue;
       const sprite = this.sprite(`toy_${t.k}`, this.objects);
-      const v: ToyView = { t, sprite, cull: { view: sprite, x0: 0, y0: 0, x1: 0, y1: 0 } };
+      const v: ToyView = { t, sprite, cull: { view: sprite, x0: 0, y0: 0, x1: 0, y1: 0 }, rolling: false };
       this.layoutToy(v); this.culling.add(v.cull); this.toys.set(t.id, v);
     }
     for (const [id, v] of this.toys) if (!toyAlive.has(id)) {
@@ -343,10 +366,18 @@ export class WorldScene {
     const lv = troughLevelIdx(st.trough);
     const tt = this.am.get(`trough${lv}`); if (this.trough.texture !== tt) this.trough.texture = tt;
 
+    // 被熊貓拿在手上、戴在頭上的玩具：地上的那個先不畫
+    const heldToys = new Set<number>();
+    for (const v of this.animals.values()) if (v.a.mode === 'play' && v.a.act && HOLD_ACTS.has(v.a.act)) heldToys.add(v.a.toyId);
     for (const v of this.animals.values()) {
-      const a = v.a, sx = this.sx(a.x, a.y), sy = this.sy(a.x, a.y);
+      const a = v.a;
       const appear = a.spawn < 1 ? Math.max(0.01, easeOutBack(a.spawn)) : 1, gone = a.mode === 'leave' ? 1 - a.leave : 1;
       const f = this.screenDir(a.dirX, a.dirY); if (f) a.facing = f as 1 | -1;
+      const toy = a.mode === 'play' && a.act ? this.toys.get(a.toyId) : undefined;
+      const pp = toy ? this.playPose(a, toy.t) : REST;
+      const wx = toy ? a.x + (toy.t.x - a.x) * pp.on : a.x, wy = toy ? a.y + (toy.t.y - a.y) * pp.on : a.y;
+      const sx = this.sx(wx, wy) + pp.rideX, sy = this.sy(wx, wy);
+      v.wx = wx; v.wy = wy;
       let lift = 0, w: number, h: number;
       if (v.rig) {
         lift = v.rig.pose(a, this.time);
@@ -356,14 +387,18 @@ export class WorldScene {
         w = v.rig.half * a.size; h = -v.rig.top * a.size;
       } else {
         const s = v.sprite!, tex = this.anim.frameFor(a); if (s.texture !== tex) s.texture = tex;
-        const k = this.inv * a.size * appear * gone;
-        s.position.set(sx, sy); s.scale.set(k * a.facing, k);
+        const k = this.inv * a.size * appear * gone, u = PANDA_UNIT * a.size * appear * gone;
+        lift = pp.elev + pp.hop * 9 * u;
+        s.position.set(sx, sy - lift); s.scale.set(k * a.facing, k); s.rotation = pp.sway;
         const ws = this.am.worldSize('walk0'); w = ws.w / 2 * a.size; h = ws.h * a.size;
       }
-      v.view.alpha = Math.min(1, a.spawn * 3) * gone;
-      const sh = (1 - Math.min(0.35, lift / 40)) * appear * gone * (v.rig ? 0.85 : 1);
-      this.flat(v.shadow, a.x, a.y, sh);
-      this.depth(v.view, a.x, a.y);
+      v.lift = lift;
+      v.view.alpha = Math.min(1, a.spawn * 3) * gone * (1 - pp.hide);
+      const sh = (1 - Math.min(0.35, lift / 40)) * appear * gone * (v.rig ? 0.85 : 1) * (1 - pp.hide);
+      this.flat(v.shadow, wx, wy, sh);
+      // 坐上、躺上、搭乘玩具時要畫在玩具前面
+      this.depth(v.view, wx, wy, pp.on > 0.01 ? 0.02 : 0);
+      if (v.sprite) this.pandaExtras(v, toy?.t ?? null, pp, sx, sy - lift, appear * gone);
       const c = v.cull; c.x0 = sx - w - 8; c.x1 = sx + w + 8; c.y0 = sy - h - lift - 8; c.y1 = sy + 8;
       // 肚子餓泡泡（吃飯中、說話中不顯示）
       const hungry = a.sat < 50 && a.mode !== 'eat' && a.mode !== 'leave' && a.spawn >= 1 && !a.talk;
@@ -377,6 +412,8 @@ export class WorldScene {
     for (const v of this.toys.values()) {
       const p = v.t.pop < 1 ? easeOutBack(v.t.pop) : 1;
       v.sprite.scale.set(this.inv * Math.max(0.01, p));
+      if (v.t.rollT < 1 || v.rolling) { v.rolling = v.t.rollT < 1; this.layoutToy(v); }
+      const show = !heldToys.has(v.t.id); if (v.sprite.renderable !== show) v.sprite.renderable = show;
     }
     for (const v of this.decors.values()) {
       if (v.fish.length) this.swim(v);
@@ -415,7 +452,92 @@ export class WorldScene {
 
   private headY(v: AnimalView) {
     if (v.rig) return -v.rig.top * v.a.size * 0.97;
-    return this.am.worldSize('walk0').h * v.a.size * (this.anim.isMoving(v.a) ? 0.62 : 0.88);
+    const sleep = v.a.mode === 'play' && v.a.act === 'bed';
+    return this.am.worldSize('walk0').h * v.a.size * (this.anim.isMoving(v.a) || sleep ? 0.62 : 0.88);
+  }
+
+  // ---------- 熊貓玩玩具 ----------
+  /** 依動作與經過時間算出這一幀的姿勢（照原版的動作曲線） */
+  private playPose(a: Animal, t: Toy): PlayPose {
+    const ph = a.ph, th = this.am.worldSize(`toy_${t.k}`).h;
+    const e = smooth(0, 1, Math.min(ph / 0.4, Math.max(0, a.timer) / 0.4));   // 開始時移過去、結束前移回來
+    const p: PlayPose = { on: 0, elev: 0, hop: 0, sway: 0, hide: 0, rideX: 0, beam: 0 };
+    switch (a.act) {
+      case 'kick': p.hop = Math.abs(Math.sin(ph * 8)) * 0.6; break;
+      case 'float': p.hop = Math.abs(Math.sin(ph * 3)) * 0.5; break;
+      case 'seat': p.on = e; p.elev = th * 0.42 * e; p.sway = Math.sin(ph * 1.6) * 0.03; break;
+      case 'bed': p.on = e; p.elev = th * 0.35 * e; break;
+      case 'bath':
+        p.sway = Math.sin(ph * 3) * 0.08;
+        if (t.k === 'bathtub') { p.on = e; p.elev = th * 0.25 * e; }
+        break;
+      case 'hug': p.sway = Math.sin(ph * 2.2) * 0.05; if (t.k === 'gamepad') p.hop = Math.abs(Math.sin(ph * 14)) * 0.25; break;
+      case 'wear': p.sway = Math.sin(ph * 2.5) * 0.06; break;
+      case 'music': p.sway = Math.sin(ph * 5) * 0.1; p.hop = Math.abs(Math.sin(ph * 5)) * 0.25; break;
+      case 'screen': if (t.k === 'robot') p.hop = Math.abs(Math.sin(ph * 6)) * 0.4; break;
+      case 'sniff': p.sway = Math.sin(ph * 1.5) * 0.05; break;
+      case 'ouch': p.hop = ph < 0.5 ? Math.sin((ph / 0.5) * Math.PI) * 1.4 : Math.abs(Math.sin(ph * 10)) * 0.15 * Math.max(0, 1.2 - ph); break;
+      case 'enter': p.on = e; p.hide = e; break;
+      case 'ride':
+        p.on = e;
+        if (t.k === 'ferris') { const g = ph * 0.9 - Math.PI / 2; p.elev = th * (0.5 + 0.36 * Math.sin(g)) * e; p.rideX = Math.cos(g) * th * 0.36 * e; }
+        else if (t.k === 'carousel') { p.elev = (th * 0.35 + Math.sin(ph * 3) * th * 0.06) * e; p.rideX = Math.sin(ph * 1.2) * th * 0.18 * e; }
+        else if (t.k === 'rocket') p.elev = th * (0.4 + 0.25 * Math.abs(Math.sin(ph * 0.8))) * e;
+        else { p.elev = th * 0.4 * e; p.sway = Math.sin(ph * 2) * 0.1 * e; }
+        break;
+      case 'beam': {
+        const up = Math.min(1, ph / 1.4), down = a.timer < 1.4 ? Math.max(0, a.timer / 1.4) : 1, k = Math.min(up, down);
+        p.on = Math.min(1, k * 2.5); p.elev = k * th * 0.95; p.hide = smooth(0.7, 1, k); p.sway = Math.sin(ph * 4) * 0.06 * (1 - p.hide);
+        p.beam = k > 0.02 || ph < 1.4 ? Math.max(0.35, 1 - p.hide * 0.6) : 0;
+        break;
+      }
+      case 'admire': p.sway = Math.sin(ph * 1.2) * 0.03; break;
+    }
+    return p;
+  }
+
+  /** 熊貓手上的玩具、手掌、風箏線、飛碟光束（跟著熊貓的位置、朝向、搖擺） */
+  private pandaExtras(v: AnimalView, t: Toy | null, pp: PlayPose, px: number, py: number, k: number) {
+    const a = v.a, held = v.held!, paws = v.paws!, line = v.line!, u = PANDA_UNIT * a.size * k, f = a.facing;
+    const cs = Math.cos(pp.sway), sn = Math.sin(pp.sway);
+    /** 熊貓繪圖座標 (dx, dy) → 世界像素 */
+    const P = (dx: number, dy: number): [number, number] => { const x = dx * u * f, y = dy * u; return [px + x * cs - y * sn, py + x * sn + y * cs]; };
+    const z = v.view.zIndex, alpha = v.view.alpha;
+    let holdOn = false, pawTex = '', drawLine = false;
+    if (t && a.act && HOLD_ACTS.has(a.act)) {
+      const tex = `toy_${t.k}`, ws = this.am.worldSize(tex);
+      const put = (hUnits: number, dx: number, bottom: number) => {
+        const [x, y] = P(dx, bottom), sc = this.inv * (hUnits * u) / ws.h;
+        held.position.set(x, y); held.scale.set(sc, sc); held.rotation = pp.sway;
+      };
+      const tt = this.am.get(tex); if (held.texture !== tt) held.texture = tt;
+      holdOn = true;
+      if (a.act === 'hug') { put(34, 1, -21); pawTex = 'pawsHug'; }
+      else if (a.act === 'wear') { if (t.k === 'headphone') put(64, 0, -50); else put(28, 0, -88); }
+      else {   // float：拉著氣球、風箏的線
+        const kite = t.k === 'kite', fy = (kite ? -185 : -150) + Math.sin(this.time * 2 + a.id) * 6, fx = 26 + Math.sin(this.time * 1.3 + a.id) * 5;
+        put(kite ? 46 : 40, fx, fy + (kite ? 20 : 6)); held.rotation = pp.sway + Math.sin(this.time * 1.7 + a.id) * 0.08;
+        const [x0, y0] = P(12, -36), [cx, cy] = P(24, (fy - 36) / 2), [x1, y1] = P(fx, fy + (kite ? 20 : 6));
+        line.clear().moveTo(x0, y0).quadraticCurveTo(cx, cy, x1, y1).stroke({ width: Math.max(0.8, u * 0.8), color: 0x5a5050, alpha: 0.7 });
+        drawLine = true; pawTex = 'pawOne';
+      }
+      held.alpha = alpha; held.zIndex = z + 1;
+    }
+    if (t && pp.beam > 0) {   // 飛碟的光束：從飛碟往下照到熊貓
+      const top = this.sy(t.x, t.y) - this.am.worldSize(`toy_${t.k}`).h * 0.55, bx = this.sx(t.x, t.y), bot = this.sy(t.x, t.y) + 4, w0 = 10, w1 = 34;
+      line.clear().poly([bx - w0, top, bx + w0, top, bx + w1, bot, bx - w1, bot]).fill({ color: 0xbef5ff, alpha: 0.32 * pp.beam });
+      drawLine = true;
+    }
+    held.visible = holdOn;
+    if (pawTex) {
+      const pt = this.am.get(pawTex); if (paws.texture !== pt) paws.texture = pt;
+      paws.position.set(px, py); paws.scale.set(this.inv * a.size * k * f, this.inv * a.size * k); paws.rotation = pp.sway;
+      paws.alpha = alpha; paws.zIndex = z + 2;
+    }
+    paws.visible = !!pawTex;
+    if (drawLine) { line.zIndex = z + 1; line.alpha = 1; }
+    else if (v.lineOn) line.clear();
+    line.visible = drawLine; v.lineOn = drawLine;
   }
 
   /** 消化邏輯層的一次性事件：金幣、愛心、碎屑（物件池，不建立新 Sprite） */
@@ -425,6 +547,7 @@ export class WorldScene {
       const e = ev[i];
       if (e.kind === 'toast') continue;
       const p = this.pool.find(q => !q.s.visible); if (!p) break;
+      if (e.kind === 'spark') { this.spawnSpark(p, e.tex, e.id, e.c); continue; }
       const sx = this.sx(e.x, e.y), sy = this.sy(e.x, e.y);
       p.kind = e.kind; p.life = 0;
       p.s.texture = this.am.get(e.kind === 'coin' ? 'coin' : 'heart');
@@ -433,7 +556,7 @@ export class WorldScene {
       p.vx = e.kind === 'crumb' ? (Math.random() - 0.5) * 50 : (Math.random() - 0.5) * 14;
       p.vy = e.kind === 'crumb' ? -50 : -34;
       p.max = e.kind === 'coin' ? 1.3 : e.kind === 'crumb' ? 0.6 : 1.1;
-      p.s.scale.set(this.inv * (e.kind === 'crumb' ? 0.35 : 1));
+      p.s.scale.set(this.inv * (e.kind === 'crumb' ? 0.35 : 1)); p.s.rotation = 0; p.grow = 0;
       p.s.visible = true;
     }
     for (const p of this.pool) {
@@ -443,7 +566,29 @@ export class WorldScene {
       if (p.kind === 'crumb') p.vy += 260 * dt;
       p.s.x += p.vx * dt; p.s.y += p.vy * dt;
       p.s.alpha = Math.min(1, (1 - p.life / p.max) * 2);
+      if (p.grow) { const g = this.inv * p.grow * (1 + p.life / p.max * 0.8); p.s.scale.set(g); }
+      if (p.kind === 'note' || p.kind === 'zzz') p.s.x += Math.sin(p.life * 6) * 12 * dt;
     }
+  }
+
+  /** 熊貓玩耍時冒出的小特效 */
+  private spawnSpark(p: Particle, tex: string, id: number, c?: number) {
+    const v = this.animals.get(id); if (!v || v.view.alpha < 0.05 && tex !== 'note' && tex !== 'hehe') return;
+    const R = Math.random, x = this.sx(v.wx, v.wy), foot = this.sy(v.wx, v.wy) - v.lift, head = foot - this.headY(v), f = v.a.facing;
+    let px = x, py = head, sc = 1;
+    p.kind = tex; p.life = 0; p.grow = 0; p.s.rotation = 0;
+    switch (tex) {
+      case 'star': px += (R() - 0.5) * 50 + f * 14; py = head + 10 + R() * 30; p.vx = (R() - 0.5) * 22; p.vy = -24; p.max = 0.9; sc = 0.6 + R() * 0.6; p.s.rotation = R() * 6; break;
+      case 'note': px += (R() - 0.5) * 50; py = head - 8; p.vx = (R() - 0.5) * 24; p.vy = -34; p.max = 1.5; sc = 0.8 + R() * 0.3; break;
+      case 'bubble': px += (R() - 0.5) * 60; py = foot - 10 - R() * 45; p.vx = (R() - 0.5) * 14; p.vy = -26 - R() * 20; p.max = 1.6; sc = 0.5 + R() * 0.8; break;
+      case 'zzz': px += 16 * f; py = head + 4; p.vx = 9 * f; p.vy = -20; p.max = 1.7; sc = 0.7 + R() * 0.4; break;
+      case 'flash': px += f * 16; py = foot - 46 * PANDA_UNIT * v.a.size; p.vx = 0; p.vy = 0; p.max = 0.35; p.grow = 0.9; break;
+      default: py = head - 14; p.vx = 0; p.vy = -22; p.max = 1.4; break;   // 字：好痛！哈啾！嘿嘿
+    }
+    p.s.texture = this.am.get(`fx_${tex}`);
+    p.s.tint = c ?? 0xffffff;
+    p.s.position.set(px, py); p.s.scale.set(this.inv * sc); p.s.alpha = 1;
+    p.s.visible = true;
   }
 
   /** 螢幕座標 → 世界座標（世界像素） */
@@ -454,8 +599,8 @@ export class WorldScene {
   /** 動物頭頂在螢幕上的位置（給對話泡泡用） */
   headOnScreen(id: number): { x: number; y: number } | null {
     const v = this.animals.get(id); if (!v) return null;
-    const w = this.root.parent!, lift = v.rig ? v.rig.lift : 0;
-    const x = this.sx(v.a.x, v.a.y), y = this.sy(v.a.x, v.a.y) - this.headY(v) - lift;
+    const w = this.root.parent!, lift = v.rig ? v.rig.lift : v.lift;
+    const x = this.sx(v.wx, v.wy), y = this.sy(v.wx, v.wy) - this.headY(v) - lift;
     return { x: x * w.scale.x + w.x, y: y * w.scale.y + w.y };
   }
   /** 世界 Tile 座標 → 螢幕座標（測試與提示用） */

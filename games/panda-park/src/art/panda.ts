@@ -93,8 +93,20 @@ function pandaHead(c: Ctx, cx: number, cy: number, r: number, turn: number, eyes
 }
 
 /** t：動作循環 0–1 */
-export function drawPanda(c: Ctx, pose: 'walk' | 'sit' | 'eat', t: number, eyes: Eyes) {
+export type Pose = 'walk' | 'sit' | 'eat' | 'hug' | 'sleep';
+export function drawPanda(c: Ctx, pose: Pose, t: number, eyes: Eyes) {
   const p = t * TAU;
+  if (pose === 'sleep') {
+    // 趴著睡（照原版）：身體貼地、隨呼吸起伏，前腳墊在下巴
+    const br = 1 + 0.03 * Math.sin(p);
+    for (const s of [-1, 1]) blackBall(c, s * 28, -9, 11, 8, s * 0.3);
+    whiteBall(c, 0, -15, 34, 16 * br);
+    fur(c, 0, -15, 34, 16 * br, Math.PI * 1.0, Math.PI * 2.0, 40, 2.5, 13);
+    c.save(); c.beginPath(); c.ellipse(0, -15, 34, 16 * br, 0, 0, TAU); c.clip(); c.fillStyle = PB; c.beginPath(); c.ellipse(0, -26, 26, 10, 0, 0, TAU); c.fill(); c.restore();
+    for (const s of [-1, 1]) blackBall(c, s * 13, -6, 11, 6.5, 0);
+    c.save(); c.translate(0, -27 + Math.sin(p) * 0.6); c.rotate(0.1); pandaHead(c, 0, 0, 26, 0, 'sleep', 9); c.restore();
+    return;
+  }
   if (pose === 'walk') {
     const bob = -(1 - Math.cos(2 * p)) * 0.9;
     const leg = (x: number, ph: number, far: boolean) => {
@@ -114,7 +126,7 @@ export function drawPanda(c: Ctx, pose: 'walk' | 'sit' | 'eat', t: number, eyes:
     leg(16, 0, false); leg(-19, Math.PI, false);
     pandaHead(c, 25, -41 + bob * 1.3, 25, 0.5, eyes, 3);
   } else {
-    const br = 1 + 0.014 * Math.sin(p), eat = pose === 'eat';
+    const br = 1 + 0.014 * Math.sin(p), eat = pose === 'eat', hug = pose === 'hug';
     const chew = eat ? Math.sin(p * 2) : 0, hb = eat ? chew * 1.1 : 0;
     whiteBall(c, 0, -29, 28, 28 * br);
     fur(c, 0, -29, 28, 28 * br, Math.PI * 0.55, Math.PI * 2.45, 60, 2.6, 11);
@@ -124,7 +136,11 @@ export function drawPanda(c: Ctx, pose: 'walk' | 'sit' | 'eat', t: number, eyes:
     c.save(); c.beginPath(); c.ellipse(0, -29, 27, 28 * br, 0, 0, TAU); c.clip();
     c.fillStyle = PB; c.beginPath(); c.ellipse(0, -50, 27, 9, 0, 0, TAU); c.fill(); c.restore();
     for (const s of [-1, 1]) { capsule(c, s * 17, -15, s * 21, -7, 15, false); sole(c, s * 21, -8, 7.2); }
-    if (!eat) {
+    if (hug) {
+      // 抱東西：手臂往前圈，手掌另外畫在抱著的東西前面（drawPaws）
+      for (const s of [-1, 1]) capsule(c, s * 21, -46, s * 13, -35, 13.5, false);
+      pandaHead(c, 0, -66 + Math.sin(p) * 0.8, 29, 0, eyes, 5);
+    } else if (!eat) {
       for (const s of [-1, 1]) { capsule(c, s * 20, -45, s * 14, -31, 13.5, false); ball(c, s * 13, -29, 7.6, 7, PB2, 0.25, 0.35); }
       pandaHead(c, 0, -66, 29, 0, eyes, 5);
     } else {
@@ -142,6 +158,12 @@ export function drawPanda(c: Ctx, pose: 'walk' | 'sit' | 'eat', t: number, eyes:
       for (const s of [-1, 1]) { capsule(c, s * 20, -45, s * 9, -36 + hb * 0.5, 13, false); ball(c, s * 7.5, -36 + hb * 0.5, 7.2, 6.6, PB2, 0.25, 0.35); }
     }
   }
+}
+
+/** 手掌：畫在熊貓抱著（both）或拉著線（one）的東西前面；座標系和 drawPanda 一樣 */
+export function drawPaws(c: Ctx, which: 'both' | 'one') {
+  if (which === 'both') for (const s of [-1, 1]) ball(c, s * 12, -33, 7, 6.4, PB2, 0.25, 0.35);
+  else ball(c, 12, -36, 6.6, 6, PB2, 0.25, 0.35);
 }
 
 /** 熊貓腳下的影子（另外一張貼圖，畫在地面層之上、物件層之下） */
