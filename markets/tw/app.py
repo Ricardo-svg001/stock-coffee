@@ -6897,6 +6897,104 @@ def run_pro_rs(job_id, params):
         job.update(status="error", error=str(e))
 
 
+# ---------------------------------------------------------------- 跑贏大盤
+#
+# 市值前 300 大近 5／10／20／60 個交易日報酬，與加權指數同一段交易日比較。
+# 一次算完四個期間，前端切換期間不必重跑；結果依資料日快取，
+# 同一個收盤日的第二位訪客直接讀快取。
+#
+# ⚠️ 個股用還原收盤（含息），加權指數是價格指數（不含息）。除息旺季時，
+#    「跑贏」有一小部分來自配息，頁面上要講清楚。
+# ⚠️ 指數與個股的最後交易日必須相同，否則比較期間錯位；不同時不判定勝負。
+OUTPERFORM_PERIODS = (5, 10, 20, 60)
+OUTPERFORM_CACHE = "outperform_v1.json"
+
+
+def _taiex_aligned_return(as_of, period):
+    """(報酬 %, 指數最後日)；指數最後日必須等於 as_of 才有意義。"""
+    try:
+        taiex = get_taiex_history()
+        taiex = taiex[taiex.index <= pd.Timestamp(as_of)].dropna()
+        if len(taiex) < period + 1 or float(taiex.iloc[-period - 1]) <= 0:
+            return None, None
+        last = taiex.index[-1].strftime("%Y-%m-%d")
+        return (float(taiex.iloc[-1]) / float(taiex.iloc[-period - 1]) - 1) * 100, last
+    except Exception:
+        return None, None
+
+
+def build_outperform(status_cb=None):
+    """計算市值前 300 大各期間報酬與相對加權指數的超額報酬。"""
+    stocks = get_top_stocks(300)
+    info = {row[0]: {"rank": i + 1, "code": row[0], "name": row[1],
+                     "industry": row[3] if len(row) > 3 else "-"}
+            for i, row in enumerate(stocks)}
+    history = get_price_history(list(info), status_cb=status_cb, sessions=130)
+    data_date = _history_last_date(history).replace("/", "-")
+    if not data_date:
+        raise RuntimeError("沒有足夠股價資料可比較大盤")
+    last_ts = pd.Timestamp(data_date)
+
+    benches = {}
+    for p in OUTPERFORM_PERIODS:
+        pct, idx_last = _taiex_aligned_return(data_date, p)
+        benches[p] = pct if idx_last == data_date else None
+
+    rows, stale = [], 0
+    for code, meta in info.items():
+        s = history.get(code)
+        s = s.dropna() if s is not None else None
+        if s is None or not len(s):
+            continue
+        if s.index[-1] != last_ts:          # 停牌或資料未更新，不拿舊收盤比
+            stale += 1
+            continue
+        returns, excess = {}, {}
+        for p in OUTPERFORM_PERIODS:
+            if len(s) >= p + 1 and float(s.iloc[-p - 1]) > 0:
+                ret = (float(s.iloc[-1]) / float(s.iloc[-p - 1]) - 1) * 100
+                returns[str(p)] = round(ret, 2)
+                if benches[p] is not None:
+                    excess[str(p)] = round(ret - benches[p], 2)
+        if not returns:
+            continue
+        rows.append(dict(meta, close=round(float(s.iloc[-1]), 2),
+                         returns=returns, excess=excess))
+    _stamp_name_en_tree(rows)
+
+    summary = {}
+    for p in OUTPERFORM_PERIODS:
+        k = str(p)
+        sample = [r for r in rows if k in r["excess"]]
+        summary[k] = {"benchmark": None if benches[p] is None else round(benches[p], 2),
+                      "total": len(sample),
+                      "beat": sum(1 for r in sample if r["excess"][k] > 0)}
+    return {"as_of": data_date, "universe": len(info), "stale": stale,
+            "periods": list(OUTPERFORM_PERIODS), "benchmark": "TAIEX",
+            "summary": summary, "rows": rows, "price_basis": "adjusted_close"}
+
+
+def run_outperform(job_id, params):
+    job = JOBS[job_id]
+    try:
+        cached = _load_cache(OUTPERFORM_CACHE, None) or {}
+        target = _home_screen_target_date()
+        if (cached.get("rows") and target and str(cached.get("as_of") or "") >= target
+                and not (params or {}).get("force")):
+            job.update(cached, status="done", progress=None)
+            return
+
+        def cb(msg, pct=None):
+            job["status"], job["progress"] = msg, pct
+
+        job["status"] = "取得市值前300大股票清單..."
+        payload = build_outperform(status_cb=cb)
+        _save_cache(OUTPERFORM_CACHE, payload)
+        job.update(payload, status="done", progress=None)
+    except Exception as e:
+        job.update(status="error", error=str(e))
+
+
 # ---------------------------------------------------------------- CAN SLIM
 #
 # 威廉・歐尼爾（William O'Neil）的 CAN SLIM 成長股選股法，台股改編版。
@@ -7943,6 +8041,38 @@ try {
              background:var(--foam); border:1px solid var(--grounds);
              border-radius:12px; }
   .growrow.top { border-color:var(--caramel); }
+  /* 跑贏大盤 */
+  .beatsum { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .beattile { border:1px solid var(--grounds); border-radius:12px; padding:10px 12px; background:var(--foam);
+              cursor:pointer; text-align:left; font:inherit; color:inherit; min-width:0; }
+  .beattile:hover { border-color:var(--caramel); }
+  .beattile.active { border-color:var(--caramel); box-shadow:inset 0 0 0 1px var(--caramel); }
+  .beattile .bt-k { display:block; font-size:12px; font-weight:800; color:var(--mocha); }
+  .beattile .bt-n { display:block; font-family:var(--font-num); font-size:21px; color:var(--espresso); margin:2px 0; }
+  .beattile .bt-s { display:block; font-size:11.5px; color:var(--mocha); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .beatopts { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin:12px 0 0; font-size:14px; }
+  .beatopts label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .beatopts select { font:inherit; padding:5px 8px; border:1px solid var(--grounds); border-radius:8px; background:var(--foam); color:inherit; max-width:100%; }
+  .beatlist { display:flex; flex-direction:column; gap:6px; }
+  .beatrow { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:4px 10px; align-items:center;
+             padding:10px 12px; border:1px solid var(--grounds); border-radius:12px; background:var(--foam);
+             text-decoration:none; color:inherit; }
+  .beatrow:hover { border-color:var(--caramel); }
+  .beatrk { font-family:var(--font-num); font-size:12px; color:var(--mocha); text-align:center; }
+  .beatmid { min-width:0; }
+  .beatname { font-weight:800; color:var(--espresso); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .beatind { font-size:12px; color:var(--mocha); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .beatval { text-align:right; }
+  .beatval b { display:block; font-family:var(--font-num); font-size:17px; }
+  .beatval b.up { color:var(--up); } .beatval b.down { color:var(--down); }
+  .beatval small { display:block; font-size:11.5px; color:var(--mocha); white-space:nowrap; }
+  .beatpills { grid-column:2/4; display:flex; flex-wrap:wrap; gap:4px; }
+  .beatpill { font-family:var(--font-num); font-size:11.5px; padding:2px 8px; border-radius:999px;
+              border:1px solid var(--grounds); color:var(--mocha); }
+  .beatpill.win { border-color:var(--up); color:var(--up); }
+  .beatpill.sel { font-weight:800; }
+  .beatnote { font-size:12px; color:var(--mocha); line-height:1.6; margin:10px 0 0; }
+  @media(max-width:560px){ .beatsum { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   .growrk { font-size:12px; opacity:.5; text-align:right; font-variant-numeric:tabular-nums; }
   /* ⚠️ minmax(0,1fr) 不能寫成 1fr —— grid 項目的最小尺寸預設是內容寬度，
      寫 1fr 的話長公司名會把整列撐開，省略號永遠不會生效。 */
@@ -9078,6 +9208,10 @@ try {
     #pgrow>.pgintro{max-width:760px}
     #pgrow>#resultGrow,#pgrow>#resultGrow .card{max-width:none}
     #pgrow .growlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+    #pbeat{max-width:1180px;margin-left:auto;margin-right:auto}
+    #pbeat>.pgintro{max-width:760px}
+    #pbeat>#resultBeat,#pbeat>#resultBeat .card{max-width:none}
+    #pbeat .beatlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
 
     /* 風控管理：自選區全寬，結果卡兩欄並列。 */
     #p8{max-width:1180px;margin-left:auto;margin-right:auto}
@@ -9436,6 +9570,7 @@ try {
   <a class="navitem" data-page="pstructure" href="/breakout-structure"><i>🏗️</i><b data-i18n="nav.structure">飆股結構</b><small data-i18n="nav.structure.sub">6個月～5年・U型底與杯柄</small></a>
   <a class="navitem" data-page="p3" href="/pullback"><i>⭐</i><b data-i18n="nav.pull">拉回篩選</b><small data-i18n="nav.pull.sub">收盤回到均線 ±3%</small></a>
   <a class="navitem" data-page="p9" href="/pro/rs"><i>🏆</i><b data-i18n="nav.proRs">RS 指數</b><small data-i18n="nav.proRs.sub">市場相對強弱排名</small></a>
+  <a class="navitem" data-page="pbeat" href="/outperform"><i>🏁</i><b><span class="q-zh">跑贏大盤</span><span class="q-en" style="display:none">Beating the TAIEX</span></b><small><span class="q-zh">市值前300・5／10／20／60日</span><span class="q-en" style="display:none">Top 300 · 5/10/20/60 days</span></small></a>
   <a class="navitem" data-page="pcanslim" href="/canslim"><i>🌱</i><b data-i18n="nav.canslim">CAN SLIM</b><small data-i18n="nav.canslim.sub">歐尼爾成長股七條件</small></a>
   <a class="navitem" href="/active-etfs"><i>📊</i><b><span class="q-zh">主動式 ETF 報酬</span><span class="q-en" style="display:none">Active ETF returns</span></b><small><span class="q-zh">前五名・淨值・持股</span><span class="q-en" style="display:none">Top five, NAV and holdings</span></small></a>
   <div class="nav-section" data-i18n="nav.sec.learn">教學</div>
@@ -9595,6 +9730,17 @@ try {
   </details>
   <div class="status" id="statusGrow"></div>
   <div id="resultGrow"></div>
+</div>
+
+<!-- ============ 跑贏大盤 ============ -->
+<div class="page" id="pbeat">
+  <h2 class="ptitle"><span class="q-zh">跑贏大盤個股</span><span class="q-en" style="display:none">Stocks Beating the TAIEX</span></h2>
+  <details class="pgintro">
+    <summary><span class="q-zh">同一段交易日，誰比加權指數漲得多</span><span class="q-en" style="display:none">Same trading days — who did better than the TAIEX</span></summary>
+    <div class="pgintro-b"><div class="q-zh"><p>這裡把<b>市值前 300 大上市與上櫃</b>普通股近 <b>5、10、20、60 個交易日</b>的報酬，與<b>加權指數同一段交易日</b>的報酬相比，列出跑贏大盤的個股，並依<b>超額報酬</b>（個股報酬 − 指數報酬）排序。</p><p><b>短期與中期要一起看。</b>只在 5 日跑贏多半是短線反彈；勾選「多個期間都跑贏」可以只留下 20 日與 60 日也同時強於大盤的股票，篩出持續強勢的名單。</p><p><b>⚠️ 個股採還原收盤（含息），加權指數是價格指數（不含息）。</b>除息旺季時，跑贏的一小部分來自配息。停牌或最後收盤日不是最新交易日的股票不列入比較。這是已實現報酬的整理，不是買進訊號。</p></div><div class="q-en" style="display:none"><p>This page compares the <b>5-, 10-, 20- and 60-trading-day</b> returns of Taiwan's <b>300 largest listed and OTC</b> common stocks with the <b>TAIEX over the same trading days</b>, listing the names that beat the market sorted by <b>excess return</b> (stock return − index return).</p><p><b>Read short and medium periods together.</b> Beating the index over 5 days alone is often a bounce; tick “all selected periods” to keep only stocks that also beat it over 20 and 60 days.</p><p><b>⚠️ Stocks use adjusted closes (dividends included); the TAIEX is a price index.</b> During dividend season part of the edge comes from dividends. Suspended stocks or stocks without the latest close are excluded. Realised returns only — not a buy signal.</p></div></div>
+  </details>
+  <div class="status" id="statusBeat"></div>
+  <div id="resultBeat"></div>
 </div>
 
 <!-- ============ 無風險利率 ============ -->
@@ -10726,6 +10872,7 @@ function toggleLang(){
   if (typeof STRUCTURE_SCREEN_DATA !== 'undefined' && STRUCTURE_SCREEN_DATA) renderBreakoutStructureScreen(STRUCTURE_SCREEN_DATA);
   if (typeof DATA_HEALTH !== 'undefined' && DATA_HEALTH) renderDataQuality();
   if (typeof GROW !== 'undefined' && GROW) growRender();
+  if (typeof BEAT_DATA !== 'undefined' && BEAT_DATA) beatRender();
   if (typeof MACRO_DATA !== 'undefined' && MACRO_DATA && $('#macroBox')) renderMacro(MACRO_DATA, $('#macroBox'));
   if (typeof rkRender === 'function' && $('#rkList')) rkRender();
   if (typeof drawHomeIndex === 'function') {
@@ -10944,7 +11091,7 @@ document.querySelectorAll('#sidebar .nav-more-toggle').forEach(btn => {
    避免所有網址內文重複、被搜尋引擎判定為同一頁）。選單是真實連結，直接導覽。 */
 const PAGE_PATH = { home:'/', p1:'/screener', p3:'/pullback', pstructure:'/breakout-structure', p11:'/consolidation',
                     pmac:'/macro', pind:'/industries', pstock:'/stock', psearch:'/search', p7:'/twr', p8:'/risk', pm:'/member',
-                    p5:'/pro', p9:'/pro/rs', pcanslim:'/canslim', p6:'/about' };
+                    p5:'/pro', p9:'/pro/rs', pbeat:'/outperform', pcanslim:'/canslim', p6:'/about' };
 
 /* 載入後啟動該頁需要的資料（頁面本身已由伺服器標成 show） */
 function goPage(pageId){
@@ -10964,6 +11111,7 @@ function goPage(pageId){
   if (pageId === 'pstock'){ loadStockDetail(); }
   if (pageId === 'psearch'){ initStockLookup(); }
   if (pageId === 'pgrow'){ loadGrowth(); }
+  if (pageId === 'pbeat'){ loadOutperform(); }
   if (pageId === 'pm'){ loadArticles(); }
 }
 /* 目前這個網址對應的分頁（由伺服器端注入）。初始化放在整段 script 的最後執行，
@@ -11031,7 +11179,7 @@ fetch('/api/stocklist').then(r=>r.json()).then(list=>{rememberStocks(list);if(LA
 const activeTab = START_PAGE === 'home' ? 'market'
                 : (START_PAGE === 'p1' || START_PAGE === 'pind'
                    || START_PAGE === 'pstructure' || START_PAGE === 'p3'
-                   || START_PAGE === 'p9' || START_PAGE === 'pcanslim') ? 'screen'
+                   || START_PAGE === 'p9' || START_PAGE === 'pbeat' || START_PAGE === 'pcanslim') ? 'screen'
                 : START_PAGE === 'psearch' ? 'search' : 'more';
 document.querySelectorAll('.app-tab').forEach(el =>
   el.classList.toggle('active', el.dataset.tab === activeTab));
@@ -11550,9 +11698,99 @@ async function loadGrowth(){
   }
 }
 
+/* ---- 跑贏大盤：市值前 300 大近 5／10／20／60 日報酬 vs 大盤 ---- */
+let BEAT_DATA = null, BEAT_PERIOD = '20', BEAT_ALL = false, BEAT_IND = '', BEAT_SORT = 'excess';
+function beatL(zh, en){ return LANG === 'en' ? en : zh; }
+function beatPct(v, dp){
+  if (v == null || isNaN(v)) return '—';
+  return (v >= 0 ? '+' : '') + Number(v).toFixed(dp == null ? 1 : dp) + '%';
+}
+function beatCls(v){ return v == null ? '' : (v > 0 ? 'up' : (v < 0 ? 'down' : '')); }
+function beatWins(r, p){ const v = (r.excess || {})[p]; return v != null && v > 0; }
+function beatRows(){
+  const d = BEAT_DATA, p = BEAT_PERIOD;
+  let rows = d.rows.filter(r => beatWins(r, p));
+  if (BEAT_ALL) rows = rows.filter(r => d.periods.every(q => beatWins(r, String(q))));
+  if (BEAT_IND) rows = rows.filter(r => beatIndustry(r) === BEAT_IND);
+  return rows.sort((a, b) => BEAT_SORT === 'rank'
+    ? a.rank - b.rank : (b.excess[p] - a.excess[p]) || (a.rank - b.rank));
+}
+function beatRender(){
+  const box = $('#resultBeat'), d = BEAT_DATA;
+  if (!box || !d) return;
+  const p = BEAT_PERIOD, bench = beatL('加權指數', 'TAIEX');
+  const tiles = d.periods.map(q => {
+    const k = String(q), s = d.summary[k] || {};
+    const n = s.benchmark == null ? '—' : `${s.beat} / ${s.total}`;
+    const sub = s.benchmark == null ? beatL('指數日期未對齊', 'Index date mismatch')
+      : `${bench} ${beatPct(s.benchmark)}`;
+    return `<button type="button" class="beattile${k === p ? ' active' : ''}" data-p="${k}">`
+      + `<span class="bt-k">${beatL(`近 ${q} 日跑贏`, `${q}-day winners`)}</span>`
+      + `<span class="bt-n">${n}</span><span class="bt-s">${sub}</span></button>`;
+  }).join('');
+  /* 產業選單只列「目前期間跑贏」的產業，選項附檔數。 */
+  const indCount = {};
+  d.rows.filter(r => beatWins(r, p)
+      && (!BEAT_ALL || d.periods.every(q => beatWins(r, String(q)))))
+    .forEach(r => { const k = beatIndustry(r); if (k) indCount[k] = (indCount[k] || 0) + 1; });
+  if (BEAT_IND && !indCount[BEAT_IND]) BEAT_IND = '';
+  const indOpts = Object.entries(indCount).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `<option value="${screenEsc(k)}"${k === BEAT_IND ? ' selected' : ''}>${screenEsc(beatIndustryLabel(k))}（${n}）</option>`).join('');
+  const rows = beatRows();
+  const benchP = (d.summary[p] || {}).benchmark;
+  const list = rows.map((r, i) => {
+    const pills = d.periods.map(q => {
+      const k = String(q), v = (r.returns || {})[k];
+      return `<span class="beatpill${beatWins(r, k) ? ' win' : ''}${k === p ? ' sel' : ''}">${q}${beatL('日', 'D')} ${beatPct(v)}</span>`;
+    }).join('');
+    return `<a class="beatrow" href="/stock?code=${encodeURIComponent(r.code)}">`
+      + `<div class="beatrk" title="${beatL('市值排名', 'Market-cap rank')}">#${r.rank}</div>`
+      + `<div class="beatmid"><div class="beatname">${screenEsc(beatStockLabel(r))}</div>`
+      + `<div class="beatind">${screenEsc(beatIndustryLabel(beatIndustry(r)))}</div></div>`
+      + `<div class="beatval"><b class="${beatCls(r.excess[p])}">${beatPct(r.excess[p])}</b>`
+      + `<small>${beatL('超額', 'Excess')} · ${beatL('個股', 'stock')} ${beatPct(r.returns[p])}</small></div>`
+      + `<div class="beatpills">${pills}</div></a>`;
+  }).join('');
+  box.innerHTML = `<div class="card"><h2>${beatL('跑贏大盤家數', 'How many beat the index')}`
+    + ` <small style="font-weight:400;opacity:.7">${beatL('資料截至', 'As of')} ${screenEsc(d.as_of || '—')}</small></h2>`
+    + `<div class="beatsum">${tiles}</div>`
+    + `<div class="beatopts">`
+    + `<label><input type="checkbox" id="beatAll"${BEAT_ALL ? ' checked' : ''}> ${beatL('5／10／20／60 日全部跑贏', 'Beat in all of 5/10/20/60 days')}</label>`
+    + `<label>${beatL('產業', 'Industry')} <select id="beatInd"><option value="">${beatL('全部', 'All')}</option>${indOpts}</select></label>`
+    + `<label>${beatL('排序', 'Sort')} <select id="beatSort">`
+    + `<option value="excess"${BEAT_SORT === 'excess' ? ' selected' : ''}>${beatL('超額報酬', 'Excess return')}</option>`
+    + `<option value="rank"${BEAT_SORT === 'rank' ? ' selected' : ''}>${beatL('市值排名', 'Market-cap rank')}</option>`
+    + `</select></label></div>`
+    + `<p class="beatnote">${beatL(
+        `超額報酬＝個股近 ${p} 日報酬 − ${bench}同期 ${beatPct(benchP)}。母體為市值前 ${d.universe} 大，`
+        + (d.stale ? `${d.stale} 檔最後收盤不是 ${d.as_of}（停牌或資料未更新）未列入。` : '')
+        + '個股採還原收盤（含息），加權指數不含息。',
+        `Excess = stock's ${p}-day return − ${bench} ${beatPct(benchP)} over the same days. Universe: top ${d.universe} by market cap.`
+        + (d.stale ? ` ${d.stale} stocks without a ${d.as_of} close (suspended or not updated) are excluded.` : '')
+        + ' Stocks use adjusted closes (dividends included); the TAIEX does not.')}</p></div>`
+    + `<div class="card"><h2>${beatL(`近 ${p} 日跑贏${bench}`, `Beating the ${bench} over ${p} days`)}`
+    + ` <small style="font-weight:400;opacity:.7">${rows.length} ${beatL('檔', 'stocks')}</small></h2>`
+    + (rows.length ? `<div class="beatlist">${list}</div>`
+       : `<p style="color:var(--mocha)">${beatL('目前條件下沒有跑贏大盤的個股。', 'No stock beats the index under these filters.')}</p>`)
+    + `</div>`;
+  box.querySelectorAll('.beattile').forEach(b => b.onclick = () => { BEAT_PERIOD = b.dataset.p; beatRender(); });
+  $('#beatAll').onchange = e => { BEAT_ALL = e.target.checked; beatRender(); };
+  $('#beatInd').onchange = e => { BEAT_IND = e.target.value; beatRender(); };
+  $('#beatSort').onchange = e => { BEAT_SORT = e.target.value; beatRender(); };
+}
+function beatIndustry(r){ return r.industry || ''; }
+function beatIndustryLabel(k){ return industryName(k); }
+function beatStockLabel(r){ return r.code + ' ' + stockName(r); }
+function loadOutperform(){
+  const st = $('#statusBeat');
+  if (!st || BEAT_DATA) return;
+  st.textContent = '';
+  runJob('/api/outperform', {}, null, st, j => { BEAT_DATA = j; beatRender(); });
+}
+
 /* ---- 全站資料品質提示：每個功能只顯示它真正依賴的資料來源。 ---- */
 let DATA_HEALTH=null;
-const PAGE_DATA_SOURCES={home:['market_close','market_breadth','margin','tw_yields','us_yields','jp_yields'],pind:['market_breadth'],pmac:['tw_yields','us_yields','jp_yields'],p1:['market_close'],p3:['market_close'],pstructure:['market_close'],pgrow:['market_close'],p11:['market_close'],p7:['market_close'],p8:['market_close'],p10:['market_close'],p4:['market_close'],p5:['market_close'],p9:['market_close'],pstock:['market_close']};
+const PAGE_DATA_SOURCES={home:['market_close','market_breadth','margin','tw_yields','us_yields','jp_yields'],pind:['market_breadth'],pmac:['tw_yields','us_yields','jp_yields'],p1:['market_close'],p3:['market_close'],pstructure:['market_close'],pgrow:['market_close'],pbeat:['market_close'],p11:['market_close'],p7:['market_close'],p8:['market_close'],p10:['market_close'],p4:['market_close'],p5:['market_close'],p9:['market_close'],pstock:['market_close']};
 function qualityChip(item){const cls={ok:'dq-ok',pending:'dq-pending',warn:'dq-warn',danger:'dq-danger'}[item.severity]||'dq-danger';const zh=`${item.label_zh||'資料'}：${item.status_zh||'更新失敗，沿用舊資料'}`;const en=`${item.label_en||'Data'}: ${item.status_en||'Update failed; using older data'}`;return `<span class="data-quality-chip ${cls}" title="${item.actual||''}"><span class="q-zh"${LANG==='zh'?'':' style="display:none"'}>${zh}</span><span class="q-en"${LANG==='en'?'':' style="display:none"'}>${en}</span></span>`}
 function renderDataQuality(){if(!DATA_HEALTH)return;Object.entries(PAGE_DATA_SOURCES).forEach(([pid,keys])=>{const page=document.getElementById(pid);if(!page)return;let strip=page.querySelector(':scope > .data-quality-strip');if(!strip){strip=document.createElement('div');strip.className='data-quality-strip'}page.append(strip);strip.innerHTML=keys.map(k=>qualityChip(DATA_HEALTH.items[k]||{})).join('')})}
 async function loadDataQuality(){try{DATA_HEALTH=await readJson(await fetch('/api/data-health'));renderDataQuality()}catch(e){DATA_HEALTH={items:{market_close:{severity:'danger',status_zh:'更新失敗，沿用舊資料',status_en:'Update failed; using older data',label_zh:'資料',label_en:'Data'}}};Object.keys(PAGE_DATA_SOURCES).forEach(k=>PAGE_DATA_SOURCES[k]=['market_close']);renderDataQuality()}}
@@ -13924,6 +14162,15 @@ PAGE_ROUTES = {
         "en": ("RS Relative-Strength Ranking｜Taiwan Stock Percentile",
                "Rank the top 300 companies by 20-, 60-, 120- or 250-day price strength and filter RS 80, 90 or 95+."),
     },
+    "outperform": {
+        "page": "pbeat", "index": True,
+        "zh": ("跑贏大盤個股｜市值前 300 大近 5、10、20、60 日報酬",
+               "比較市值前 300 大上市櫃股票近 5、10、20、60 個交易日報酬與加權指數，"
+               "列出跑贏大盤的個股與超額報酬，可同時要求多個期間都跑贏。"),
+        "en": ("Stocks Beating the TAIEX｜5, 10, 20 and 60-Day Returns of the Top 300",
+               "Compare 5-, 10-, 20- and 60-trading-day returns of Taiwan's 300 largest stocks with "
+               "the TAIEX and list the names beating the market, with excess returns."),
+    },
 }
 # 前端分頁 id → 網址路徑（給 History API 用）
 PAGE_PATHS = {v["page"]: k for k, v in PAGE_ROUTES.items()}
@@ -15467,6 +15714,13 @@ def api_pro_rs():
     return _start_job(run_pro_rs, request.get_json() or {})
 
 
+@app.route("/api/outperform", methods=["POST"])
+@guard
+def api_outperform():
+    """市值前 300 大近 5／10／20／60 日報酬跑贏加權指數的個股。"""
+    return _start_job(run_outperform, {})
+
+
 @app.route("/api/canslim", methods=["POST"])
 @guard
 def api_canslim():
@@ -15986,6 +16240,7 @@ ARTICLE_TOOL_LABELS = {
     "/twr": ("年化報酬", "TWR calculator"),
     "/growth": ("長期成長股", "Growth list"),
     "/pro/rs": ("RS 指數", "RS ranking"),
+    "/outperform": ("跑贏大盤", "Beating the market"),
     "/canslim": ("CAN SLIM", "CAN SLIM"),
 }
 
