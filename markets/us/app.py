@@ -7639,20 +7639,7 @@ __SEO_HEAD__
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 
-  :root{
-    /* B 京都喫茶（預設） */
-    --milk:#F3EFE2;--foam:#FFFDF7;--grounds:#BCC9B8;--espresso:#263A2D;--mocha:#607065;
-    --caramel:#A45E2A;--caramel-2:#42664C;--primary:#A45E2A;--bg:#F3EFE2;--page-edge:#E3DDCB;--page-glow:#FAF7ED;
-    /* 行情紅綠（只給數據） */
-    --up:#CB4B3A; --down:#4A7C64;
-    --font-brand:"Noto Serif TC",serif;
-    --font-head:"Noto Serif TC",serif;
-    --font-body:"Noto Sans TC",sans-serif;
-    --font-num:"Space Mono",ui-monospace,monospace;
-    --shadow:0 14px 34px -20px rgba(51,36,26,.45);
-  }
-  html[data-theme="c"]{--milk:#17252B;--foam:#21343A;--grounds:#466068;--espresso:#F5EAD7;--mocha:#C5B9A5;--caramel:#B98942;--caramel-2:#D2A65F;--primary:#D2A65F;--bg:#17252B;--page-edge:#101B20;--page-glow:#263B42;--shadow:0 14px 34px -20px rgba(0,0,0,.8)}
-  html[data-theme="d"]{--milk:#F5EAE5;--foam:#FFF9F5;--grounds:#D8BBB3;--espresso:#50302F;--mocha:#7B675F;--caramel:#9B5148;--caramel-2:#7B6752;--primary:#9B5148;--bg:#F5EAE5;--page-edge:#E8D8D2;--page-glow:#FFF6F1}
+  /* 色票、字體、主題 C/D 定義在 static/tokens.css（由 gateway 注入 <head> 最前面）。 */
   html{min-height:100%;background:var(--page-edge);overscroll-behavior-y:none}
   * { box-sizing:border-box; font-family:var(--font-body); }
   body { margin:0; color:var(--espresso);
@@ -9008,13 +8995,9 @@ __SEO_HEAD__
     .site-footer { padding-bottom:calc(82px + env(safe-area-inset-bottom)); }
   }
   /* 桌機咖啡館外觀：與台股「2026-09 島嶼式介面」同一套色票、卡片、控制項與首頁字級，
-     讓 /tw 與 /us 在桌機上像同一家店。改這裡時台股那份要一起改。手機維持原樣。 */
+     讓 /tw 與 /us 在桌機上像同一家店。色票已集中到 static/tokens.css；以下元件樣式改動時台股那份要一起改。手機維持原樣。 */
   @media(min-width:761px){
-    :root{
-      --milk:#EFE7D8;--foam:#FFFAF2;--espresso:#1F2A22;--mocha:#4A574D;
-      --grounds:rgba(47,62,48,.12);--caramel:#7A4A2B;--caramel-2:#3D5A45;
-      --page-edge:#E8DCC6;--page-glow:#F6EFE2;--shadow:0 18px 40px rgba(60,42,20,.08)
-    }
+    /* 島嶼色票：static/tokens.css 的 [data-market="us"]（桌機）。 */
     body{background:radial-gradient(1200px 600px at 10% -10%,var(--page-glow) 0%,transparent 55%),radial-gradient(900px 500px at 100% 0%,var(--page-edge) 0%,transparent 50%),var(--milk)}
     .wrap{padding-left:24px;padding-right:24px}
     .card,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}

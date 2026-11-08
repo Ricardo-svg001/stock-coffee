@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TW = (ROOT / "markets/tw/app.py").read_text(encoding="utf-8")
 US = (ROOT / "markets/us/app.py").read_text(encoding="utf-8")
+TOKENS = (ROOT / "static/tokens.css").read_text(encoding="utf-8")
 
 ISLAND_TOKENS = {
     "--milk": "#EFE7D8", "--foam": "#FFFAF2", "--espresso": "#1F2A22", "--mocha": "#4A574D",
@@ -20,13 +21,15 @@ def _tokens(block):
 
 def _block_after(source, marker):
     start = source.index(marker)
-    return source[start:source.index("}", source.index(":root", start)) + 1]
+    return source[start:source.index("}", start) + 1]
 
 
 class DesktopCafeChromeTests(unittest.TestCase):
     def test_both_markets_share_the_island_palette_on_desktop(self):
-        tw = _tokens(_block_after(TW, "2026-09 島嶼式介面"))
-        us = _tokens(_block_after(US, "桌機咖啡館外觀：與台股"))
+        # 色票集中在 static/tokens.css：台股全寬、美股桌機，兩者同一組值。
+        tw = _tokens(_block_after(TOKENS, '[data-market="tw"]'))
+        us_media = TOKENS[TOKENS.index("@media(min-width:761px)"):]
+        us = _tokens(_block_after(us_media, '[data-market="us"]'))
         for name, value in ISLAND_TOKENS.items():
             self.assertEqual(tw.get(name), value, name)
             self.assertEqual(us.get(name), value, name)

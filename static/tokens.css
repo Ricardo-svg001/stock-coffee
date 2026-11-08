@@ -1,0 +1,72 @@
+/* Stock Coffee 共用設計 token：台股 /tw 與美股 /us 主頁的唯一來源。
+   gateway（prefix.py）在 <head> 一開頭注入本檔並設定 <html data-market="tw|us">，
+   頁面內嵌 <style> 排在後面，仍可針對單頁覆寫。改色票請改這裡，不要再在 app.py 複製 :root。
+
+   分三層（參考 meta/astryx 的主題結構）：
+   1. 色票：咖啡館命名（milk、foam、espresso…），各主題只改這層。
+   2. 語意 token：--color-*、--radius-*，新寫的元件請讀這層。
+   3. 元件：app.py 內的樣式。 */
+
+:root{
+  /* ── 1. 色票：B 京都喫茶（預設） ── */
+  --milk:#F3EFE2; --foam:#FFFDF7; --grounds:#BCC9B8;
+  --espresso:#263A2D; --mocha:#607065; --caramel:#A45E2A; --caramel-2:#42664C;
+  --primary:#A45E2A; --bg:#F3EFE2; --page-edge:#E3DDCB; --page-glow:#FAF7ED;
+  --shadow:0 14px 34px -20px rgba(51,36,26,.45);
+
+  /* 行情紅綠（只給數據）。兩個市場目前都用紅漲綠跌；要改美股慣例時，
+     只需改下方 html[data-market="us"] 的 --up/--down。 */
+  --up:#CB4B3A; --down:#4A7C64;
+
+  /* 字體 */
+  --font-brand:"Noto Serif TC",serif;
+  --font-head:"Noto Serif TC",serif;
+  --font-body:"Noto Sans TC",sans-serif;
+  --font-num:"Space Mono",ui-monospace,monospace;
+
+  /* 版面 */
+  --radius-card:18px; --radius-control:12px; --content:560px;
+  --space-1:6px; --space-2:10px; --space-3:14px; --space-4:18px;
+
+  /* ── 2. 語意 token ── */
+  --color-bg-page:var(--page-edge);
+  --color-bg-body:var(--milk);
+  --color-bg-card:var(--foam);
+  --color-text-primary:var(--espresso);
+  --color-text-secondary:var(--mocha);
+  --color-border:var(--grounds);
+  --color-accent:var(--caramel-2);
+  --color-accent-strong:var(--caramel);
+  --color-up:var(--up);
+  --color-down:var(--down);
+
+  /* 圓角四級 + 膠囊。新元件請只用這五個值。 */
+  --radius-inner:6px;      /* 卡片內的小元素：標籤、色塊 */
+  --radius-element:10px;   /* 按鈕、輸入框、選單 */
+  --radius-container:16px; /* 卡片、表格、面板 */
+  --radius-page:22px;      /* 首頁大區塊、島嶼卡 */
+  --radius-full:999px;     /* 膠囊、圓點 */
+}
+
+/* ── 2026-09 島嶼式介面 ──
+   台股：所有寬度。美股：只有桌機（≥761px），手機維持 B 京都喫茶。
+   本檔所有選擇器都用 :where() 壓到與 :root 相同權重，所以：
+   - 排在後面的 data-theme 主題會蓋過島嶼色（與原本行為相同）；
+   - 個別頁面（EPS、文章頁…）內嵌的 :root 排在本檔之後，仍保有自己的色票。 */
+:root:where([data-market="tw"]){
+  --milk:#EFE7D8;--foam:#FFFAF2;--espresso:#1F2A22;--mocha:#4A574D;
+  --grounds:rgba(47,62,48,.12);--caramel:#7A4A2B;--caramel-2:#3D5A45;
+  --page-edge:#E8DCC6;--page-glow:#F6EFE2;--shadow:0 18px 40px rgba(60,42,20,.08);
+  --radius-card:22px;--content:1180px;
+}
+@media(min-width:761px){
+  :root:where([data-market="us"]){
+    --milk:#EFE7D8;--foam:#FFFAF2;--espresso:#1F2A22;--mocha:#4A574D;
+    --grounds:rgba(47,62,48,.12);--caramel:#7A4A2B;--caramel-2:#3D5A45;
+    --page-edge:#E8DCC6;--page-glow:#F6EFE2;--shadow:0 18px 40px rgba(60,42,20,.08);
+  }
+}
+
+/* ── 主題 C 深夜喫茶、D 玫瑰 ── */
+:root:where([data-theme="c"]){--milk:#17252B;--foam:#21343A;--grounds:#466068;--espresso:#F5EAD7;--mocha:#C5B9A5;--caramel:#B98942;--caramel-2:#D2A65F;--primary:#D2A65F;--bg:#17252B;--page-edge:#101B20;--page-glow:#263B42;--shadow:0 14px 34px -20px rgba(0,0,0,.8)}
+:root:where([data-theme="d"]){--milk:#F5EAE5;--foam:#FFF9F5;--grounds:#D8BBB3;--espresso:#50302F;--mocha:#7B675F;--caramel:#9B5148;--caramel-2:#7B6752;--primary:#9B5148;--bg:#F5EAE5;--page-edge:#E8D8D2;--page-glow:#FFF6F1}

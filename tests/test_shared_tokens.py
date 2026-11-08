@@ -1,0 +1,49 @@
+"""台股與美股主頁的色票、字體與主題只在 static/tokens.css 定義一次，並由 gateway 注入。"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TOKENS = (ROOT / "static/tokens.css").read_text(encoding="utf-8")
+GATEWAY = (ROOT / "app.py").read_text(encoding="utf-8")
+MARKETS = {m: (ROOT / f"markets/{m}/app.py").read_text(encoding="utf-8") for m in ("tw", "us")}
+
+
+def _main_template(source):
+    # 主頁模板的 <style> 從字型連結後開始，到第一個 </style> 為止。
+    start = source.index("family=Space+Mono:wght@400;700&display=swap")
+    return source[start:source.index("</style>", start)]
+
+
+class SharedTokensTests(unittest.TestCase):
+    def test_tokens_define_palette_fonts_themes_and_radius_scale(self):
+        for name in ("--milk", "--foam", "--espresso", "--mocha", "--caramel-2", "--up", "--down",
+                     "--font-head", "--font-body", "--font-num",
+                     "--color-bg-card", "--color-text-primary", "--color-accent", "--color-up",
+                     "--radius-inner", "--radius-element", "--radius-container", "--radius-page", "--radius-full"):
+            self.assertRegex(TOKENS, re.escape(name) + r"\s*:", name)
+        self.assertIn(':root:where([data-theme="c"])', TOKENS)
+        self.assertIn(':root:where([data-theme="d"])', TOKENS)
+
+    def test_themes_come_after_island_so_dark_mode_still_wins(self):
+        self.assertLess(TOKENS.index('[data-market="us"]'), TOKENS.index('[data-theme="c"]'))
+
+    def test_token_selectors_keep_root_specificity(self):
+        # 個別頁面內嵌的 :root 排在後面，必須能覆寫本檔。
+        self.assertNotRegex(TOKENS, r"(?m)^\s*html\[")
+
+    def test_main_templates_no_longer_duplicate_the_palette(self):
+        for market, source in MARKETS.items():
+            css = _main_template(source)
+            self.assertNotIn("--espresso:", css, market)
+            self.assertNotIn('html[data-theme="c"]{--milk', css, market)
+
+    def test_gateway_injects_tokens_for_both_markets(self):
+        self.assertIn('extra_head=_tokens_head("tw")', GATEWAY)
+        self.assertIn('extra_head=_tokens_head("us")', GATEWAY)
+        self.assertIn("setAttribute('data-market','{market}')", GATEWAY)
+        self.assertIn('/static/tokens.css?v=', GATEWAY)
+
+
+if __name__ == "__main__":
+    unittest.main()
