@@ -28,6 +28,22 @@ class SharedTokensTests(unittest.TestCase):
     def test_themes_come_after_island_so_dark_mode_still_wins(self):
         self.assertLess(TOKENS.index('[data-market="us"]'), TOKENS.index('[data-theme="c"]'))
 
+    def test_island_palette_covers_us_mobile_too(self):
+        island = TOKENS.index('[data-market="tw"],[data-market="us"]')
+        media = TOKENS.rfind("@media", 0, island)
+        self.assertTrue(media == -1 or TOKENS.index("}", media) < island, "island palette must not sit inside a media query")
+
+    def test_mobile_shrinks_only_the_large_radii(self):
+        block = TOKENS[TOKENS.index("@media(max-width:760px)"):]
+        block = block[:block.index("}") + 1]
+        self.assertIn("--radius-container:", block)
+        self.assertIn("--radius-page:", block)
+        self.assertNotIn("--radius-element", block)
+
+    def test_market_pages_use_only_the_radius_scale(self):
+        for market, source in MARKETS.items():
+            self.assertNotRegex(source, r"border(?:-[a-z]+)*-radius\s*:\s*\d+(?:\.\d+)?px", market)
+
     def test_token_selectors_keep_root_specificity(self):
         # 個別頁面內嵌的 :root 排在後面，必須能覆寫本檔。
         self.assertNotRegex(TOKENS, r"(?m)^\s*html\[")

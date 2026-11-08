@@ -45,7 +45,7 @@ class Round3ScreenerUxTest(unittest.TestCase):
         self.assertIn("resfilter-more", self.page)
         self.assertIn("t('flt.more','更多條件')", self.page)
         self.assertIn("min-height:44px", self.page)
-        self.assertIn("border-radius:999px", self.page)
+        self.assertIn("border-radius:var(--radius-full)", self.page)
 
     def test_default_results_are_sparse_with_why_and_expand(self):
         self.assertIn("t('col.why','為什麼入選')", self.page)
