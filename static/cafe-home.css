@@ -1,0 +1,13 @@
+/* 台美股首頁共用元件樣式。gateway 在 </head> 前注入，排在頁面內嵌 CSS 之後，
+   所以同權重時以這裡為準。字級數值定義在 static/tokens.css 的 --fs-*。
+   桌機（≥761px）原本就由兩站的島嶼式介面統一，這裡補齊手機版。 */
+@media(max-width:760px){
+  #home .brandhead .bpromise,.bpromise{font:500 var(--fs-lede)/1.7 var(--font-body);color:var(--mocha)}
+  #home .market-now-title h1{font:900 var(--fs-hero)/1.2 var(--font-head);letter-spacing:.02em}
+  #home .market-chart-head h2,#home .market-data-card>h2,#home .home-industry-head h2,#home .cbc-policy-summary h2{font:900 var(--fs-section)/1.25 var(--font-head);letter-spacing:.02em;color:var(--espresso)}
+  #home .hs-head>b,#home .island-shortcut>b{font:900 var(--fs-card)/1.25 var(--font-head);color:var(--espresso)}
+  #home .market-chart-head h2 span,#home .market-data-card>h2 span,#home .home-industry-head h2 span{font:inherit;color:inherit}
+  #home .home-industry-toggle span{font:700 13px/1.2 var(--font-body)}
+  #topBrand b{font:800 var(--fs-brand)/1.2 var(--font-brand)}
+  #home .hs-meta{display:block;margin:8px 0 0;font:500 var(--fs-meta)/1.55 var(--font-body);color:var(--mocha)}
+}

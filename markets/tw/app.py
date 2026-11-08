@@ -7545,7 +7545,7 @@ PAGE = r"""
 /* 主題必須在第一段 CSS 前套上，開 App 才不會先閃瀏覽器預設白底。 */
 try {
   var savedTheme = localStorage.getItem('cafe-theme') || 'b';
-  document.documentElement.dataset.theme = ['b', 'c', 'd'].includes(savedTheme) ? savedTheme : 'b';
+  document.documentElement.dataset.theme = ['b', 'd'].includes(savedTheme) ? savedTheme : 'b';
 } catch (e) {
   document.documentElement.dataset.theme = 'b';
 }
@@ -7553,19 +7553,16 @@ try {
 <style>
   /* 與 manifest background_color 對齊；插在 Google Fonts／大段 CSS 之前，避免 PWA 啟動白畫面。 */
   html, body { background: #F1EAD9; }
-  html[data-theme="c"], html[data-theme="c"] body { background: #101B20; }
   html[data-theme="d"], html[data-theme="d"] body { background: #E8D8D2; }
   /* 品牌啟動層：銜接系統 splash → 殼先出現（YouTube/Dcard 同思路） */
   #bootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
     background:#F1EAD9;color:#33241A;transition:opacity .32s ease,visibility .32s ease}
-  html[data-theme="c"] #bootSplash{background:#101B20;color:#F5EAD7}
   html[data-theme="d"] #bootSplash{background:#E8D8D2;color:#50302F}
   #bootSplash.is-done{opacity:0;visibility:hidden;pointer-events:none}
   #bootSplash .boot-inner{display:flex;flex-direction:column;align-items:center;gap:14px;
     padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
   #bootSplash img{width:72px;height:72px;border-radius:var(--radius-container);box-shadow:0 10px 28px rgba(51,36,26,.18);
     background:#fffdf7}
-  html[data-theme="c"] #bootSplash img{box-shadow:0 10px 28px rgba(0,0,0,.35);background:#21343A}
   #bootSplash .boot-title{font:800 20px/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
     letter-spacing:.06em}
   #bootSplash .boot-sub{font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
@@ -7573,7 +7570,6 @@ try {
   #bootSplash .boot-skel{width:min(220px,70vw);display:grid;gap:8px;margin-top:6px}
   #bootSplash .boot-skel i{display:block;height:10px;border-radius:var(--radius-full);background:rgba(51,36,26,.12);
     animation:bootShimmer 1.1s ease-in-out infinite alternate}
-  html[data-theme="c"] #bootSplash .boot-skel i{background:rgba(245,234,215,.14)}
   #bootSplash .boot-skel i:nth-child(2){width:78%;animation-delay:.12s}
   #bootSplash .boot-skel i:nth-child(3){width:56%;animation-delay:.24s}
   @keyframes bootShimmer{from{opacity:.55}to{opacity:1}}
@@ -7690,7 +7686,6 @@ try {
   body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
     opacity:.045; mix-blend-mode:multiply;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.38  0 0 0 0 0.26  0 0 0 0 0.14  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"); }
-  html[data-theme="c"] body::before { mix-blend-mode:overlay; opacity:.08; }
   html[data-theme="d"] body::before { opacity:.04; }
   @media (prefers-reduced-motion:reduce){ body::before { opacity:.02; } }
   .wrap { position:relative; z-index:1; }
@@ -8094,7 +8089,6 @@ try {
   .res-cafe { background:linear-gradient(180deg,color-mix(in srgb,var(--foam) 86%,#F6EAD6),var(--foam));
               border:1.5px solid var(--grounds); border-radius:var(--radius-page); padding:14px 14px 10px;
               box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.55); }
-  html[data-theme="c"] .res-cafe { background:var(--foam); }
   .res-wide { overflow-x:visible; max-width:100%; min-width:0; }
   .res-wide table { width:100%; min-width:0; table-layout:auto; border-collapse:separate; border-spacing:0; }
   .res-wide th, .res-wide td { overflow:visible; text-overflow:clip; }
@@ -8229,11 +8223,6 @@ try {
   /* App 裡只隱藏「跨網域」美股入口；同站 /us/ 可留在 standalone 內不跳出網址列 */
   html.in-app-cross-origin #mktBtn { display:none; }
   @media(max-width:420px){ #mktBtn, #topBtns #langBtn { height:42px; padding:0 11px; font-size:13px; } #themeBtn{height:42px;padding:0 10px;font-size:12px} }
-  html[data-theme="c"] .card,html[data-theme="c"] .market-data-card,html[data-theme="c"] .market-now-hero,html[data-theme="c"] .home-action-panel{color:var(--espresso)}
-  html[data-theme="c"] input,html[data-theme="c"] select,html[data-theme="c"] textarea{color:var(--espresso);background:var(--foam)}
-  html[data-theme="c"] .market-now-hero,html[data-theme="c"] .home-action-panel,html[data-theme="c"] .home-panel .home-env,html[data-theme="c"] .home-industry-list span{background:var(--foam)!important}
-  html[data-theme="c"] .market-periods button.on{background:var(--caramel-2);color:#17252B}
-  html[data-theme="c"] #homeIndexChart polyline{stroke:var(--caramel-2)!important}
   #sidebar { position:fixed; top:0; left:-300px; width:280px; height:100%; background:var(--foam);
              z-index:99; box-shadow:2px 0 20px rgba(51,36,26,.2); transition:left .25s;
              padding-top:78px; border-right:1.5px solid var(--grounds); }
@@ -8322,7 +8311,6 @@ try {
   .ind-change-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.ind-change{padding:9px;border:1px solid var(--grounds);border-radius:var(--radius-element);background:var(--milk);font-size:12px}.ind-change b{display:block;margin-top:3px;font-family:var(--font-num)}
   .ind-stock-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}.ind-stock{display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:8px 9px;border:1px solid var(--grounds);border-radius:var(--radius-element);color:inherit;text-decoration:none;font-size:12px;background:var(--foam)}
   .ind-stock-main{min-width:0}.ind-stock-reason{grid-column:1/-1;padding-top:5px;border-top:1px solid var(--grounds);color:var(--mocha);font-size:11px;line-height:1.55}.ind-overlaps{margin:12px 0;padding:10px 12px;border:1px solid var(--grounds);border-radius:var(--radius-element);background:var(--milk)}.ind-overlaps>b{display:block;margin-bottom:7px;font-size:12px}.ind-overlap-list{display:flex;flex-wrap:wrap;gap:6px}.ind-overlap-chip{appearance:none;border:1px solid var(--grounds);border-radius:var(--radius-full);padding:5px 9px;background:var(--foam);color:var(--espresso);font:700 11px var(--font-num);cursor:pointer}.ind-overlap-chip:hover{border-color:var(--caramel)}.ind-overlap-chip small{color:var(--mocha);font-weight:500}.ind-structure-badge{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:var(--radius-full);font-size:10px;font-weight:700;vertical-align:1px}.ind-structure-badge.matched{background:rgba(61,139,103,.14);color:#2f7657}.ind-structure-badge.near{background:rgba(211,154,44,.17);color:#8a6200}.ind-structure-badge.developing{background:rgba(180,103,42,.13);color:#9a5524}.ind-structure-empty{padding:18px;text-align:center;color:var(--mocha)}
-  html[data-theme="c"] .data-quality-chip.dq-danger{color:#ffb0a6;background:rgba(200,67,53,.23)}
   .qhead { display:flex; align-items:center; gap:12px; max-width:560px;
            margin:26px auto 14px; font-family:var(--font-head); font-weight:700;
            font-size:13px; color:var(--mocha); letter-spacing:.16em; }
@@ -8816,77 +8804,6 @@ try {
     .ind-quad { grid-template-columns:1fr; }
   }
 
-  /* 外觀 C／午夜爵士：首頁維持完整暗色層級，互動時也不閃出亮底 */
-  html[data-theme="c"] .market-now-hero,
-  html[data-theme="c"] .market-data-card,
-  html[data-theme="c"] .home-panel,
-  html[data-theme="c"] .home-action-panel,
-  html[data-theme="c"] .home-env,
-  html[data-theme="c"] .home-screen,
-  html[data-theme="c"] .home-industry,
-  html[data-theme="c"] #home .regime-box,
-  html[data-theme="c"] #home .baro-box {
-    background:#21343a;
-    border-color:#466068;
-    color:#f5ead7;
-  }
-  html[data-theme="c"] .market-now-hero,
-  html[data-theme="c"] .home-industry {
-    background:linear-gradient(135deg,#21343a,#1a2d33);
-  }
-  html[data-theme="c"] .home-panel .home-env,
-  html[data-theme="c"] .home-industry-list span {
-    background:#192c32 !important;
-    border-color:#466068;
-    color:#f5ead7;
-  }
-  html[data-theme="c"] .market-return-row,
-  html[data-theme="c"] .market-return-row:last-child,
-  html[data-theme="c"] .market-return-row > span + span {
-    border-color:#466068;
-  }
-  html[data-theme="c"] .home-industry:hover,
-  html[data-theme="c"] .home-screen:hover {
-    background:#293f46 !important;
-    border-color:#5b747b;
-    box-shadow:0 8px 22px rgba(0,0,0,.24);
-  }
-  html[data-theme="c"] #home .market-chart-head h2,
-  html[data-theme="c"] #home .market-data-card>h2,
-  html[data-theme="c"] #home .home-industry-head h2,
-  html[data-theme="c"] #home .hs-head>b,
-  html[data-theme="c"] #home .island-shortcut>b,
-  html[data-theme="c"] #home .market-now-title h1,
-  html[data-theme="c"] #home .baro-box>summary,
-  html[data-theme="c"] #home .market-return-card>header {
-    color:#f5ead7;
-  }
-  html[data-theme="c"] #home .hs-meta,
-  html[data-theme="c"] #home .hs-list,
-  html[data-theme="c"] #home .home-industry-list,
-  html[data-theme="c"] #home .brandhead .bpromise {
-    color:#b8c7c1;
-  }
-  html[data-theme="c"] #langBtn:hover,
-  html[data-theme="c"] #mktBtn:hover,
-  html[data-theme="c"] .qmore:hover,
-  html[data-theme="c"] .theme-choice:hover,
-  html[data-theme="c"] .theme-choice.on,
-  html[data-theme="c"] .navitem:hover,
-  html[data-theme="c"] .navgroup summary:hover,
-  html[data-theme="c"] .pgintro > summary:hover,
-  html[data-theme="c"] .alinks a:hover,
-  html[data-theme="c"] .screen-presets button:hover,
-  html[data-theme="c"] .screen-presets button.on,
-  html[data-theme="c"] .suggest div:hover,
-  html[data-theme="c"] .suggest div.on {
-    background:#2b4249;
-    border-color:#5b747b;
-    color:#f5ead7;
-  }
-  html[data-theme="c"] .home-action-panel { background:transparent!important; border:0; box-shadow:none; }
-  html[data-theme="c"] .data-health-line.health-ok { color:#75d7a2; background:rgba(39,129,83,.22); }
-  html[data-theme="c"] .data-health-line.health-stale { color:#ff9b8f; background:rgba(200,67,53,.20); }
 
   /* ---- 晴雨表 ---- */
   .baro-num { font-family:var(--font-num); font-size:26px; font-weight:700; color:var(--caramel-2); }
@@ -8968,9 +8885,6 @@ try {
   .member-status-copy b{overflow:hidden;color:var(--espresso);font:800 12px var(--font-body);text-overflow:ellipsis;white-space:nowrap}
   .member-status-copy small{overflow:hidden;color:var(--mocha);font:400 10.5px/1.35 var(--font-body);text-overflow:ellipsis;white-space:nowrap}
   .member-status[data-signed="1"]{background:#EDF2E9;border-color:rgba(61,90,69,.22)}
-  html[data-theme="c"] .member-status{background:#192C32;border-color:#466068}
-  html[data-theme="c"] .member-status-copy b{color:#F5EAD7}
-  html[data-theme="c"] .member-status-copy small{color:#B9C8C2}
   #menuCloseBtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--milk);color:var(--espresso);font-size:20px;cursor:pointer}
   .nav-section{padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
   .nav-more{margin:4px 0 0;padding:0;border:0;background:transparent}
@@ -8998,7 +8912,6 @@ try {
     color:var(--espresso);text-align:center;text-decoration:none;font:800 11px/1.15 var(--font-body)}
   .nav-home-share i{font-style:normal;font-size:18px;line-height:1;color:var(--caramel-2)}
   .nav-home-share:hover{border-color:var(--caramel);background:#F4EAD8}
-  html[data-theme="c"] .nav-home-share{background:#192c32;border-color:#466068;color:#f5ead7}
   #home{max-width:1180px}
   #home .brandhead{display:block;padding:0 0 14px;text-align:left}
   #home .brandhead .cup,#home .brandhead .btitle,#home .brandhead .bsub,#home .brandhead .bstatus{display:none}
@@ -9060,28 +8973,15 @@ try {
   .home-industry[open] .fold-closed{display:none}
   .home-industry[open] .fold-open.q-zh,.home-industry[open] .fold-open.q-en{display:inline}
   .home-industry-more{display:inline-block;margin-top:12px;color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
-  html[data-theme="c"] .home-industry-toggle{background:#192c32;color:#f5ead7!important;border-color:#466068}
   .home-industry-list span{background:#FFF;border-radius:var(--radius-element)}
   .market-now-hero{background:linear-gradient(180deg,var(--foam),#F6EAD6)}
   .market-now-title h1::after{display:none}
   .market-now-badge{background:#24362C;color:#F7F1E6}
   .market-return-card,.breadth-row{border:0;background:#FFF}
   /* 夜間主題不要被上面的日間白色卡片覆蓋：整個市場回顧區統一深綠底。 */
-  html[data-theme="c"] #home .market-return-card,
-  html[data-theme="c"] #home .market-return-quartiles,
-  html[data-theme="c"] #home .market-return-quartile,
-  html[data-theme="c"] #home .market-return-stddev,
-  html[data-theme="c"] #home .market-return-moment,
-  html[data-theme="c"] #home .breadth-row{
-    background:var(--foam);
-    border-color:var(--grounds);
-  }
   .home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
   .island-shortcut{display:flex;min-height:150px;flex-direction:column;padding:18px;border-radius:var(--radius-page);background:linear-gradient(180deg,var(--foam),#F6EAD6);box-shadow:var(--shadow);color:var(--espresso);text-decoration:none}
   .island-shortcut em{margin-top:auto;color:var(--caramel-2);font:800 13px var(--font-body);font-style:normal}
-  html[data-theme="c"] .island-shortcut{background:#21343a;color:#f5ead7;border:1px solid #334c53}
-  html[data-theme="c"] .island-shortcut span{color:#b8c7c1}
-  html[data-theme="c"] .island-shortcut em{color:#8fc5a5}
   .app-tabs{background:rgba(255,250,242,.94);border:0;border-radius:var(--radius-page) var(--radius-page) 0 0;box-shadow:0 -8px 30px rgba(60,42,20,.1)}
   @media(min-width:1024px){
     /* 桌機 100% 直接呈現原本瀏覽器 125% 的閱讀比例；平板與手機不套用。 */
@@ -9229,7 +9129,6 @@ try {
       min-height:56px;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;
       background:var(--milk);border:0;border-bottom:0;box-shadow:none
     }
-    html[data-theme="c"] #appTopbar{background:var(--milk);border:0;box-shadow:none}
     #desktopStockSearch{display:none!important}
     .wrap{padding:calc(74px + env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom))}
     #pm .alinks{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
@@ -9311,15 +9210,6 @@ try {
   .daily-menu-actions button.primary { border-color:var(--caramel); background:var(--caramel); color:#fff; }
   .daily-menu-actions button:hover { border-color:var(--caramel-2); }
   .daily-menu-status { min-height:20px; margin:10px 2px 0; color:var(--mocha); font-size:12px; }
-  html[data-theme="c"] .daily-menu-dialog-card { background:#21343a; border-color:#466068; }
-  html[data-theme="c"] .home-daily-share-card { background:var(--foam); border-color:#466068; }
-  html[data-theme="c"] .home-daily-share-copy b { color:var(--espresso); }
-  html[data-theme="c"] .home-daily-share-copy span { color:#b8c7c1; }
-  html[data-theme="c"] .daily-menu-dialog-head h2 { color:#f5ead7; }
-  html[data-theme="c"] .daily-menu-dialog-head p,html[data-theme="c"] .daily-menu-status { color:#b8c7c1; }
-  html[data-theme="c"] .daily-menu-close,html[data-theme="c"] .daily-menu-template,html[data-theme="c"] .daily-menu-actions button { color:#f5ead7; border-color:#466068; background:#192c32; }
-  html[data-theme="c"] .daily-menu-template[aria-pressed="true"],html[data-theme="c"] .daily-menu-actions button.primary { background:var(--caramel); border-color:var(--caramel); color:#fff; }
-  html[data-theme="c"] .daily-menu-text { background:#192c32; border-color:#466068; color:#f5ead7; }
   @media(max-width:560px){
     .home-daily-share-card { align-items:stretch; flex-direction:column; padding:16px; }
     .home-daily-share-button { width:100%; }
@@ -9346,19 +9236,6 @@ try {
   .kurtosis-guide-actions{display:flex;justify-content:flex-end;margin-top:4px}
   .kurtosis-guide-actions button{appearance:none;min-height:44px;min-width:112px;padding:0 18px;border:1px solid #24362C;border-radius:var(--radius-element);background:#24362C;color:#F7F1E6;cursor:pointer;font:800 14px var(--font-body)}
   .kurtosis-guide-actions button:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}
-  html[data-theme="c"] .kurtosis-guide-card,
-  html[data-theme="c"] .kurtosis-guide-row{
-    background:var(--foam);
-    border-color:var(--grounds);
-    color:var(--espresso);
-  }
-  html[data-theme="c"] .kurtosis-guide-list{background:color-mix(in srgb,var(--grounds) 18%,var(--foam))}
-  html[data-theme="c"] .kurtosis-guide-card h2,
-  html[data-theme="c"] .kurtosis-guide-copy>strong{color:var(--espresso)}
-  html[data-theme="c"] .kurtosis-guide-card>p,
-  html[data-theme="c"] .kurtosis-guide-hint{color:var(--mocha)}
-  html[data-theme="c"] .kurtosis-guide-range{color:var(--caramel-2)}
-  html[data-theme="c"] .kurtosis-guide-actions button{background:var(--caramel);border-color:var(--caramel);color:#fff}
   @media(max-width:560px){
     .kurtosis-guide-dialog{padding:12px}
     .kurtosis-guide-card{padding:16px;border-radius:var(--radius-container)}
@@ -9489,7 +9366,6 @@ try {
 <div id="themePicker" role="dialog" aria-label="咖啡館外觀">
   <div class="theme-picker-title"><span class="q-zh">選擇咖啡館外觀</span><span class="q-en" style="display:none">Choose café theme</span></div>
   <button class="theme-choice" data-theme-choice="b"><span class="theme-swatches"><i style="background:#F3EFE2"></i><i style="background:#42664C"></i><i style="background:#A45E2A"></i><i style="background:#FFFDF7"></i></span><span><b><span class="q-zh">B・京都喫茶</span><span class="q-en" style="display:none">B · Kyoto Kissaten</span></b><small><span class="q-zh">茶綠・奶油・銅色</span><span class="q-en" style="display:none">Tea green, cream, copper</span></small></span><span class="theme-check"></span></button>
-  <button class="theme-choice" data-theme-choice="c"><span class="theme-swatches"><i style="background:#17252B"></i><i style="background:#21343A"></i><i style="background:#D2A65F"></i><i style="background:#F5EAD7"></i></span><span><b><span class="q-zh">C・午夜爵士</span><span class="q-en" style="display:none">C · Midnight Jazz</span></b><small><span class="q-zh">深綠・黃銅・夜間風格</span><span class="q-en" style="display:none">Deep green, brass, night mode</span></small></span><span class="theme-check"></span></button>
   <button class="theme-choice" data-theme-choice="d"><span class="theme-swatches"><i style="background:#F5EAE5"></i><i style="background:#98574C"></i><i style="background:#7B6752"></i><i style="background:#FFF9F5"></i></span><span><b><span class="q-zh">D・玫瑰摩卡</span><span class="q-en" style="display:none">D · Rose Mocha</span></b><small><span class="q-zh">玫瑰・可可・柔和暖色</span><span class="q-en" style="display:none">Rose, cocoa, warm tones</span></small></span><span class="theme-check"></span></button>
 </div>
 <div id="overlay"></div>
@@ -10716,12 +10592,12 @@ let LANG = (new URLSearchParams(location.search).get('lang') === 'en') ? 'en'
          : (localStorage.getItem('lang') || 'zh');
 localStorage.setItem('lang', LANG);
 
-const CAFE_THEMES=['b','c','d'];
+const CAFE_THEMES=['b','d'];
 function applyCafeTheme(name){
   const theme=CAFE_THEMES.includes(name)?name:'b';document.documentElement.dataset.theme=theme;
   try{localStorage.setItem('cafe-theme',theme)}catch(e){}
   document.querySelectorAll('[data-theme-choice]').forEach(el=>{const on=el.dataset.themeChoice===theme;el.classList.toggle('on',on);const check=el.querySelector('.theme-check');if(check)check.textContent=on?'✓':''});
-  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='c'?'#17252B':theme==='d'?'#50302F':'#263A2D';
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='d'?'#50302F':'#263A2D';
 }
 function closeThemePicker(){const p=$('#themePicker');if(p)p.classList.remove('show')}
 function openThemePicker(){

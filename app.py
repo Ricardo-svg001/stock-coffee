@@ -102,6 +102,13 @@ def _tokens_head(market):
         f'<link rel="stylesheet" href="/static/tokens.css?v={ver}">\n'
     )
 
+
+def _shared_tail():
+    """台美股首頁共用元件樣式，排在頁面內嵌 CSS 之後。"""
+    css = ROOT / "static" / "cafe-home.css"
+    ver = int(css.stat().st_mtime) if css.exists() else 0
+    return f'<link rel="stylesheet" href="/static/cafe-home.css?v={ver}">\n'
+
 BROAD_INFLATION_HEAD = r"""
 <style>
 #broadInflationCard .broad-inflation-stat .mv{margin-bottom:10px}
@@ -258,12 +265,14 @@ tw_app = PrefixMiddleware(
     "/tw",
     PUBLIC_ORIGIN,
     extra_head=_tokens_head("tw") + VERSION_UPDATES_HEAD,
+    extra_tail=_shared_tail(),
 )
 us_app = PrefixMiddleware(
     _load_flask_app(ROOT / "markets/us/app.py", "stockcoffee_us", US_CACHE),
     "/us",
     PUBLIC_ORIGIN,
     extra_head=_tokens_head("us") + US_HEAD + VERSION_UPDATES_HEAD,
+    extra_tail=_shared_tail(),
 )
 
 # static_folder=None: Flask's built-in /static uses no-cache and would

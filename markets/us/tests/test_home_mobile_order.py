@@ -60,10 +60,6 @@ class HomeMobileOrderTests(unittest.TestCase):
             self.html,
             r"\.market-chart-card,\.market-now-hero,\.market-data-card,\.fed-policy-panel\{[^}]*padding:16px",
         )
-        self.assertIn(
-            'html[data-theme="c"] .market-now-hero,html[data-theme="c"] .market-data-card,html[data-theme="c"] .fed-policy-panel{background:var(--foam)!important}',
-            self.html,
-        )
 
 
 if __name__ == "__main__":
