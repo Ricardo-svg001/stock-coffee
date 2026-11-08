@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TW = (ROOT / "markets/tw/app.py").read_text(encoding="utf-8")
 US = (ROOT / "markets/us/app.py").read_text(encoding="utf-8")
+TOKENS = (ROOT / "static/tokens.css").read_text(encoding="utf-8")
 
 ISLAND_TOKENS = {
     "--milk": "#EFE7D8", "--foam": "#FFFAF2", "--espresso": "#1F2A22", "--mocha": "#4A574D",
@@ -20,24 +21,23 @@ def _tokens(block):
 
 def _block_after(source, marker):
     start = source.index(marker)
-    return source[start:source.index("}", source.index(":root", start)) + 1]
+    return source[start:source.index("}", start) + 1]
 
 
 class DesktopCafeChromeTests(unittest.TestCase):
     def test_both_markets_share_the_island_palette_on_desktop(self):
-        tw = _tokens(_block_after(TW, "2026-09 島嶼式介面"))
-        us = _tokens(_block_after(US, "桌機咖啡館外觀：與台股"))
+        # 色票集中在 static/tokens.css：台股與美股、手機與桌機同一組值。
+        shared = _tokens(_block_after(TOKENS, ':root:where([data-market="tw"],[data-market="us"])'))
         for name, value in ISLAND_TOKENS.items():
-            self.assertEqual(tw.get(name), value, name)
-            self.assertEqual(us.get(name), value, name)
+            self.assertEqual(shared.get(name), value, name)
 
     def test_cards_and_controls_use_the_same_island_surfaces(self):
-        self.assertIn(".card,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}", US)
-        self.assertIn(".card,.market-data-card,.market-now-hero,.home-screen,.pgintro{border:0;border-radius:22px;box-shadow:var(--shadow);background:var(--foam)}", TW)
+        self.assertIn(".card,.pgintro{border:0;border-radius:var(--radius-page);box-shadow:var(--shadow);background:var(--foam)}", US)
+        self.assertIn(".card,.market-data-card,.market-now-hero,.home-screen,.pgintro{border:0;border-radius:var(--radius-page);box-shadow:var(--shadow);background:var(--foam)}", TW)
         for source in (TW, US):
             self.assertIn(".market-now-badge{background:#24362C;color:#F7F1E6}", source)
             self.assertIn("#home .hs-meta{display:block;margin:8px 0 0;font:500 13px/1.55 var(--font-body);color:var(--mocha)}", source)
-        self.assertIn("#topArticlesLink{height:46px;padding:0 17px;border-radius:23px;font-size:14px", US)
+        self.assertIn("#topArticlesLink{height:46px;padding:0 17px;border-radius:var(--radius-full);font-size:14px", US)
 
     def test_pullback_conditions_span_the_desktop_workspace(self):
         self.assertIn("#p3>.pullback-screen-grid{grid-column:1/-1;width:100%;max-width:none", US)
@@ -56,8 +56,8 @@ class DesktopCafeChromeTests(unittest.TestCase):
     def test_home_industry_brief_stays_open_with_matching_chips(self):
         for source in (TW, US):
             self.assertIn('id="homeIndustryFold" open>', source)
-        self.assertIn(".home-industry-list span{background:#FFF;border-radius:12px}", TW)
-        self.assertIn("#home .home-industry-list>span{width:auto;padding:7px 10px;border-radius:12px;background:#FFF}", US)
+        self.assertIn(".home-industry-list span{background:#FFF;border-radius:var(--radius-element)}", TW)
+        self.assertIn("#home .home-industry-list>span{width:auto;padding:7px 10px;border-radius:var(--radius-element);background:#FFF}", US)
 
     def test_standalone_pages_use_the_milk_cafe_bar_on_desktop(self):
         helpers = [(ROOT / m / "active_etf.py").read_text(encoding="utf-8") for m in ("markets/tw", "markets/us")]
