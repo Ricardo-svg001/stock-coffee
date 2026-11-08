@@ -8,8 +8,8 @@ US = ROOT / "markets" / "us" / "app.py"
 
 def test_gateway_no_longer_injects_broad_inflation_ui():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert "extra_head=VERSION_UPDATES_HEAD" in source
-    assert "extra_head=US_HEAD + VERSION_UPDATES_HEAD" in source
+    assert 'extra_head=_tokens_head("tw") + VERSION_UPDATES_HEAD' in source
+    assert 'extra_head=_tokens_head("us") + US_HEAD + VERSION_UPDATES_HEAD' in source
     assert "extra_head=BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD" not in source
     assert "US_HEAD + BROAD_INFLATION_HEAD + VERSION_UPDATES_HEAD" not in source
 

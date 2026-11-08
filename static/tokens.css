@@ -46,6 +46,14 @@
   --radius-container:16px; /* 卡片、表格、面板 */
   --radius-page:22px;      /* 首頁大區塊、島嶼卡 */
   --radius-full:999px;     /* 膠囊、圓點 */
+
+  /* 首頁字級：台美股、手機與桌機同一組（static/cafe-home.css 使用） */
+  --fs-brand:20px;    /* 手機頂欄店名 */
+  --fs-hero:24px;     /* 今日市場、指數名稱 */
+  --fs-section:20px;  /* 產業速報等區塊標題 */
+  --fs-card:20px;     /* RS 指數、飆股拉回等功能卡標題 */
+  --fs-meta:13px;     /* 功能卡下方說明 */
+  --fs-lede:13px;     /* 頁首標語 */
 }
 
 /* 手機（≤760px）：卡片之間只有約 16px 邊距，大圓角會吃掉內容空間，所以大兩級各縮一點。
@@ -67,5 +75,4 @@
 :root:where([data-market="tw"]){ --content:1180px; }
 
 /* ── 主題 C 深夜喫茶、D 玫瑰 ── */
-:root:where([data-theme="c"]){--milk:#17252B;--foam:#21343A;--grounds:#466068;--espresso:#F5EAD7;--mocha:#C5B9A5;--caramel:#B98942;--caramel-2:#D2A65F;--primary:#D2A65F;--bg:#17252B;--page-edge:#101B20;--page-glow:#263B42;--shadow:0 14px 34px -20px rgba(0,0,0,.8)}
 :root:where([data-theme="d"]){--milk:#F5EAE5;--foam:#FFF9F5;--grounds:#D8BBB3;--espresso:#50302F;--mocha:#7B675F;--caramel:#9B5148;--caramel-2:#7B6752;--primary:#9B5148;--bg:#F5EAE5;--page-edge:#E8D8D2;--page-glow:#FFF6F1}

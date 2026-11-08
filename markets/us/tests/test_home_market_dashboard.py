@@ -131,14 +131,6 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn('id="kurtosisGuideOk"', app.PAGE)
         self.assertIn("[data-kurtosis-guide]", app.PAGE)
         self.assertIn("background:#FFF;color:var(--espresso)", app.PAGE)
-        self.assertIn("html[data-theme=\"c\"] .kurtosis-guide-card", app.PAGE)
-        self.assertIn(
-            "html[data-theme=\"c\"] .kurtosis-guide-card,\n"
-            "  html[data-theme=\"c\"] .kurtosis-guide-row{\n"
-            "    background:var(--foam);",
-            app.PAGE,
-        )
-        self.assertNotIn("html[data-theme=\"c\"] .kurtosis-guide-card{background:#21343a", app.PAGE)
         self.assertNotIn(".kurtosis-guide-table td span{display:block", app.PAGE)
 
     def test_sample_copy_uses_top_300_universe_not_incomplete_closes(self):

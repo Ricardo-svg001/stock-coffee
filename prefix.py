@@ -124,7 +124,7 @@ def _rewrite_location(value: str, prefix: str) -> str:
     return value
 
 
-def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str) -> bytes:
+def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str, extra_tail: str = "") -> bytes:
     try:
         text = body.decode("utf-8")
     except UnicodeDecodeError:
@@ -172,7 +172,6 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
     # on the browser default white until hundreds of KB later.
     paint = (
         "<style>html,body{background:#F1EAD9}"
-        "html[data-theme=c],html[data-theme=c] body{background:#101B20}"
         "html[data-theme=d],html[data-theme=d] body{background:#E8D8D2}</style>"
     )
     shim = (
@@ -193,6 +192,9 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str)
     inject = paint + shim + extra_head
     if inject and re.search(r"<head", text, re.I):
         text = re.sub(r"(<head[^>]*>)", r"\1" + inject, text, count=1, flags=re.I)
+    # 排在頁面樣式之後的共用樣式（例如手機首頁字級），同權重時才蓋得過頁面內嵌 CSS。
+    if extra_tail and re.search(r"</head>", text, re.I):
+        text = re.sub(r"(</head>)", lambda m: extra_tail + m.group(1), text, count=1, flags=re.I)
     # Also stamp the <html> tag so the first parsed token already carries the bg.
     if re.search(r"<html\b", text, re.I) and "background:" not in (re.search(r"<html[^>]*>", text, re.I).group(0) if re.search(r"<html\b", text, re.I) else ""):
         text = re.sub(
@@ -224,11 +226,12 @@ class ApiMarketFallback:
 
 
 class PrefixMiddleware:
-    def __init__(self, app, prefix: str, public_origin: str, extra_head: str = ""):
+    def __init__(self, app, prefix: str, public_origin: str, extra_head: str = "", extra_tail: str = ""):
         self.app = app
         self.prefix = prefix.rstrip("/") or prefix
         self.public_origin = public_origin.rstrip("/")
         self.extra_head = extra_head
+        self.extra_tail = extra_tail
 
     def __call__(self, environ, start_response):
         if not environ.get("PATH_INFO"):
@@ -275,7 +278,8 @@ class PrefixMiddleware:
         unzipped, zip_kind = _unzip_body(body, encoding)
         if rewritable and (zip_kind or not encoding):
             extra = self.extra_head if "html" in low_type else ""
-            body = _rewrite_body(unzipped, self.prefix, self.public_origin, extra)
+            tail = self.extra_tail if "html" in low_type else ""
+            body = _rewrite_body(unzipped, self.prefix, self.public_origin, extra, tail)
             if zip_kind:
                 body = _zip_body(body, zip_kind)
         if encoding:
