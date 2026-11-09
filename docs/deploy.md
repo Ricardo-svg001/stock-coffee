@@ -1,104 +1,85 @@
 # 部署與更新（騰訊雲 Lighthouse）
 
-最後更新：2026-11-09。搬遷到新主機見 `docs/server-migration.md`。
+最後更新：2026-11-09，依伺服器實際檔案整理。搬遷到新主機見 `docs/server-migration.md`。
 
-## 目前架構
+## 一句話
+
+合併到 GitHub `main` 之後，**不用做任何事**：伺服器每 5 分鐘自動檢查，有新版就重建並重啟 app，通常 5 到 10 分鐘內上線。
+
+## 架構
+
+```
+使用者 ─▶ Cloudflare（DNS＋代理，HTTPS）─▶ 主機 80/443 ─▶ Caddy ─▶ app:8080（gunicorn）─▶ db（PostgreSQL）
+```
 
 | 項目 | 內容 |
 |---|---|
-| 主機 | 騰訊雲國際站 Lighthouse（輕量應用伺服器），東京一區，Starter Type |
-| 規格 | 2 核、4GB 記憶體、60GB SSD 系統碟（沒有獨立資料碟）、每月 1536GB 流量、峰值頻寬 30Mbps |
+| 主機 | 騰訊雲國際站 Lighthouse，東京一區，Starter Type：2 核、4GB、60GB SSD 系統碟（沒有獨立資料碟）、每月 1536GB 流量、峰值 30Mbps |
 | 系統 | Ubuntu 24.04 + Docker 29 |
-| 防火牆 | 80、443、22（TCP） |
-| 服務 | Docker Compose 專案 `stock-coffee`，服務 `app`，容器 `stock-coffee-app-1` |
-| 專案資料夾 | `/home/ubuntu/stock-coffee`（使用者 `ubuntu`） |
-| 資料 | 具名 volume `stock-coffee_pricecache`，掛在容器內 `/data`（`DATA_ROOT=/data`） |
-| 環境變數 | 專案資料夾的 `.env`（含金鑰，不進 git） |
-| 啟動 | `docker/Dockerfile`：先跑 `scripts/seed_volume.sh`（空 volume 才會從 `backups/` 解壓快取），再 `gunicorn account_bootstrap:app --workers 1 --threads 8` |
-| 到期 | 2026-12-04（一個月方案，需續費；到期未續會被回收，volume 一起消失） |
+| 到期 | 2026-12-04（一個月方案；到期未續會被回收，所有 volume 一起消失） |
+| 防火牆 | 80、443、22（TCP，來源全部 IPv4） |
+| DNS | Cloudflare（NS：`ryan.ns.cloudflare.com`、`kristina.ns.cloudflare.com`），A 記錄走 Cloudflare 代理（橘色雲朵）。網域：`stock-coffee.com`、`www`、`us` |
+| HTTPS | Caddy 自動向 Let's Encrypt 申請並續期憑證（憑證存在 volume `caddy_data`）；Cloudflare 到 Caddy 之間也是 HTTPS |
+| 容器 | `stock-coffee-app-1`（Flask／gunicorn，單一 worker）、`stock-coffee-caddy-1`（caddy:2，唯一對外的容器）、`stock-coffee-db-1`（postgres:17，不開對外埠） |
+| Volume | `pgdata`（資料庫）、`pricecache`（app 的 `/data`，行情快取、`study/notes.db` 等）、`caddy_data`、`caddy_config`，Docker 實際名稱前面加 `stock-coffee_` |
 
-單一 gunicorn worker：背景預抓、快取與頻率限制都在同一個 process 內，不要隨意加 worker。
+## 伺服器上的檔案（`/home/ubuntu/stock-coffee/`）
 
-## 日常更新
+| 檔案 | 用途 |
+|---|---|
+| `docker-compose.yml`、`Caddyfile` | 服務與反向代理設定（只在伺服器，不在 repo） |
+| `.env` | 環境變數與金鑰（含 `POSTGRES_PASSWORD`、`PG_MAJOR`、Firebase 等），權限 600，不進 git |
+| `app/` | repo 的淺層 clone（`--depth 1`），compose 以 `./app` 建置映像 |
+| `autodeploy.sh` | 自動部署，由 cron 每 5 分鐘執行 |
+| `update.sh` | 手動更新（`sh update.sh`，加 `--force` 強制重建） |
+| `backup_db.sh` | 資料庫備份，輸出 `backups/daily/*.dump`，保留 14 天 |
+| `deploy.log`、`.deployed`、`.attempted` | 自動部署的紀錄與狀態（內容是 commit SHA） |
+| `.env.bak-*`、`.env.save*` | 舊的 `.env` 備份，內含金鑰；確認不需要後請刪除 |
+| 外層的 `api/`、`docs/`、`games/`、`markets/`…… | 11/5 的舊副本，compose 不使用它們（只用 `app/`），可在確認後清除 |
 
+## 自動部署怎麼運作（`autodeploy.sh`）
+
+1. cron 每 5 分鐘執行；上一次還沒結束就跳過（`flock`）。
+2. 用部署金鑰 `/root/.ssh/stock_coffee_deploy` 對 GitHub 取得 `main` 最新 commit。
+3. 和 `.deployed` 相同就結束；和 `.attempted` 相同（同一版建置失敗過）也結束，**不會重試**。
+4. `git reset --hard` 到新版 → `docker compose up -d --build app` → 等 20 秒 → 檢查 `/tw/` 有回應。
+5. 有回應就把 SHA 寫進 `.deployed`；沒有就在 `deploy.log` 留警告。
+
+### 確認新版已上線
 ```
 cd /home/ubuntu/stock-coffee
-git pull
-docker compose up -d --build
-docker compose logs -f --tail=50 app     # 看啟動有沒有錯，Ctrl+C 離開
+tail -5 deploy.log          # 最後應有「部署完成」
+cat .deployed               # 應等於 GitHub main 最新 commit 的 SHA
 ```
 
-- `--build` 一定要加：程式與 `static/` 都是包在映像裡的。
-- 單純改 `.env` 不需要 `--build`，但要 `docker compose up -d`（`restart` 不會重讀環境變數）。
-- 部署後重新預抓行情，狀態看 `/api/prefetch-status` 與 `/api/diag`。
-
-## 回復上一版
-
+### 部署失敗時
 ```
-git log --oneline -5
-git checkout <上一個好的 commit>
-docker compose up -d --build
+docker compose logs --tail=80 app     # 看錯誤
 ```
-確認沒問題後，再到 GitHub 處理問題 commit，伺服器回到 `git checkout main`。
+修好後在 GitHub 推新的 commit 就會自動再試。想用同一版重試：`rm .attempted`。
 
-## 環境變數
+### 手動更新或回復
+- 立刻更新：`sh update.sh`（或 `sh update.sh --force`）。
+- 回復：在 GitHub 開 revert PR 合併，等自動部署。緊急時：`git -C app reset --hard <好的 SHA> && docker compose up -d --build app`。這種手動回復會停留到下一次 `main` 有新 commit 為止。
 
-程式會讀的變數（實際值只放在伺服器 `.env`，不要寫進 repo）：
+## 設定變更
 
-| 用途 | 變數 |
-|---|---|
-| 資料位置 | `DATA_ROOT`（映像內已設 `/data`） |
-| 服務 | `PORT`、`PUBLIC_ORIGIN`、`ALLOWED_HOSTS`、`APP_SECRET`、`VISITOR_HMAC_SECRET`、`CRON_TOKEN` |
-| 行情資料 | `FINMIND_TOKEN`、`FINNHUB_API_KEY`、`ENABLE_PREFETCH`、`ENABLE_DAILY_UPDATE`、`ENABLE_QUOTES` 與 `EPS_FORECAST_*` 系列 |
-| 會員 | `DATABASE_URL`（PostgreSQL）、`FIREBASE_*`（見 `MEMBER_SETUP.md`） |
-| 版本更新頁 | `GITHUB_TOKEN`（repo 是私有的，需有讀取權限，見 `docs/version-updates.md`） |
-| 外觀／連結 | `BUY_ME_A_COFFEE_URL`、`TW_URL`、`US_URL` |
+- 改 `.env` 後要 `docker compose up -d`（`restart` 不會重讀環境變數）。
+- 改 `Caddyfile` 後：`docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`。
+- 程式讀取的環境變數清單見 `MEMBER_SETUP.md` 與各 `app.py`；值只放 `.env`，不要寫進 repo。
 
 ## 備份
 
-- 資料：`NO_STOP=1 bash scripts/migrate_export.sh`（詳見 `docs/server-migration.md`），產生的壓縮檔含 `.env`，當機密處理。
-- 在騰訊雲主控台為實例設定自動快照。備份檔與 volume 在同一顆系統碟，只靠它擋不住實例被回收。
+- 資料庫：`sh backup_db.sh`。檔頭寫「crontab 每天 03:30 執行」，但 2026-11-09 檢查到的 crontab 只有 `autodeploy.sh` 和騰訊雲 stargate，**沒有這一行**。請確認 `ls ~/stock-coffee/backups/daily` 有檔案；沒有的話加上：
+  ```
+  crontab -e
+  30 3 * * * sh /home/ubuntu/stock-coffee/backup_db.sh >> /home/ubuntu/stock-coffee/backups/backup.log 2>&1
+  ```
+- 全部資料（volume、設定、金鑰、資料庫）：`bash app/scripts/migrate_export.sh`，產出的壓縮檔含 `.env` 與部署金鑰，視為機密。
+- 這些備份都和 volume 在同一顆系統碟上。請在騰訊雲主控台設定自動快照，並偶爾把備份檔用 `scp` 複製回自己的電腦。
 
-## 如何查出尚未記錄的項目
+## 還沒確認的事
 
-在伺服器上（SSH 或 OrcaTerm）：
-
-```
-# compose 檔放哪（容器的 label 會記錄）
-docker inspect stock-coffee-app-1 --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}'
-docker inspect stock-coffee-app-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}'
-ls -la /home/ubuntu/stock-coffee
-
-# 有哪些服務、哪些 volume、對外開哪些埠
-cd /home/ubuntu/stock-coffee && docker compose config --services && docker compose config --volumes
-docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
-docker port stock-coffee-app-1
-
-# 誰在聽 80 / 443（反向代理或 HTTPS 終止在哪）
-sudo ss -tlnp | grep -E ':(80|443|8080)\b'
-systemctl list-units --type=service | grep -iE 'nginx|caddy|apache|traefik'
-sudo ls /etc/letsencrypt/live 2>/dev/null
-```
-
-不要把 `docker compose config` 的完整輸出貼出去（會展開環境變數的值）。
-
-在你自己的電腦上：
-
-```
-dig +short NS stock-coffee.com        # 網域的 DNS 服務商（例如 cloudflare.com、domaincontrol.com）
-dig +short A stock-coffee.com         # 等於 43.153.143.52 表示直連主機；是別的 IP 多半有 Cloudflare 在前面
-curl -sI https://stock-coffee.com | grep -iE '^(server|cf-ray|via)'    # server: cloudflare 表示 Cloudflare 在前面
-echo | openssl s_client -connect stock-coffee.com:443 -servername stock-coffee.com 2>/dev/null | openssl x509 -noout -issuer -dates   # 憑證是誰簽的、何時到期
-whois stock-coffee.com | grep -iE 'registrar:|name server'
-```
-
-判讀：
-- A 記錄是 Cloudflare 的 IP：HTTPS 由 Cloudflare 處理，主機只需要回應 Cloudflare。
-- A 記錄是 `43.153.143.52`：HTTPS 由主機自己處理，要有 Nginx、Caddy 或 Traefik 之類的程式在聽 443，並有憑證自動更新。
-
-## 待補（尚未記錄）
-
-- HTTPS 憑證與反向代理實際怎麼處理（用上面的指令查出後填入）。
-- 網域 DNS 服務商與 TTL。
-- compose 檔目前只在伺服器上，不在 repo 裡。
-- 舊會員資料（PostgreSQL）已決定不保留。會員功能是否繼續提供、`DATABASE_URL` 要不要保留，另外決定。
+- Cloudflare 的 SSL/TLS 模式（建議 Full (strict)）。
+- `.env` 的完整變數名稱清單。
+- `gen_env.sh`、`setenv.sh` 的用途（看起來是 11/4 初次設定時的輔助腳本）。
