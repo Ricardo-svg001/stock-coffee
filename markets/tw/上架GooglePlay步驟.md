@@ -1,5 +1,10 @@
 # 把網站做成 Android App 上架 Google Play（TWA）
 
+> ## ⏸ Android App 暫時不更新
+>
+> 作者已不使用 Android App，這份文件**暫時不維護**。下面的網址（`tw-stock-screener-q888.onrender.com`）是舊的 Render 網站，已經停用，若要重啟 Android 上架，需要先改成 `https://stock-coffee.com`、重新打包 .aab 並更新 `TWA_PACKAGE`、`TWA_FINGERPRINT` 等設定。
+> 網站本身的部署與更新請看 `docs/deploy.md`。
+
 你的網站已是 PWA，用 TWA（Trusted Web Activity）打包最省力：
 一個官方認證的殼全螢幕載入你的 Render 網站，維護一份程式即可，
 網站更新 App 內容就跟著更新，不必重新上架。

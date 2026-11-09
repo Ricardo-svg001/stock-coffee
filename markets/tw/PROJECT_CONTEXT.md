@@ -1,5 +1,16 @@
 # 台股咖啡館 Stock Coffee — 專案交接文件
 
+> ## ⚠️ 2026-11 現況更正（先讀這段）
+>
+> 這份文件大部分寫於舊的本機資料夾與 Render 時期，下列幾點已經不同，**以這裡為準**：
+>
+> - **主機**：騰訊雲 Lighthouse（東京）＋ Docker Compose，不再用 Render 或 Zeabur。部署與更新見 `docs/deploy.md`，搬遷見 `docs/server-migration.md`。
+> - **專案結構**：現在是單一 repo `Ricardo-svg001/stock-coffee`，根目錄 `app.py` 是 gateway，台股在 `markets/tw/`、美股在 `markets/us/`。文中的 `手機/` 資料夾、`部署.command`、`render.yaml`、`/Users/jinghimself/Desktop/...` 路徑都已不存在。
+> - **資料**：快取放在 Docker volume（容器內 `/data`），不是 Render 的 `/opt/render/project/src/cache`。
+> - **外觀**：只保留 B 京都喫茶與 D 玫瑰摩卡，C 午夜爵士已移除；色票與圓角集中在 `static/tokens.css`。
+> - **Android App**：已不使用，暫時不更新（見 `markets/tw/上架GooglePlay步驟.md`）。
+> - 文中其他提到 Render、Zeabur 的段落都是當時的歷史狀態，沒有逐段改寫。
+
 > **這份文件的定位**：給完全沒看過開發過程的人，讀完就能接手。
 > 只寫「**現在是什麼狀態**」，不寫歷史。
 >
@@ -208,8 +219,8 @@ chmod +x /Users/jinghimself/Desktop/台股篩選器/台股outputs/*.command
 | 項目 | 狀態 |
 |---|---|
 | 網站 | ✅ 上線 https://stock-coffee.com |
-| 部署 | ✅ Render Starter + 1GB 持久化磁碟 |
-| Android App | ✅ 已上架（TWA 包裝，見 `手機/上架GooglePlay步驟.md`） |
+| 部署 | ✅ 騰訊雲 Lighthouse（東京，2 核 4GB）＋ Docker Compose，資料在 Docker volume（見 `docs/deploy.md`） |
+| Android App | ⏸ 已不使用，暫時不更新（見 `markets/tw/上架GooglePlay步驟.md`） |
 | 首頁動線 | ✅ 承諾 → 今日市場 → 今日符合條件 → 名言 |
 | 市場階段判斷 | ✅ 季線＋半年線＋融資張數，六種階段（尚未部署） |
 | 選股功能 | ✅ 觀察清單策略、飆股拉回找買點 |

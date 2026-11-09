@@ -17,9 +17,11 @@
 3. Authentication -> Sign-in method：開啟 Google；Email/Password 不需要啟用。
 4. Authentication -> Settings -> Authorized domains：加入 `stock-coffee.com`。
 5. Project settings -> General -> Your apps：取得 Web App config。
-6. Project settings -> Service accounts：建立私鑰 JSON，完整 JSON 內容放到 Zeabur Secret，不要 commit 到 GitHub。
+6. Project settings -> Service accounts：建立私鑰 JSON，完整 JSON 內容放到伺服器專案資料夾的 `.env`（見 `docs/deploy.md`），不要 commit 到 GitHub。
 
-## 2. Zeabur 環境變數
+## 2. 環境變數（伺服器 `.env`）
+
+本站目前跑在騰訊雲 Lighthouse（東京），環境變數寫在 `/home/ubuntu/stock-coffee/.env`，改完用 `docker compose up -d` 重新建立容器才會生效。2026-11 之前這份文件寫的是 Zeabur，Zeabur 已停止服務。
 
 至少設定：
 
@@ -83,7 +85,7 @@ FINNHUB_API_KEY=<Finnhub API key>
 
 `account_bootstrap:app` 現在提供 `/__/auth/handler`、`iframe` 及其 JS 的反向代理，
 固定轉送至 `FIREBASE_PROJECT_ID` 對應的 Firebase Hosting 網域。
-不需要搬離 Zeabur，也不要把這個路徑設成 302 轉址。
+不需要另外架設代理，也不要把這個路徑設成 302 轉址。
 
 請依序啟用（Google 控制台的設定無法只靠 GitHub 部署完成）：
 
@@ -97,8 +99,8 @@ FINNHUB_API_KEY=<Finnhub API key>
 4. 確認 `/__/auth/iframe` 和 `/__/auth/handler.js` 由代理提供，沒有被
    CDN、WAF 或 Service Worker 改為入口 HTML；Cloudflare 對 `/__/auth/*`
    必須略過快取。回呼請求的 query/body 不應記錄到存取日誌。
-5. Zeabur 設定 `FIREBASE_AUTH_DOMAIN=stock-coffee.com`，保留
-   `FIREBASE_PROJECT_ID=stock-coffee`，重新部署／啟動。
+5. 在伺服器 `.env` 設定 `FIREBASE_AUTH_DOMAIN=stock-coffee.com`，保留
+   `FIREBASE_PROJECT_ID=stock-coffee`，執行 `docker compose up -d` 重新建立容器。
 6. 確認 `/tw/api/account/config` 的 `firebase.authDomain` 變為
    `stock-coffee.com`。iPhone 會自動使用同網域 redirect；桌面維持 popup。
 
