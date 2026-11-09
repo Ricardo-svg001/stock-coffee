@@ -12,7 +12,7 @@ from prefix import _rewrite_body
 
 @pytest.mark.parametrize("mounted", [False, True])
 @pytest.mark.parametrize("signed_in", [False, True])
-def test_private_eps_requests_use_one_market_prefix(mounted, signed_in):
+def test_public_eps_requests_use_one_market_prefix(mounted, signed_in):
     source = Path("markets/us/app.py").read_text()
     tree = ast.parse(source)
     html = next(
@@ -43,9 +43,7 @@ const context = {
   },
   fetch: async (url, options) => {
     calls.push({url, options});
-    if (url === input.prefix + '/api/account/config')
-      return {json: async () => ({enabled: true, firebase: {}})};
-    if (url === input.prefix + '/api/account/eps-forecast/NVDA')
+    if (url === input.prefix + '/api/eps-forecast/NVDA')
       return {ok: true, status: 200, json: async () => ({ok: true, data: {estimates: []}})};
     throw new Error('Unexpected URL: ' + url);
   }
@@ -53,16 +51,12 @@ const context = {
 context.window = context;
 (async () => {
   await vm.runInNewContext('(async () => {' + input.script + '\n})()', context);
-  await authWork;
-  assert.deepEqual(calls.map(c => c.url), [input.prefix + '/api/account/config',
-    ...(input.signed_in ? [input.prefix + '/api/account/eps-forecast/NVDA'] : [])]);
-  if (input.signed_in) {
-    assert.equal(calls[1].options.headers.Authorization, 'Bearer test-token');
-    assert.equal(calls[1].options.cache, 'no-store');
-    assert.match(elements.privateEpsGrid.innerHTML, /尚無快取資料/);
-  } else {
-    assert.match(elements.privateEpsGrid.innerHTML, /請先使用你的 Stock Coffee 帳戶登入/);
-  }
+  for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+  // 登入與否都一樣：不需帳號即可讀取
+  assert.deepEqual(calls.map(c => c.url), [input.prefix + '/api/eps-forecast/NVDA']);
+  assert.equal(calls[0].options.cache, 'no-store');
+  assert.ok(!calls[0].options.headers);
+  assert.match(elements.privateEpsGrid.innerHTML, /還沒有 EPS 預估資料/);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
     result = subprocess.run(

@@ -8,12 +8,10 @@ APP = ROOT.joinpath("markets/us/app.py").read_text()
 MEMBER = ROOT.joinpath("member_system.py").read_text()
 
 
-def test_search_page_shows_private_coverage_link_only_after_access_check():
-    assert 'id="privateCoverageEntry"' in APP
+def test_search_page_shows_public_coverage_link():
+    assert 'id="privateCoverageEntry" style="margin:12px 0 2px"' in APP
     assert "initPrivateCoverageEntry()" in APP
-    assert "fetch('/api/account/private-research-access'" in APP
-    assert "body.ok&&body.allowed" in APP
-    assert '@app.get("/api/account/private-research-access")' in MEMBER
+    assert '@app.get("/api/eps-coverage")' in MEMBER
 
 
 def test_public_stock_page_contains_history_and_quarterly_eps():
@@ -28,10 +26,9 @@ def test_public_stock_page_contains_history_and_quarterly_eps():
     assert "未登入也可查看" in APP
 
 
-def test_future_eps_forecast_remains_private():
-    assert "fetch('/api/account/eps-forecast/'" in APP
-    assert "Authorization:'Bearer '+token" in APP
-    assert "未來 EPS consensus 為私人研究資料" in APP
+def test_future_eps_forecast_is_public():
+    assert "fetch('/api/eps-forecast/'" in APP
+    assert "未來年度 EPS 為分析師共識預估" in APP
 
 
 def test_private_forecast_shows_three_year_cagr_and_forward_pe():
