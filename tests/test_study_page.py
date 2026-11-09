@@ -24,7 +24,6 @@ TOK_B = "b" * 32
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(study_notes, "DB_PATH", tmp_path / "study" / "notes.db")
     study_notes._hits.clear()
-    monkeypatch.delenv("STUDY_ADMIN_KEY", raising=False)
     return Client(gateway.app)
 
 
@@ -47,10 +46,11 @@ def test_study_page_served_without_login_and_noindex(client):
     assert "claude.use" not in html and "window.claude" not in html
     assert "noindex" in r.headers["X-Robots-Tag"]
     assert client.get("/study/學習提問資料.json").status_code == 200
-    assert client.get("/study/attachments/criminal-error-theory.png").status_code == 200
+    assert client.get("/study/attachments/criminal-error-theory.png").status_code == 404   # 講義照片已移除
+    assert "attachments/" not in html
 
 
-def test_anyone_can_add_note_and_only_owner_can_edit_or_delete(client):
+def test_anyone_can_add_and_delete_note_but_only_owner_can_edit(client):
     r = client.post("/api/study/notes", json=_note(), headers=_h())
     assert r.status_code == 200
     nid = r.get_json()["id"]
@@ -61,12 +61,15 @@ def test_anyone_can_add_note_and_only_owner_can_edit_or_delete(client):
     assert [n["mine"] for n in other] == [False] and [n["mine"] for n in anon] == [False]
     assert "owner" not in mine[0] and "uid" not in mine[0]
     assert client.put(f"/api/study/notes/{nid}", json=_note(body="改"), headers=_h(TOK_B)).status_code == 403
-    assert client.delete(f"/api/study/notes/{nid}", headers=_h(TOK_B)).status_code == 403
-    assert client.delete(f"/api/study/notes/{nid}").status_code == 403
+    assert client.put(f"/api/study/notes/{nid}", json=_note(body="改"), headers=_h(TOK_B)).status_code == 403
     assert client.put(f"/api/study/notes/{nid}", json=_note(body="改了"), headers=_h()).status_code == 200
     assert client.get("/api/study/notes").get_json()["notes"][0]["body"] == "改了"
-    assert client.delete(f"/api/study/notes/{nid}", headers=_h()).status_code == 200
+    # 刪除開放給任何人：別的瀏覽器、甚至沒有 token 都可以
+    assert client.delete(f"/api/study/notes/{nid}", headers=_h(TOK_B)).status_code == 200
     assert client.get("/api/study/notes").get_json()["notes"] == []
+    assert client.delete(f"/api/study/notes/{nid}").status_code == 404
+    nid2 = client.post("/api/study/notes", json=_note(), headers=_h()).get_json()["id"]
+    assert client.delete(f"/api/study/notes/{nid2}").status_code == 200
 
 
 def test_validation_rejects_bad_notes(client):
@@ -80,17 +83,11 @@ def test_validation_rejects_bad_notes(client):
     assert client.post("/api/study/notes", json=_note(body="<script>alert(1)</script>"), headers=_h()).status_code == 200
 
 
-def test_rate_limit_and_admin_delete(client, monkeypatch):
-    monkeypatch.setenv("STUDY_ADMIN_KEY", "secret-key")
-    nid = client.post("/api/study/notes", json=_note(), headers=_h()).get_json()["id"]
-    assert client.delete(f"/api/study/notes/{nid}", headers=_h(TOK_B, **{"X-Study-Admin": "wrong"})).status_code == 403
-    assert client.get("/api/study/notes", headers=_h(TOK_B, **{"X-Study-Admin": "secret-key"})).get_json()["admin"] is True
-    assert client.delete(f"/api/study/notes/{nid}", headers=_h(TOK_B, **{"X-Study-Admin": "secret-key"})).status_code == 200
-    study_notes._hits.clear()
+def test_rate_limit(client):
     codes = [client.post("/api/study/notes", json=_note(), headers=_h()).status_code for _ in range(study_notes.WRITE_LIMIT + 1)]
     assert codes[:-1] == [200] * study_notes.WRITE_LIMIT and codes[-1] == 429
+    assert client.delete("/api/study/notes/nope").status_code == 429   # 刪除也算在頻率限制內
 
 
-def test_admin_disabled_without_env_key(client):
-    assert client.get("/api/study/notes", headers={"X-Study-Admin": ""}).get_json()["admin"] is False
-    assert client.get("/api/study/notes", headers={"X-Study-Admin": "anything"}).get_json()["admin"] is False
+def test_no_admin_key_feature(client):
+    assert "admin" not in client.get("/api/study/notes").get_json()

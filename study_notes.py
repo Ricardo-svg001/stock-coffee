@@ -2,14 +2,13 @@
 
 不需登入：瀏覽器第一次載入頁面時產生隨機 token，存在 localStorage，
 每次請求以 X-Study-Token 送出。伺服器只存 token 的雜湊，只有同一個 token
-能編輯、刪除自己寫的註解。站長可設環境變數 STUDY_ADMIN_KEY，再用
-/study/?admin=<金鑰> 開一次頁面，該瀏覽器就能刪除任何人的註解。
+能編輯自己寫的註解；刪除則開放給任何人（不需 token、不需金鑰），
+濫用只靠每個 IP 的寫入頻率限制擋。
 
 資料放在 DATA_ROOT/study/notes.db（SQLite），與其他站台資料同一個 volume。
 """
 import hashlib
 import hmac
-import os
 import re
 import secrets
 import sqlite3
@@ -74,12 +73,6 @@ def _token():
 
 def _owner_hash(tok):
     return hashlib.sha256(("study-notes:" + tok).encode("utf-8")).hexdigest()[:32]
-
-
-def _is_admin():
-    key = os.environ.get("STUDY_ADMIN_KEY", "")
-    given = request.headers.get("X-Study-Admin", "")
-    return bool(key) and bool(given) and hmac.compare_digest(key.encode("utf-8"), given.encode("utf-8"))
 
 
 def _client_ip():
@@ -156,7 +149,7 @@ def register(app, data_root):
         owner = _owner_hash(tok) if tok else ""
         with _db() as conn:
             rows = conn.execute("SELECT * FROM notes ORDER BY created_at").fetchall()
-        return _no_store(jsonify({"notes": [_row_json(r, owner) for r in rows], "admin": _is_admin()}))
+        return _no_store(jsonify({"notes": [_row_json(r, owner) for r in rows]}))
 
     @app.post("/api/study/notes")
     def study_notes_create():
@@ -180,14 +173,14 @@ def register(app, data_root):
                  fields["body"], fields["quote"], fields["author"], _owner_hash(tok), now, now))
         return _no_store(jsonify({"id": note_id}))
 
-    def _own_or_admin(conn, note_id):
+    def _own_note(conn, note_id):
         row = conn.execute("SELECT * FROM notes WHERE id=?", (note_id,)).fetchone()
         if row is None:
             return None, _err("not_found", "找不到這則註解，可能已被刪除。", 404)
         tok = _token()
-        if _is_admin() or (tok and hmac.compare_digest(row["owner"], _owner_hash(tok))):
+        if tok and hmac.compare_digest(row["owner"], _owner_hash(tok)):
             return row, None
-        return None, _err("forbidden", "只有寫下這則註解的瀏覽器可以修改或刪除它。", 403)
+        return None, _err("forbidden", "只有寫下這則註解的瀏覽器可以修改它。", 403)
 
     @app.put("/api/study/notes/<note_id>")
     def study_notes_update(note_id):
@@ -197,7 +190,7 @@ def register(app, data_root):
         if _rate_limited():
             return _err("rate_limited", "操作太頻繁，請十分鐘後再試。", 429)
         with _db() as conn:
-            row, denied = _own_or_admin(conn, note_id)
+            row, denied = _own_note(conn, note_id)
             if denied:
                 return denied
             conn.execute(
@@ -211,8 +204,6 @@ def register(app, data_root):
         if _rate_limited():
             return _err("rate_limited", "操作太頻繁，請十分鐘後再試。", 429)
         with _db() as conn:
-            row, denied = _own_or_admin(conn, note_id)
-            if denied:
-                return denied
-            conn.execute("DELETE FROM notes WHERE id=?", (note_id,))
+            if conn.execute("DELETE FROM notes WHERE id=?", (note_id,)).rowcount == 0:
+                return _err("not_found", "找不到這則註解，可能已被刪除。", 404)
         return _no_store(jsonify({"id": note_id}))
