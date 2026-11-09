@@ -70,6 +70,12 @@ label input,label select{display:block;width:100%;min-width:0;margin-top:4px;pad
 .layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start;padding-block:22px 40px}
 .directory{position:sticky;top:calc(env(safe-area-inset-top,0px) + 84px);max-height:calc(100vh - 110px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:hidden}
 .directory h2{font-family:var(--serif);font-size:18px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+.dir-help{margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.dir-help>summary{cursor:pointer;padding:7px 12px;font-size:13px;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px}
+.dir-help>summary::-webkit-details-marker{display:none}
+.dir-help>summary::before{content:"ⓘ"}
+.dir-help[open]>summary{border-bottom:1px solid var(--line)}
+.dir-help>small{margin:0;padding:8px 12px 10px;max-height:40vh;overflow:auto}
 .directory small{display:block;margin:8px 0 10px;line-height:1.7;color:var(--faint);font-size:12px}
 .letters{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
 .letter{min-width:30px;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:13px}
@@ -312,7 +318,7 @@ dialog.note-dlg::backdrop{background:rgba(10,16,22,.55)}
 <label>科目<select id="e-subject"><option value="">全部六科</option></select></label>
 <label>年度<select id="e-year"><option value="">106–115 年全部</option></select></label>
 <label class="check-row"><input type="checkbox" id="e-noted">只看有註解的題目</label>
-<small>民國 106–115 年六科申論題共 217 題。題目取自考選部試題，抽字待逐字校對，以考選部 PDF 為準。詳解為 Claude 撰寫的學習稿（2026-11-02／11-04），格式為爭點、法條、學說、實務、涵攝與法律效果、結論；字號只寫查得到者，其餘標「待查證」，未經律師核對。點左側題目可直接跳到該題。每題下方可按「＋ 註解」寫下補充或指正（先選取詳解文字再按，可引用原文）；註解不需登入，任何人都能新增與刪除註解；只有寫下註解的瀏覽器能編輯自己的註解。</small>
+<details class="dir-help"><summary>說明</summary><small>民國 106–115 年六科申論題共 217 題。題目取自考選部試題，抽字待逐字校對，以考選部 PDF 為準。詳解為 Claude 撰寫的學習稿（2026-11-02／11-04），格式為爭點、法條、學說、實務、涵攝與法律效果、結論；字號只寫查得到者，其餘標「待查證」，未經律師核對。點左側題目可直接跳到該題。每題下方可按「＋ 註解」寫下補充或指正（先選取詳解文字再按，可引用原文）；註解不需登入，任何人都能新增與刪除註解；只有寫下註解的瀏覽器能編輯自己的註解。</small></details>
 <div class="term-list" id="e-list"></div>
 </aside>
 <main id="e-main"></main>
@@ -482,7 +488,7 @@ function render(){
 }
 function followHash(){
  const hash=location.hash.slice(1);
- if(hash==='exams'||hash.startsWith('exam-')){setView('exams');if(hash.startsWith('exam-')){const el=$(hash);if(el)el.scrollIntoView({block:'start'});}return;}
+ if(hash==='exams'||hash.startsWith('exam-')){if(hash.startsWith('exam-')){const x=E.find(e=>'exam-'+e.id===hash);if(x){$('e-subject').value=x.subject;$('e-year').value='';$('e-search').value='';$('e-noted').checked=false;if(eRendered)renderExams();}}setView('exams');if(hash.startsWith('exam-')){const el=$(hash);if(el)el.scrollIntoView({block:'start'});}return;}
  if(hash==='handouts'||hash.startsWith('handout-')){const hid=hash.slice(8),hh=handoutsById.get(hid);setView('handouts');if(hh){hOpen.add('s:'+hh.subject_code);hOpen.add('d:'+hh.id);renderHandouts();const el=$('handout-'+hid);if(el)el.scrollIntoView({block:'start'});}return;}
  if(hash.startsWith('question-')||hash.startsWith('term-'))setView('questions');
  if(hash.startsWith('question-')){const id=hash.slice(9),q=questionsById.get(id);if(!q)return;
@@ -712,7 +718,7 @@ function renderExams(){
 {const s=$('e-subject');for(const code of SUBJ_ORDER){const xs=E.filter(x=>x.subject===code);if(!xs.length)continue;const o=document.createElement('option');o.value=code;o.textContent=xs[0].subject_name+'（'+xs.length+'）';s.append(o);}
  const y=$('e-year');for(const yr of [...new Set(E.map(x=>x.year))].sort((a,b)=>b-a)){const o=document.createElement('option');o.value=String(yr);o.textContent=yr+' 年';y.append(o);}
  let tmr;$('e-search').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(renderExams,200);});
- s.addEventListener('change',renderExams);y.addEventListener('change',renderExams);$('e-noted').addEventListener('change',renderExams);}
+ s.value='civil_law';s.addEventListener('change',renderExams);y.addEventListener('change',renderExams);$('e-noted').addEventListener('change',renderExams);}
 {const li=element('li');li.append(element('b',String(E.length)),element('span','題歷屆詳解'));$('stats').append(li);}
 const tabs=$('viewtabs');
 for(const [v,label,n] of [['questions','學習提問',data.questions.length],['handouts','講義',H.length],['exams','歷屆題庫 106–115',E.length]]){const b=button(label,()=>{setView(v);setHash(v==='handouts'?'#handouts':v==='exams'?'#exams':'');},'viewtab');b.dataset.view=v;b.setAttribute('aria-pressed',String(v==='questions'));b.append(element('span',String(n),'badge'));tabs.append(b);}

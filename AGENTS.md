@@ -40,3 +40,9 @@ All product/code changes must go through a pull request before reaching `main`.
 - Keep `version_updates.json` as a deploy-bundled snapshot of the latest 5 actually merged PRs (PR number, title, body, merge date, URL). Refresh it when changing the changelog feature. Do not add open or unmerged PRs; the runtime feed discovers this PR after merge.
 - Run `tests/test_version_updates.py` and `tests/test_version_history.py` whenever changing the release feed, its fallback, or footer integration.
 - Do not bypass the PR workflow for "small" changes; the public changelog is generated from merged PR titles and bodies.
+
+## 六科學習索引（/study/）同步規則
+
+- 編輯六科學習索引時，網站頁面與本機資料必須一起更新，不可只改其一：網站頁面為 `static/study/index.html`（內嵌資料與介面），本機資料為 `static/study/學習提問資料.json`、`static/study/學習提問索引.md` 與使用者 Mac 上的本機副本。
+- 改完要說明兩邊是否都已同步；本機副本無法直接存取時，要明講未同步並列出待同步的檔案。
+- 歷屆題庫分頁預設顯示民法（`#e-subject` 預設 `civil_law`），左側索引目錄跟著只列民法；說明文字收在側欄「說明」摺疊區，不佔版面。
