@@ -59,9 +59,46 @@ docker compose up -d --build
 - 資料：`NO_STOP=1 bash scripts/migrate_export.sh`（詳見 `docs/server-migration.md`），產生的壓縮檔含 `.env`，當機密處理。
 - 在騰訊雲主控台為實例設定自動快照。備份檔與 volume 在同一顆系統碟，只靠它擋不住實例被回收。
 
+## 如何查出尚未記錄的項目
+
+在伺服器上（SSH 或 OrcaTerm）：
+
+```
+# compose 檔放哪（容器的 label 會記錄）
+docker inspect stock-coffee-app-1 --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}'
+docker inspect stock-coffee-app-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}'
+ls -la /home/ubuntu/stock-coffee
+
+# 有哪些服務、哪些 volume、對外開哪些埠
+cd /home/ubuntu/stock-coffee && docker compose config --services && docker compose config --volumes
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
+docker port stock-coffee-app-1
+
+# 誰在聽 80 / 443（反向代理或 HTTPS 終止在哪）
+sudo ss -tlnp | grep -E ':(80|443|8080)\b'
+systemctl list-units --type=service | grep -iE 'nginx|caddy|apache|traefik'
+sudo ls /etc/letsencrypt/live 2>/dev/null
+```
+
+不要把 `docker compose config` 的完整輸出貼出去（會展開環境變數的值）。
+
+在你自己的電腦上：
+
+```
+dig +short NS stock-coffee.com        # 網域的 DNS 服務商（例如 cloudflare.com、domaincontrol.com）
+dig +short A stock-coffee.com         # 等於 43.153.143.52 表示直連主機；是別的 IP 多半有 Cloudflare 在前面
+curl -sI https://stock-coffee.com | grep -iE '^(server|cf-ray|via)'    # server: cloudflare 表示 Cloudflare 在前面
+echo | openssl s_client -connect stock-coffee.com:443 -servername stock-coffee.com 2>/dev/null | openssl x509 -noout -issuer -dates   # 憑證是誰簽的、何時到期
+whois stock-coffee.com | grep -iE 'registrar:|name server'
+```
+
+判讀：
+- A 記錄是 Cloudflare 的 IP：HTTPS 由 Cloudflare 處理，主機只需要回應 Cloudflare。
+- A 記錄是 `43.153.143.52`：HTTPS 由主機自己處理，要有 Nginx、Caddy 或 Traefik 之類的程式在聽 443，並有憑證自動更新。
+
 ## 待補（尚未記錄）
 
-- HTTPS 憑證與反向代理怎麼處理（Nginx、Caddy 或其他）。
+- HTTPS 憑證與反向代理實際怎麼處理（用上面的指令查出後填入）。
 - 網域 DNS 服務商與 TTL。
-- `DATABASE_URL` 指向哪裡：是同一份 compose 內的資料庫容器，還是外部服務（Zeabur 已停止服務，若原本放在那裡要確認資料已搬出）。`migrate_export.sh` 目前只打包 `/data` volume，**不含 PostgreSQL**。
 - compose 檔目前只在伺服器上，不在 repo 裡。
+- 舊會員資料（PostgreSQL）已決定不保留。會員功能是否繼續提供、`DATABASE_URL` 要不要保留，另外決定。
