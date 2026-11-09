@@ -1,5 +1,7 @@
 # 台股咖啡館 — 變更紀錄與踩坑紀錄
 
+> **2026-11 備註**：這份是歷史紀錄，裡面提到的 Render、`手機/`、`部署.command` 等都是當時的狀態。現況（騰訊雲 Lighthouse ＋ Docker Compose）見 `docs/deploy.md`。
+
 > ## 📌 這份文件是「變更紀錄」，不是入門文件
 >
 > 想快速接手專案，請先讀同目錄的 **`PROJECT_CONTEXT.md`**——

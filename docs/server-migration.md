@@ -2,6 +2,8 @@
 
 目標：換一台主機（例如改買一年期方案）時，不重新輸入任何金鑰，約 15 分鐘完成。
 
+> ⚠️ **PostgreSQL 不在打包範圍內。** 會員資料（`DATABASE_URL`）如果放在另一個資料庫容器或外部服務，`migrate_export.sh` 不會備份它。搬遷前先確認：在伺服器執行 `docker compose config --services` 與 `grep -c DATABASE_URL .env`，查出資料庫放在哪，再另外用 `pg_dump` 備份與還原。方式 A（整台映像）若資料庫在同一台主機上，會連同一起帶走。
+
 ## 資料都放在哪裡
 
 | 東西 | 位置 | 搬遷方式 |

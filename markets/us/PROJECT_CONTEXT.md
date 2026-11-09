@@ -1,5 +1,16 @@
 # 美股咖啡館 US Stock Coffee — 專案交接文件
 
+> ## ⚠️ 2026-11 現況更正（先讀這段）
+>
+> 這份文件大部分寫於舊的本機資料夾與 Render 時期，下列幾點已經不同，**以這裡為準**：
+>
+> - **主機**：騰訊雲 Lighthouse（東京）＋ Docker Compose，不再用 Render 或 Zeabur。部署與更新見 `docs/deploy.md`，搬遷見 `docs/server-migration.md`。
+> - **專案結構**：現在是單一 repo `Ricardo-svg001/stock-coffee`，根目錄 `app.py` 是 gateway，台股在 `markets/tw/`、美股在 `markets/us/`。文中的 `手機/` 資料夾、`部署.command`、`render.yaml`、`/Users/jinghimself/Desktop/...` 路徑都已不存在。
+> - **資料**：快取放在 Docker volume（容器內 `/data`），不是 Render 的 `/opt/render/project/src/cache`。
+> - **外觀**：只保留 B 京都喫茶與 D 玫瑰摩卡，C 午夜爵士已移除；色票與圓角集中在 `static/tokens.css`。
+> - **Android App**：已不使用，暫時不更新（見 `markets/tw/上架GooglePlay步驟.md`）。
+> - 文中其他提到 Render、Zeabur 的段落都是當時的歷史狀態，沒有逐段改寫。
+
 > **這份文件的定位**：給完全沒看過開發過程的人，讀完就能接手。
 > 只寫「**現在是什麼狀態**」，不寫歷史。
 >
@@ -229,7 +240,7 @@ chmod +x /Users/jinghimself/Desktop/美股篩選器/美股outputs/*.command
 | 項目 | 狀態 |
 |---|---|
 | 網站 | ✅ 上線 https://us.stock-coffee.com |
-| 部署 | ✅ Render Starter（$7/月）+ 1GB 持久化磁碟 |
+| 部署 | ✅ 與台股同一台：騰訊雲 Lighthouse（東京）＋ Docker Compose（見 `docs/deploy.md`） |
 | DNS | ✅ Cloudflare CNAME `us` → `us-stock-screener.onrender.com` |
 | 核心功能 | ✅ 兩個都可用 |
 | 風控管理 | ✅ ATR／波動率／均線趨勢／Beta ＋ 進場價停損（2026-08-07） |
