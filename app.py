@@ -20,6 +20,7 @@ from prefix import (
 )
 import visitor_stats
 import game_rooms
+import study_notes
 from version_history import VersionHistory
 
 ROOT = Path(__file__).resolve().parent
@@ -281,6 +282,7 @@ gateway = Flask(__name__, static_folder=None)
 gateway.wsgi_app = ProxyFix(gateway.wsgi_app, x_for=1, x_proto=1, x_host=1)
 visitor_stats.attach(gateway)
 gateway.register_blueprint(game_rooms.bp)
+study_notes.register(gateway, DATA_ROOT)
 
 
 def _landing_asset(stem, still=False):
@@ -452,6 +454,33 @@ def stock_story():
     return resp
 
 
+STUDY_DIR = ROOT / "static" / "study"
+
+
+@gateway.get("/study")
+def study_index_redirect():
+    # 頁面內用相對路徑讀附件，網址必須以 / 結尾才會對到 /study/ 底下。
+    return redirect("/study/", code=301)
+
+
+@gateway.get("/study/")
+def study_index():
+    """六科學習提問索引：檢察事務官六科講義、歷屆題詳解與學習提問；註解不需登入即可新增。"""
+    resp = send_from_directory(STUDY_DIR, "index.html", mimetype="text/html", conditional=True, max_age=0)
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
+@gateway.get("/study/<path:name>")
+def study_asset(name):
+    if name == "index.html":
+        return redirect("/study/", code=301)
+    resp = send_from_directory(STUDY_DIR, name, conditional=True, max_age=3600)
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
 @gateway.get("/story2")
 @gateway.get("/story2/")
 def stock_story_ch2():
@@ -541,6 +570,8 @@ def static_file(name):
         resp.headers["Cache-Control"] = _LANDING_IMAGE_CACHE
         return resp
     resp = send_from_directory(ROOT / "static", name)
+    if name.startswith("study/"):
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     if name.startswith("story/"):
         # 股市物語素材：每次以 ETag 重新驗證，換圖後玩家不會一直看到舊圖
         resp.headers["Cache-Control"] = "no-cache"
@@ -996,7 +1027,7 @@ _legacy_redirects(gateway)
 app = HostRedirect(ApiMarketFallback(DispatcherMiddleware(gateway, {
     "/tw": tw_app,
     "/us": us_app,
-}), skip_prefixes=("/api/catalog", "/api/broad-inflation", "/api/version-updates", "/api/game/")), PUBLIC_ORIGIN)
+}), skip_prefixes=("/api/catalog", "/api/broad-inflation", "/api/version-updates", "/api/game/", "/api/study/")), PUBLIC_ORIGIN)
 
 
 if __name__ == "__main__":
