@@ -7834,8 +7834,12 @@ try {
   @media(max-width:600px){
     .screen-grid { grid-template-columns:1fr; }
     .screen-runbar { display:none; }
-    .gobtn.screen-mobile-run { display:block; position:fixed; left:12px; right:12px; bottom:72px; z-index:45; max-width:none; box-shadow:0 10px 28px rgba(51,36,26,.28); }
+    /* ⚠️ .gobtn 本身是 width:100%，再加 left/right 會比視窗寬 24px；固定定位要改回 auto。 */
+    .gobtn.screen-mobile-run { display:block; position:fixed; left:12px; right:12px; width:auto; bottom:calc(72px + env(safe-area-inset-bottom)); z-index:45; max-width:none; box-shadow:0 10px 28px rgba(51,36,26,.28); transition:opacity .2s,transform .2s; }
+    /* 結果已經在畫面上時收起浮動鈕，不要蓋住最後幾張卡片。 */
+    .gobtn.screen-mobile-run.away { opacity:0; transform:translateY(16px); pointer-events:none; }
     #p1:not(.show) .screen-mobile-run { display:none; }
+    #p1 #result1 { padding-bottom:8px; }
   }
   /* 豆子強度 */
   .beans { display:inline-flex; gap:3px; vertical-align:middle; }
@@ -12585,7 +12589,17 @@ $('#go1') && ($('#go1').onclick = () => {
       if(showStructure)setupStructureCharts($('#result1'));
     });
 });
-if($('#go1Mobile'))$('#go1Mobile').onclick=()=>{ $('#go1').click(); setTimeout(()=>$('#status1').scrollIntoView({behavior:'smooth',block:'center'}),100); };
+if($('#go1Mobile')){
+  $('#go1Mobile').onclick=()=>{ $('#go1').click(); setTimeout(()=>$('#status1').scrollIntoView({behavior:'smooth',block:'center'}),100); };
+  if('IntersectionObserver' in window){
+    const watch=[$('#status1'),$('#result1')].filter(Boolean), seen=new Set();
+    const io=new IntersectionObserver(es=>{
+      es.forEach(e=>e.isIntersecting&&e.target.innerHTML.trim()?seen.add(e.target):seen.delete(e.target));
+      $('#go1Mobile').classList.toggle('away',seen.size>0);
+    },{rootMargin:'0px 0px -120px 0px'});
+    watch.forEach(el=>io.observe(el));
+  }
+}
 if (new URLSearchParams(location.search).get('view') === 'results') {
   $('#p1')?.classList.add('results-only');
   setTimeout(() => $('#go1')?.click(), 0);
