@@ -80,14 +80,11 @@ def test_taiwan_coverage_preserves_rank_and_derives_metrics():
     assert result["rows"][2]["cagr_reason"]
 
 
-def test_us_coverage_requires_login_and_allowlist(monkeypatch):
+def test_us_coverage_is_public_and_cache_only(monkeypatch):
     import member_system as member
 
-    monkeypatch.setenv("PRIVATE_RESEARCH_EMAILS", "owner@example.com")
+    monkeypatch.delenv("PRIVATE_RESEARCH_EMAILS", raising=False)
     monkeypatch.delenv("PRIVATE_RESEARCH_UIDS", raising=False)
-    monkeypatch.setattr(member, "_verify_id_token", lambda token: {
-        "email": "owner@example.com" if token == "owner" else "other@example.com"
-    })
     year = datetime.now().year
     calls = []
 
@@ -102,21 +99,14 @@ def test_us_coverage_requires_login_and_allowlist(monkeypatch):
     app = Flask(__name__)
     member.attach_member_api(app, market="us", market_module=market)
     client = app.test_client()
-    assert client.get("/api/account/eps-coverage").status_code == 401
-    assert client.get("/api/account/eps-coverage",
-                      headers={"Authorization": "Bearer other"}).status_code == 403
-    assert calls == []
-    response = client.get("/api/account/eps-coverage",
-                          headers={"Authorization": "Bearer owner"})
-    assert response.status_code == 200
-    row = response.get_json()["data"]["rows"][0]
-    assert row["cagr_pct"] == pytest.approx(50)
-    assert row["cagr_years"] == [year, year + 1, year + 2]
-    assert "estimates" not in row
-    assert calls == [("ABC", False)]
-    monkeypatch.delenv("PRIVATE_RESEARCH_EMAILS")
-    assert client.get("/api/account/eps-coverage",
-                      headers={"Authorization": "Bearer owner"}).status_code == 503
+    for path in ("/api/eps-coverage", "/api/account/eps-coverage"):
+        response = client.get(path)
+        assert response.status_code == 200
+        row = response.get_json()["data"]["rows"][0]
+        assert row["cagr_pct"] == pytest.approx(50)
+        assert row["cagr_years"] == [year, year + 1, year + 2]
+        assert "estimates" not in row
+    assert calls == [("ABC", False), ("ABC", False)]
 
 
 @pytest.mark.parametrize("market", ["tw", "us"])
@@ -164,9 +154,8 @@ const context={
  onAuthStateChanged:(_,fn)=>{authCallback=fn;authWork=fn({getIdToken:async()=>'token'})},
  fetch:async(url,options)=>{
   calls.push(url);
-  if(url===input.prefix+'/api/account/config')return {json:async()=>({enabled:true,firebase:{}})};
-  assert.equal(url,input.prefix+'/api/account/eps-coverage');
-  assert.equal(options.headers.Authorization,'Bearer token');
+  assert.equal(url,input.prefix+'/api/eps-coverage');
+  assert.ok(!options.headers);
   return {ok:true,status:200,json:async()=>({ok:true,data:{rows:data}})};
  }
 };
@@ -175,7 +164,7 @@ const ranks=()=>Array.from(elements.rows.innerHTML.matchAll(/<tr><td>#(\d+)/g),m
 function change(id,value){elements[id].value=value;events[id+':change']()}
 (async()=>{
  await vm.runInNewContext('(async()=>{'+input.script+'\n})()',context);
- if(input.market==='tw')await timers.pop()();else await authWork;
+ if(input.market==='tw')await timers.pop()();else for(let i=0;i<5;i++)await new Promise(r=>setImmediate(r));
  assert.equal(ranks().length,300);assert.equal(ranks()[0],1);
  change('capScope','50');change('epsSort','cagr');
  assert.equal(ranks().length,50);
@@ -202,12 +191,13 @@ function change(id,value){elements[id].value=value;events[id+':change']()}
   assert.ok(ranks().length>0);assert.equal(elements.covered.textContent,0);
   elements.q.value='DOES_NOT_EXIST';events['q:input']();
   assert.equal(ranks().length,0);assert.equal(elements.pct.textContent,'0.0%');
-  elements.q.value='';change('filter','all');await authCallback(null);
+  elements.q.value='';change('filter','all');
+  change('capScope','300');assert.equal(ranks().length,300);
  }else{
   signed=false;await events['window:stockcoffee-auth-changed']();
   assert.equal(elements.privateContent.hidden,true);
  }
- change('capScope','300');assert.equal(ranks().length,0);
+ if(input.market==='tw'){change('capScope','300');assert.equal(ranks().length,0);}
 })().catch(e=>{console.error(e);process.exitCode=1});
 """
     result = subprocess.run(["node", "-e", harness], input=json.dumps({

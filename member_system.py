@@ -306,6 +306,84 @@ def _save_state(user_id: str, market: str, key: str, payload: Any) -> None:
         conn.commit()
 
 
+def _us_top300_symbols(market_module) -> set[str]:
+    universe = market_module._load_cache("universe.json", None) or []
+    return {
+        str(row.get("symbol") or "").upper()
+        for row in list(universe)[:300]
+        if row.get("symbol")
+    }
+
+
+def us_eps_forecast_payload(market_module, symbol: str, *, fill_missing: bool = True):
+    """美股個股 EPS 預估（公開）。回傳 (payload, http_status)。
+
+    快取沒有資料時，同一檔在 EPS_FORECAST_RETRY_HOURS 內最多向外部來源補抓一次，
+    避免公開網址被當成無限次的外部請求代理。
+    """
+    symbol = _clean_symbol(symbol)
+    if symbol not in _us_top300_symbols(market_module):
+        return {"ok": False, "error": "symbol is outside the top-300 universe"}, 404
+    payload = market_module.get_eps_forecast(symbol, allow_network=False) or {}
+    if fill_missing and not payload.get("estimates"):
+        try_key = "eps_forecast_try_%s.json" % symbol
+        retry_hours = getattr(market_module, "EPS_FORECAST_RETRY_HOURS", 1)
+        if market_module._load_cache(try_key, retry_hours) is None:
+            market_module._save_cache(try_key, {"at": datetime.now(timezone.utc).isoformat()})
+            payload = market_module.get_eps_forecast(
+                symbol, max_age_hours=0, allow_network=True
+            ) or {}
+    return {"ok": True, "data": payload}, 200
+
+
+def us_eps_coverage_payload(market_module) -> dict:
+    """美股前 300 大 EPS 預估覆蓋清單（只讀快取，不連網）。"""
+    universe = market_module._load_cache("universe.json", None) or []
+    rows = []
+    provider_counts = {}
+    covered = 0
+    for rank, stock in enumerate(list(universe)[:300], 1):
+        symbol = str(stock.get("symbol") or "").upper()
+        if not symbol:
+            continue
+        payload = market_module.get_eps_forecast(symbol, allow_network=False) or {}
+        estimates = payload.get("estimates") or []
+        provider = str(payload.get("provider") or payload.get("source") or "").strip()
+        has_data = bool(estimates)
+        if has_data:
+            covered += 1
+            key = provider or "unknown"
+            provider_counts[key] = provider_counts.get(key, 0) + 1
+        fiscal_years = []
+        for estimate in estimates[:3]:
+            year = estimate.get("fiscal_year") or estimate.get("fiscal_end")
+            if year not in (None, ""):
+                fiscal_years.append(str(year))
+        rows.append({
+            "rank": rank,
+            "symbol": symbol,
+            "name": stock.get("name") or symbol,
+            "name_zh": market_module.zh_company(symbol, stock.get("name") or symbol),
+            "has_data": has_data,
+            "provider": provider or None,
+            "source": payload.get("source"),
+            "fetched_at": payload.get("fetched_at"),
+            "source_updated_at": payload.get("source_updated_at"),
+            "estimate_count": len(estimates),
+            "fiscal_years": fiscal_years,
+            **future_eps_cagr(estimates, datetime.now(timezone.utc).year),
+        })
+    total = len(rows)
+    return {
+        "covered": covered,
+        "missing": max(0, total - covered),
+        "total": total,
+        "coverage_pct": round((covered / total * 100), 1) if total else 0,
+        "provider_counts": provider_counts,
+        "rows": rows,
+    }
+
+
 def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
     """Attach Firebase-backed account APIs to one market Flask app."""
     market = (market or "tw").strip().lower()
@@ -402,103 +480,25 @@ def attach_member_api(app, *, market: str = "tw", market_module=None) -> None:
                 ), 503
             return jsonify(ok=True, data=payload)
 
+        # 美股 EPS 預估改為公開：不需登入即可查看（2026-11 起）。
+        @app.get("/api/eps-forecast/<symbol>")
+        def public_eps_forecast(symbol):
+            body, status = us_eps_forecast_payload(market_module, symbol)
+            return jsonify(**body), status
+
+        @app.get("/api/eps-coverage")
+        def public_eps_coverage():
+            return jsonify(ok=True, data=us_eps_coverage_payload(market_module))
+
+        # 舊網址保留給已開著的舊頁面：同樣公開，不再檢查登入與白名單。
         @app.get("/api/account/eps-forecast/<symbol>")
-        @_auth_required
         def account_eps_forecast(symbol):
-            if not _private_research_configured():
-                return jsonify(
-                    ok=False,
-                    error="private research allowlist is not configured",
-                    code="private_research_not_configured",
-                ), 503
-            if not _private_research_allowed(request.firebase_claims):
-                return jsonify(
-                    ok=False,
-                    error="private research access denied",
-                    code="private_research_access_denied",
-                ), 403
-            symbol = _clean_symbol(symbol)
-            universe = market_module._load_cache("universe.json", None) or []
-            allowed = {
-                str(row.get("symbol") or "").upper()
-                for row in list(universe)[:300]
-                if row.get("symbol")
-            }
-            if symbol not in allowed:
-                return jsonify(ok=False, error="symbol is outside the top-300 universe"), 404
-            # Authorized private research requests may fill a missing cache immediately.
-            # This avoids making the owner wait for the daily top-300 background rotation.
-            payload = market_module.get_eps_forecast(symbol, allow_network=False) or {}
-            if not payload.get("estimates"):
-                payload = market_module.get_eps_forecast(
-                    symbol, max_age_hours=0, allow_network=True
-                ) or {}
-            return jsonify(ok=True, data=payload)
+            body, status = us_eps_forecast_payload(market_module, symbol)
+            return jsonify(**body), status
 
         @app.get("/api/account/eps-coverage")
-        @_auth_required
         def account_eps_coverage():
-            if not _private_research_configured():
-                return jsonify(
-                    ok=False,
-                    error="private research allowlist is not configured",
-                    code="private_research_not_configured",
-                ), 503
-            if not _private_research_allowed(request.firebase_claims):
-                return jsonify(
-                    ok=False,
-                    error="private research access denied",
-                    code="private_research_access_denied",
-                ), 403
-
-            universe = market_module._load_cache("universe.json", None) or []
-            rows = []
-            provider_counts = {}
-            covered = 0
-            for rank, stock in enumerate(list(universe)[:300], 1):
-                symbol = str(stock.get("symbol") or "").upper()
-                if not symbol:
-                    continue
-                payload = market_module.get_eps_forecast(symbol, allow_network=False) or {}
-                estimates = payload.get("estimates") or []
-                provider = str(payload.get("provider") or payload.get("source") or "").strip()
-                has_data = bool(estimates)
-                if has_data:
-                    covered += 1
-                    key = provider or "unknown"
-                    provider_counts[key] = provider_counts.get(key, 0) + 1
-                fiscal_years = []
-                for estimate in estimates[:3]:
-                    year = estimate.get("fiscal_year") or estimate.get("fiscal_end")
-                    if year not in (None, ""):
-                        fiscal_years.append(str(year))
-                rows.append({
-                    "rank": rank,
-                    "symbol": symbol,
-                    "name": stock.get("name") or symbol,
-                    "name_zh": market_module.zh_company(symbol, stock.get("name") or symbol),
-                    "has_data": has_data,
-                    "provider": provider or None,
-                    "source": payload.get("source"),
-                    "fetched_at": payload.get("fetched_at"),
-                    "source_updated_at": payload.get("source_updated_at"),
-                    "estimate_count": len(estimates),
-                    "fiscal_years": fiscal_years,
-                    **future_eps_cagr(estimates, datetime.now(timezone.utc).year),
-                })
-
-            total = len(rows)
-            return jsonify(
-                ok=True,
-                data={
-                    "covered": covered,
-                    "missing": max(0, total - covered),
-                    "total": total,
-                    "coverage_pct": round((covered / total * 100), 1) if total else 0,
-                    "provider_counts": provider_counts,
-                    "rows": rows,
-                },
-            )
+            return jsonify(ok=True, data=us_eps_coverage_payload(market_module))
 
     @app.route("/api/account/watchlist", methods=["GET", "PUT"])
     @_auth_required
