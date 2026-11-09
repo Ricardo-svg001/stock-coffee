@@ -170,3 +170,20 @@ class UsCanslimPageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UsLayoutLinkTests(unittest.TestCase):
+    def test_short_company_name_strips_listing_suffixes(self):
+        self.assertEqual(app.short_company_name(
+            "Takeda Pharmaceutical Company Limited American Depositary Shares "
+            "(each representing 1/2 of a share of Common Stock)"),
+            "Takeda Pharmaceutical Company Limited")
+        self.assertEqual(app.short_company_name("Alphabet Inc. Class A Common Stock"), "Alphabet Inc.")
+        self.assertEqual(app.short_company_name("Strategy"), "Strategy")
+
+    def test_result_names_link_to_stock_page(self):
+        self.assertIn('function companyCell(s){return `<a class="res-co" href="${stockDetailHref(s)}">', app.PAGE)
+        self.assertIn("<span class='sc-l'><a href='\" + stockDetailHref(s)", app.PAGE)
+        self.assertIn('<a class="ind-stock" href="/stock?code=${encodeURIComponent(stock.symbol)}">', app.PAGE)
+        self.assertIn("pages.has(String(r.symbol).toUpperCase())", app.PAGE)
+        self.assertIn(".res-wide td:has(a[href*=\"stock\"])", app.PAGE)
