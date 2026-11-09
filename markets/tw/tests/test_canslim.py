@@ -195,3 +195,12 @@ class CanslimPageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TwLayoutLinkTests(unittest.TestCase):
+    def test_result_names_link_to_stock_page_and_mobile_button_fits(self):
+        self.assertIn('<td><a href="${stockDetailHref(s)}">${s.code}</a></td>', app.PAGE)
+        self.assertIn("pages.has(String(r.code))", app.PAGE)
+        self.assertIn('<summary><span class="sc-l"><a href="/stock?code=${encodeURIComponent(s.code)}">', app.PAGE)
+        self.assertIn("left:12px; right:12px; width:auto;", app.PAGE)
+        self.assertIn(".scard-body .kv > :first-child { flex:0 1 auto; min-width:min(4.6em,48%); }", app.PAGE)
