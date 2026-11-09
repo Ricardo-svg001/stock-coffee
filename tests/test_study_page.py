@@ -91,3 +91,10 @@ def test_rate_limit(client):
 
 def test_no_admin_key_feature(client):
     assert "admin" not in client.get("/api/study/notes").get_json()
+
+
+def test_exam_view_defaults_to_civil_law_with_collapsed_help(client):
+    html = client.get("/study/").get_data(as_text=True)
+    assert "s.value='civil_law'" in html
+    assert '<details class="dir-help"><summary>說明</summary>' in html
+    assert "<small>民國 106–115 年六科申論題" in html
