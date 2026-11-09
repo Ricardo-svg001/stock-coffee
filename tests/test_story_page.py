@@ -55,7 +55,9 @@ def test_landing_links_to_story():
     html = (gateway.ROOT / "static" / "landing.html").read_text(encoding="utf-8")
     links = html[html.index('<div class="landing-links">'):]
     links = links[:links.index("</div>")]
-    assert 'class="landing-game" href="/story"' in links and "股市物語" in links
+    # 首頁的連結位置已改放六科學習索引；/story 頁面與內容仍保留，只是首頁不再放入口。
+    assert 'href="/story"' not in links and "股市物語" not in links
+    assert 'class="landing-game" href="/study/"' in links and "六科學習索引" in links
 
 
 def test_story_knowledge_cards_and_quiz():
