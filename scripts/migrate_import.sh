@@ -14,6 +14,7 @@ SSH_DIR="${SSH_DIR:-/root/.ssh}"
 KEY="$SSH_DIR/stock_coffee_deploy"
 
 command -v docker >/dev/null || { echo "找不到 docker" >&2; exit 1; }
+[ "$(id -u)" != 0 ] || echo "警告：目前是 root。建議用 ubuntu 使用者執行，檔案擁有者與 cron 才會和舊主機一致；每日備份的 cron 仍會加到 ubuntu 的 crontab。" >&2
 [ "$(basename "$PWD")" = "$PROJECT" ] || echo "警告：資料夾名稱 $(basename "$PWD") 與舊主機的 $PROJECT 不同，volume 名稱會對不上。" >&2
 [ "$PWD" = "/home/ubuntu/stock-coffee" ] || echo "警告：autodeploy.sh 寫死 /home/ubuntu/stock-coffee，目前在 $PWD。" >&2
 
@@ -79,10 +80,12 @@ AUTO="*/5 * * * * $PWD/autodeploy.sh >> $PWD/deploy.log 2>&1"
 if ! sudo crontab -l 2>/dev/null | grep -qF "$PWD/autodeploy.sh"; then
   { sudo crontab -l 2>/dev/null || true; echo "$AUTO"; } | sudo crontab -; echo "已加入自動部署 cron（root）"
 fi
+# backup_db.sh 用 $HOME/stock-coffee，一定要放在 ubuntu 的 crontab（放 root 的會失敗）
 BAK="30 3 * * * sh $PWD/backup_db.sh >> $PWD/backups/backup.log 2>&1"
-if ! crontab -l 2>/dev/null | grep -qF "$PWD/backup_db.sh"; then
+if [ "$(id -u)" = 0 ]; then CRON_USER=(-u ubuntu); else CRON_USER=(); fi
+if ! crontab "${CRON_USER[@]}" -l 2>/dev/null | grep -qF "$PWD/backup_db.sh"; then
   mkdir -p backups
-  { crontab -l 2>/dev/null || true; echo "$BAK"; } | crontab -; echo "已加入每日資料庫備份 cron（ubuntu）"
+  { crontab "${CRON_USER[@]}" -l 2>/dev/null || true; echo "$BAK"; } | crontab "${CRON_USER[@]}" -; echo "已加入每日資料庫備份 cron（ubuntu）"
 fi
 
 cat <<MSG

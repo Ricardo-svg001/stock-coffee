@@ -70,11 +70,10 @@ docker compose logs --tail=80 app     # 看錯誤
 
 ## 備份
 
-- 資料庫：`sh backup_db.sh`。檔頭寫「crontab 每天 03:30 執行」，但 2026-11-09 檢查到的 crontab 只有 `autodeploy.sh` 和騰訊雲 stargate，**沒有這一行**。請確認 `ls ~/stock-coffee/backups/daily` 有檔案；沒有的話加上：
-  ```
-  crontab -e
-  30 3 * * * sh /home/ubuntu/stock-coffee/backup_db.sh >> /home/ubuntu/stock-coffee/backups/backup.log 2>&1
-  ```
+- 資料庫：`backup_db.sh` 每天 03:30 自動執行，`~/stock-coffee/backups/daily/` 已有 2026-11-04 起每天的 `.dump`（保留 14 天）。排程在 **ubuntu** 使用者的 crontab，查看用 `crontab -u ubuntu -l`。
+  - 用 root 登入時，`crontab -l` 和 `sudo crontab -l` 看到的是同一份（root 的），**看不到 ubuntu 的排程**。root 的 crontab 只放 `autodeploy.sh`。
+  - 不要把 `backup_db.sh` 加進 root 的 crontab：腳本用 `$HOME/stock-coffee`，root 的 `$HOME` 是 `/root`，會失敗（`can't cd to /root/stock-coffee`）。
+  - 手動備份請用 ubuntu 執行：`sh /home/ubuntu/stock-coffee/backup_db.sh`。
 - 全部資料（volume、設定、金鑰、資料庫）：`bash app/scripts/migrate_export.sh`，產出的壓縮檔含 `.env` 與部署金鑰，視為機密。
 - 這些備份都和 volume 在同一顆系統碟上。請在騰訊雲主控台設定自動快照，並偶爾把備份檔用 `scp` 複製回自己的電腦。
 
