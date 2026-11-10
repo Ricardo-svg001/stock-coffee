@@ -12994,7 +12994,7 @@ def _visitor_stats_mod():
     return visitor_stats
 
 
-_visitor_stats_mod().attach(app)
+_visitor_stats_mod().attach(app, market="us")
 # ---- App token ----
 # ⚠️ **不能用「每次啟動產生一組隨機值」**。Render 掛了磁碟就沒有零停機部署，
 #    每次部署／重啟都是新 process；使用者開著的分頁裡是舊 token，
@@ -15726,7 +15726,7 @@ PRIVACY_PAGE = r"""<!doctype html><html lang="zh-Hant-TW"><head>
 <h1>隱私權政策 / Privacy Policy</h1><p class="updated">最後更新：2026 年 9 月 9 日</p>
 <p class="note">美股咖啡館提供公開市場資料整理、選股與試算工具。本站不要求建立帳號，並以最少必要資料為原則。</p>
 <h2>一、我們處理的資料</h2><p>你在績效試算、觀察清單等工具輸入的內容，原則上儲存在你的瀏覽器裝置中（例如 localStorage），不會因使用這些工具自動傳送給本站。若你主動啟用到價推播，推播訂閱識別碼、股票代號與目標價格會儲存於伺服器，僅用來發送你要求的通知；你可隨時在網站中刪除提醒。</p>
-<p>本站使用一枚第一方 Cookie（名稱 <code>sc_vid</code>）統計全站獨立訪客（台股與美股合併、不拆開）。Cookie 約保存 12 個月、僅限本站網域、設為 HttpOnly，不用於廣告、個人化行銷或轉售，也不與推播識別碼合併。伺服器只保存經過雜湊的識別值與每日彙總數字。你可在瀏覽器設定中刪除這枚 Cookie。</p>
+<p>本站使用一枚第一方 Cookie（名稱 <code>sc_vid</code>）統計全站獨立訪客，並分開計算台股與美股咖啡館的近 7 天訪客（只記下造訪的是哪一間咖啡館，不記錄看了哪些頁面）。Cookie 約保存 12 個月、僅限本站網域、設為 HttpOnly，不用於廣告、個人化行銷或轉售，也不與推播識別碼合併。伺服器只保存經過雜湊的識別值與每日彙總數字。你可在瀏覽器設定中刪除這枚 Cookie。</p>
 <h2>二、Cookie、廣告與第三方服務</h2><p>本站可能使用 Google AdSense 顯示廣告。Google 與其他第三方廣告供應商可能使用 Cookie 或類似技術，依你造訪本站或其他網站的紀錄提供及衡量廣告。你可在 <a href="https://adssettings.google.com/" rel="noopener noreferrer">Google 廣告設定</a> 管理個人化廣告，並可參閱 <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">Google 如何使用合作夥伴網站資料</a>。</p><p>依法需要取得同意的地區，本站將透過適用的同意管理機制提供 Cookie 與個人化廣告選擇。</p>
 <h2>三、資料來源與用途</h2><p>股價、公司基本面與總體資料取自公開市場資料與第三方資料服務，僅用於呈現網站功能與維護服務。我們不販售你的個人資料，也不會將推播資料或第一方訪客統計用於行銷目的。</p>
 <h2>四、投資免責聲明</h2><p>本站的篩選條件、技術指標、財務數字與文章均為資料整理及教育用途，<strong>不構成投資建議、招攬或保證報酬</strong>。市場投資有風險，請依自己的判斷、投資經驗與風險承受度作出決定。</p>

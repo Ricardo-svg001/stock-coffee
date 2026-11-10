@@ -103,7 +103,7 @@ def _visitor_stats_mod():
     return visitor_stats
 
 
-_visitor_stats_mod().attach(app)
+_visitor_stats_mod().attach(app, market="tw")
 
 
 @app.after_request
@@ -16677,8 +16677,8 @@ a{color:#0a5cb8}</style></head><body>
 連同你設定的股票代號與目標價儲存於我們的伺服器，僅用於在收盤後發送你要求的到價通知。
 你可隨時在應用程式內刪除提醒，資料即一併移除。</p>
 <p>3. <b>第一方訪客統計 Cookie</b>：本站會在瀏覽器寫入一枚第一方 Cookie（名稱
-<code>sc_vid</code>），用來統計全站有多少不同的瀏覽器造訪過（台股與美股合併計算，
-不拆開）。這枚 Cookie 約保存 12 個月、僅限本站網域、設為 HttpOnly，不以廣告、
+<code>sc_vid</code>），用來統計全站有多少不同的瀏覽器造訪過，並分開計算台股與美股咖啡館的
+近 7 天訪客（只記下造訪的是哪一間咖啡館，不記錄看了哪些頁面）。這枚 Cookie 約保存 12 個月、僅限本站網域、設為 HttpOnly，不以廣告、
 個人化行銷或轉售為目的，也不與推播識別碼合併。伺服器只保存經過雜湊的識別值與每日
 彙總數字；本站沒有帳號，也不蒐集姓名或聯絡資料來對應這枚 Cookie。你可在瀏覽器
 設定中刪除 Cookie。</p>

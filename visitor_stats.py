@@ -2,7 +2,9 @@
 """Site-wide unique visitors via a first-party HttpOnly cookie.
 
 Landing `/`, `/tw/`, and `/us/` share one cookie and one daily log.
-Counts are not split by market. Raw cookie values are never stored:
+Each line also records which cafe served the page (``m``: tw／us; the landing
+page has none), so the site total stays one number while 台股／美股 weekly
+visitors can be counted independently. Raw cookie values are never stored:
 only HMAC-SHA256(vid)[:32] is appended under DATA_ROOT/visitor_stats/.
 """
 from __future__ import annotations
@@ -12,6 +14,8 @@ import hmac
 import json
 import os
 import re
+import threading
+import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -38,6 +42,11 @@ _STATIC_EXT = (
 )
 
 _pruned = False
+MARKETS = ("tw", "us")
+WEEK_DAYS = 7
+_WEEKLY_TTL = 300          # 秒；版本更新視窗每次開都會讀，不必每次掃檔
+_weekly_cache: dict = {}
+_weekly_lock = threading.Lock()
 
 
 def _hmac_key() -> bytes:
@@ -106,13 +115,16 @@ def _maybe_prune(folder: Path) -> None:
         pass
 
 
-def record_hash(vid_hash: str) -> None:
+def record_hash(vid_hash: str, market: str | None = None) -> None:
     if not vid_hash or len(vid_hash) != 32:
         return
     folder = stats_dir()
     _maybe_prune(folder)
     path = folder / ("%s.jsonl" % today_tpe().isoformat())
-    line = json.dumps({"h": vid_hash}, separators=(",", ":")) + "\n"
+    row = {"h": vid_hash}
+    if market in MARKETS:
+        row["m"] = market
+    line = json.dumps(row, separators=(",", ":")) + "\n"
     payload = line.encode("utf-8")
     fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
     try:
@@ -121,7 +133,8 @@ def record_hash(vid_hash: str) -> None:
         os.close(fd)
 
 
-def load_day(day: date) -> tuple[set[str], int]:
+def load_day(day: date, market: str | None = None) -> tuple[set[str], int]:
+    """當日獨立訪客與瀏覽數；``market`` 為 tw／us 時只算那間咖啡館的頁面。"""
     visitors: set[str] = set()
     pageviews = 0
     path = day_path(day)
@@ -136,6 +149,8 @@ def load_day(day: date) -> tuple[set[str], int]:
                 except json.JSONDecodeError:
                     continue
                 h = obj.get("h")
+                if market is not None and obj.get("m") != market:
+                    continue
                 if isinstance(h, str) and len(h) == 32:
                     visitors.add(h)
                     pageviews += 1
@@ -174,6 +189,37 @@ def summarize(days: int = 30) -> dict:
     }
 
 
+def weekly_visitors(market: str, end: date | None = None) -> dict:
+    """台股／美股各自的近 7 天（含今天，台北時間）獨立訪客。
+
+    視窗每天往前滾動，在 7 天內去重；上週算過的人這週再來會重新計入。
+    """
+    end = end or today_tpe()
+    key = (market, end.isoformat())
+    now = time.time()
+    with _weekly_lock:
+        hit = _weekly_cache.get(key)
+        if hit and now - hit[0] < _WEEKLY_TTL:
+            return dict(hit[1])
+    seen: set[str] = set()
+    pv = 0
+    for i in range(WEEK_DAYS):
+        vis, views = load_day(end - timedelta(days=i), market)
+        seen |= vis
+        pv += views
+    out = {"market": market, "uv": len(seen), "pv": pv,
+           "from": (end - timedelta(days=WEEK_DAYS - 1)).isoformat(), "to": end.isoformat()}
+    with _weekly_lock:
+        if len(_weekly_cache) > 16:
+            _weekly_cache.clear()
+        _weekly_cache[key] = (now, out)
+    return dict(out)
+
+
+def weekly_by_market(end: date | None = None) -> dict:
+    return {m: weekly_visitors(m, end) for m in MARKETS}
+
+
 def format_diag_report() -> str:
     try:
         s = summarize(30)
@@ -190,8 +236,14 @@ def format_diag_report() -> str:
         % (s["d7_uv"], s["d7_pv"]),
         "  近 30 日         : 獨立訪客 %d ／ 瀏覽 %d（視窗內去重）"
         % (s["d30_uv"], s["d30_pv"]),
-        "  每日明細（近 7 日）",
     ]
+    try:
+        for m, w in weekly_by_market().items():
+            lines.append("  近 7 日（%s）      : 獨立訪客 %d ／ 瀏覽 %d（%s～%s，只算該咖啡館頁面）"
+                         % ("台股" if m == "tw" else "美股", w["uv"], w["pv"], w["from"], w["to"]))
+    except Exception:
+        pass
+    lines.append("  每日明細（近 7 日）")
     any_day = False
     for row in s["daily"][:7]:
         if row["pv"] or row["uv"]:
@@ -251,8 +303,8 @@ def should_count(req, resp) -> bool:
     return True
 
 
-def apply_to_response(req, resp):
-    """Mint/refresh sc_vid on HTML and record a site-wide pageview."""
+def apply_to_response(req, resp, market: str | None = None):
+    """Mint/refresh sc_vid on HTML and record a pageview (tagged with its cafe)."""
     html = _is_html(resp)
     if not html and not should_count(req, resp):
         return resp
@@ -272,11 +324,11 @@ def apply_to_response(req, resp):
             samesite="Lax",
         )
     if should_count(req, resp):
-        record_hash(hash_vid(vid))
+        record_hash(hash_vid(vid), market)
     return resp
 
 
-def attach(flask_app):
+def attach(flask_app, market: str | None = None):
     if getattr(flask_app, "_visitor_stats_attached", False):
         return flask_app
     flask_app._visitor_stats_attached = True
@@ -285,7 +337,7 @@ def attach(flask_app):
     def _visitor_cookie_and_count(resp):
         try:
             from flask import request
-            apply_to_response(request, resp)
+            apply_to_response(request, resp, market)
         except Exception:
             pass
         return resp
