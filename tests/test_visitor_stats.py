@@ -178,9 +178,9 @@ def test_gateway_landing_and_both_cafes_share_one_visitor(stats_home, monkeypatc
     body_tw = r1.get_data(as_text=True)
     body_us = r2.get_data(as_text=True)
     assert "sc_vid" in body_tw
-    assert "不拆開" in body_tw
+    assert "分開計算台股與美股" in body_tw
     assert "sc_vid" in body_us
-    assert "不拆開" in body_us
+    assert "分開計算台股與美股" in body_us
 
     s = vs.summarize(1)
     assert s["today_uv"] == 1
@@ -199,3 +199,50 @@ def test_existing_diag_pages_embed_the_report():
     assert "format_diag_report" in tw
     assert "format_diag_report" in us
     assert "【獨立訪客】" in vs.format_diag_report()
+
+
+def test_weekly_visitors_are_split_by_market_and_roll(stats_home, monkeypatch):
+    today = vs.today_tpe()
+    monkeypatch.setattr(vs, "today_tpe", lambda: today)
+    vs._weekly_cache.clear()
+    a, b = vs.hash_vid("a" * 32), vs.hash_vid("b" * 32)
+    vs.record_hash(a, "tw")
+    vs.record_hash(a, "tw")
+    vs.record_hash(a, "us")
+    vs.record_hash(b, "us")
+    vs.record_hash(b)                      # 入口頁：不算進任何一間
+    w = vs.weekly_by_market(today)
+    assert w["tw"]["uv"] == 1 and w["tw"]["pv"] == 2
+    assert w["us"]["uv"] == 2
+    assert w["tw"]["from"] == (today - timedelta(days=6)).isoformat()
+    # 八天後視窗已滾過去：同一個人下週再來會重新計入
+    vs._weekly_cache.clear()
+    later = today + timedelta(days=7)
+    assert vs.weekly_visitors("tw", later)["uv"] == 0
+    assert vs.summarize(1)["today_uv"] == 2   # 全站合計不受影響
+
+
+def test_cafes_tag_their_pageviews_and_version_api_returns_weekly(stats_home, monkeypatch):
+    try:
+        import holidays  # noqa: F401
+    except ModuleNotFoundError:
+        sys.modules["holidays"] = types.SimpleNamespace(
+            country_holidays=lambda *args, **kwargs: {})
+    from werkzeug.test import Client
+    import app as gateway
+
+    vs._weekly_cache.clear()
+    client = Client(gateway.app)
+    headers = [("User-Agent", "Mozilla/5.0 (Macintosh) Chrome/120")]
+    client.get("/tw/privacy", headers=headers)
+    client.get("/us/privacy", headers=headers)
+    client.get("/us/privacy", headers=headers)
+    monkeypatch.setattr(gateway.VERSION_HISTORY, "get", lambda: {"items": []})
+    vs._weekly_cache.clear()
+    data = client.get("/api/version-updates", headers=headers).get_json()
+    assert data["visitors"]["tw"]["uv"] == 1
+    assert data["visitors"]["us"]["uv"] == 1
+    assert data["visitors"]["us"]["pv"] == 2
+    src = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "renderVisitors(data.visitors)" in src
+    assert "近 7 天訪客" in src

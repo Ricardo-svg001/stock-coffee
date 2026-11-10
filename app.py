@@ -201,11 +201,33 @@ VERSION_UPDATES_HEAD = r"""
 .sc-version-body{margin-top:7px;white-space:pre-wrap;font-size:13px;line-height:1.7;opacity:.9}
 .sc-version-pr{font-weight:700;color:var(--caramel,#a56c24);text-decoration:none}
 .sc-version-status{padding:24px 0;text-align:center;opacity:.75}
+.sc-visitors{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0 4px}
+.sc-visitor-card{border:1px solid var(--grounds,#e4d7c1);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--foam,#fbf6ec) 70%,#fff)}
+.sc-visitor-card small{display:block;font-size:12px;opacity:.72}
+.sc-visitor-card b{display:block;font-size:24px;line-height:1.25;margin-top:2px}
+.sc-visitor-card span{display:block;font-size:12px;opacity:.7}
 @media(max-width:600px){.sc-version-modal{padding:0;align-items:end}.sc-version-panel{max-height:88vh;border-radius:18px 18px 0 0}.sc-version-list{padding-left:15px;padding-right:15px}}
 </style>
 <script>
 (function(){
   function escText(value){ return String(value == null ? '' : value); }
+  /* 近 7 天訪客：台股、美股各自去重；在哪間咖啡館開就只顯示那間，入口頁兩間都顯示。 */
+  function renderVisitors(v){
+    const box=document.getElementById('scVisitors');
+    if(!box) return;
+    box.innerHTML='';
+    if(!v) return;
+    const path=location.pathname, only=path.startsWith('/us')?['us']:path.startsWith('/tw')?['tw']:['tw','us'];
+    const fmtDay=d=>String(d||'').slice(5).replace('-','/');
+    only.forEach(m=>{
+      const w=v[m]; if(!w) return;
+      const card=document.createElement('div');card.className='sc-visitor-card';
+      const label=document.createElement('small');label.textContent=(m==='us'?'美股咖啡館':'台股咖啡館')+'・近 7 天訪客';
+      const num=document.createElement('b');num.textContent=Number(w.uv||0).toLocaleString()+' 人';
+      const range=document.createElement('span');range.textContent=fmtDay(w.from)+'～'+fmtDay(w.to)+'（台北時間，每天滾動更新）';
+      card.append(label,num,range);box.append(card);
+    });
+  }
   function ensureUi(){
     const footer=document.querySelector('footer.site-footer');
     if(!footer || document.getElementById('scVersionLink')) return;
@@ -221,7 +243,7 @@ VERSION_UPDATES_HEAD = r"""
     const modal=document.createElement('div');
     modal.className='sc-version-modal';modal.id='scVersionModal';modal.hidden=true;
     modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','scVersionTitle');
-    modal.innerHTML='<section class="sc-version-panel"><div class="sc-version-head"><h2 id="scVersionTitle"><span class="q-zh">版本更新</span><span class="q-en" style="display:none">Version updates</span></h2><button type="button" class="sc-version-close" aria-label="關閉">×</button></div><div class="sc-version-list" id="scVersionList"><div class="sc-version-status">讀取更新紀錄…</div></div></section>';
+    modal.innerHTML='<section class="sc-version-panel"><div class="sc-version-head"><h2 id="scVersionTitle"><span class="q-zh">版本更新</span><span class="q-en" style="display:none">Version updates</span></h2><button type="button" class="sc-version-close" aria-label="關閉">×</button></div><div class="sc-version-list"><div class="sc-visitors" id="scVisitors"></div><div id="scVersionList"><div class="sc-version-status">讀取更新紀錄…</div></div></div></section>';
     document.body.append(modal);
     const close=()=>{modal.hidden=true;document.body.style.overflow='';btn.focus();};
     modal.querySelector('.sc-version-close').addEventListener('click',close);
@@ -236,6 +258,7 @@ VERSION_UPDATES_HEAD = r"""
         const res=await fetch(location.origin+'/api/version-updates',{cache:'no-store'});
         if(!res.ok) throw new Error('site changelog request failed');
         const data=await res.json();
+        renderVisitors(data.visitors);
         const items=data.items||[];
         if(!items.length){list.innerHTML='<div class="sc-version-status">目前沒有可顯示的更新紀錄。</div>';return;}
         list.innerHTML='';
@@ -822,7 +845,11 @@ VERSION_HISTORY = VersionHistory(VERSION_UPDATES_FILE)
 def version_updates():
     """Serve recent merged PRs, falling back to the bundled release notes."""
     try:
-        payload = VERSION_HISTORY.get()
+        payload = dict(VERSION_HISTORY.get())
+        try:
+            payload["visitors"] = visitor_stats.weekly_by_market()
+        except Exception:
+            gateway.logger.exception("Weekly visitor stats unavailable")
         resp = Response(
             json.dumps(payload, ensure_ascii=False),
             mimetype="application/json",
