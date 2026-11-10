@@ -12243,7 +12243,9 @@ function pullbackWhyText(){
 function companyCell(s){
   return '<a class="res-co" href="'+stockDetailHref(s)+'"><b>'+screenEsc(s.code)+'</b><span>'+screenEsc(stockName(s))+'</span></a>';
 }
-function stockDetailHref(s){return '/stock?code='+encodeURIComponent(s.code);}
+/* JS 組出來的網址不會被閘道改寫加上 /tw，必須自己帶市場前綴。 */
+const MARKET_BASE=(location.pathname.match(/^\/(tw|us)(?=\/|$)/)||[''])[0];
+function stockDetailHref(s){return MARKET_BASE+'/stock?code='+encodeURIComponent(s.code);}
 function toggleResDetail(btn){
   const tb=btn.closest('tbody'); if(!tb) return;
   const open=tb.classList.toggle('is-open');
