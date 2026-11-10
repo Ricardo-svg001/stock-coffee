@@ -9208,6 +9208,7 @@ try {
     #pstock>#stockStatus{max-width:1180px}
     #stockDetail{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(320px,.92fr);grid-template-areas:
       "hero hero"
+      "outlook outlook"
       "metrics metrics"
       "chart trend"
       "chart industry"
@@ -9216,7 +9217,9 @@ try {
       "peers peers";gap:14px}
     #stockDetail>.card{max-width:none;min-width:0;margin:0}
     #stockDetail>.card:first-child{grid-area:hero}
-    #stockDetail>.card:nth-child(2){grid-area:metrics}
+    /* 未來展望插在標題卡後面；價格強弱用 class 指定，不能用 nth-child，否則會被擠到最底下。 */
+    #stockDetail>.stock-outlook-card{grid-area:outlook}
+    #stockDetail>.stock-strength-card{grid-area:metrics}
     #stockDetail>.stock-chart{grid-area:chart;display:flex;flex-direction:column;min-height:540px;position:relative;overflow:visible}
     #stockDetail>.stock-chart svg{flex:1;min-height:0;height:100%}
     /* 保留原行情列的空間，避免上移 tooltip 後改變折線圖高度。 */
@@ -12040,7 +12043,7 @@ async function loadStockDetail(){
     const metric=p=>`<div class="stock-metric"><small>${p}${t('stock.retDay','日報酬')}</small><b>${stockPct(d.returns[p])}</b><small>RS ${d.rs[p]??'—'}</small></div>`;
     box.innerHTML=`<div class="card"><div class="stock-hero"><div><h2>${d.code} ${stockName(d)}</h2><small>${t('stock.rank','市值排名')} ${d.rank} · ${industryName(d.industry)} · ${t('stock.asof','資料截至')} ${d.as_of}</small></div><div class="stock-price">${d.close}<small style="display:block">${t('stock.close','收盤價')}</small></div></div></div>
       ${d.outlook_html||''}
-      <div class="card"><h2>${t('stock.strength','價格強弱')}</h2><div class="stock-metrics">${['20','60','120','250'].map(metric).join('')}</div></div>
+      <div class="card stock-strength-card"><h2>${t('stock.strength','價格強弱')}</h2><div class="stock-metrics">${['20','60','120','250'].map(metric).join('')}</div></div>
       <div class="card stock-chart"><h2>${t('stock.chart','近半年收盤走勢與成交量')}</h2>${stockChart(d.chart)}</div>
       <div class="card stock-trend-card"><h2>${t('stock.trendVol','目前趨勢與波動')}</h2><div class="stock-facts"><div><span>${t('stock.align','均線排列')}</span><b>${alignName(d.trend)}</b></div><div><span>${t('stock.vol','近半年年化波動率')}</span><b>${d.volatility==null?'—':d.volatility+'%'}</b></div>${Object.entries(d.mas||{}).map(([p,v])=>`<div><span>${p}MA</span><b>${v}</b></div>`).join('')}</div></div>
       <div class="card stock-industry-card"><h2>${t('stock.sectorPos','所屬產業位置')}</h2><div class="stock-facts"><div><span>${t('stock.industry','產業')}</span><b>${industryName(d.industry)}</b></div><div><span>${t('stock.ind20','產業 20 日中位')}</span><b>${stockPct(ind.median20)}</b></div><div><span>${t('stock.ind60','產業 60 日中位')}</span><b>${stockPct(ind.median60)}</b></div><div><span>${t('stock.above60','站上季線比例')}</span><b>${ind.above60_pct==null?'—':ind.above60_pct+'%'}</b></div></div></div>

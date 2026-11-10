@@ -15041,6 +15041,11 @@ def stock_page():
         except (TypeError, ValueError):
             return "—"
 
+    def signed(v):
+        if num(v) is None:
+            return "—"
+        return ("+" if num(v) > 0 else "") + fmt(v) + "%"
+
     last_close = num(hist[-1][1]) if hist else None
     price_date = str(hist[-1][0]) if hist else "—"
     closes = [num(row[1]) for row in hist if len(row) > 1 and num(row[1]) is not None]
@@ -15048,6 +15053,17 @@ def stock_page():
     ret60 = round((closes[-1] / closes[-61] - 1) * 100, 2) if len(closes) >= 61 else None
     ma50 = round(sum(closes[-50:]) / 50, 2) if len(closes) >= 50 else None
     ma150 = round(sum(closes[-150:]) / 150, 2) if len(closes) >= 150 else None
+    ret120 = round((closes[-1] / closes[-121] - 1) * 100, 2) if len(closes) >= 121 else None
+    ret250 = round((closes[-1] / closes[-251] - 1) * 100, 2) if len(closes) >= 251 else None
+    high250 = max(closes[-250:]) if closes else None
+    from_high = round((closes[-1] / high250 - 1) * 100, 2) if closes and high250 else None
+    vs50 = round((closes[-1] / ma50 - 1) * 100, 2) if closes and ma50 else None
+    vs150 = round((closes[-1] / ma150 - 1) * 100, 2) if closes and ma150 else None
+    if ma50 and ma150 and closes:
+        align = ("多頭排列" if closes[-1] > ma50 > ma150 else
+                 "空頭排列" if closes[-1] < ma50 < ma150 else "整理中")
+    else:
+        align = "—"
 
     fund = (_load_cache("fund_v3_%s.json" % symbol, None)
             or _load_cache("fund_v2_%s.json" % symbol, None) or {})
@@ -15089,18 +15105,30 @@ def stock_page():
 .cafe-articles{display:inline-flex;align-items:center;height:40px;padding:0 12px;border:1px solid var(--grounds);border-radius:var(--radius-page);background:var(--foam);color:var(--espresso);text-decoration:none;font:800 13px "Noto Sans TC",sans-serif}
 .wrap{max-width:1040px;margin:auto;padding:8px 14px calc(96px + env(safe-area-inset-bottom))}
 .back{display:inline-block;margin:4px 0 10px;color:var(--caramel-2);font:800 13px "Noto Sans TC",sans-serif;text-decoration:none}
-.hero,.panel{background:var(--foam);border:0;border-radius:var(--radius-page);box-shadow:var(--shadow);padding:18px;margin-top:14px}
-.hero{display:flex;justify-content:space-between;gap:14px;align-items:flex-end}
-.hero h1{margin:4px 0 2px;font:900 25px/1.25 "Noto Serif TC",serif}
-.en-name{color:var(--mocha);font-size:13px;margin-bottom:0}.meta{color:var(--mocha);line-height:1.7;font-size:13px}
-.price{font:700 30px/1.1 "Space Mono",ui-monospace,monospace;text-align:right;color:var(--espresso)}
-.price small{display:block;margin-top:4px;color:var(--mocha);font:500 12px "Noto Sans TC",sans-serif}
+.panel{background:var(--foam);border:0;border-radius:var(--radius-page);box-shadow:var(--shadow);padding:18px;margin-top:14px;min-width:0}
+/* 版面對齊台股個股頁：標題卡（左名右價）→ 未來展望 → 價格強弱 → 走勢圖＋右側趨勢／基本面／季度 EPS → 分析師 EPS 預估 */
+.ptitle{margin:6px 0 4px;text-align:center;font:900 26px/1.3 "Noto Serif TC",serif;letter-spacing:.06em}
+.stock-hero{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.stock-hero h2{margin:0;padding-left:12px;border-left:4px solid var(--caramel);font:900 25px/1.25 "Noto Serif TC",serif}
+.stock-hero h2 span{font-weight:800}
+.stock-hero small{display:block;margin-top:6px;padding-left:16px;color:var(--mocha);font-size:13px;line-height:1.6}
+.stock-hero small.en-name{margin-top:0}
+.price{flex:none;font:700 30px/1.1 "Space Mono",ui-monospace,monospace;text-align:right;color:var(--espresso)}
+.price small{display:block;margin-top:4px;padding:0;color:var(--mocha);font:700 13px "Noto Sans TC",sans-serif}
+.stock-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.stock-metric{padding:12px;border-radius:var(--radius-element);background:color-mix(in srgb,var(--milk) 72%%,white);text-align:center}
+.stock-metric small{display:block;color:var(--mocha);font-weight:700;font-size:12px}
+.stock-metric b{display:block;margin-top:4px;font:700 19px "Space Mono",ui-monospace,monospace}
+.stock-facts{display:grid;grid-template-columns:1fr;gap:0;margin-top:6px}
+.stock-facts div{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-bottom:1px solid var(--grounds);font-size:14px}
+.stock-facts div:last-child{border-bottom:0}
+.stock-facts span{color:var(--mocha)}.stock-facts b{font-family:"Space Mono",ui-monospace,monospace;text-align:right;overflow-wrap:anywhere}
 .panel h2{margin:0 0 8px;padding-left:10px;border-left:4px solid var(--caramel);font:800 18px/1.3 "Noto Serif TC",serif}
 .note{margin:0;color:var(--mocha);font-size:13px;line-height:1.7}
-.info-grid,.quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
-.info-card,.quarter-card{border:0;border-radius:var(--radius-element);padding:11px;background:color-mix(in srgb,var(--milk) 72%%,white);text-align:center}
-.info-card small,.quarter-card small{display:block;color:var(--mocha);font-weight:700}
-.info-card strong,.quarter-card strong{display:block;margin-top:4px;font:700 18px "Space Mono",ui-monospace,monospace}
+.quarter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.quarter-card{border:0;border-radius:var(--radius-element);padding:11px;background:color-mix(in srgb,var(--milk) 72%%,white);text-align:center}
+.quarter-card small{display:block;color:var(--mocha);font-weight:700}
+.quarter-card strong{display:block;margin-top:4px;font:700 18px "Space Mono",ui-monospace,monospace}
 .eps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
 .eps-card{border:0;border-radius:var(--radius-container);padding:16px;background:color-mix(in srgb,var(--milk) 72%%,white);box-shadow:none}
 .eps-cagr-card{grid-column:1/-1;background:#F3EBDD}
@@ -15114,9 +15142,9 @@ def stock_page():
 .app-tab i{font-style:normal;font-size:20px;line-height:1}
 @media(max-width:760px){
   .app-tabs{display:grid;position:fixed;z-index:90;left:0;right:0;bottom:0;grid-template-columns:repeat(4,1fr);min-height:62px;padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:rgba(255,250,242,.94);border-top:1px solid var(--grounds);border-radius:var(--radius-page) var(--radius-page) 0 0;box-shadow:0 -8px 30px rgba(60,42,20,.1)}
-  .info-grid,.quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eps-grid{grid-template-columns:1fr}.hero h1{font-size:25px}
+  .quarter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eps-grid{grid-template-columns:1fr}.stock-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ptitle{font-size:22px}
 }
-@media(max-width:560px){.hero{align-items:flex-start;flex-direction:column}.price{text-align:left;font-size:26px}}
+@media(max-width:560px){.stock-hero{align-items:flex-start}.stock-hero h2{font-size:21px}.price{font-size:24px}}
 </style></head><body>
 <header class="cafe-bar" id="brandBar">
   <a class="cafe-brand" href="/">美股咖啡館<small>全部功能都在「菜單」</small></a>
@@ -15124,24 +15152,38 @@ def stock_page():
   <a class="cafe-articles" href="/articles">投資教學</a>
 </header>
 <main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
-<section class='hero'><div class='meta'>市值排名 #%s · %s</div><h1>%s <span style='color:var(--mocha)'>%s</span></h1><div class='en-name'>%s</div><div class='price' id='currentStockPrice'>最近收盤 %s</div><div class='meta'>資料日 %s</div></section>
+<h1 class='ptitle'>個股分析</h1>
+<div class='stock-detail' id='stockDetail'>
+<section class='panel stock-hero-card'><div class='stock-hero'><div><h2>%s <span>%s</span></h2><small>市值排名 #%s · %s · 資料截至 %s</small><small class='en-name'>%s</small></div><div class='price' id='currentStockPrice'>%s<small>收盤價</small></div></div></section>
 __STOCK_OUTLOOK__
-<section class='panel'><h2>個股資訊</h2><p class='note'>以下為公開歷史與基本資料，未登入也可查看。</p>
-<div class='info-grid'>
-<div class='info-card'><small>市值</small><strong>%s</strong></div>
-<div class='info-card'><small>本益比</small><strong>%s</strong></div>
-<div class='info-card'><small>殖利率</small><strong>%s</strong></div>
-<div class='info-card'><small>20 日報酬</small><strong>%s</strong></div>
-<div class='info-card'><small>60 日報酬</small><strong>%s</strong></div>
-<div class='info-card'><small>50 日均線</small><strong>%s</strong></div>
-<div class='info-card'><small>150 日均線</small><strong>%s</strong></div>
-<div class='info-card'><small>最近季度 EPS 年增</small><strong>%s</strong></div>
+<section class='panel stock-strength-card'><h2>價格強弱</h2><div class='stock-metrics'>
+<div class='stock-metric'><small>20 日報酬</small><b>%s</b></div>
+<div class='stock-metric'><small>60 日報酬</small><b>%s</b></div>
+<div class='stock-metric'><small>120 日報酬</small><b>%s</b></div>
+<div class='stock-metric'><small>250 日報酬</small><b>%s</b></div>
 </div></section>
-<section class='panel'><h2>今年與去年季度 EPS</h2><p class='note'>已公布的實際季度 EPS 為公開資訊；尚未公布的季度顯示「—」。</p><div class='quarter-grid'>%s</div></section>
-<section class='panel' id='privateEpsPanel' data-symbol='%s'><h2>分析師 EPS 預估</h2>
+__STOCK_CHART__
+<section class='panel stock-trend-card'><h2>目前趨勢與波動</h2><div class='stock-facts'>
+<div><span>均線排列</span><b>%s</b></div>
+<div><span>距 50 日均線</span><b>%s</b></div>
+<div><span>距 150 日均線</span><b>%s</b></div>
+<div><span>距 52 週高點</span><b>%s</b></div>
+<div><span>50 日均線</span><b>%s</b></div>
+<div><span>150 日均線</span><b>%s</b></div>
+</div></section>
+<section class='panel stock-fundamentals-card'><h2>基本面摘要</h2><div class='stock-facts'>
+<div><span>產業</span><b>%s</b></div>
+<div><span>市值</span><b>%s</b></div>
+<div><span>本益比</span><b>%s</b></div>
+<div><span>殖利率</span><b>%s</b></div>
+<div><span>最近季度 EPS 年增</span><b>%s</b></div>
+</div></section>
+<section class='panel stock-quarter-card'><h2>今年與去年季度 EPS</h2><p class='note'>已公布的實際季度 EPS；尚未公布的季度顯示「—」。</p><div class='quarter-grid'>%s</div></section>
+<section class='panel stock-eps-forecast-card' id='privateEpsPanel' data-symbol='%s'><h2>分析師 EPS 預估</h2>
 <p class='note'>未來年度 EPS 為分析師共識預估，僅供參考，不是本站的預測。<br><a href='/eps-coverage' style='color:var(--caramel);font-weight:800'>查看目前 EPS 資料覆蓋 →</a></p>
 <div class='eps-grid' id='privateEpsGrid'><div class='empty'>正在讀取 EPS 預估…</div></div>
-<div class='source' id='privateEpsSource'>資料未載入</div></section></main>
+<div class='source' id='privateEpsSource'>資料未載入</div></section>
+</div></main>
 <nav class="app-tabs" aria-label="App 快捷列">
   <a class="app-tab" href="/"><i>☀️</i><span>今天</span></a>
   <a class="app-tab" href="/screener"><i>🔥</i><span>選股</span></a>
@@ -15164,13 +15206,16 @@ function futureEpsSummary(rows,currentYear){
 async function renderEps(){try{const res=await fetch('/api/eps-forecast/'+encodeURIComponent(symbol),{cache:'no-store'});const body=await res.json().catch(()=>({}));if(!res.ok||!body.ok)throw new Error(body.error||'load failed');const d=body.data||{},rows=d.estimates||[];if(!rows.length){grid.innerHTML="<div class='empty'>這檔目前還沒有 EPS 預估資料，背景每日分批更新中。</div>"}else{const priceText=document.getElementById('currentStockPrice')?.textContent||'',priceMatch=priceText.match(/[-\d.]+/),price=priceMatch?Number(priceMatch[0]):NaN,epsSummary=futureEpsSummary(rows,new Date().getUTCFullYear()),years=epsSummary.years,hasThree=epsSummary.hasThree,canCagr=epsSummary.canCagr,cagr=epsSummary.cagr,period=hasThree?years[0].year+'E → '+years[2].year+'E':'—',note=!hasThree?'需要連續三個未來年度的 EPS 預估':!canCagr?'三個年度 EPS 均須大於 0 才能計算':'三個預估年度、跨 '+(years[2].year-years[0].year)+' 年計算',summary="<article class='eps-card eps-cagr-card'><small>未來三年 EPS CAGR</small><strong>"+(cagr==null?'—':esc(cagr.toFixed(1)+String.fromCharCode(37)))+"</strong><span>"+esc(period)+"</span><span>"+esc(note)+"</span></article>";grid.innerHTML=summary+rows.map(r=>{const fy=esc(String(r.fiscal_year||r.fiscal_end||'FY')+'E'),eps=Number(r.eps),forwardPe=Number.isFinite(price)&&price>0&&Number.isFinite(eps)&&eps>0?price/eps:null;const rev=(r.revisions_up!=null||r.revisions_down!=null)?' · 近四週上修 '+esc(r.revisions_up??0)+' / 下修 '+esc(r.revisions_down??0):'';return "<article class='eps-card'><small>"+fy+"</small><strong>"+esc(fmt(r.eps))+"</strong><span>低 "+esc(fmt(r.low))+" / 高 "+esc(fmt(r.high))+"</span><span>Forward P/E "+(forwardPe==null?'—':esc(forwardPe.toFixed(1)+'x'))+"</span><em>分析師 "+esc(r.analyst_count??'—')+" 家"+rev+"</em></article>"}).join('')}const when=esc(d.source_updated_at||d.fetched_at||'—'),url=esc(d.source_url||''),label=esc(d.source||'EPS consensus');source.innerHTML='Forward P/E 以目前收盤價 ÷ 該年度預估 EPS 計算。<br>資訊更新：'+when+' · 資料來源：'+(url?"<a href='"+url+"' target='_blank' rel='noopener'>"+label+"</a>":label)}catch(e){grid.innerHTML="<div class='empty'>EPS 預估目前無法載入，請稍後再試。</div>";source.textContent='請稍後再試'}}
 renderEps();
 </script></body></html>""" % (
+        html_escape(symbol), html_escape(title),
         html_escape(symbol), html_escape(title), rank or "—", html_escape(str(meta.get("sector") or "—")),
-        html_escape(title), html_escape(symbol), html_escape(english_name), html_escape(fmt(last_close)),
-        html_escape(price_date), html_escape(cap_text), html_escape(fmt(per)), html_escape(yield_text),
-        html_escape((fmt(ret20) + "%") if ret20 is not None else "—"),
-        html_escape((fmt(ret60) + "%") if ret60 is not None else "—"),
-        html_escape(fmt(ma50)), html_escape(fmt(ma150)),
-        html_escape((fmt(fund.get("eps_yoy")) + "%") if fund.get("eps_yoy") is not None else "—"),
+        html_escape(price_date), html_escape(english_name), html_escape(fmt(last_close)),
+        html_escape(signed(ret20)), html_escape(signed(ret60)), html_escape(signed(ret120)),
+        html_escape(signed(ret250)),
+        html_escape(align), html_escape(signed(vs50)), html_escape(signed(vs150)),
+        html_escape(signed(from_high)), html_escape(fmt(ma50)), html_escape(fmt(ma150)),
+        html_escape(str(meta.get("sector") or "—")), html_escape(cap_text), html_escape(fmt(per)),
+        html_escape(yield_text),
+        html_escape(signed(fund.get("eps_yoy"))),
         quarterly_html, html_escape(symbol, quote=True))
     # 近半年收盤走勢與成交量（只讀 hist_／vol_ 快取，不連網）
     vol = us_volume_history(symbol, fetch=False)
@@ -15178,10 +15223,11 @@ renderEps();
                   for row in hist[-130:] if len(row) > 1 and num(row[1]) is not None]
     chart_html = ""
     if len(chart_rows) > 1:
-        chart_html = ("<section class='panel'><h2>近半年收盤走勢與成交量</h2>"
+        chart_html = ("<section class='panel stock-chart'><h2>近半年收盤走勢與成交量</h2>"
                       "<div class='us-chart' id='usStockChart' data-rows='%s'></div></section>"
                       % html_escape(json.dumps(chart_rows, separators=(",", ":")), quote=True))
-    html = html.replace("__STOCK_OUTLOOK__", chart_html + outlook_html)
+    html = html.replace("__STOCK_OUTLOOK__", outlook_html, 1)
+    html = html.replace("__STOCK_CHART__", chart_html, 1)
     if chart_html:
         html = html.replace(
             "</body></html>",
@@ -15205,7 +15251,7 @@ renderEps();
 
 
 # 導覽 helper 的 .cafe-brand 是給綠色頂欄用的白字，放在奶油色品牌列上會看不見。
-# 桌機品牌列、內容寬度與 120% 縮放要和主站 #brandBar 一致；標題區與台股個股頁同樣左名右價。
+# 桌機品牌列、內容寬度與 120% 縮放要和主站 #brandBar 一致；內容格線與台股 #stockDetail 相同。
 STOCK_PAGE_DESKTOP_CSS = (
     ".cafe-bar .cafe-brand{color:var(--espresso);font:800 21px/1.15 \"Noto Serif TC\",serif;letter-spacing:.04em}"
     ".cafe-brand small{display:none}"
@@ -15219,12 +15265,18 @@ STOCK_PAGE_DESKTOP_CSS = (
     ".cafe-articles:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}"
     ".cafe-articles+.cafe-articles{margin-left:8px}"
     ".wrap{max-width:1180px;padding:78px 24px 40px}"
-    ".hero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:\"title price\" \"meta date\" \"en date\";column-gap:18px;row-gap:2px;align-items:end}"
-    ".hero>h1{grid-area:title;margin:0;padding-left:12px;border-left:4px solid var(--caramel)}"
-    ".hero>.meta:first-child{grid-area:meta;padding-left:16px}"
-    ".hero>.en-name{grid-area:en;padding-left:16px}"
-    ".hero>.price{grid-area:price}"
-    ".hero>.meta:last-child{grid-area:date;align-self:start;text-align:right}"
+    "#stockDetail{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(320px,.92fr);grid-template-areas:"
+    "\"hero hero\" \"outlook outlook\" \"metrics metrics\" \"chart trend\" \"fundamentals quarters\" \"eps eps\";gap:14px}"
+    "#stockDetail>.panel{margin:0}"
+    "#stockDetail>.stock-hero-card{grid-area:hero}"
+    "#stockDetail>.stock-outlook-card{grid-area:outlook}"
+    "#stockDetail>.stock-strength-card{grid-area:metrics}"
+    "#stockDetail>.stock-chart{grid-area:chart;align-self:stretch}"
+    "#stockDetail>.stock-trend-card{grid-area:trend}"
+    "#stockDetail>.stock-fundamentals-card{grid-area:fundamentals}"
+    "#stockDetail>.stock-quarter-card{grid-area:quarters}"
+    "#stockDetail>.stock-eps-forecast-card{grid-area:eps}"
+    ".ptitle{margin:10px 0 18px}"
     "}"
     "@media(min-width:1024px){body{zoom:1.2}}"
 )
