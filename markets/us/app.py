@@ -15217,7 +15217,7 @@ tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{co
 </div>
 <section class="panel">
 <div class="controls"><input id="q" type="search" placeholder="搜尋 NVDA、NVIDIA…"><select id="filter"><option value="all">全部</option><option value="covered">已有 EPS</option><option value="missing">尚無 EPS</option></select><label for="capScope">市值範圍 <select id="capScope"><option value="300">前 300 大市值</option><option value="100">前 100 大市值</option><option value="50">前 50 大市值</option></select></label><label for="epsSort">排序 <select id="epsSort"><option value="rank">市值排名</option><option value="cagr">CAGR 由高到低</option></select></label></div><p class="status">未來三年 EPS CAGR＝（末年 EPS ÷ 首年 EPS）^(1/2) − 1，採當年度起最早的連續三個預估年度；各年 EPS 均須大於 0。無法計算者在 CAGR 排序時置於最後。</p><div id="filterSummary" class="status" role="status" aria-live="polite"></div>
-<div class="status" id="status">正在確認登入與私人研究權限…</div>
+<div class="status" id="status">正在讀取 EPS 覆蓋…</div>
 <div class="table-wrap"><table><thead><tr><th>市值排名</th><th>股票</th><th>公司</th><th>狀態</th><th>來源</th><th>年度</th><th>未來三年 EPS CAGR</th><th>來源更新</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">載入中…</td></tr></tbody></table></div>
 </section>
 </main>
