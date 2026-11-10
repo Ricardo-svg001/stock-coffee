@@ -7035,7 +7035,7 @@ def run_outperform(job_id, params):
 #    每一季的全市場結果各存一份快取；財報申報期內每天重抓一次，
 #    申報期過後就不再變動，永久沿用。
 
-CANSLIM_CACHE = "canslim_v2.json"   # v2: 結果附走勢圖
+CANSLIM_CACHE = "canslim_v3.json"   # v3: 結果附入場／出場日期
 CANSLIM_CACHE_HOURS = 6
 CANSLIM_RULES = {
     "c_eps_q_yoy": 18.0,     # C：單季 EPS 年增 %
@@ -7410,6 +7410,93 @@ def _canslim_evaluate(row, market, rules=CANSLIM_RULES):
     return checks
 
 
+CANSLIM_SIGNAL_KEEP = 3   # 只列最近三次入場
+
+
+def _canslim_trade_signals(dates, closes, l_flags, m_flags, rules=CANSLIM_RULES,
+                           keep=CANSLIM_SIGNAL_KEEP):
+    """依每日收盤回推 CAN SLIM 入場／出場日期，回傳最近 ``keep`` 筆（新到舊）。
+
+    入場：未持有時，當日 N（距 n_window 日高點在 n_from_high% 內）、
+    L（l_flags）、M（m_flags）同時成立，且當日沒有觸發出場條件。
+    出場：持有中，當日收盤距近 exit_trail_days 日最高收盤回落達 exit_trail_pct%，
+    或 exit_fast_ma 日均線跌破 exit_slow_ma 日均線。尚未出場的那筆 exit 為 None。
+    C、A、S 為財報／成交量條件，歷史逐日資料不足，沿用最新一期判斷（由呼叫端篩選）。
+    """
+    n = len(closes)
+    if n < 2 or len(dates) != n:
+        return []
+    s = pd.Series([float(v) for v in closes])
+    high = s.rolling(rules["n_window"]).max()
+    top = s.rolling(rules["exit_trail_days"]).max()
+    fast = s.rolling(rules["exit_fast_ma"]).mean()
+    slow = s.rolling(rules["exit_slow_ma"]).mean()
+    trades, pos = [], None
+    for i in range(n):
+        c = float(s.iat[i])
+        if pd.isna(slow.iat[i]) or pd.isna(top.iat[i]) or top.iat[i] <= 0:
+            continue
+        trail = c <= top.iat[i] * (1 - rules["exit_trail_pct"] / 100)
+        cross = fast.iat[i] < slow.iat[i]
+        if pos is None:
+            near_high = (not pd.isna(high.iat[i]) and high.iat[i] > 0
+                         and c >= high.iat[i] * (1 - rules["n_from_high"] / 100))
+            if near_high and l_flags[i] and m_flags[i] and not (trail or cross):
+                pos = {"entry": str(dates[i])[:10], "entry_price": round(c, 2)}
+        elif trail or cross:
+            pos.update(exit=str(dates[i])[:10], exit_price=round(c, 2),
+                       exit_reason="trail" if trail else "ma",
+                       ret=round((c / pos["entry_price"] - 1) * 100, 1))
+            trades.append(pos)
+            pos = None
+    if pos is not None:
+        last = float(s.iat[-1])
+        pos.update(exit=None, exit_price=None, exit_reason=None,
+                   ret=round((last / pos["entry_price"] - 1) * 100, 1))
+        trades.append(pos)
+    return trades[-keep:][::-1]
+
+
+def _canslim_tw_signals(series, taiex, rules=CANSLIM_RULES):
+    """台股：L＝個股 l_days 日漲幅為正且勝過加權指數同期；M＝加權指數站上 m_ma。"""
+    if series is None or len(series) < 2:
+        return []
+    series = series.dropna().sort_index()
+    idx = taiex.dropna().sort_index() if taiex is not None and len(taiex) else pd.Series(dtype=float)
+    idx.index = pd.to_datetime(idx.index)
+    mkt = idx.reindex(pd.to_datetime(series.index))
+    mma = idx.rolling(rules["m_ma"]).mean().reindex(pd.to_datetime(series.index))
+    vals = series.tolist()
+    ld = rules["l_days"]
+    l_flags, m_flags = [], []
+    for i in range(len(vals)):
+        m_ok = (not pd.isna(mkt.iat[i]) and not pd.isna(mma.iat[i])
+                and mkt.iat[i] > mma.iat[i])
+        m_flags.append(bool(m_ok))
+        if i < ld or vals[i - ld] <= 0:
+            l_flags.append(False)
+            continue
+        ret = vals[i] / vals[i - ld] - 1
+        m0, m1 = mkt.iat[i - ld], mkt.iat[i]
+        l_flags.append(bool(ret > 0 and not pd.isna(m0) and not pd.isna(m1) and m0 > 0
+                            and ret > m1 / m0 - 1))
+    return _canslim_trade_signals(list(series.index), vals, l_flags, m_flags, rules)
+
+
+def _canslim_signal_series(code, recent):
+    """入場回推用的長收盤：六年還原收盤快取，再用本次的近期收盤補到最新。"""
+    try:
+        long_s, _cached = _stock_long_close_cached(code)
+    except Exception:
+        long_s = pd.Series(dtype=float)
+    parts = [x for x in (long_s, recent) if x is not None and len(x)]
+    if not parts:
+        return pd.Series(dtype=float)
+    merged = pd.concat(parts)
+    merged.index = pd.to_datetime(merged.index)
+    return merged[~merged.index.duplicated(keep="last")].sort_index()
+
+
 def _compute_canslim(status_cb=None):
     cb = status_cb or (lambda *_a, **_k: None)
     rules = CANSLIM_RULES
@@ -7487,6 +7574,13 @@ def _compute_canslim(status_cb=None):
         r["missing"] = [k for k, v in checks.items() if not v]
         results.append(r)
     results.sort(key=lambda r: (-r["passed"], -(r.get("rs") or 0), r["rank"]))
+    cb("回推入場／出場日期...")
+    for r in results:
+        try:
+            r["signals"] = _canslim_tw_signals(
+                _canslim_signal_series(r["code"], history.get(r["code"])), taiex, rules)
+        except Exception:
+            r["signals"] = []
     # 走勢圖：近 130 個交易日還原收盤 ＋ 成交張數（只讀檔）。
     chart_dates = set()
     for r in results:
@@ -8547,6 +8641,16 @@ try {
   .cs-row > .cs-cell { justify-self:end; align-items:flex-end; text-align:right; }
   .cs-exit-row { padding:8px 0 2px 34px; border-top:1px dashed color-mix(in srgb,var(--grounds) 70%,transparent); font-size:13px; }
   .cs-exit-row .cs-label { display:block; margin-bottom:2px; }
+  .cs-sig { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:4px; font-size:12px; line-height:1.45; }
+  .cs-sig li { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:4px 0; border-top:1px dotted color-mix(in srgb,var(--grounds) 70%,transparent); }
+  .cs-sig li:first-child { border-top:0; }
+  .cs-sig-in { font-weight:800; color:var(--espresso,#33241A); white-space:nowrap; }
+  .cs-sig-out { white-space:nowrap; color:var(--mocha,#735943); }
+  .cs-sig-out small { margin-left:4px; opacity:.75; }
+  .cs-sig-hold { font-weight:700; color:var(--caramel-2,#8a4f2d); white-space:nowrap; }
+  .cs-sig em { font-style:normal; font-weight:800; white-space:nowrap; }
+  .cs-sig em.up { color:var(--up); } .cs-sig em.down { color:var(--down); }
+  .cs-sig-empty { margin-top:6px; font-size:12px; color:#999; }
   #canslimResult .cs-views button.opt { flex:0 0 auto; }
   .cs-card-meta { grid-column:1/-1; font-size:12px; color:var(--mocha); }
   @media (max-width:640px){ #canslimResult .cs-views { gap:6px; } #canslimResult .cs-views .opt { flex:1 1 auto; justify-content:center; } }
@@ -13142,6 +13246,17 @@ function canslimExit(s){
     ? `<span class="cs-exit warn">${en ? 'Exit signal: ' : '出場訊號：'}${out.join(en ? '; ' : '、')}</span>`
     : `<span class="cs-exit">${en ? 'No exit signal' : '未觸發出場'}</span>`;
 }
+/* 入場／出場紀錄：最近三次入場，新的在上；尚未出場顯示「持有中」。 */
+function canslimSignals(s){
+  const en = LANG === 'en', list = s.signals || [];
+  if (!list.length) return `<div class="cs-sig-empty">${en ? 'No entry in the available history' : '近期無符合條件的入場日'}</div>`;
+  const pct = v => (v === null || v === undefined) ? '' : `<em class="${v >= 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${v}%</em>`;
+  const why = r => r === 'trail' ? (en ? 'trailing stop' : '高點回落') : (en ? '8MA<20MA' : '8MA 跌破 20MA');
+  return `<ol class="cs-sig">` + list.map(t => `<li><span class="cs-sig-in">${en ? 'In' : '入'} ${t.entry}</span>`
+    + (t.exit ? `<span class="cs-sig-out">${en ? 'Out' : '出'} ${t.exit}<small>${why(t.exit_reason)}</small></span>`
+              : `<span class="cs-sig-hold">${en ? 'Holding' : '持有中'}</span>`)
+    + pct(t.ret) + `</li>`).join('') + `</ol>`;
+}
 function renderCanslim(){
   const j = CANSLIM_DATA; if (!j) return;
   const en = LANG === 'en', m = j.market || {}, rules = j.rules || {};
@@ -13192,7 +13307,7 @@ function renderCanslim(){
     const c = cells(s);
     const stock = `<div class="cs-stock"><b><a href="/stock?code=${encodeURIComponent(s.code)}">${s.code} ${stockName(s)}</a></b><small>#${s.rank} · ${industryName(s.industry)}</small>${miss(s)}${(s.chart||[]).length > 1 ? chartBtn(i) : ''}</div>`;
     rows += `<tr data-ind="${s.industry}" data-cs-row="${i}"><td>${stock}</td><td>${s.close}</td>`
-      + `<td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}</td></tr>`;
+      + `<td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}${canslimSignals(s)}</td></tr>`;
     cards += `<details class="scard" data-ind="${s.industry}" data-cs-card="${i}"><summary><span class="sc-l"><a href="/stock?code=${encodeURIComponent(s.code)}"><b>${s.code}</b> ${stockName(s)}</a>${miss(s)}</span>`
       + `<span class="sc-r">${s.passed}/5</span></summary><div class="scard-body">`
       + `<div class="cs-card-meta">#${s.rank} · ${industryName(s.industry)} · ${t('col.close','收盤價')} ${s.close}</div>`
@@ -13200,15 +13315,16 @@ function renderCanslim(){
       + `<div class="cs-card-rows">`
       + ['C','A','N','S','L'].map(k => `<div class="cs-row"><i>${k}</i><span class="cs-label">${labels[k]}</span>${c[k]}</div>`).join('')
       + `<div class="cs-exit-row"><span class="cs-label">${en ? 'Exit check' : '出場檢查'}</span>${canslimExit(s)}</div>`
+      + `<div class="cs-exit-row"><span class="cs-label">${en ? 'Recent entries (latest 3)' : '入場紀錄（最近三次）'}</span>${canslimSignals(s)}</div>`
       + `</div><a href="/stock?code=${encodeURIComponent(s.code)}" style="grid-column:1/-1;font-size:12px;color:var(--caramel-2);font-weight:700">${en ? 'Open stock page →' : '看個股頁 →'}</a></div></details>`;
   }
   const head = `<table><thead><tr><th>${en ? 'Stock' : '股票'}</th><th>${t('col.close','收盤價')}</th>`
-    + `<th title="${labels.C}">C</th><th title="${labels.A}">A</th><th title="${labels.N}">N</th><th title="${labels.S}">S</th><th title="${labels.L}">L</th><th>${en ? 'Exit check' : '出場檢查'}</th></tr></thead><tbody>`;
+    + `<th title="${labels.C}">C</th><th title="${labels.A}">A</th><th title="${labels.N}">N</th><th title="${labels.S}">S</th><th title="${labels.L}">L</th><th>${en ? 'Exit check · entries' : '出場檢查・入場紀錄'}</th></tr></thead><tbody>`;
   $('#canslimResult').innerHTML = banner + views
     + `<div class="res-wide">${head}${rows}</tbody></table></div><div class="res-cards">${cards}</div>`
     + `<div style="font-size:12px;color:#999;line-height:1.7;margin-top:10px">${en
-      ? 'C uses the latest quarter each company has filed (single quarter = cumulative minus prior cumulative, from MOPS, or FinMind when MOPS is unreachable). A compares the latest full-year EPS with three years earlier; a non-positive base year cannot produce a growth rate. RS is a 1–99 percentile of 120-day gains among the top 300, shown for reference only. This is a rule check, not a buy list or a forecast.'
-      : 'C 採各公司已申報的最新一季（單季＝本季累計減上季累計，資料來源 MOPS，無法連線時改用 FinMind）；A 比較最近完整年度與三年前的 EPS，基期為負或零無法算成長率。RS 是前 300 大 120 日漲幅的 1～99 百分位，僅供參考。這是條件檢查，不是買進清單，也不預測未來。'}</div>`;
+      ? 'Entries: days when N (within 10% of the 240-day high), L (120-day gain beats TAIEX) and M (TAIEX above 60MA) all held with no exit signal; exits are a 6% drop from the 20-day high or 8MA crossing below 20MA. C, A and S have no daily history, so the latest values are used. For reference only.<br>'+'C uses the latest quarter each company has filed (single quarter = cumulative minus prior cumulative, from MOPS, or FinMind when MOPS is unreachable). A compares the latest full-year EPS with three years earlier; a non-positive base year cannot produce a growth rate. RS is a 1–99 percentile of 120-day gains among the top 300, shown for reference only. This is a rule check, not a buy list or a forecast.'
+      : '入場紀錄：每日回推 N（距 240 日高點 10% 內）、L（120 日漲幅勝過大盤）、M（加權指數站上 60MA）同時成立且未觸發出場條件的日子；出場為距 20 日高點回落 6% 或 8MA 跌破 20MA。C、A、S 沒有逐日歷史，沿用最新一期，僅供參考。<br>'+'C 採各公司已申報的最新一季（單季＝本季累計減上季累計，資料來源 MOPS，無法連線時改用 FinMind）；A 比較最近完整年度與三年前的 EPS，基期為負或零無法算成長率。RS 是前 300 大 120 日漲幅的 1～99 百分位，僅供參考。這是條件檢查，不是買進清單，也不預測未來。'}</div>`;
   canslimWireCharts(list);
 }
 /* 走勢圖：桌機按「走勢」在該列下方展開；手機打開卡片時才畫，避免一次畫幾十張。 */

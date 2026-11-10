@@ -3719,7 +3719,7 @@ def get_outperform():
 #    基本面只替 N 或 L 至少通過的股票讀（多半命中每日預抓的快取）；
 #    成交量要逐檔打 Nasdaq，只替「C／A／N／L 最多差一項」的候選股抓。
 
-US_CANSLIM_CACHE = "canslim_us_v2.json"   # v2: 結果附走勢圖
+US_CANSLIM_CACHE = "canslim_us_v3.json"   # v3: 結果附入場／出場日期
 US_CANSLIM_CACHE_HOURS = 6
 US_CANSLIM_RULES = {
     "c_eps_q_yoy": 25.0,
@@ -3863,6 +3863,100 @@ def _us_canslim_evaluate(row, rules=US_CANSLIM_RULES):
     }
 
 
+US_CANSLIM_SIGNAL_KEEP = 3   # 只列最近三次入場
+
+
+def _rolling(vals, n, fn):
+    """純 Python 的滾動視窗；前 n-1 筆為 None。"""
+    return [fn(vals[i - n + 1:i + 1]) if i >= n - 1 else None for i in range(len(vals))]
+
+
+def _canslim_trade_signals(dates, closes, l_flags, m_flags, rules=US_CANSLIM_RULES,
+                           keep=US_CANSLIM_SIGNAL_KEEP):
+    """依每日收盤回推 CAN SLIM 入場／出場日期，回傳最近 ``keep`` 筆（新到舊）。
+
+    入場：未持有時，當日 N（距 n_window 日高點在 n_from_high% 內）、
+    L（l_flags）、M（m_flags）同時成立，且當日沒有觸發出場條件。
+    出場：持有中，當日收盤距近 exit_trail_days 日最高收盤回落達 exit_trail_pct%，
+    或 exit_fast_ma 日均線跌破 exit_slow_ma 日均線。尚未出場的那筆 exit 為 None。
+    C、A、S 沒有逐日歷史，沿用最新一期判斷（由呼叫端篩選）。
+    """
+    vals = [float(v) for v in closes]
+    n = len(vals)
+    if n < 2 or len(dates) != n:
+        return []
+    mean = lambda w: sum(w) / len(w)
+    high = _rolling(vals, rules["n_window"], max)
+    top = _rolling(vals, rules["exit_trail_days"], max)
+    fast = _rolling(vals, rules["exit_fast_ma"], mean)
+    slow = _rolling(vals, rules["exit_slow_ma"], mean)
+    trades, pos = [], None
+    for i, c in enumerate(vals):
+        if slow[i] is None or fast[i] is None or top[i] is None or top[i] <= 0:
+            continue
+        trail = c <= top[i] * (1 - rules["exit_trail_pct"] / 100)
+        cross = fast[i] < slow[i]
+        if pos is None:
+            near_high = high[i] is not None and high[i] > 0 and \
+                c >= high[i] * (1 - rules["n_from_high"] / 100)
+            if near_high and l_flags[i] and m_flags[i] and not (trail or cross):
+                pos = {"entry": str(dates[i])[:10], "entry_price": round(c, 2)}
+        elif trail or cross:
+            pos.update(exit=str(dates[i])[:10], exit_price=round(c, 2),
+                       exit_reason="trail" if trail else "ma",
+                       ret=round((c / pos["entry_price"] - 1) * 100, 1))
+            trades.append(pos)
+            pos = None
+    if pos is not None:
+        pos.update(exit=None, exit_price=None, exit_reason=None,
+                   ret=round((vals[-1] / pos["entry_price"] - 1) * 100, 1))
+        trades.append(pos)
+    return trades[-keep:][::-1]
+
+
+def _us_canslim_signals(symbols, histories, index, rules=US_CANSLIM_RULES):
+    """美股：L＝每日 l_days 日漲幅在全體股票中的 RS 百分位（同 _percentile_scores）
+    ≥ l_rs_min；M＝納斯達克綜合指數站上 m_ma。回傳 {symbol: [trade, …]}。"""
+    ld = rules["l_days"]
+    series = {}
+    for sym, h in (histories or {}).items():
+        pts = [(str(x[0])[:10], float(x[1])) for x in h or []
+               if x and len(x) >= 2 and x[1] is not None]
+        if pts:
+            series[sym] = pts
+    wanted = [s for s in symbols if s in series and len(series[s]) >= 2]
+    if not wanted:
+        return {}
+    days = sorted({d for s in wanted for d, _c in series[s]})
+    # 每日漲幅：用各股自己的第 i 與 i-ld 筆（交易日序），以日期對齊。
+    gains_by_day = {}
+    for sym, pts in series.items():
+        for i in range(ld, len(pts)):
+            base = pts[i - ld][1]
+            if base > 0:
+                gains_by_day.setdefault(pts[i][0], {})[sym] = pts[i][1] / base - 1
+    wanted_set = set(wanted)
+    rs_ok = {s: set() for s in wanted}
+    for d in days:
+        g = gains_by_day.get(d)
+        if not g or not wanted_set.intersection(g):
+            continue
+        for sym, score in _percentile_scores(g).items():
+            if sym in wanted_set and score >= rules["l_rs_min"]:
+                rs_ok[sym].add(d)
+    idx = sorted((str(k)[:10], float(v)) for k, v in (index or {}).items() if v is not None)
+    ivals = [v for _d, v in idx]
+    ima = _rolling(ivals, rules["m_ma"], lambda w: sum(w) / len(w))
+    m_ok = {d: ima[i] is not None and v > ima[i] for i, (d, v) in enumerate(idx)}
+    out = {}
+    for sym in wanted:
+        pts = series[sym]
+        ds = [d for d, _c in pts]
+        out[sym] = _canslim_trade_signals(
+            ds, [c for _d, c in pts], [d in rs_ok[sym] for d in ds],
+            [m_ok.get(d, False) for d in ds], rules)
+    return out
+
 def _compute_us_canslim(status_cb=None):
     rules = US_CANSLIM_RULES
     cb = status_cb or (lambda *_a, **_k: None)
@@ -3936,6 +4030,13 @@ def _compute_us_canslim(status_cb=None):
                      missing=[k for k, v in checks.items() if not v])
             results.append(r)
     results.sort(key=lambda r: (-r["passed"], -(r.get("rs") or 0), r["rank"]))
+    try:
+        signals = _us_canslim_signals([r["symbol"] for r in results], histories,
+                                      get_nasdaq_index() or {}, rules)
+    except Exception:
+        signals = {}
+    for r in results:
+        r["signals"] = signals.get(r["symbol"], [])
     # 走勢圖：近 130 個交易日收盤 ＋ 成交量（候選股的成交量剛才已抓好，這裡只讀檔）。
     for r in results:
         vol = us_volume_history(r["symbol"], fetch=False)
@@ -8336,6 +8437,16 @@ __SEO_HEAD__
   .cs-row > .cs-cell { justify-self:end; text-align:right; }
   .cs-exit-row { padding:8px 0 2px 34px; border-top:1px dashed color-mix(in srgb,var(--grounds) 70%,transparent); font-size:13px; }
   .cs-exit-row .cs-label { display:block; margin-bottom:2px; }
+  .cs-sig { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:4px; font-size:12px; line-height:1.45; }
+  .cs-sig li { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:4px 0; border-top:1px dotted color-mix(in srgb,var(--grounds) 70%,transparent); }
+  .cs-sig li:first-child { border-top:0; }
+  .cs-sig-in { font-weight:800; color:var(--espresso,#33241A); white-space:nowrap; }
+  .cs-sig-out { white-space:nowrap; color:var(--mocha,#735943); }
+  .cs-sig-out small { margin-left:4px; opacity:.75; }
+  .cs-sig-hold { font-weight:700; color:var(--caramel-2,#8a4f2d); white-space:nowrap; }
+  .cs-sig em { font-style:normal; font-weight:800; white-space:nowrap; }
+  .cs-sig em.up { color:var(--up); } .cs-sig em.down { color:var(--down); }
+  .cs-sig-empty { margin-top:6px; font-size:12px; color:#999; }
   @media (max-width:640px){ #canslimResult .cs-views { gap:6px; } #canslimResult .cs-views .opt { flex:1 1 auto; justify-content:center; } }
   .rs-score { display:inline-flex; min-width:40px; justify-content:center; padding:3px 8px;
              border-radius:var(--radius-full); background:var(--caramel); color:#fff; font-weight:800;
@@ -11694,6 +11805,17 @@ function canslimVol(v){
   if(v===null||v===undefined)return "—";
   return LANG==="en"?(v>=1e6?`${(v/1e6).toFixed(1)}M`:`${Math.round(v/1e3)}K`):(v>=1e8?`${(v/1e8).toFixed(2)} 億`:`${Math.round(v/1e4).toLocaleString()} 萬`);
 }
+/* 入場／出場紀錄：最近三次入場，新的在上；尚未出場顯示「持有中」。 */
+function canslimSignals(s){
+  const en=LANG==="en",list=s.signals||[];
+  if(!list.length)return `<div class="cs-sig-empty">${en?"No entry in the available history":"近期無符合條件的入場日"}</div>`;
+  const pct=v=>(v===null||v===undefined)?"":`<em class="${v>=0?"up":"down"}">${v>0?"+":""}${v}%</em>`;
+  const why=r=>r==="trail"?(en?"trailing stop":"高點回落"):(en?"8MA<20MA":"8MA 跌破 20MA");
+  return `<ol class="cs-sig">`+list.map(t=>`<li><span class="cs-sig-in">${en?"In":"入"} ${t.entry}</span>`
+    +(t.exit?`<span class="cs-sig-out">${en?"Out":"出"} ${t.exit}<small>${why(t.exit_reason)}</small></span>`
+            :`<span class="cs-sig-hold">${en?"Holding":"持有中"}</span>`)
+    +pct(t.ret)+`</li>`).join("")+`</ol>`;
+}
 function renderCanslim(){
   const j=lastCanslim;if(!j)return;
   const en=LANG==="en",m=j.market||{},rules=j.rules||{},rows=j.results||[];
@@ -11725,18 +11847,19 @@ function renderCanslim(){
   list.forEach((s,i)=>{const c=cells(s),name=coName(s),sector=coSector(s),href=`/stock?code=${encodeURIComponent(s.symbol)}`;
     const btn=(s.chart||[]).length>1?`<button type="button" class="cs-chart-btn" data-cs-chart="${i}" aria-expanded="false">${en?"Chart":"走勢"}</button>`:"";
     const stock=`<div class="cs-stock"><b><a href="${href}">${s.symbol} ${name}</a></b><small>#${s.rank} · ${sector}</small>${miss(s)}${btn}</div>`;
-    trs+=`<tr data-cs-row="${i}"><td>${stock}</td><td>${s.close}</td><td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}</td></tr>`;
+    trs+=`<tr data-cs-row="${i}"><td>${stock}</td><td>${s.close}</td><td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}${canslimSignals(s)}</td></tr>`;
     cards+=`<details class="scard" data-cs-card="${i}"><summary><span class="sc-l"><a href="${href}"><b>${s.symbol}</b> ${name}</a>${miss(s)}</span><span class="sc-r">${s.passed}/5</span></summary><div class="scard-body">`
       +`<div class="cs-card-meta">#${s.rank} · ${sector} · ${t("th.close","收盤")} ${s.close}</div>`
       +`<div class="us-chart cs-chart" data-cs-chart-box="${i}"></div><div class="cs-card-rows">`
       +["C","A","N","S","L"].map(k=>`<div class="cs-row"><i>${k}</i><span class="cs-label">${labels[k]}</span>${c[k]}</div>`).join("")
-      +`<div class="cs-exit-row"><span class="cs-label">${en?"Exit check":"出場檢查"}</span>${canslimExit(s)}</div></div>`
+      +`<div class="cs-exit-row"><span class="cs-label">${en?"Exit check":"出場檢查"}</span>${canslimExit(s)}</div>`
+      +`<div class="cs-exit-row"><span class="cs-label">${en?"Recent entries (latest 3)":"入場紀錄（最近三次）"}</span>${canslimSignals(s)}</div></div>`
       +`<a href="${href}" style="grid-column:1/-1;font-size:12px;color:var(--caramel-2);font-weight:700">${en?"Open stock page →":"看個股頁 →"}</a></div></details>`;});
-  const head=`<table><thead><tr><th>${en?"Stock":"股票"}</th><th>${t("th.close","收盤")}</th><th title="${labels.C}">C</th><th title="${labels.A}">A</th><th title="${labels.N}">N</th><th title="${labels.S}">S</th><th title="${labels.L}">L</th><th>${en?"Exit check":"出場檢查"}</th></tr></thead><tbody>`;
+  const head=`<table><thead><tr><th>${en?"Stock":"股票"}</th><th>${t("th.close","收盤")}</th><th title="${labels.C}">C</th><th title="${labels.A}">A</th><th title="${labels.N}">N</th><th title="${labels.S}">S</th><th title="${labels.L}">L</th><th>${en?"Exit check · entries":"出場檢查・入場紀錄"}</th></tr></thead><tbody>`;
   $("#canslimResult").innerHTML=banner+views+`<div class="res-wide">${head}${trs}</tbody></table></div><div class="res-cards">${cards}</div>`
     +`<div style="font-size:12px;color:#999;line-height:1.7;margin-top:10px">${en
-      ?"EPS and revenue come from Nasdaq's quarterly table. Nasdaq lists only three fiscal years side by side, so A compares the last four reported quarters with the four before them instead of a 3-year annual CAGR. A non-positive base cannot produce a growth rate. This is a rule check, not a buy list or a forecast."
-      :"EPS 與營收取自 Nasdaq 季報表。它只並列三個會計年度，算不出三年年度複合成長，所以 A 改用「近四季合計 vs 前四季合計」。基期為負或零無法算成長率。這是條件檢查，不是買進清單，也不預測未來。"}</div>`;
+      ?"Entries: days when N (within 15% of the 52-week high), L (250-day RS ≥ 80) and M (Nasdaq Composite above 50MA) all held with no exit signal; exits are a 6% drop from the 20-day high or 8MA crossing below 20MA. C, A and S have no daily history, so the latest values are used.<br>EPS and revenue come from Nasdaq's quarterly table. Nasdaq lists only three fiscal years side by side, so A compares the last four reported quarters with the four before them instead of a 3-year annual CAGR. A non-positive base cannot produce a growth rate. This is a rule check, not a buy list or a forecast."
+      :"入場紀錄：每日回推 N（距 52 週高點 15% 內）、L（250 日 RS ≥ 80）、M（納斯達克綜合指數站上 50MA）同時成立且未觸發出場條件的日子；出場為距 20 日高點回落 6% 或 8MA 跌破 20MA。C、A、S 沒有逐日歷史，沿用最新一期，僅供參考。<br>EPS 與營收取自 Nasdaq 季報表。它只並列三個會計年度，算不出三年年度複合成長，所以 A 改用「近四季合計 vs 前四季合計」。基期為負或零無法算成長率。這是條件檢查，不是買進清單，也不預測未來。"}</div>`;
   const root=$("#canslimResult");
   /* 走勢圖：桌機按「走勢」在該列下方展開；手機打開卡片時才畫。 */
   root.querySelectorAll("[data-cs-chart]").forEach(b=>b.onclick=()=>{
