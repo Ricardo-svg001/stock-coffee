@@ -15,7 +15,9 @@ def test_search_page_shows_public_coverage_link():
 
 
 def test_public_stock_page_contains_history_and_quarterly_eps():
-    assert "<h2>個股資訊</h2>" in APP
+    assert "<h2>基本面摘要</h2>" in APP
+    assert "<h2>目前趨勢與波動</h2>" in APP
+    assert "<h2>價格強弱</h2>" in APP
     assert "<h2>今年與去年季度 EPS</h2>" in APP
     assert 'class="cafe-bar" id="brandBar"' in APP
     assert 'class="app-tabs" aria-label="App 快捷列"' in APP
@@ -24,7 +26,7 @@ def test_public_stock_page_contains_history_and_quarterly_eps():
     assert "eps_quarters" in APP
     assert "for year in (current_year, current_year - 1)" in APP
     assert "for quarter in (1, 2, 3, 4)" in APP
-    assert "未登入也可查看" in APP
+    assert "已公布的實際季度 EPS" in APP
 
 
 def test_future_eps_forecast_is_public():
