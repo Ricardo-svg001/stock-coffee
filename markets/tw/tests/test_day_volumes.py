@@ -63,7 +63,7 @@ class DayVolumeCacheTests(unittest.TestCase):
             got = app._get_day_volumes(datetime(2026, 11, 3))
         self.assertEqual(got, {"2330": 1000, "6488": 2000})
         fm.assert_not_called()
-        self.assertEqual(self.read("20261103"), {"volumes": got, "otc": True})
+        self.assertEqual(self.read("20261103"), {"volumes": got, "otc": True, "opens": {}})
         # 第二次只讀檔
         with mock.patch.object(app, "_twse_day_volumes") as twse:
             self.assertEqual(app._get_day_volumes(datetime(2026, 11, 3)), got)
@@ -93,7 +93,8 @@ class DayVolumeCacheTests(unittest.TestCase):
     def test_read_only_series_in_lots_and_prefetch_uses_trading_days(self):
         app._save_cache("day_20261103.json", {"closes": {"2330": 1200}})
         app._save_cache("day_20261010.json", {"closes": None})
-        app._save_cache("dayvol_20261103.json", {"volumes": {"2330": 31234567}, "otc": True})
+        app._save_cache("dayvol_20261103.json", {"volumes": {"2330": 31234567}, "otc": True,
+                                                 "opens": {"2330": 1180.0}})
         with mock.patch.object(app, "_twse_day_volumes") as twse:
             series = app.get_volume_series("2330", ["2026-11-03", "2026-11-04"])
             self.assertEqual(app._prefetch_day_volumes(), 1)
@@ -141,3 +142,23 @@ class FinmindVolumeFallbackTests(unittest.TestCase):
     def test_canslim_chart_rows_include_volume(self):
         self.assertIn("canslimWireCharts(list)", app.PAGE)
         self.assertIn("data-cs-chart-box", app.PAGE)
+
+
+class DayOpenTests(unittest.TestCase):
+    def test_open_map_reads_twse_and_tpex_layouts(self):
+        twse = {"tables": [{"fields": ["證券代號", "證券名稱", "成交股數", "開盤價", "收盤價"],
+                            "data": [["2330", "台積電", "1,000", "1,180.00", "1,200.00"]]}]}
+        self.assertEqual(app._open_map_from_json(twse), {"2330": 1180.0})
+        tpex = {"aaData": [["6488", "環球晶", "500.00", "+5", "495.00"]]}
+        self.assertEqual(app._open_map_from_json(tpex), {"6488": 495.0})
+
+    def test_old_dayvol_without_opens_is_refetched_once(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(app, "CACHE_DIR", tmp), \
+                mock.patch.object(app.time, "sleep"):
+            app._save_cache("dayvol_20261103.json", {"volumes": {"2330": 1}, "otc": True})
+            with mock.patch.object(app, "_twse_day_volumes", return_value={"2330": 2}) as twse, \
+                    mock.patch.object(app, "_tpex_day_volumes", return_value={"6488": 3}):
+                app._get_day_volumes(datetime(2026, 11, 3))
+            twse.assert_called_once()
+            self.assertIn("opens", app._load_cache("dayvol_20261103.json", None))
+            self.assertEqual(app._get_day_volumes(datetime(2026, 11, 3), fetch=False), {"2330": 2, "6488": 3})

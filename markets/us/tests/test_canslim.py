@@ -141,9 +141,19 @@ class UsVolumeAndChartTests(unittest.TestCase):
         html = res.get_data(as_text=True)
         self.assertEqual(res.status_code, 200)
         self.assertIn("id='usStockChart'", html)
-        self.assertIn("function usInitChartHover", html)
-        self.assertIn("500000]", html.replace("&quot;", '"'))
-        self.assertIn(".us-chart-tip", html)
+        self.assertIn("function klineChart", html)
+        self.assertIn("500000,null]", html.replace("&quot;", '"'))   # [date, close, volume, open]
+        self.assertIn(".kline-tip", html)
+
+    def test_stock_page_kline_rows_carry_open(self):
+        app._save_cache("universe.json", [{"symbol": "ABC", "name": "Abc Inc", "sector": "Technology",
+                                           "mktcap": 100}])
+        app._save_cache("hist_ABC.json", [["2026-10-%02d" % d, 10 + d] for d in range(1, 29)])
+        app._save_cache("open_ABC.json", {"2026-10-28": 37.5})
+        with mock.patch("stock_outlook.get_outlook", return_value={}), \
+                mock.patch("stock_outlook.render_outlook", return_value=""):
+            html = app.app.test_client().get("/stock?code=ABC").get_data(as_text=True)
+        self.assertIn('["2026-10-28",38.0,null,37.5]', html.replace("&quot;", '"'))
 
 
 class UsCanslimPageTests(unittest.TestCase):

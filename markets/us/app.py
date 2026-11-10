@@ -3758,7 +3758,7 @@ def _ttm_eps_growth(points):
     return round(ttm, 2), round(prev, 2), _yoy(ttm, prev)
 
 
-US_VOLUME_SESSIONS = 140
+US_VOLUME_SESSIONS = 260   # 個股頁 K 棒最長顯示一年
 
 
 def us_volume_history(symbol, max_age_hours=24, fetch=True):
@@ -3772,7 +3772,7 @@ def us_volume_history(symbol, max_age_hours=24, fetch=True):
     cached = _load_cache(key, max_age_hours if fetch else None)
     if cached is not None or not fetch:
         return cached or {}
-    out = {}
+    out, opens = {}, {}
     try:
         to = _utcnow()
         frm = to - timedelta(days=int(US_VOLUME_SESSIONS * 1.5))
@@ -3788,11 +3788,18 @@ def us_volume_history(symbol, max_age_hours=24, fetch=True):
             except ValueError:
                 continue
             out["%s-%s-%s" % (yy, mm, dd)] = int(v)
+            o = _num(r.get("open"))
+            if o:
+                opens["%s-%s-%s" % (yy, mm, dd)] = round(float(o), 4)
     except Exception:
         out = {}
     if out:
         out = {k: out[k] for k in sorted(out)[-US_VOLUME_SESSIONS:]}
         _save_cache(key, out)
+        # 同一張 Nasdaq 歷史表的開盤價，給個股頁 K 棒用（只讀檔）。
+        if opens:
+            _save_cache("open_%s.json" % symbol.upper(),
+                        {k: opens[k] for k in sorted(opens)[-US_VOLUME_SESSIONS:]})
         return out
     return _load_cache(key, None) or {}
 
@@ -15016,6 +15023,16 @@ def api_breadth():
     )
 
 
+def _kline_assets():
+    """台美股共用的 K 棒圖（repo 根目錄 kline_chart.py）。"""
+    import sys as _sys
+    root = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+    if root not in _sys.path:
+        _sys.path.insert(0, root)
+    from kline_chart import KLINE_CSS, KLINE_JS
+    return KLINE_CSS, KLINE_JS
+
+
 @app.route("/stock")
 def stock_page():
     """US top-300 stock detail. Public history is visible to everyone; forecasts stay private."""
@@ -15219,11 +15236,13 @@ renderEps();
         quarterly_html, html_escape(symbol, quote=True))
     # 近半年收盤走勢與成交量（只讀 hist_／vol_ 快取，不連網）
     vol = us_volume_history(symbol, fetch=False)
-    chart_rows = [[str(row[0])[:10], round(float(row[1]), 2), vol.get(str(row[0])[:10])]
-                  for row in hist[-130:] if len(row) > 1 and num(row[1]) is not None]
+    opens = _load_cache("open_%s.json" % symbol, None) or {}
+    chart_rows = [[str(row[0])[:10], round(float(row[1]), 2), vol.get(str(row[0])[:10]),
+                   opens.get(str(row[0])[:10])]
+                  for row in hist[-250:] if len(row) > 1 and num(row[1]) is not None]
     chart_html = ""
     if len(chart_rows) > 1:
-        chart_html = ("<section class='panel stock-chart'><h2>近半年收盤走勢與成交量</h2>"
+        chart_html = ("<section class='panel stock-chart'><h2>股價 K 棒與成交量</h2>"
                       "<div class='us-chart' id='usStockChart' data-rows='%s'></div></section>"
                       % html_escape(json.dumps(chart_rows, separators=(",", ":")), quote=True))
     html = html.replace("__STOCK_OUTLOOK__", outlook_html, 1)
@@ -15231,16 +15250,17 @@ renderEps();
     if chart_html:
         html = html.replace(
             "</body></html>",
-            "<script>" + US_PRICE_CHART_JS
+            "<script>" + _kline_assets()[1]
             + "(function(){var box=document.getElementById('usStockChart');if(!box)return;"
-              "try{usDrawChart(box,JSON.parse(box.dataset.rows||'[]'));}catch(e){}})();"
+              "try{klineChart(box,JSON.parse(box.dataset.rows||'[]'),{up:'#CB4B3A',down:'#4A7C64',"
+              "fmtVol:function(v){return Math.round(v/1e4).toLocaleString()+' 萬股';}});}catch(e){}})();"
             + "</script></body></html>", 1)
     html = _active_etf_module().add_cafe_navigation(html, "美股", _public_base_path())
     # The shared helper also injects a green top bar. This page already has the
     # milk café bar used by the main app, so keep only the drawer.
     html = re.sub(r'<header class="cafe-topbar">.*?</header>', "", html, count=1, flags=re.S)
     if chart_html:
-        html = html.replace("</style>", US_PRICE_CHART_CSS + "</style>", 1)
+        html = html.replace("</style>", _kline_assets()[0] + "</style>", 1)
     html = html.replace(
         "</style>",
         ".cafe-drawer{z-index:120}.cafe-overlay{z-index:110}" + STOCK_PAGE_DESKTOP_CSS + "</style>",
