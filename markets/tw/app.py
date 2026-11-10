@@ -2683,7 +2683,10 @@ def _get_day_closes(dt):
 # ⚠️ 與 ``_get_day_closes`` 相同：休市（來源正常回答但沒資料）要快取 null，
 #    抓取失敗絕不能快取；上櫃缺資料的那天只暫存，下次預抓再補。
 
-DAY_VOLUME_SESSIONS = 130          # 個股頁走勢圖顯示近半年
+DAY_VOLUME_SESSIONS = 250          # 個股頁 K 棒最長顯示近一年
+# 同一次下載的「開盤價」順手存進 dayvol 檔（"opens"）；舊檔沒有這欄時預抓會重抓一次。
+# 只在預抓的單一執行緒裡用，抓每一天之前清空。
+_DAY_OPENS_SCRATCH = {}
 DAY_VOLUME_RETRY_HOURS = 6         # 上櫃缺漏的檔多久後重試
 
 
@@ -2730,6 +2733,44 @@ def _volume_map_from_json(j):
     return out
 
 
+def _open_map_from_json(j):
+    """從證交所／櫃買中心的 JSON 找出「代號 → 開盤價」（給個股頁 K 棒用）。"""
+    out = {}
+
+    def ingest(fields, rows):
+        fields = [str(f) for f in (fields or [])]
+        ic = next((i for i, f in enumerate(fields) if "代號" in f), None)
+        io = next((i for i, f in enumerate(fields) if f.strip() in ("開盤價", "開盤")), None)
+        if ic is None or io is None:
+            return False
+        for row in rows or []:
+            try:
+                code = str(row[ic]).strip()
+                raw = str(row[io]).replace(",", "").strip()
+            except (IndexError, TypeError):
+                continue
+            if not _is_equity_code(code) or not raw:
+                continue
+            try:
+                px = float(raw)
+            except ValueError:
+                continue
+            if px > 0:
+                out[code] = px
+        return True
+
+    if not isinstance(j, dict):
+        return out
+    for tbl in j.get("tables") or []:
+        if isinstance(tbl, dict) and ingest(tbl.get("fields"), tbl.get("data")) and out:
+            return out
+    if j.get("fields") and ingest(j.get("fields"), j.get("data")) and out:
+        return out
+    if j.get("aaData"):
+        ingest(["代號", "名稱", "收盤", "漲跌", "開盤"], j.get("aaData"))
+    return out
+
+
 def _twse_day_volumes(date_str):
     """上市當日成交股數；休市回 None，連線失敗拋例外。"""
     url = ("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
@@ -2737,7 +2778,10 @@ def _twse_day_volumes(date_str):
     j = requests.get(url, headers=HEADERS, timeout=30).json()
     if j.get("stat") != "OK":
         return None
-    return _volume_map_from_json(j) or None
+    vols = _volume_map_from_json(j) or None
+    if vols is not None:
+        _DAY_OPENS_SCRATCH.update(_open_map_from_json(j))
+    return vols
 
 
 def _tpex_day_volumes(dt):
@@ -2751,12 +2795,14 @@ def _tpex_day_volumes(dt):
     )
     for url in urls:
         try:
-            got = _volume_map_from_json(
-                requests.get(url, headers=HEADERS, timeout=30).json())
+            j = requests.get(url, headers=HEADERS, timeout=30).json()
+            got = _volume_map_from_json(j)
         except Exception:
             continue
         got = _tpex_keep_otc_closes(got)      # 只排除已知的上市代號
         if got:
+            opens = _open_map_from_json(j)
+            _DAY_OPENS_SCRATCH.update({c: v for c, v in opens.items() if c in got})
             return got
     return {}
 
@@ -2776,6 +2822,11 @@ def _finmind_day_volumes(date_iso):
                 out[code] = int(float(row["Trading_Volume"]))
             except (TypeError, ValueError):
                 continue
+            try:
+                if float(row.get("open") or 0) > 0:
+                    _DAY_OPENS_SCRATCH.setdefault(code, float(row["open"]))
+            except (TypeError, ValueError):
+                pass
     return out
 
 
@@ -2791,10 +2842,12 @@ def _get_day_volumes(dt, fetch=True):
             return None                      # 已確認休市
         stale_partial = (not cached.get("otc")) and fetch and \
             _load_cache(name, DAY_VOLUME_RETRY_HOURS) is None
-        if not stale_partial:
+        no_opens = fetch and "opens" not in cached     # 舊檔：補抓一次開盤價
+        if not stale_partial and not no_opens:
             return cached.get("volumes") or {}
     if not fetch:
         return {}
+    _DAY_OPENS_SCRATCH.clear()
     listed, answered = None, False
     try:
         listed = _twse_day_volumes(dt.strftime("%Y%m%d"))
@@ -2824,7 +2877,10 @@ def _get_day_volumes(dt, fetch=True):
             _save_cache(name, {"volumes": None})          # 證交所說當天沒開盤
             return None
         if volumes:
-            _save_cache(name, {"volumes": volumes, "otc": bool(otc)})
+            _save_cache(name, {"volumes": volumes, "otc": bool(otc),
+                               "opens": dict(_DAY_OPENS_SCRATCH)})
+    if not volumes and cached and cached.get("volumes"):
+        return cached["volumes"]          # 為補開盤價重抓失敗：沿用舊檔的成交量
     return volumes
 
 
@@ -2876,6 +2932,26 @@ def get_volume_bulk(codes, dates):
             elif backup.get(key) is not None:
                 one[key] = int(backup[key])
         out[code] = one
+    return out
+
+
+def get_open_series(code, dates):
+    """只讀檔：``{date_iso: 原始開盤價}``。dayvol 檔沒有時退回 FinMind 長期下載存的 long_open。"""
+    code = str(code)
+    backup = _load_cache("long_open_%s.json" % code, None) or {}
+    out = {}
+    for d in dates:
+        key = str(d)[:10]
+        try:
+            dt = datetime.strptime(key, "%Y-%m-%d")
+        except ValueError:
+            continue
+        cached = _load_cache("dayvol_%s.json" % dt.strftime("%Y%m%d"), None) or {}
+        v = (cached.get("opens") or {}).get(code)
+        if v is None:
+            v = backup.get(key)
+        if v is not None:
+            out[key] = float(v)
     return out
 
 
@@ -3125,7 +3201,7 @@ def _finmind_stock_long_close(code):
     payload = r.json()
     if payload.get("status") not in (None, 200):
         raise RuntimeError("FinMind: %s" % payload.get("msg", "request failed"))
-    d, lots = {}, {}
+    d, lots, opens = {}, {}, {}
     for row in payload.get("data", []):
         try:
             d[row["date"]] = float(row["close"])
@@ -3135,9 +3211,16 @@ def _finmind_stock_long_close(code):
             lots[row["date"]] = round(float(row["Trading_Volume"]) / 1000)
         except (ValueError, TypeError, KeyError):
             pass
-    # 同一次下載順便留成交張數，個股頁走勢圖在 dayvol_*.json 缺漏時用它補。
+        try:
+            if float(row["open"]) > 0:
+                opens[row["date"]] = float(row["open"])
+        except (ValueError, TypeError, KeyError):
+            pass
+    # 同一次下載順便留成交張數與開盤價，個股頁在 dayvol_*.json 缺漏時用它補。
     if lots:
         _save_cache("long_vol_%s.json" % code, {k: lots[k] for k in sorted(lots)[-400:]})
+    if opens:
+        _save_cache("long_open_%s.json" % code, {k: opens[k] for k in sorted(opens)[-400:]})
     return pd.Series(d).sort_index()
 
 
@@ -6223,11 +6306,17 @@ def get_stock_detail(code):
     eps = _load_cache("eps_v3.json", None) or {}
     industry = next((r for r in (get_industry_analysis().get("industries") or [])
                      if r["name"] == meta["industry"]), None)
-    chart = [[d.strftime("%Y-%m-%d"), round(float(v), 2)] for d, v in s.tail(130).items()]
-    # 第三欄：當日成交張數（只讀 dayvol_*.json；尚未預抓的日期為 None）
-    lots = get_volume_series(requested_code, [row[0] for row in chart])
+    chart = [[d.strftime("%Y-%m-%d"), round(float(v), 2)] for d, v in s.tail(250).items()]
+    # 第三欄：當日成交張數；第四欄：開盤價（只讀檔；尚未預抓的日期為 None）。
+    # 收盤是還原價，開盤用同一天的「還原收盤÷原始收盤」換算，K 棒才不會在除權息日跳格。
+    chart_dates = [row[0] for row in chart]
+    lots = get_volume_series(requested_code, chart_dates)
+    opens = get_open_series(requested_code, chart_dates)
+    raw_close = values.get(requested_code) or {}
     for row in chart:
         row.append(lots.get(row[0]))
+        o, rc = opens.get(row[0]), raw_close.get(pd.Timestamp(row[0]))
+        row.append(round(o * row[1] / rc, 2) if o and rc else (o if o and not rc else None))
     from stock_outlook import get_outlook, render_outlook
     outlook = get_outlook("tw", requested_code, stocks=stocks)
     return {"outlook_html": render_outlook(outlook, "tw"),
@@ -12044,13 +12133,14 @@ async function loadStockDetail(){
     box.innerHTML=`<div class="card"><div class="stock-hero"><div><h2>${d.code} ${stockName(d)}</h2><small>${t('stock.rank','市值排名')} ${d.rank} · ${industryName(d.industry)} · ${t('stock.asof','資料截至')} ${d.as_of}</small></div><div class="stock-price">${d.close}<small style="display:block">${t('stock.close','收盤價')}</small></div></div></div>
       ${d.outlook_html||''}
       <div class="card stock-strength-card"><h2>${t('stock.strength','價格強弱')}</h2><div class="stock-metrics">${['20','60','120','250'].map(metric).join('')}</div></div>
-      <div class="card stock-chart"><h2>${t('stock.chart','近半年收盤走勢與成交量')}</h2>${stockChart(d.chart)}</div>
+      <div class="card stock-chart"><h2>${LANG==='en'?'Price (candles) and volume':'股價 K 棒與成交量'}</h2><div class="kline-box"></div></div>
       <div class="card stock-trend-card"><h2>${t('stock.trendVol','目前趨勢與波動')}</h2><div class="stock-facts"><div><span>${t('stock.align','均線排列')}</span><b>${alignName(d.trend)}</b></div><div><span>${t('stock.vol','近半年年化波動率')}</span><b>${d.volatility==null?'—':d.volatility+'%'}</b></div>${Object.entries(d.mas||{}).map(([p,v])=>`<div><span>${p}MA</span><b>${v}</b></div>`).join('')}</div></div>
       <div class="card stock-industry-card"><h2>${t('stock.sectorPos','所屬產業位置')}</h2><div class="stock-facts"><div><span>${t('stock.industry','產業')}</span><b>${industryName(d.industry)}</b></div><div><span>${t('stock.ind20','產業 20 日中位')}</span><b>${stockPct(ind.median20)}</b></div><div><span>${t('stock.ind60','產業 60 日中位')}</span><b>${stockPct(ind.median60)}</b></div><div><span>${t('stock.above60','站上季線比例')}</span><b>${ind.above60_pct==null?'—':ind.above60_pct+'%'}</b></div></div></div>
       <div class="card stock-fundamentals-card"><h2>${t('stock.fund','基本面摘要')}</h2><div class="stock-facts"><div><span>${t('stock.per','本益比')}</span><b>${f.per??'—'}</b></div><div><span>${t('stock.yield','殖利率')}</span><b>${f.yield==null?'—':f.yield+'%'}</b></div><div><span>${t('stock.revM','月營收年增')}</span><b>${stockPct(f.revenue_m)}</b></div><div><span>${t('stock.revAcc','累計營收年增')}</span><b>${stockPct(f.revenue_acc)}</b></div><div><span>${f.eps_label||'最近半年'} ${t('stock.epsYoY','EPS 年增')}</span><b>${stockPct(f.eps_half)}</b></div></div></div>
       <div class="card stock-eps-forecast-card" data-eps-code="${d.code}" data-eps-price="${d.close}"><h2>市場 EPS 預估</h2><div class="tw-eps-private-status status">登入後可查看未來 EPS 預估。</div></div>
       <div class="card stock-peers-card"><h2>${t('stock.peers','同產業 60 日比較')}</h2>${(d.peers||[]).map(p=>`<a class="stock-peer" href="/stock?code=${p.code}"><span><b>${p.code}</b> ${stockName(p)}</span><span>${stockPct(p.ret60)}</span></a>`).join('')||'<div class="status">'+t('stock.noPeers','同產業樣本不足')+'</div>'}</div>`;
-    initStockChartHover(box.querySelector('.stock-detail-price-chart'), d.chart);
+    klineChart(box.querySelector('.kline-box'), d.chart, {en:LANG==='en', up:'#CB4B3A', down:'#4A7C64',
+      fmtVol:v=>LANG==='en'?Number(v).toLocaleString()+' lots':Number(v).toLocaleString()+' 張'});
     loadPrivateTwEpsForecast(d.code, d.close);
   }catch(e){st.textContent=e.message||t('stock.fail','個股資料讀取失敗');}
 }
@@ -14260,6 +14350,20 @@ def _without_adsense(html):
         "    document.head.appendChild(s);\n"
     )
     return html.replace(loader, "", 1)
+
+
+# 個股頁 K 棒（台美股共用 kline_chart.py）：樣式併進主樣式表，函式放在 loadStockDetail 前。
+def _with_kline(page):
+    import sys as _sys
+    _root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    if _root not in _sys.path:
+        _sys.path.insert(0, _root)
+    from kline_chart import KLINE_CSS, KLINE_JS
+    page = page.replace("</style>", KLINE_CSS + "</style>", 1)
+    return page.replace("async function loadStockDetail(){", KLINE_JS + "\nasync function loadStockDetail(){", 1)
+
+
+PAGE = _with_kline(PAGE)
 
 
 def _only_page(html, keep):
