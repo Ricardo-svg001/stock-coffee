@@ -187,3 +187,26 @@ class UsLayoutLinkTests(unittest.TestCase):
         self.assertIn('<a class="ind-stock" href="/stock?code=${encodeURIComponent(stock.symbol)}">', app.PAGE)
         self.assertIn("pages.has(String(r.symbol).toUpperCase())", app.PAGE)
         self.assertIn(".res-wide td:has(a[href*=\"stock\"])", app.PAGE)
+
+
+class UsCanslimSignalTests(unittest.TestCase):
+    def test_signals_use_daily_rs_and_market_filter(self):
+        rules = dict(app.US_CANSLIM_RULES, n_window=5, l_days=3, l_rs_min=60, m_ma=3,
+                     exit_trail_days=5, exit_fast_ma=2, exit_slow_ma=3)
+        dates = ["2026-01-%02d" % (i + 1) for i in range(14)]
+        strong = [10, 10, 10, 11, 12, 13, 14, 12.5, 12, 12, 13, 14, 15, 16]
+        weak = [20 - i * 0.2 for i in range(14)]
+        hist = {"AAA": list(zip(dates, strong)), "BBB": list(zip(dates, weak)),
+                "CCC": list(zip(dates, [15] * 14))}
+        up_index = {d: 100 + i for i, d in enumerate(dates)}
+        out = app._us_canslim_signals(["AAA", "BBB"], hist, up_index, rules)
+        self.assertTrue(out["AAA"])
+        self.assertIsNone(out["AAA"][0]["exit"])
+        self.assertEqual(out["BBB"], [])                       # RS 低，不會入場
+        down_index = {d: 100 - i for i, d in enumerate(dates)}
+        self.assertEqual(app._us_canslim_signals(["AAA"], hist, down_index, rules)["AAA"], [])
+
+    def test_page_renders_entry_history(self):
+        self.assertIn("function canslimSignals", app.PAGE)
+        self.assertIn("${canslimExit(s)}${canslimSignals(s)}", app.PAGE)
+        self.assertIn("入場紀錄（最近三次）", app.PAGE)

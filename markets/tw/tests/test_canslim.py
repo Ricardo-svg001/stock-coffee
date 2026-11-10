@@ -204,3 +204,41 @@ class TwLayoutLinkTests(unittest.TestCase):
         self.assertIn('<summary><span class="sc-l"><a href="/stock?code=${encodeURIComponent(s.code)}">', app.PAGE)
         self.assertIn("left:12px; right:12px; width:auto;", app.PAGE)
         self.assertIn(".scard-body .kv > :first-child { flex:0 1 auto; min-width:min(4.6em,48%); }", app.PAGE)
+
+
+class CanslimSignalTests(unittest.TestCase):
+    RULES = dict(app.CANSLIM_RULES, n_window=5, l_days=3, m_ma=3,
+                 exit_trail_days=5, exit_fast_ma=2, exit_slow_ma=3)
+
+    def test_entry_exit_pairs_and_open_position(self):
+        # 上漲進場 → 回落 >6% 出場 → 再上漲進場且仍持有
+        closes = [10, 10, 10, 11, 12, 13, 14, 12.5, 12, 12, 13, 14, 15, 16]
+        dates = ["2026-01-%02d" % (i + 1) for i in range(len(closes))]
+        flags = [True] * len(closes)
+        trades = app._canslim_trade_signals(dates, closes, flags, flags, self.RULES)
+        self.assertEqual(len(trades), 2)
+        latest, first = trades
+        self.assertIsNone(latest["exit"])                      # 持有中
+        self.assertGreater(latest["entry"], first["exit"])
+        self.assertEqual(first["exit_reason"], "trail")
+        self.assertEqual(first["exit"], "2026-01-08")
+        self.assertLess(first["ret"], 0 + 100)
+
+    def test_market_or_l_failing_blocks_entry_and_keep_three(self):
+        closes = [10, 10, 10, 11, 12, 13, 14]
+        dates = ["2026-01-%02d" % (i + 1) for i in range(len(closes))]
+        ok = [True] * len(closes)
+        self.assertEqual(app._canslim_trade_signals(dates, closes, ok, [False] * 7, self.RULES), [])
+        self.assertEqual(app._canslim_trade_signals(dates, closes, [False] * 7, ok, self.RULES), [])
+        # 反覆進出場超過三次只留最近三次（新到舊）
+        wave = [10, 10, 10] + [11, 12, 13, 11.5, 11, 11] * 5
+        d = ["d%03d" % i for i in range(len(wave))]
+        f = [True] * len(wave)
+        trades = app._canslim_trade_signals(d, wave, f, f, self.RULES)
+        self.assertEqual(len(trades), 3)
+        self.assertEqual(trades, sorted(trades, key=lambda t: t["entry"], reverse=True))
+
+    def test_page_renders_entry_history(self):
+        self.assertIn("function canslimSignals", app.PAGE)
+        self.assertIn("${canslimExit(s)}${canslimSignals(s)}", app.PAGE)
+        self.assertIn("入場紀錄（最近三次）", app.PAGE)
