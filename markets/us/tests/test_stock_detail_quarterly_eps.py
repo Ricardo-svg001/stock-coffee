@@ -19,7 +19,8 @@ def test_public_stock_page_contains_history_and_quarterly_eps():
     assert "<h2>今年與去年季度 EPS</h2>" in APP
     assert 'class="cafe-bar" id="brandBar"' in APP
     assert 'class="app-tabs" aria-label="App 快捷列"' in APP
-    assert 'id="cafeMenuButton"' in APP
+    assert 'id="cafeMenuButton"' not in APP
+    assert '<a class="cafe-articles cafe-menu-page" href="/menu">菜單</a>' in APP
     assert "eps_quarters" in APP
     assert "for year in (current_year, current_year - 1)" in APP
     assert "for quarter in (1, 2, 3, 4)" in APP
