@@ -37,7 +37,7 @@ class DesktopCafeChromeTests(unittest.TestCase):
         for source in (TW, US):
             self.assertIn(".market-now-badge{background:#24362C;color:#F7F1E6}", source)
             self.assertIn("#home .hs-meta{display:block;margin:8px 0 0;font:500 13px/1.55 var(--font-body);color:var(--mocha)}", source)
-        self.assertIn("#topArticlesLink{height:46px;padding:0 17px;border-radius:var(--radius-full);font-size:14px", US)
+        self.assertIn("#topArticlesLink,#topMenuLink{height:46px;padding:0 17px;border-radius:var(--radius-full);font-size:14px", US)
 
     def test_pullback_conditions_span_the_desktop_workspace(self):
         self.assertIn("#p3>.pullback-screen-grid{grid-column:1/-1;width:100%;max-width:none", US)
@@ -98,7 +98,7 @@ class DesktopCafeChromeTests(unittest.TestCase):
 
     def test_us_stock_page_brand_bar_matches_the_main_site(self):
         self.assertIn(".cafe-bar .cafe-brand{color:var(--espresso)", US)
-        self.assertIn("點左上角看全部功能</small></a>", US)
+        self.assertIn("全部功能都在「菜單」</small></a>", US)
         self.assertIn('" + STOCK_PAGE_DESKTOP_CSS + "</style>"', US)
         self.assertIn("@media(min-width:1024px){body{zoom:1.2}}", US)
 
@@ -117,3 +117,18 @@ class DesktopCafeChromeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MenuPageTests(unittest.TestCase):
+    def test_menu_is_a_page_without_hamburger(self):
+        for source in (TW, US):
+            self.assertNotIn('<button id="menuBtn"', source)
+            self.assertIn('<div class="page" id="pmenu">__MENU_PAGE_NAV__</div>', source)
+            self.assertIn('"menu": {\n        "page": "pmenu"', source)
+            self.assertIn('id="appMoreBtn" data-tab="more" href="/menu"', source)
+            self.assertIn("#pmenu #sidebar{display:grid!important", source)
+            self.assertIn("if start", source)
+        for m in ("markets/tw", "markets/us"):
+            helper = (ROOT / m / "active_etf.py").read_text(encoding="utf-8")
+            self.assertNotIn("cafe-menu-button\" id=", helper)
+            self.assertIn('href="__BASE__/menu"', helper)

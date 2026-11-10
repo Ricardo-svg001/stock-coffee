@@ -29,10 +29,11 @@ class BrandBarAndDesktopZoomTests(unittest.TestCase):
         self.assertGreaterEqual(start, 0)
         self.assertGreater(end, start)
         block = self.html[start:end]
-        self.assertIn('id="menuBtn"', block)
+        # 菜單改為獨立頁：品牌列不再有漢堡按鈕，改由 topBtns 裡的「菜單」連到 /menu。
+        self.assertNotIn('id="menuBtn"', block)
         self.assertIn('id="topBrand"', block)
         self.assertIn('id="topBtns"', block)
-        self.assertLess(block.find('id="menuBtn"'), block.find('id="topBrand"'))
+        self.assertIn('<a id="topMenuLink" href="/menu"', block)
         self.assertLess(block.find('id="topBrand"'), block.find('id="topBtns"'))
 
     def test_mobile_brand_bar_is_independent_fixed_block(self):

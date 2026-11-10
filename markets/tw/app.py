@@ -8312,13 +8312,13 @@ try {
   /* 右上角按鈕列：市場切換 ＋ 語言。flex 排，兩顆鈕寬度變動不會互相蓋到 */
   #topBtns { position:fixed; top:16px; right:16px; z-index:100;
              display:flex; gap:8px; align-items:center; }
-  #topArticlesLink { height:46px; padding:0 17px; border-radius:var(--radius-full);
+  #topArticlesLink,#topMenuLink { height:46px; padding:0 17px; border-radius:var(--radius-full);
              display:inline-flex; align-items:center; justify-content:center;
              background:var(--foam); border:1.5px solid var(--grounds);
              color:var(--caramel-2); text-decoration:none; white-space:nowrap;
              box-shadow:0 6px 16px -6px rgba(51,36,26,.35);
              font-family:var(--font-head); font-size:14px; font-weight:800; }
-  #topArticlesLink:hover { background:var(--caramel); color:#fff; border-color:var(--caramel); }
+  #topArticlesLink:hover,#topMenuLink:hover { background:var(--caramel); color:#fff; border-color:var(--caramel); }
   #topBtns #langBtn, #topBtns #mktBtn { position:static; top:auto; right:auto; }
   #themeBtn{height:46px;padding:0 14px;border-radius:var(--radius-full);background:var(--foam);border:1.5px solid var(--grounds);cursor:pointer;box-shadow:0 6px 16px -6px rgba(51,36,26,.35);font-size:14px;font-weight:700;color:var(--caramel-2);white-space:nowrap}
   #themePicker{position:fixed;z-index:130;top:70px;right:16px;width:238px;padding:12px;background:var(--foam);border:1.5px solid var(--grounds);border-radius:var(--radius-container);box-shadow:var(--shadow);display:none}
@@ -9010,6 +9010,42 @@ try {
   .member-status-copy small{overflow:hidden;color:var(--mocha);font:400 10.5px/1.35 var(--font-body);text-overflow:ellipsis;white-space:nowrap}
   .member-status[data-signed="1"]{background:#EDF2E9;border-color:rgba(61,90,69,.22)}
   #menuCloseBtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--milk);color:var(--espresso);font-size:20px;cursor:pointer}
+  /* 2026-11 菜單改為獨立頁（/menu）：拿掉漢堡按鈕與抽屜，桌機與手機都用同一頁。 */
+  #menuBtn,#overlay{display:none!important}
+  #sidebar{display:none!important}
+  #pmenu #sidebar{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-content:start;
+    position:static!important;inset:auto!important;width:auto!important;height:auto!important;max-width:1180px;margin:0 auto;
+    padding:0 0 12px!important;overflow:visible!important;background:transparent!important;border:0!important;
+    border-radius:0!important;box-shadow:none!important;transform:none!important;z-index:auto!important}
+  #pmenu .menu-head{grid-column:1/-1;display:block;margin:0 0 4px;padding:18px 20px;background:var(--foam);
+    border:1px solid var(--grounds);border-radius:var(--radius-page)}
+  #pmenu #sidebar .sbTitle{position:static;font:800 26px var(--font-brand)}
+  #pmenu .menu-head p{font-size:13px}
+  #pmenu #menuCloseBtn{display:none}
+  #pmenu .member-status{max-width:420px}
+  #pmenu .nav-section{grid-column:1/-1;padding:14px 4px 0}
+  #pmenu .nav-more{display:contents}
+  #pmenu .nav-more-body{display:contents!important}
+  #pmenu .nav-more-toggle{grid-column:1/-1;pointer-events:none;padding:14px 4px 0;color:var(--mocha);
+    font:800 11px var(--font-body);letter-spacing:.14em}
+  #pmenu .nav-more-toggle::after{content:none}
+  #pmenu .navitem{width:auto;min-height:64px;margin:0;padding:14px 14px;border:1px solid var(--grounds);
+    border-radius:var(--radius-container);background:var(--foam);color:var(--espresso)}
+  #pmenu .navitem:hover{background:#F4EAD8;border-color:var(--caramel)}
+  #pmenu .navitem.active{background:var(--foam);color:var(--espresso)}
+  #pmenu .navitem.active small{color:var(--mocha);opacity:1}
+  #pmenu .navitem small{white-space:normal}
+  #pmenu .navitem.nav-lang{margin:0}
+  #pmenu .nav-home-row{min-width:0}
+  #pmenu .nav-home-row>.navitem b,#pmenu .nav-home-row>.navitem small{white-space:normal}
+  #topMenuLink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+  @media(max-width:760px){
+    #topMenuLink{display:none!important}
+    #pmenu #sidebar{grid-template-columns:1fr;gap:8px}
+    #pmenu .menu-head{padding:14px 15px}
+    #pmenu #sidebar .sbTitle{font-size:22px}
+    #pmenu .navitem{min-height:0;padding:12px 12px}
+  }
   .nav-section{padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
   .nav-more{margin:4px 0 0;padding:0;border:0;background:transparent}
   .nav-more>summary{list-style:none;cursor:pointer;padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
@@ -9267,7 +9303,7 @@ try {
     #topBrand small{display:none!important}
     #topBtns{position:static;top:auto;right:auto;z-index:auto;order:2;gap:6px}
     #topBtns #themeBtn,#topBtns #langBtn{display:none}
-    #topArticlesLink{height:40px;padding:0 12px;box-shadow:none;font-size:13px}
+    #topArticlesLink,#topMenuLink{height:40px;padding:0 12px;box-shadow:none;font-size:13px}
     #mktBtn{
       width:40px;min-width:40px;height:40px;padding:0;justify-content:center;box-shadow:none;
       background:transparent;border-color:var(--grounds)
@@ -9471,10 +9507,9 @@ try {
 </div>
 
 <header id="appTopbar">
-<button id="menuBtn" aria-label="選單"><span></span><span></span><span></span></button>
 <div id="topBrand" aria-label="台股咖啡館">
   <b data-i18n="brand.name">台股咖啡館</b>
-  <small><span class="q-zh">點左上角看全部功能</span><span class="q-en" style="display:none">Open the menu for all tools</span></small>
+  <small><span class="q-zh">全部功能都在「菜單」</span><span class="q-en" style="display:none">Every tool is on the Menu page</span></small>
 </div>
 <div id="desktopStockSearch" role="search">
   <input id="desktopStockSearchInput" type="search" autocomplete="off" inputmode="search" aria-label="搜尋股票代號或公司名稱" placeholder="搜尋 2330、台積電…">
@@ -9482,6 +9517,7 @@ try {
   <div id="desktopStockSearchResults" aria-live="polite"></div>
 </div>
 <div id="topBtns">
+  <a id="topMenuLink" href="/menu" aria-label="本日菜單"><span class="q-zh">菜單</span><span class="q-en" style="display:none">Menu</span></a>
   <a id="topArticlesLink" href="/articles" aria-label="投資教學文章">
     <span class="q-zh">投資教學</span><span class="q-en" style="display:none">Articles</span>
   </a>
@@ -10308,6 +10344,8 @@ try {
 </div>
 
 
+<div class="page" id="pmenu">__MENU_PAGE_NAV__</div>
+
 <div class="page" id="psearch">
   <div class="pgintro">
     <h1><span class="q-zh">股票查詢</span><span class="q-en" style="display:none">Stock Search</span></h1>
@@ -10336,7 +10374,7 @@ try {
   <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">今天</span></a>
   <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.tab.picks">選股</span></a>
   <a class="app-tab" data-tab="search" href="/search"><i>🔎</i><span class="q-zh">查詢</span><span class="q-en" style="display:none">Search</span></a>
-  <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
+  <a class="app-tab" id="appMoreBtn" data-tab="more" href="/menu"><i>📋</i><span data-i18n="nav.more">更多</span></a>
 </nav>
 
 <script>
@@ -11068,13 +11106,9 @@ showInstallEntry();
 
 /* ---- 側邊選單 ---- */
 const sidebar = $('#sidebar'), overlay = $('#overlay');
-$('#menuBtn').onclick = () => { sidebar.classList.toggle('open'); overlay.classList.toggle('show'); };
 overlay.onclick = () => { sidebar.classList.remove('open'); overlay.classList.remove('show'); };
 if ($('#menuCloseBtn')) $('#menuCloseBtn').onclick = () => {
   sidebar.classList.remove('open'); overlay.classList.remove('show');
-};
-if ($('#appMoreBtn')) $('#appMoreBtn').onclick = () => {
-  sidebar.classList.add('open'); overlay.classList.add('show');
 };
 /* 桌面側欄「更多」：不用原生 details，直接切換 class，避免桌面瀏覽器事件衝突。 */
 document.querySelectorAll('#sidebar .nav-more-toggle').forEach(btn => {
@@ -11088,7 +11122,7 @@ document.querySelectorAll('#sidebar .nav-more-toggle').forEach(btn => {
    避免所有網址內文重複、被搜尋引擎判定為同一頁）。選單是真實連結，直接導覽。 */
 const PAGE_PATH = { home:'/', p1:'/screener', p3:'/pullback', pstructure:'/breakout-structure', p11:'/consolidation',
                     pmac:'/macro', pind:'/industries', pstock:'/stock', psearch:'/search', p7:'/twr', p8:'/risk', pm:'/member',
-                    p5:'/pro', p9:'/pro/rs', pbeat:'/outperform', pcanslim:'/canslim', p6:'/about' };
+                    p5:'/pro', p9:'/pro/rs', pbeat:'/outperform', pcanslim:'/canslim', p6:'/about', pmenu:'/menu' };
 
 /* 載入後啟動該頁需要的資料（頁面本身已由伺服器標成 show） */
 function goPage(pageId){
@@ -14040,6 +14074,11 @@ def _us_link_html():
 # 前端載入後自動切到對應分頁。選單點擊則用 History API 換網址、不重新載入。
 # key = 網址路徑；page = 前端分頁 id；index=False 表示內容太薄、不送去收錄。
 PAGE_ROUTES = {
+    "menu": {
+        "page": "pmenu", "index": False,
+        "zh": ("本日菜單｜台股咖啡館全部功能", "台股咖啡館所有選股、分析、教學與設定功能的入口。"),
+        "en": ("Menu｜All Stock Coffee Tools", "Every screener, analysis page, lesson and setting in Stock Coffee."),
+    },
     "stock": {
         "page": "pstock", "index": False,
         "zh": ("台股個股分析｜趨勢、RS、產業與基本面", "整合個股近期報酬、RS、市場趨勢、產業位置與基本面資料。"),
@@ -14281,6 +14320,17 @@ def _page_seo(slug, lang):
             "與台美日公債利率。免註冊、開啟即用。", "/")
 
 
+def _menu_page_html(html):
+    """/menu：把側欄選單整段搬進 #pmenu 頁面，菜單變成獨立頁，不再是抽屜。"""
+    i = html.find('<nav id="sidebar">')
+    j = html.find("</nav>", i)
+    if i < 0 or j < 0 or "__MENU_PAGE_NAV__" not in html:
+        return html.replace("__MENU_PAGE_NAV__", "", 1)
+    nav = html[i:j + len("</nav>")]
+    html = html[:i] + html[j + len("</nav>"):]
+    return html.replace("__MENU_PAGE_NAV__", nav, 1)
+
+
 @app.route("/")
 def index(slug=None):
     html = PAGE.replace("__APP_TOKEN__", make_app_token())
@@ -14339,6 +14389,8 @@ def index(slug=None):
     # 讓前端知道要開哪一頁
     start = PAGE_ROUTES[slug]["page"] if slug else "home"
     html = _only_page(html, start)          # 每個網址只送出自己那一頁
+    if start == "pmenu":
+        html = _menu_page_html(html)
     html = html.replace("__START_PAGE__", start, 1)
     html = _apply_market_home_placeholders(html)
     return render_template_string(html)

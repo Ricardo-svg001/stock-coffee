@@ -405,46 +405,31 @@ NAV_CSS = """
 .cafe-drawer a:hover,.cafe-drawer a:focus-visible,.cafe-drawer a[aria-current=page]{background:#f3ebdd;color:#2f4a3a}
 .cafe-overlay{position:fixed;inset:0;background:#1e1a17aa;z-index:40;display:none}
 .cafe-overlay.open{display:block}
-@media(max-width:700px){.cafe-topbar{height:60px;padding:0 14px}.cafe-topbar small{display:none}.cafe-brand{font-size:17px}}
+.cafe-menu-link{flex:none;margin-left:12px;display:inline-flex;align-items:center;height:38px;padding:0 14px;border:1px solid #ffffff66;border-radius:999px;color:#fff;text-decoration:none;font-weight:800;white-space:nowrap}
+.cafe-menu-link:hover,.cafe-menu-link:focus-visible{background:#ffffff22}
+@media(max-width:700px){.cafe-topbar{height:60px;padding:0 14px}.cafe-topbar small{display:none}.cafe-brand{font-size:17px}.cafe-menu-link{margin-left:auto}}
 """
 # 桌機頂欄與主站 #appTopbar／#brandBar 同一條奶油色咖啡館品牌列：選單鈕、品牌名與副標同位置。
 # 高度與縮放沿用各館主站（台股 72px／125%、美股 64px／120%）。兩館這份要一起改。
 NAV_DESKTOP_CSS = """
 @media(min-width:761px){
-.cafe-topbar{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:14px;row-gap:5px;height:__BAR_H__;padding:0 __BAR_PAD__;background:#EFE7D8;color:#1F2A22;box-shadow:none}
-.cafe-menu-button{grid-row:1/3;align-self:center;width:46px;height:46px;border:0;border-radius:50%;background:radial-gradient(circle at 30% 30%,#4A3A2A,#24362C);box-shadow:0 10px 24px rgba(36,54,44,.18)}
-.cafe-menu-button span{background:#F7F1E6}
-.cafe-topbar .cafe-brand{grid-column:2;align-self:end;color:#1F2A22;font:800 20px/1.1 "Noto Serif TC",serif}
-.cafe-topbar small{grid-column:2;align-self:start;margin-left:0;color:#4A574D;font:500 11px "Noto Sans TC",sans-serif;letter-spacing:.04em}
+.cafe-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:14px;row-gap:5px;height:__BAR_H__;padding:0 __BAR_PAD__;background:#EFE7D8;color:#1F2A22;box-shadow:none}
+.cafe-topbar .cafe-brand{grid-column:1;align-self:end;color:#1F2A22;font:800 20px/1.1 "Noto Serif TC",serif}
+.cafe-topbar small{grid-column:1;align-self:start;margin-left:0;color:#4A574D;font:500 11px "Noto Sans TC",sans-serif;letter-spacing:.04em}
+.cafe-menu-link{grid-column:2;grid-row:1/3;align-self:center;margin-left:0;height:46px;padding:0 17px;border:1.5px solid #dfd0bd;background:#fffaf2;color:#8a4f2d;font:800 14px "Noto Serif TC",serif}
+.cafe-menu-link:hover,.cafe-menu-link:focus-visible{background:#8a4f2d;border-color:#8a4f2d;color:#fff}
 }
 @media(min-width:1024px){.cafe-topbar{zoom:__ZOOM__}}
 """
 NAV_HTML = """<header class="cafe-topbar">
-<button type="button" class="cafe-menu-button" id="cafeMenuButton" aria-label="開啟選單" aria-expanded="false" aria-controls="cafeDrawer"><span></span><span></span><span></span></button>
-<a class="cafe-brand" href="__BASE__/">__MARKET__咖啡館</a><small>點左上角看全部功能</small>
-</header><div class="cafe-overlay" id="cafeOverlay"></div>
-<nav class="cafe-drawer" id="cafeDrawer" aria-label="網站選單">
-<div class="cafe-drawer-head"><span>☕ __MARKET__咖啡館</span><button type="button" class="cafe-drawer-close" id="cafeCloseButton" aria-label="關閉選單">×</button></div>
-<a href="__BASE__/">🏠 今日市場</a><a href="__OTHER__">__OTHER_FLAG__ 另一間咖啡館</a>
-<div class="cafe-drawer-label">選股</div>
-<a href="__BASE__/screener">🔥 強勢股篩選</a><a href="__BASE__/pro/rs">🏆 RS 指數</a>
-<a href="__BASE__/industries">🧱 產業分析</a><a href="__BASE__/search">🔎 股票查詢</a>
-<div class="cafe-drawer-label">資料與基金</div>
-<a href="__BASE__/active-etfs" __ACTIVE__>📊 主動式 ETF</a>
-<a href="__BASE__/__EPS_PATH__" __EPS__>📈 EPS 預估覆蓋</a>
-<a href="__BASE__/articles">📚 投資教學</a></nav>"""
-NAV_SCRIPT = """<script>
-(function(){
- const button=document.getElementById('cafeMenuButton'),drawer=document.getElementById('cafeDrawer'),overlay=document.getElementById('cafeOverlay'),close=document.getElementById('cafeCloseButton');
- function setOpen(open){drawer.classList.toggle('open',open);overlay.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open));if(open)close.focus();else button.focus()}
- button.addEventListener('click',()=>setOpen(true));close.addEventListener('click',()=>setOpen(false));overlay.addEventListener('click',()=>setOpen(false));
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&drawer.classList.contains('open'))setOpen(false)});
-})();
-</script>"""
+<a class="cafe-brand" href="__BASE__/">__MARKET__咖啡館</a><small>全部功能都在「菜單」</small>
+<a class="cafe-menu-link" href="__BASE__/menu">📋 菜單</a>
+</header>"""
+NAV_SCRIPT = ""   # 菜單已改為獨立頁（/menu），不再需要抽屜開關
 
 
 def add_cafe_navigation(page_html, market, base_path=""):
-    """Use the same always-visible hamburger shell on standalone market pages."""
+    """Standalone market pages share the café top bar with a link to the /menu page."""
     if market not in ("台股", "美股"):
         raise ValueError("unknown market")
     base_path = base_path if base_path in ("", "/us") else ""

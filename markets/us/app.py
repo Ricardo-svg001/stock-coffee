@@ -8765,7 +8765,7 @@ __SEO_HEAD__
     #topBrand small{display:none}
     #topBtns{flex:0 0 auto;margin:0;gap:6px}
     #topBtns #themeBtn,#topBtns #langBtn{display:none}
-    #topArticlesLink{height:40px;padding:0 12px;box-shadow:none;font-size:13px}
+    #topArticlesLink,#topMenuLink{height:40px;padding:0 12px;box-shadow:none;font-size:13px}
     #mktBtn{width:42px;min-width:42px;padding:0;justify-content:center}
     #mktBtn span{display:none}
     /* 預留與頂欄等高的空間，內容從欄位下方開始，滑動時不會鑽進／重疊頂欄。 */
@@ -8975,13 +8975,13 @@ __SEO_HEAD__
   /* 右上角按鈕列：市場切換 ＋ 語言。用 flex 排，寬度變動不會互相蓋到 */
   #topBtns { position:fixed; top:14px; right:14px; z-index:100;
              display:flex; gap:8px; align-items:center; }
-  #topArticlesLink { height:40px; padding:0 16px; border-radius:var(--radius-page);
+  #topArticlesLink,#topMenuLink { height:40px; padding:0 16px; border-radius:var(--radius-page);
              display:inline-flex; align-items:center; justify-content:center;
              border:1.5px solid var(--grounds); background:var(--foam);
              color:var(--caramel-2); text-decoration:none; white-space:nowrap;
              font-family:var(--font-head); font-weight:800; font-size:13px;
              box-shadow:var(--shadow); }
-  #topArticlesLink:hover { border-color:var(--caramel); color:var(--caramel-2); }
+  #topArticlesLink:hover,#topMenuLink:hover { border-color:var(--caramel); color:var(--caramel-2); }
   #topBtns #langBtn, #topBtns #mktBtn { position:static; top:auto; right:auto; }
   #themeBtn{height:40px;padding:0 13px;border-radius:var(--radius-page);border:1.5px solid var(--grounds);background:var(--foam);color:var(--caramel-2);cursor:pointer;font-size:13px;font-weight:700;box-shadow:var(--shadow);white-space:nowrap}
   #themePicker{position:fixed;z-index:120;top:64px;right:14px;width:238px;padding:12px;background:var(--foam);border:1.5px solid var(--grounds);border-radius:var(--radius-container);box-shadow:var(--shadow);display:none}#themePicker.show{display:block}
@@ -9005,6 +9005,42 @@ __SEO_HEAD__
   #sidebar .sbTitle{position:static;font:800 21px var(--font-brand);color:var(--espresso)}
   .menu-head p{margin:6px 0 0;color:var(--mocha);font:500 12px/1.5 var(--font-body)}
   #menuCloseBtn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:var(--milk);color:var(--espresso);font-size:20px;cursor:pointer}
+  /* 2026-11 菜單改為獨立頁（/menu）：拿掉漢堡按鈕與抽屜，桌機與手機都用同一頁。 */
+  #menuBtn,#overlay{display:none!important}
+  #sidebar{display:none!important}
+  #pmenu #sidebar{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-content:start;
+    position:static!important;inset:auto!important;width:auto!important;height:auto!important;max-width:1180px;margin:0 auto;
+    padding:0 0 12px!important;overflow:visible!important;background:transparent!important;border:0!important;
+    border-radius:0!important;box-shadow:none!important;transform:none!important;z-index:auto!important}
+  #pmenu .menu-head{grid-column:1/-1;display:block;margin:0 0 4px;padding:18px 20px;background:var(--foam);
+    border:1px solid var(--grounds);border-radius:var(--radius-page)}
+  #pmenu #sidebar .sbTitle{position:static;font:800 26px var(--font-brand)}
+  #pmenu .menu-head p{font-size:13px}
+  #pmenu #menuCloseBtn{display:none}
+  #pmenu .member-status{max-width:420px}
+  #pmenu .nav-section{grid-column:1/-1;padding:14px 4px 0}
+  #pmenu .nav-more{display:contents}
+  #pmenu .nav-more-body{display:contents!important}
+  #pmenu .nav-more-toggle{grid-column:1/-1;pointer-events:none;padding:14px 4px 0;color:var(--mocha);
+    font:800 11px var(--font-body);letter-spacing:.14em}
+  #pmenu .nav-more-toggle::after{content:none}
+  #pmenu .navitem{width:auto;min-height:64px;margin:0;padding:14px 14px;border:1px solid var(--grounds);
+    border-radius:var(--radius-container);background:var(--foam);color:var(--espresso)}
+  #pmenu .navitem:hover{background:#F4EAD8;border-color:var(--caramel)}
+  #pmenu .navitem.active{background:var(--foam);color:var(--espresso)}
+  #pmenu .navitem.active small{color:var(--mocha);opacity:1}
+  #pmenu .navitem small{white-space:normal}
+  #pmenu .navitem.nav-lang{margin:0}
+  #pmenu .nav-home-row{min-width:0}
+  #pmenu .nav-home-row>.navitem b,#pmenu .nav-home-row>.navitem small{white-space:normal}
+  #topMenuLink{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+  @media(max-width:760px){
+    #topMenuLink{display:none!important}
+    #pmenu #sidebar{grid-template-columns:1fr;gap:8px}
+    #pmenu .menu-head{padding:14px 15px}
+    #pmenu #sidebar .sbTitle{font-size:22px}
+    #pmenu .navitem{min-height:0;padding:12px 12px}
+  }
   .nav-section{padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em;text-transform:none}
   .nav-more{margin:4px 0 0;padding:0;border:0;background:transparent}
   .nav-more>summary{list-style:none;cursor:pointer;padding:14px 8px 5px;color:var(--mocha);font:800 11px var(--font-body);letter-spacing:.14em}
@@ -9104,8 +9140,8 @@ __SEO_HEAD__
     .home-industry{padding:18px;background:linear-gradient(180deg,var(--foam),#F6EAD6)}
     #home .home-industry-list{flex-direction:row;flex-wrap:wrap;gap:8px;font:400 13px/1.55 var(--font-body);color:var(--mocha)}
     #home .home-industry-list>span{width:auto;padding:7px 10px;border-radius:var(--radius-element);background:#FFF}
-    #topArticlesLink{height:46px;padding:0 17px;border-radius:var(--radius-full);font-size:14px;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}
-    #topArticlesLink:hover{background:var(--caramel);color:#fff;border-color:var(--caramel)}
+    #topArticlesLink,#topMenuLink{height:46px;padding:0 17px;border-radius:var(--radius-full);font-size:14px;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}
+    #topArticlesLink:hover,#topMenuLink:hover{background:var(--caramel);color:#fff;border-color:var(--caramel)}
     .market-now-badge{background:#24362C;color:#F7F1E6}
     #home .market-now-title h1{font:900 24px/1.2 var(--font-head);letter-spacing:.02em}
     #home .market-chart-head h2,#home .market-data-card>h2,#home .home-industry-head h2{font:900 20px/1.25 var(--font-head);letter-spacing:.02em;color:var(--espresso)}
@@ -9177,14 +9213,14 @@ __SEO_HEAD__
 </script>
 
 <header id="brandBar" class="brand-bar" aria-label="品牌列">
-<button id="menuBtn" aria-label="選單" data-i18n-aria="ui.menu"><span></span><span></span><span></span></button>
-<div id="topBrand"><b data-i18n="brand.name">美股咖啡館</b><small><span class="q-zh">點左上角看全部功能</span><span class="q-en" style="display:none">Open the menu for every tool</span></small></div>
+<div id="topBrand"><b data-i18n="brand.name">美股咖啡館</b><small><span class="q-zh">全部功能都在「菜單」</span><span class="q-en" style="display:none">Every tool is on the Menu page</span></small></div>
 <div id="desktopStockSearch" role="search">
   <input id="desktopStockSearchInput" type="search" autocomplete="off" inputmode="search" aria-label="搜尋股票代號或公司名稱" placeholder="搜尋 AAPL、Apple…">
   <span id="desktopStockSearchIcon" aria-hidden="true">⌕</span>
   <div id="desktopStockSearchResults" aria-live="polite"></div>
 </div>
 <div id="topBtns">
+  <a id="topMenuLink" href="/menu" aria-label="本日菜單"><span class="q-zh">菜單</span><span class="q-en" style="display:none">Menu</span></a>
   <a id="topArticlesLink" href="/articles" aria-label="投資教學文章">
     <span class="q-zh">投資教學</span><span class="q-en" style="display:none">Articles</span>
   </a>
@@ -9905,6 +9941,8 @@ __FED_POLICY_PANEL__
 </div>
 
 
+<div class="page" id="pmenu">__MENU_PAGE_NAV__</div>
+
 <div class="page" id="psearch">
   <div class="pgintro">
     <h1><span class="q-zh">股票查詢</span><span class="q-en" style="display:none">Stock Search</span></h1>
@@ -9932,7 +9970,7 @@ __FED_POLICY_PANEL__
   <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">今天</span></a>
   <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.tab.picks">選股</span></a>
   <a class="app-tab" data-tab="search" href="/search"><i>🔎</i><span class="q-zh">查詢</span><span class="q-en" style="display:none">Search</span></a>
-  <button class="app-tab" id="appMoreBtn" data-tab="more" type="button"><i>☰</i><span data-i18n="nav.more">更多</span></button>
+  <a class="app-tab" id="appMoreBtn" data-tab="more" href="/menu"><i>📋</i><span data-i18n="nav.more">更多</span></a>
 </nav>
 
 <script>
@@ -10316,13 +10354,9 @@ function toggleLang(){
 
 /* ---- 側邊選單 ---- */
 const sidebar = $("#sidebar"), overlay = $("#overlay");
-$("#menuBtn").onclick = () => { sidebar.classList.toggle("open"); overlay.classList.toggle("show"); };
 overlay.onclick = () => { sidebar.classList.remove("open"); overlay.classList.remove("show"); };
 if ($("#menuCloseBtn")) $("#menuCloseBtn").onclick = () => {
   sidebar.classList.remove("open"); overlay.classList.remove("show");
-};
-if ($("#appMoreBtn")) $("#appMoreBtn").onclick = () => {
-  sidebar.classList.add("open"); overlay.classList.add("show");
 };
 /* 桌面側欄「更多」：不用原生 details，直接切換 class，避免桌面瀏覽器事件衝突。 */
 document.querySelectorAll("#sidebar .nav-more-toggle").forEach(btn => {
@@ -13055,6 +13089,11 @@ TW_URL = os.environ.get("TW_URL", "/tw/").strip()
 #    被收錄只會拉低整站的品質評價 —— 但網址仍然存在、可以直接連、可以分享。
 #    功能做完之後把 index 改成 True 即可，不必改別的地方。
 PAGE_ROUTES = {
+    "menu": {
+        "page": "pmenu", "index": False,
+        "zh": ("本日菜單｜美股咖啡館全部功能", "美股咖啡館所有選股、分析、教學與設定功能的入口。"),
+        "en": ("Menu｜All US Stock Coffee Tools", "Every screener, analysis page, lesson and setting in US Stock Coffee."),
+    },
     "industries": {
         "page": "pind", "index": True,
         "zh": ("美股產業強弱分析｜20／60日動能、50MA寬度與領先股",
@@ -14823,6 +14862,17 @@ def _seo_head(slug, lang):
     return "\n".join(lines)
 
 
+def _menu_page_html(html):
+    """/menu：把側欄選單整段搬進 #pmenu 頁面，菜單變成獨立頁，不再是抽屜。"""
+    i = html.find('<nav id="sidebar">')
+    j = html.find("</nav>", i)
+    if i < 0 or j < 0 or "__MENU_PAGE_NAV__" not in html:
+        return html.replace("__MENU_PAGE_NAV__", "", 1)
+    nav = html[i:j + len("</nav>")]
+    html = html[:i] + html[j + len("</nav>"):]
+    return html.replace("__MENU_PAGE_NAV__", nav, 1)
+
+
 def _render(slug=None):
     """送出頁面。slug 為 None 代表首頁。
 
@@ -14859,6 +14909,8 @@ def _render(slug=None):
     if lang == "en":
         html = html.replace('<html lang="zh-Hant-TW">', '<html lang="en">', 1)
     html = _only_page(html, start_page)     # ⭐ 每個網址只送出自己那一頁
+    if start_page == "pmenu":
+        html = _menu_page_html(html)
     html = _apply_market_home_placeholders(html)
     return render_template_string(html)
 
@@ -15065,8 +15117,8 @@ def stock_page():
 @media(max-width:560px){.hero{align-items:flex-start;flex-direction:column}.price{text-align:left;font-size:26px}}
 </style></head><body>
 <header class="cafe-bar" id="brandBar">
-  <button type="button" class="cafe-menu" id="cafeMenuButton" aria-label="開啟選單" aria-expanded="false" aria-controls="cafeDrawer"><span></span><span></span><span></span></button>
-  <a class="cafe-brand" href="/">美股咖啡館<small>點左上角看全部功能</small></a>
+  <a class="cafe-brand" href="/">美股咖啡館<small>全部功能都在「菜單」</small></a>
+  <a class="cafe-articles cafe-menu-page" href="/menu">菜單</a>
   <a class="cafe-articles" href="/articles">投資教學</a>
 </header>
 <main class='wrap'><a class='back' href='/search'>← 返回股票查詢</a>
@@ -15092,7 +15144,7 @@ __STOCK_OUTLOOK__
   <a class="app-tab" href="/"><i>☀️</i><span>今天</span></a>
   <a class="app-tab" href="/screener"><i>🔥</i><span>選股</span></a>
   <a class="app-tab" href="/search"><i>🔎</i><span>查詢</span></a>
-  <a class="app-tab" href="/"><i>☰</i><span>更多</span></a>
+  <a class="app-tab" href="/menu"><i>📋</i><span>更多</span></a>
 </nav>
 <script type='module'>
 const panel=document.getElementById('privateEpsPanel'),grid=document.getElementById('privateEpsGrid'),source=document.getElementById('privateEpsSource');const symbol=panel.dataset.symbol;
@@ -15163,6 +15215,7 @@ STOCK_PAGE_DESKTOP_CSS = (
     ".cafe-brand small{display:block;margin-top:5px;color:var(--mocha);font:500 11px \"Noto Sans TC\",sans-serif;letter-spacing:.04em}"
     ".cafe-articles{margin-left:auto;height:46px;padding:0 17px;border:1.5px solid var(--grounds);border-radius:var(--radius-full);color:var(--caramel-2);font:800 14px \"Noto Serif TC\",serif;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}"
     ".cafe-articles:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}"
+    ".cafe-articles+.cafe-articles{margin-left:8px}"
     ".wrap{max-width:1180px;padding:78px 24px 40px}"
     ".hero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:\"title price\" \"meta date\" \"en date\";column-gap:18px;row-gap:2px;align-items:end}"
     ".hero>h1{grid-area:title;margin:0;padding-left:12px;border-left:4px solid var(--caramel)}"
