@@ -10794,7 +10794,9 @@ function whyCtx(rows,screenWhy){
     commonStructure: commonPick(rows,s=>{const d=s.structure; if(!d)return ""; if(d.matched)return "matched"; if(d.prior_high!=null)return "near"; return "";})
   };
 }
-function stockDetailHref(s){return "/stock?code="+encodeURIComponent(s.symbol);}
+/* JS 組出來的網址不會被閘道改寫加上 /us；根目錄 /stock 會 301 到台股，必須自己帶市場前綴。 */
+const MARKET_BASE=(location.pathname.match(/^\/(tw|us)(?=\/|$)/)||[""])[0];
+function stockDetailHref(s){return MARKET_BASE+"/stock?code="+encodeURIComponent(s.symbol);}
 function companyCell(s){return `<a class="res-co" href="${stockDetailHref(s)}"><b>${s.symbol}</b><span>${coName(s)}</span></a>`;}
 function toggleResDetail(btn){
   const tb=btn.closest("tbody"); if(!tb) return;
@@ -11796,7 +11798,7 @@ function renderProRs(j){
   let trs="",structureRows="",cards="";rows.forEach((s,i)=>{const name=coName(s),sector=coSector(s),gain=proPct(s.gain);
     const match=s.structure&&s.structure.available?(s.structure.matched?2:s.structure.prior_high!=null?1:0):-1;
     const near=s.structure&&s.structure.available?(s.structure.matched?1:s.structure.prior_high!=null?2:0):-1;
-    const href=`/stock?code=${encodeURIComponent(s.symbol)}`;
+    const href=stockDetailHref(s);
     trs+=`<tr data-rs-row data-rs-i="${i}" data-sector="${s.sector}"><td>${s.rank}</td><td><b><a href="${href}">${s.symbol}</a></b></td><td><a href="${href}">${name}</a></td><td>${sector}</td><td>${s.close}</td><td>${gain}</td><td><span class="rs-score">${s.rs}</span></td></tr>`;
     if(showStructureRs)structureRows+=`<article class="rs-structure-item" data-rs-row data-rs-i="${i}" data-structurematch="${match}" data-structurenear="${near}" data-sector="${s.sector}"><div class="rs-structure-head">`
       +`<div class="rs-structure-cell"><small>${t("th.rank","市值排名")}</small><b>#${s.rank}</b></div>`
@@ -11878,7 +11880,7 @@ function renderCanslim(){
   const labels=en?{C:"Quarterly EPS YoY",A:"TTM EPS · revenue",N:"From 52-week high",S:"20-day avg volume",L:"250-day RS"}
     :{C:"單季 EPS 年增",A:"近四季 EPS・營收",N:"距 52 週高點",S:"20 日均量",L:"250 日 RS"};
   let trs="",cards="";
-  list.forEach((s,i)=>{const c=cells(s),name=coName(s),sector=coSector(s),href=`/stock?code=${encodeURIComponent(s.symbol)}`;
+  list.forEach((s,i)=>{const c=cells(s),name=coName(s),sector=coSector(s),href=stockDetailHref(s);
     const btn=(s.chart||[]).length>1?`<button type="button" class="cs-chart-btn" data-cs-chart="${i}" aria-expanded="false">${en?"Chart":"走勢"}</button>`:"";
     const stock=`<div class="cs-stock"><b><a href="${href}">${s.symbol} ${name}</a></b><small>#${s.rank} · ${sector}</small>${miss(s)}${btn}</div>`;
     trs+=`<tr data-cs-row="${i}"><td>${stock}</td><td>${s.close}</td><td>${c.C}</td><td>${c.A}</td><td>${c.N}</td><td>${c.S}</td><td>${c.L}</td><td class="cs-exit-col">${canslimExit(s)}${canslimSignals(s)}</td></tr>`;

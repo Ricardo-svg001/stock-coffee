@@ -210,3 +210,11 @@ class UsCanslimSignalTests(unittest.TestCase):
         self.assertIn("function canslimSignals", app.PAGE)
         self.assertIn("${canslimExit(s)}${canslimSignals(s)}", app.PAGE)
         self.assertIn("入場紀錄（最近三次）", app.PAGE)
+
+
+class UsStockLinkPrefixTests(unittest.TestCase):
+    def test_js_stock_links_keep_us_prefix(self):
+        # 根目錄 /stock 會 301 到台股；JS 組的連結不會被閘道改寫，必須自帶 /us。
+        self.assertIn('MARKET_BASE+"/stock?code="', app.PAGE)
+        self.assertNotIn('`/stock?code=${encodeURIComponent(s.symbol)}`', app.PAGE)
+        self.assertIn("const href=stockDetailHref(s);", app.PAGE)
