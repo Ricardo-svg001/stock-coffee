@@ -107,8 +107,9 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertEqual(html.count("market-return-moments"), 1)
         self.assertIn("market-return-grid", html)
         self.assertIn("market-breadth-card", html)
-        for label in ("3個月", "6個月", "1年", "3年"):
-            self.assertIn(label, html)
+        # 期間按鈕改由 K 棒元件在前端產生（1 個月／3 個月／半年／1 年），3 年已移除。
+        self.assertNotIn("3年", html)
+        self.assertIn('id="homeIndexChart"', html)
 
     def test_mobile_stddev_text_is_centered(self):
         self.assertIn(
@@ -162,7 +163,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("市值前 300 檔中位報酬", html)
         self.assertNotIn("完整 20／60 日收盤", html)
         self.assertIn("market-return-sample", html)
-        self.assertIn("展開市場狀態", app.PAGE)
+        self.assertIn("展開今日市場", app.PAGE)
         self.assertIn("/article/recent-stock-selection-market-guide", html)
         zh, en = app._complete_close_sample_copy(300, 300)
         self.assertEqual(zh, "股票池是上市＋上櫃合併後的市值前 300；上漲家數分母就是這個 300")
@@ -179,7 +180,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
     def test_first_fold_hides_deeper_stats_until_expanded(self):
         page = app.PAGE
         self.assertIn(
-            "#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) #marketDetails{display:none!important}",
+            "#home:not(.market-data-view) .market-now-read,#home:not(.market-data-view) .market-home-links,#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) #marketDetails{display:none!important}",
             page,
         )
         self.assertNotIn(
@@ -256,3 +257,39 @@ class HomeMarketDashboardTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TaiexKlineDataTest(unittest.TestCase):
+    def test_rows_merge_close_with_open_and_turnover(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(app, "CACHE_DIR", tmp):
+            app._save_cache("taiex.json", {"2026-11-09": 28000.0, "2026-11-10": 28100.5})
+            app._save_cache(app.TAIEX_OHLCV_CACHE, {"2026-11-10": [27950.0, 28100.5, 4321.5]})
+            rows = app.taiex_kline_rows()
+        self.assertEqual(rows, [["2026-11-09", 28000.0, None, None],
+                                ["2026-11-10", 28100.5, 4321.5, 27950.0]])
+
+    def test_refresh_falls_back_to_twse_and_rejects_implausible_turnover(self):
+        import tempfile
+        from unittest import mock
+
+        class R:
+            def json(self):
+                return {"data": [{"date": "2026-11-10", "open": 1, "close": 2, "Trading_money": 5}]}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(app, "CACHE_DIR", tmp), \
+                mock.patch.object(app.requests, "get", return_value=R()), \
+                mock.patch.object(app, "_taiex_ohlcv_from_twse",
+                                  return_value={"2026-11-10": [27950.0, 28100.5, 4321.5]}) as twse:
+            app._save_cache("taiex.json", {"2026-11-10": 28100.5})
+            got = app.refresh_taiex_ohlcv()
+        twse.assert_called_once()
+        self.assertEqual(got["2026-11-10"], [27950.0, 28100.5, 4321.5])
+
+    def test_home_order_and_volume_reading(self):
+        page = app.PAGE
+        self.assertIn(".home-dashboard .market-chart-card{order:6}", page)
+        self.assertIn(".home-dashboard .home-industry{order:7}.home-dashboard .home-action-panel{order:8}", page)
+        self.assertIn("[21,en?'1M':'1 個月']", page)
+        self.assertIn("可推測成交量萎縮", page)
+        self.assertIn("可確認成交量放大", page)

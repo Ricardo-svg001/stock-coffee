@@ -4507,6 +4507,102 @@ def get_taiex_history():
     return pd.Series({pd.Timestamp(k): v for k, v in cached.items()}).sort_index()
 
 
+TAIEX_OHLCV_CACHE = "taiex_ohlcv_v1.json"   # {date: [開盤, 收盤, 成交金額（億元）]}
+TAIEX_OHLCV_KEEP = 400
+
+
+def _twse_month_rows(path, dt):
+    url = "https://www.twse.com.tw/rwd/zh/%s?date=%s01&response=json" % (path, dt.strftime("%Y%m"))
+    j = requests.get(url, headers=HEADERS, timeout=30).json()
+    fields = [str(f) for f in j.get("fields") or []]
+    out = []
+    for row in j.get("data") or []:
+        try:
+            y, m, d = str(row[fields.index("日期")]).split("/")
+            out.append(("%d-%02d-%02d" % (int(y) + 1911, int(m), int(d)), fields, row))
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def _taiex_ohlcv_from_twse(months):
+    """證交所：MI_5MINS_HIST（開盤／收盤指數）＋ FMTQIK（成交金額），逐月抓。"""
+    out, dt = {}, _tpe_now()
+    num = lambda v: float(str(v).replace(",", ""))
+    for _ in range(max(1, months)):
+        try:
+            for iso, fields, row in _twse_month_rows("TAIEX/MI_5MINS_HIST", dt):
+                out.setdefault(iso, [None, None, None])
+                out[iso][0] = num(row[fields.index("開盤指數")])
+                out[iso][1] = num(row[fields.index("收盤指數")])
+            time.sleep(1.2)
+            for iso, fields, row in _twse_month_rows("afterTrading/FMTQIK", dt):
+                out.setdefault(iso, [None, None, None])
+                out[iso][2] = round(num(row[fields.index("成交金額")]) / 1e8, 1)
+            time.sleep(1.2)
+        except Exception:
+            pass
+        dt = dt.replace(day=1) - timedelta(days=1)
+    return {k: v for k, v in out.items() if v[0] and v[1]}
+
+
+def _taiex_ohlcv_from_finmind(days):
+    params = {"dataset": "TaiwanStockPrice", "data_id": "TAIEX",
+              "start_date": (_tpe_now() - timedelta(days=days)).strftime("%Y-%m-%d")}
+    if FINMIND_TOKEN:
+        params["token"] = FINMIND_TOKEN
+    r = requests.get("https://api.finmindtrade.com/api/v4/data", params=params, timeout=60)
+    out = {}
+    for row in r.json().get("data", []) or []:
+        try:
+            o, c, money = float(row["open"]), float(row["close"]), float(row["Trading_money"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        # 大盤單日成交金額是千億元等級；數字不合理就當作沒有，改走證交所。
+        if o > 0 and c > 0 and money >= 1e10:
+            out[row["date"]] = [o, c, round(money / 1e8, 1)]
+    return out
+
+
+def refresh_taiex_ohlcv():
+    """補齊加權指數的開盤價與成交金額（首頁大盤 K 棒用）。**只在預抓流程呼叫。**"""
+    cached = _load_cache(TAIEX_OHLCV_CACHE, None) or {}
+    closes = _load_cache("taiex.json", None) or {}
+    target = max(closes) if closes else ""
+    if cached and target and max(cached) >= target and len(cached) >= 240:
+        return cached
+    got = {}
+    try:
+        got = _taiex_ohlcv_from_finmind(600 if len(cached) < 240 else 45)
+    except Exception:
+        got = {}
+    if (not got) or (target and max(got) < target and _tpe_now().hour >= TW_SETTLE_HOUR):
+        try:
+            got.update(_taiex_ohlcv_from_twse(14 if len(cached) + len(got) < 240 else 2))
+        except Exception:
+            pass
+    if not got:
+        return cached
+    merged = dict(cached)
+    merged.update(got)
+    merged = {k: merged[k] for k in sorted(merged)[-TAIEX_OHLCV_KEEP:]}
+    _save_cache(TAIEX_OHLCV_CACHE, merged)
+    return merged
+
+
+def taiex_kline_rows(sessions=260):
+    """只讀檔：``[[date, close, 成交金額（億元）, open], …]``；沒有開盤／成交金額的日子為 None。"""
+    closes = _load_cache("taiex.json", None) or {}
+    extra = _load_cache(TAIEX_OHLCV_CACHE, None) or {}
+    rows = []
+    for d in sorted(closes)[-sessions:]:
+        if closes[d] is None:
+            continue
+        e = extra.get(d) or [None, None, None]
+        rows.append([str(d), round(float(closes[d]), 2), e[2], e[0]])
+    return rows
+
+
 MARGIN_FIVE_YEAR_CACHE = "margin_5y.json"
 
 
@@ -8957,10 +9053,11 @@ try {
   .home-dashboard { display:grid; gap:16px; }
   /* 首頁閱讀順序：今日市場 → 強勢股 → 展開 → 產業 →（展開後）回顧 → 寬度 → 指數 → 融資。 */
   .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
-  .home-dashboard .market-now-hero{order:1}.home-dashboard .home-action-panel{order:2}
-  .home-dashboard .market-view-toggle{order:3}.home-dashboard .home-industry{order:4}
-  .home-dashboard .market-returns-card{order:5}.home-dashboard .market-breadth-card{order:6}
-  .home-dashboard .market-chart-card{order:7}.home-dashboard #baroBox{order:8}
+  /* 2026-11：今日市場（收合）→ 展開鈕 →（展開後）回顧 → 寬度 → 融資 → 大盤 K 棒 → 產業速報 → RS 指數。 */
+  .home-dashboard .market-now-hero{order:1}.home-dashboard .market-view-toggle{order:2}
+  .home-dashboard .market-returns-card{order:3}.home-dashboard .market-breadth-card{order:4}
+  .home-dashboard #baroBox{order:5}.home-dashboard .market-chart-card{order:6}
+  .home-dashboard .home-industry{order:7}.home-dashboard .home-action-panel{order:8}
   #marketDetails{display:contents}
   .market-now { display:grid; gap:14px; }
   .market-now-hero { background:linear-gradient(135deg,#fffdf9,#f8f0e4); border:1px solid var(--grounds); border-radius:var(--radius-container); padding:22px 28px; box-shadow:var(--shadow); }
@@ -8982,7 +9079,7 @@ try {
   .market-chart-card { padding-bottom:10px; }.market-chart-head { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:6px; }
   .market-chart-head h2 { margin:0; }.market-periods { display:flex; }.market-periods button { border:1px solid var(--grounds); border-right:0; background:var(--foam); padding:7px 14px; cursor:pointer; color:var(--mocha); }
   .market-periods button:first-child{border-radius:var(--radius-inner) 0 0 var(--radius-inner)}.market-periods button:last-child{border-right:1px solid var(--grounds);border-radius:0 var(--radius-inner) var(--radius-inner) 0}.market-periods button.on{background:var(--espresso);color:#fff}
-  #homeIndexChart svg { width:100%; height:auto; display:block; touch-action:none; cursor:grab; user-select:none; }
+  #homeIndexChart svg { width:100%; height:auto; display:block; touch-action:none; user-select:none; }
   #homeIndexChart svg.dragging{cursor:grabbing}.home-chart-read{min-height:20px;font:12px var(--font-num);color:var(--mocha);margin:2px 0 0 45px}
   .market-chart-note{font-size:11px;color:var(--mocha);text-align:right;margin-top:-3px}
   .home-market-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr); gap:16px; align-items:start; }
@@ -9166,15 +9263,15 @@ try {
   #home .brandhead .cup,#home .brandhead .btitle,#home .brandhead .bsub,#home .brandhead .bstatus{display:none}
   #home .brandhead .bpromise{max-width:none;margin:0 0 0 54px;padding:0;color:var(--mocha);font:500 14px/1.7 var(--font-head)}
   .home-dashboard{grid-template-columns:minmax(0,1.4fr) minmax(290px,.9fr);gap:14px;align-items:stretch}
-  .home-dashboard .market-now-hero{grid-column:1/-1;grid-row:1;order:1}
-  .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
-  .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
-  .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
+  .home-dashboard .market-now-hero{grid-column:1/-1;order:1}
+  .home-dashboard .market-view-toggle{grid-column:1/-1;order:2;margin:0}
+  .home-dashboard .home-industry{grid-column:1/-1;order:7}
+  .home-dashboard .home-action-panel{grid-column:1/-1;order:8}
   /* Desktop island panel: follow the strong-stock card's live content width.
      Never cap this panel with a fixed size; it must expand with the user's desktop viewport. */
   .home-dashboard .home-industry{box-sizing:border-box;width:100%;max-width:none;margin:0 0 14px;justify-self:stretch}
   .home-dashboard .market-returns-card,.home-dashboard .market-breadth-card,.home-dashboard .market-chart-card,.home-dashboard .home-industry,.home-dashboard #baroBox{grid-column:1/-1}
-  #home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) #marketDetails{display:none!important}
+  #home:not(.market-data-view) .market-now-read,#home:not(.market-data-view) .market-home-links,#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) #marketDetails{display:none!important}
   #home.market-data-view #baroBox{display:block;pointer-events:auto}
   #home.market-data-view #baroBox>summary{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
   #home.market-data-view #baroBox>summary>*{pointer-events:none}
@@ -9242,9 +9339,6 @@ try {
   }
   @media(min-width:761px){
     /* 展開後指數圖才需要吃滿高度；預設第一屏不顯示圖表。 */
-    #home.market-data-view .home-dashboard .market-chart-card{align-self:stretch;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
-    #home.market-data-view .market-chart-card #homeIndexChart{display:grid;grid-template-rows:auto minmax(260px,1fr);min-height:0}
-    #home.market-data-view #homeIndexChart svg{height:100%;min-height:260px}
   }
   /* 桌機資料工作區：保留文字說明的閱讀寬度，只有需要比較、篩選與看圖的頁面展開。 */
   @media(min-width:1024px){
@@ -9794,7 +9888,7 @@ try {
   </div>
   </section>
 
-  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
+  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開今日市場</span><span class="q-en" style="display:none">Show today's market</span></button></p>
 
   <details class="card home-industry" id="homeIndustryFold" open>
     <summary class="home-industry-head">
@@ -11003,8 +11097,7 @@ function toggleLang(){
   if (typeof MACRO_DATA !== 'undefined' && MACRO_DATA && $('#macroBox')) renderMacro(MACRO_DATA, $('#macroBox'));
   if (typeof rkRender === 'function' && $('#rkList')) rkRender();
   if (typeof drawHomeIndex === 'function') {
-    const active=document.querySelector('.market-periods button.on');
-    drawHomeIndex(Number(active?.dataset.days||756));
+    drawHomeIndex();
   }
   if (typeof loadStockDetail === 'function' && document.getElementById('pstock')?.classList.contains('show')) loadStockDetail();
   if (typeof desktopStockSearchRender === 'function') desktopStockSearchRender();
@@ -11243,8 +11336,7 @@ function goPage(pageId){
 const START_PAGE = '__START_PAGE__';
 function revealHomeMarketCharts(){
   requestAnimationFrame(()=>{
-    const active=document.querySelector('.market-periods button.on');
-    try{if(typeof drawHomeIndex==='function') drawHomeIndex(Number(active&&active.dataset.days||756));}catch(e){}
+    try{if(typeof drawHomeIndex==='function') drawHomeIndex();}catch(e){}
   });
 }
 (function(){
@@ -11255,14 +11347,14 @@ function revealHomeMarketCharts(){
     if(on) revealHomeMarketCharts();
     if(!btn)return;
     const zh=btn.querySelector('.q-zh'),en=btn.querySelector('.q-en');
-    if(zh)zh.textContent=on?'收合市場狀態':'展開市場狀態';
-    if(en)en.textContent=on?'Hide market status':'Show market status';
+    if(zh)zh.textContent=on?'收合今日市場':'展開今日市場';
+    if(en)en.textContent=on?"Hide today's market":"Show today's market";
   };
   apply(new URLSearchParams(location.search).get('view')==='market-data');
   if(btn)btn.onclick=()=>apply(!home.classList.contains('market-data-view'));
 })();
 /* 首頁必須是實際 DOM 順序，不只靠 CSS order：
-   今日市場 → 強勢股 → 展開 → 產業 → 回顧 → 寬度 → 指數 → 融資。 */
+   今日市場（收合）→ 展開鈕 → 回顧 → 寬度 → 融資 → 大盤 K 棒 → 產業速報 → RS 指數。 */
 function arrangeTwHomeDashboard(){
   const dash = document.querySelector('.home-dashboard');
   if (!dash) return;
@@ -11271,19 +11363,19 @@ function arrangeTwHomeDashboard(){
     nest = document.createElement('div');
     nest.id = 'marketDetails';
   }
-  const parts = [
-    dash.querySelector('.market-now-hero'),
-    dash.querySelector('.home-action-panel'),
-    dash.querySelector('.market-view-toggle'),
-    dash.querySelector('.home-industry'),
-    dash.querySelector('.market-returns-card'),
-    dash.querySelector('.market-breadth-card'),
-    dash.querySelector('.market-chart-card')
-  ];
-  parts.forEach(part => { if (part) dash.appendChild(part); });
   const baro = dash.querySelector('#baroBox');
   if (baro) nest.appendChild(baro);
-  dash.appendChild(nest);
+  const parts = [
+    dash.querySelector('.market-now-hero'),
+    dash.querySelector('.market-view-toggle'),
+    dash.querySelector('.market-returns-card'),
+    dash.querySelector('.market-breadth-card'),
+    nest,
+    dash.querySelector('.market-chart-card'),
+    dash.querySelector('.home-industry'),
+    dash.querySelector('.home-action-panel')
+  ];
+  parts.forEach(part => { if (part) dash.appendChild(part); });
   const oldMarket = dash.querySelector('.market-now');
   if (oldMarket && !oldMarket.children.length) oldMarket.remove();
   const oldGrid = dash.querySelector('.market-now-grid');
@@ -12008,51 +12100,19 @@ if($('#indSearch'))$('#indSearch').oninput=e=>{IND_QUERY=e.target.value;renderIn
 if($('#indFilterTools')&&window.matchMedia&&window.matchMedia('(max-width:560px)').matches)$('#indFilterTools').open=false;
 loadHomeIndustryBrief();
 
-function drawHomeIndex(days=756){
+var HOME_INDEX_DAYS=63;   /* var：applyLang() 會在這行之前呼叫 drawHomeIndex，let 會踩 TDZ */
+function drawHomeIndex(days){
   const box=$('#homeIndexChart');if(!box)return;
+  if(days)HOME_INDEX_DAYS=days;
   let all=[];try{all=JSON.parse(box.dataset.series||'[]');}catch(e){}
-  const rows=all.slice(-days);if(rows.length<2){box.innerHTML=`<div class="status">${LANG==='en'?'Insufficient index data':'指數資料不足'}</div>`;return;}
-  const prices=rows.map(r=>Number(r[1])).sort((a,b)=>a-b),n=prices.length;
-  const median=n%2?prices[(n-1)/2]:(prices[n/2-1]+prices[n/2])/2;
-  const vals=rows.map(r=>(Number(r[1])/median-1)*100),W=900;
-  /* 桌機版左圖卡會與右側兩張卡片等高；依實際可用空間調整 viewBox，
-     讓折線圖一起長高，而不是只把卡片底色往下拉。手機仍維持精簡高度。 */
-  const desktop=window.matchMedia&&window.matchMedia('(min-width:761px)').matches;
-  const boxWidth=Math.max(1,box.clientWidth),availableHeight=Math.max(0,box.clientHeight-22);
-  const H=desktop&&availableHeight>190
-    ?Math.max(190,Math.min(560,Math.round(availableHeight/boxWidth*W)))
-    :190;
-  const L=45,R=72,T=16,B=28;
-  const lo=Math.min(0,...vals),hi=Math.max(0,...vals),span=Math.max(.01,hi-lo),x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B);
-  const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),pct=v=>`${v>0?'+':''}${v.toFixed(0)}%`;
-  const grid=[hi,0,lo].filter((v,i,a)=>i===0||Math.abs(v-a[i-1])>.5).map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#d9c9b3" stroke-dasharray="4 3"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="#777">${pct(v)}</text>`).join('');
-  box.innerHTML=`<div class="home-chart-read"></div><svg viewBox="0 0 ${W} ${H}" aria-label="${LANG==='en'?'TAIEX relative to period median':'加權指數相對期間中位數'}">${grid}<polyline points="${pts}" fill="none" stroke="#704326" stroke-width="2"/><line class="home-chart-guide" y1="${T}" y2="${H-B}" stroke="#554033" stroke-width="1" opacity="0"/><circle class="home-chart-dot" r="4" fill="#704326" stroke="#fff" stroke-width="1.5" opacity="0"/><text x="${L}" y="${H-5}" font-size="10" fill="#777">${rows[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="10" fill="#777">${rows.at(-1)[0].slice(0,7)}</text><text x="${W-4}" y="${y(0)+3}" text-anchor="end" font-size="10" fill="#554033">${LANG==='en'?'Period median · 0%':'期間中位數 · 0%'}</text></svg>`;
-  const svg=box.querySelector('svg'),read=box.querySelector('.home-chart-read'),guide=box.querySelector('.home-chart-guide'),dot=box.querySelector('.home-chart-dot');
-  if(!svg||!read||!guide||!dot)return;
-  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];if(!row)return;const gx=x(i),v=vals[i];read.textContent=LANG==='en'?`${row[0]}  TAIEX ${Number(row[1]).toLocaleString()}  vs median ${v>=0?'+':''}${v.toFixed(2)}%`:`${row[0]}　加權指數 ${Number(row[1]).toLocaleString()}　相對中位數 ${v>=0?'+':''}${v.toFixed(2)}%`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1');};
-  const latest=()=>show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
-  svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.classList.add('dragging');svg.setPointerCapture(e.pointerId);show(e.clientX)});
-  svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId)){e.preventDefault();show(e.clientX)}});
-  const release=e=>{svg.classList.remove('dragging');if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)};
-  svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);latest();
+  if(all.length<2){box.innerHTML=`<div class="status">${LANG==='en'?'Insufficient index data':'指數資料不足'}</div>`;return;}
+  const en=LANG==='en';
+  klineChart(box,all,{en,up:'#CB4B3A',down:'#4A7C64',range:HOME_INDEX_DAYS||63,avgVolume:true,median:true,
+    ranges:[[21,en?'1M':'1 個月'],[63,en?'3M':'3 個月'],[126,en?'6M':'半年'],[250,en?'1Y':'1 年']],
+    onRange:n=>{HOME_INDEX_DAYS=n;},
+    fmtVol:v=>Math.round(v).toLocaleString()+(en?' ×NT$100M':' 億')});
 }
-document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.market-periods button').forEach(x=>x.classList.toggle('on',x===b));drawHomeIndex(Number(b.dataset.days));});
 try{drawHomeIndex();}catch(e){}
-/* 產業摘要載入後右欄高度可能改變；只觀察右欄並重畫一次對齊後的圖表。 */
-const homeActionPanel=document.querySelector('.home-action-panel');
-if(homeActionPanel&&window.ResizeObserver){
-  let lastHomeActionHeight=0,homeChartResizeFrame=0;
-  new ResizeObserver(entries=>{
-    const height=Math.round(entries[0].contentRect.height);
-    if(Math.abs(height-lastHomeActionHeight)<6)return;
-    lastHomeActionHeight=height;
-    cancelAnimationFrame(homeChartResizeFrame);
-    homeChartResizeFrame=requestAnimationFrame(()=>{
-      const active=document.querySelector('.market-periods button.on');
-      try{drawHomeIndex(Number(active?.dataset.days||756));}catch(e){}
-    });
-  }).observe(homeActionPanel);
-}
 
 function stockPct(v){return v==null?'—':`<span class="${Number(v)>=0?'pos':'neg'}">${Number(v)>0?'+':''}${Number(v).toFixed(2)}%</span>`;}
 /* 個股走勢圖：上方收盤折線，有成交量時下方加一條量柱。
@@ -17086,6 +17146,11 @@ def _prefetch_stocks(force=False):
 
         # 個股頁走勢圖的成交量。冷啟動要補 130 個交易日（每天上市＋上櫃各一次請求），
         # 之後每天只多抓一天；排在首頁之後，不阻塞首頁就緒。
+        _stage("加權指數開盤與成交金額（首頁大盤 K 棒）")
+        try:
+            refresh_taiex_ohlcv()
+        except Exception:
+            pass
         _stage("個股成交量（個股頁走勢圖）")
         try:
             _prefetch_day_volumes(status_cb=lambda msg, pct=None: _stage(msg))
@@ -17404,8 +17469,7 @@ def _home_market_dashboard_html():
                          + ('%.1f' % below) + '%"></span></div><span class="breadth-num"><span class="up">'
                          + ('%.1f%%' % above) + '</span> ｜ <span class="down">' + ('%.1f%%' % below)
                          + '</span></span></div>')
-    taiex = _load_cache("taiex.json", None) or {}
-    series = [[str(k), round(float(v), 2)] for k, v in sorted(taiex.items()) if v is not None][-756:]
+    series = taiex_kline_rows(260)
     encoded = _h.escape(json.dumps(series, ensure_ascii=False, separators=(",", ":")), quote=True)
     as_of = (breadth.get("recent_returns") or {}).get("as_of") or breadth.get("date") or "—"
     return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title">'
@@ -17419,10 +17483,8 @@ def _home_market_dashboard_html():
             + '</div><div class="market-data-card market-breadth-card"><h2><span class="q-zh">市場寬度</span><span class="q-en" style="display:none">Market Breadth</span></h2><div class="breadth-grid">'
             + breadth_rows + '</div><div class="breadth-legend"><span><i style="background:var(--up)"></i><span class="q-zh">站上均線</span><span class="q-en" style="display:none">Above MA</span></span>'
             '<span><i style="background:var(--down)"></i><span class="q-zh">跌破均線</span><span class="q-en" style="display:none">Below MA</span></span></div></div></div>'
-            '<div class="market-data-card market-chart-card"><div class="market-chart-head"><h2><span class="q-zh">加權指數・相對期間中位數</span><span class="q-en" style="display:none">TAIEX · Relative to Period Median</span></h2>'
-            '<div class="market-periods"><button class="on" data-days="756"><span class="q-zh">3年</span><span class="q-en" style="display:none">3Y</span></button><button data-days="252"><span class="q-zh">1年</span><span class="q-en" style="display:none">1Y</span></button>'
-            '<button data-days="126"><span class="q-zh">6個月</span><span class="q-en" style="display:none">6M</span></button><button data-days="63"><span class="q-zh">3個月</span><span class="q-en" style="display:none">3M</span></button></div></div>'
-            '<div id="homeIndexChart" data-series="' + encoded + '"></div><div class="market-chart-note"><span class="q-zh">縱軸 0%＝所選期間收盤中位數；只描述相對位置，不預測未來。</span><span class="q-en" style="display:none">Vertical-axis 0% is the median close in the selected period. Relative position only; no forecast.</span></div></div></section>')
+            '<div class="market-data-card market-chart-card"><div class="market-chart-head"><h2><span class="q-zh">加權指數</span><span class="q-en" style="display:none">TAIEX</span></h2></div>'
+            '<div id="homeIndexChart" data-series="' + encoded + '"></div><div class="market-chart-note"><span class="q-zh">K 棒為開盤到收盤；成交量為成交金額（億元），均量依所選期間計算；虛線為期間收盤中位數。只描述現況，不預測未來。</span><span class="q-en" style="display:none">Bodies span open to close. Volume is turnover (NT$100M); the average covers the selected range; the dotted line is the period median close. Descriptive only, no forecast.</span></div></div></section>')
 
 
 def _home_environment_html():

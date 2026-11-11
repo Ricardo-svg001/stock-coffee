@@ -24,7 +24,7 @@ class Round3ScreenerUxTest(unittest.TestCase):
 
     def test_round2_first_fold_and_nav_untouched(self):
         page = self.page
-        self.assertIn("展開市場狀態", page)
+        self.assertIn("展開今日市場", page)
         self.assertIn('data-i18n="nav.sec.picks">選股</div>', page)
         self.assertIn('data-i18n="nav.tab.picks">選股</span>', page)
         self.assertIn('data-i18n="p1.title">強勢股篩選</h2>', page)
