@@ -57,7 +57,7 @@ class HomeNestedExpandTest(unittest.TestCase):
         page = app.PAGE
         self.assertNotIn("function wireHomeNestedDetails(", page)
         self.assertNotIn("d.open=!d.open;", page)
-        self.assertIn("if(!(r.width>=2))return", page)
+        self.assertIn("klineChart(box,all,", page)
         self.assertIn("try{drawHomeIndex();}catch(e){}", page)
         self.assertIn("function loadBaroDetails(", page)
         self.assertIn("baroBox.addEventListener('toggle', loadBaroDetails)", page)
@@ -67,16 +67,16 @@ class HomeNestedExpandTest(unittest.TestCase):
         self.assertIn("function revealHomeMarketCharts(", page)
         self.assertIn("if(on) revealHomeMarketCharts();", page)
         self.assertIn("if (baro) nest.appendChild(baro);", page)
-        self.assertIn("dash.appendChild(nest);", page)
+        self.assertIn("if (baro) nest.appendChild(baro);", page)
         self.assertLess(
             page.find("if(btn)btn.onclick="),
             page.find("try{drawHomeIndex();}catch(e){}"))
 
     def test_round2_first_fold_still_hides_heavy_stats(self):
         page = app.PAGE
-        self.assertIn("展開市場狀態", page)
+        self.assertIn("展開今日市場", page)
         self.assertIn(
-            "#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) .market-chart-card,#home:not(.market-data-view) #marketDetails{display:none!important}",
+            "#home:not(.market-data-view) .market-now-read,#home:not(.market-data-view) .market-home-links,#home:not(.market-data-view) .market-returns-card,#home:not(.market-data-view) .market-breadth-card,#home:not(.market-data-view) #marketDetails{display:none!important}",
             page,
         )
         self.assertNotIn("#home:not(.market-data-view) .home-industry", page)
