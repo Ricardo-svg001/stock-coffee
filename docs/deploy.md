@@ -64,9 +64,74 @@ docker compose logs --tail=80 app     # 看錯誤
 
 ## 設定變更
 
-- 改 `.env` 後要 `docker compose up -d`（`restart` 不會重讀環境變數）。
+- 改 `.env` 後要 `docker compose up -d`（`restart` 不會重讀環境變數）。步驟見下一節。
 - 改 `Caddyfile` 後：`docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`。
 - 程式讀取的環境變數清單見 `MEMBER_SETUP.md` 與各 `app.py`；值只放 `.env`，不要寫進 repo。
+
+## 改 `.env` 新增或修改環境變數
+
+`.env` 只在伺服器上，不在 repo 裡，所以一定要連進主機改。
+
+### 為什麼只改 `.env` 就夠
+
+`docker-compose.yml` 的 app 服務寫了 `env_file: .env`，**整份 `.env` 都會進容器**，新增變數不必動 compose 檔。
+底下那段 `environment:` 只是另外指定 `TZ`、`PORT`、`DATA_ROOT`、`DATABASE_URL`；同名時以 `environment:` 為準，
+所以不要在 `.env` 裡覆寫這四個。
+
+### 步驟
+
+1. **連進伺服器**：`ssh root@43.153.143.52`，或在騰訊雲 Lighthouse 實例頁面按「登入」開網頁終端機。
+
+2. **進到專案目錄**（compose 必須在這裡執行）：
+   ```sh
+   cd /home/ubuntu/stock-coffee
+   ```
+
+3. **先備份**（內含金鑰，確認新設定沒問題後要刪掉）：
+   ```sh
+   cp -a .env .env.bak-$(date +%F)
+   ```
+
+4. **編輯**：
+   ```sh
+   nano .env
+   ```
+   存檔是 `Ctrl+O` → `Enter` → `Ctrl+X`。沒有 nano 就 `apt update && apt install -y nano`，
+   或用 `vi .env`（`i` 編輯、`Esc` 後 `:wq` 存檔）。
+
+   寫法：一行一個 `NAME=value`，**等號前後不要空格，值不要加引號**；值裡含空白或 `#` 時才用雙引號包住。
+   要產生隨機值時，可以直接產生並附加到檔尾，避免複製貼上出錯：
+   ```sh
+   echo "STUDY_SESSION_SECRET=$(openssl rand -hex 32)" >> .env
+   ```
+
+5. **檢查有沒有貼歪**（只列變數名稱，不會印出值）：
+   ```sh
+   grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env | tail -8
+   ```
+   每一行開頭都不該有空白；名稱重複時以**最後一行**為準。
+
+6. **套用**：
+   ```sh
+   docker compose up -d
+   ```
+   `docker compose restart` 不會重讀環境變數，一定要用 `up -d`。
+
+7. **驗證**：
+   ```sh
+   docker compose exec app sh -c 'test -n "$GOOGLE_CLIENT_ID" && echo set || echo missing'
+   curl -s https://stock-coffee.com/api/study/me
+   ```
+   第一行只回報有沒有設到，不會把金鑰印在畫面上；要看實際值才用 `docker compose exec app printenv NAME`。
+
+### 注意
+
+- `.env` 權限是 600、不進 git。`.env.bak-*` 與 `migrate_export.sh` 產出的壓縮檔都含金鑰，視為機密。
+- 自動部署只動 `app/`（repo 的 clone），**不會覆蓋 `.env`**，所以設定不會被部署洗掉。
+- 要刪掉一個變數就整行移除再 `up -d`；只留 `NAME=` 會變成空字串，程式可能當成「有設定但值是空的」。
+- 搬到新主機時 `.env` 會跟著 `migrate_export.sh` 一起打包，見 `docs/server-migration.md`。
+- 講義編輯功能用到的四個變數（`GOOGLE_CLIENT_ID`、`STUDY_OWNER_EMAIL`、`GITHUB_TOKEN`、
+  `STUDY_SESSION_SECRET`）的意義與申請方式見 `docs/study-editing.md`。
 
 ## 備份
 
