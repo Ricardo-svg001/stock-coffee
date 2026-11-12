@@ -103,6 +103,24 @@ def test_exam_view_defaults_to_civil_law_with_collapsed_help(client):
 def test_handouts_have_note_button_and_per_handout_note_id(client):
     html = client.get("/study/").get_data(as_text=True)
     assert "function hx(h)" in html and "id:'h:'+h.id" in html
-    assert "二之一、承繼共同正犯：加入時機與刑責" in html
-    r = client.post("/api/study/notes", json=_note(qid="h:k5", sec=3, secTitle="二之一、承繼共同正犯：加入時機與刑責 ★★★★☆"), headers=_h())
+    r = client.post("/api/study/notes", json=_note(qid="h:k5", sec=1, secTitle="二、共同正犯（§28） ★★★★★"), headers=_h())
     assert r.status_code == 200
+
+
+def test_succession_is_merged_into_the_coperpetrator_section(client):
+    html = client.get("/study/").get_data(as_text=True)
+    assert "## 二之一" not in html
+    assert "爭點一　承繼共同正犯：最晚什麼時候還能加入" in html
+    assert "本節爭點**：①承繼共同正犯的加入時機" in html
+
+
+def test_page_explains_editing_and_markdown(client):
+    html = client.get("/study/").get_data(as_text=True)
+    assert "任何人都可以編輯講義" in html and "站長用 Google 帳號登入核准" in html
+    assert "Markdown 語法說明（這一頁支援的寫法）" in html
+    assert "openEditDialog" in html and "openVersionsDialog" in html and "openPendingDialog" in html
+    assert "'/api/study'+path" in html and "eApi('GET','/overrides')" in html
+    # 「Markdown 原檔」要指向真正版控的檔案，而且那個檔案拿得到
+    assert "link('Markdown 原檔','handouts/'+h.id+'.md')" in html
+    r = client.get("/study/handouts/k5.md")
+    assert r.status_code == 200 and "共同正犯" in r.get_data(as_text=True)

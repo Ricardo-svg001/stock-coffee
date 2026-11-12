@@ -20,6 +20,7 @@ from prefix import (
 )
 import visitor_stats
 import game_rooms
+import study_edits
 import study_notes
 from version_history import VersionHistory
 
@@ -306,6 +307,9 @@ gateway.wsgi_app = ProxyFix(gateway.wsgi_app, x_for=1, x_proto=1, x_host=1)
 visitor_stats.attach(gateway)
 gateway.register_blueprint(game_rooms.bp)
 study_notes.register(gateway, DATA_ROOT)
+study_edits.register(gateway, DATA_ROOT,
+                     Path(os.environ.get("STUDY_HANDOUT_DIR") or ROOT / "static" / "study" / "handouts"),
+                     ROOT / "static" / "study" / "index.html")
 
 
 def _landing_asset(stem, still=False):
