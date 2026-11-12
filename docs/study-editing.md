@@ -51,13 +51,31 @@
 
 ## 維運
 
-- **核准後要記得重建頁面**：在工作電腦上 `git pull`，跑 `python3 scripts/build_study_page.py`，
-  提交 index.html。不做也不會壞，只是每次載入會多一次 override 請求。
 - **檢查一致性**：`python3 scripts/build_study_page.py --check`。
 - **濫用防護**：送出編輯、收回、登入都受每個 IP 十分鐘十次的頻率限制；單份講義最多 20 筆待審、
   全站最多 300 筆；單份講義內容上限 20 萬字。沒有登入的人不能核准，也看不到誰核准的。
 - **資料庫**：`DATA_ROOT/study/edits.db`，與註解的 `notes.db` 同一個 volume，會被
   `app/scripts/migrate_export.sh` 一起備份。
+
+## 核准後要不要重建 index.html
+
+**不重建也不會壞。** 網站會用 `/api/study/overrides` 把已核准的內容補上，使用者看到的永遠是最新版。
+重建只是把內嵌的那一份補齊，屬於整理。
+
+不重建的三個影響：
+
+| 影響 | 說明 |
+| --- | --- |
+| 離線開檔會是舊的 | 直接開本機的 `index.html`，或 `考試系統/outputs/cloud_archive/` 的快照，沒有 API 可問，顯示的是內嵌的舊內容 |
+| 每次載入多一次請求 | override 會送回被改過的那幾份講義全文（單份中位數約 4,300 字，最長 26,500 字） |
+| `--check` 會報不一致 | `python3 scripts/build_study_page.py --check` 失敗只是提醒，不是壞掉 |
+
+**目前的做法（2026-11-12 決定）**：不另外安排重建。本機快照停在舊版可以接受；等下次有人因為別的事動到這個
+repo 時，順手 `git pull` → `python3 scripts/build_study_page.py` → 提交 `index.html` 即可。
+
+**評估過但不做的方案**：用 GitHub Action 在 `static/study/handouts/**` 有變動時自動重建並提交 index.html。
+缺點是 `index.html` 有 3.4 MB，每次核准都會多存一個版本使 repo 變大，而且 Action 的提交會再觸發一輪自動部署
+（一次核准部署兩輪）。需要時再加。
 
 ## API
 
