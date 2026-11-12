@@ -318,7 +318,15 @@ def commit_to_github(hid, body, message):
     except requests.RequestException:
         return "", "", "連線 GitHub 失敗，版本先存在本機。"
     if put.status_code not in (200, 201):
-        return "", "", "GitHub 回應 %d，版本先存在本機。" % put.status_code
+        detail = ""
+        try:
+            detail = str(put.json().get("message") or "")[:120]
+        except ValueError:
+            pass
+        if put.status_code in (401, 403, 404):
+            detail = (detail + "　" if detail else "") + "請確認權杖對這個 repo 有 Contents 的寫入權、且尚未過期。"
+        return "", "", "GitHub 回應 %d%s，版本先存在本機。" % (
+            put.status_code, ("：" + detail) if detail else "")
     info = put.json().get("commit", {})
     return info.get("sha", ""), info.get("html_url", ""), ""
 

@@ -223,3 +223,28 @@ def test_logout_clears_owner(client, monkeypatch):
     assert client.get("/api/study/me").get_json()["owner"] is True
     client.post("/api/study/auth/logout")
     assert client.get("/api/study/me").get_json()["owner"] is False
+
+
+def test_github_failure_surfaces_the_reason(client, monkeypatch):
+    """GitHub 拒絕時要把原因帶回來，否則只看到狀態碼無從判斷。"""
+    def fake_get(url, params=None, headers=None, timeout=None):
+        if url == study_edits.TOKENINFO:
+            return types.SimpleNamespace(status_code=200, headers={"content-type": "application/json"},
+                                         json=lambda: {"aud": "cid.apps.googleusercontent.com", "email": OWNER,
+                                                       "email_verified": "true",
+                                                       "exp": str(int(study_edits.time.time()) + 600)})
+        return types.SimpleNamespace(status_code=404, json=lambda: {})
+
+    def fake_put(url, json=None, headers=None, timeout=None):
+        return types.SimpleNamespace(
+            status_code=403, json=lambda: {"message": "Resource not accessible by personal access token"})
+
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_test")
+    monkeypatch.setattr(study_edits.requests, "get", fake_get)
+    monkeypatch.setattr(study_edits.requests, "put", fake_put)
+    eid = _submit(client, body="## 要提交\n").get_json()["id"]
+    client.post("/api/study/auth/google", json={"credential": "x" * 40})
+    out = client.post(f"/api/study/edits/{eid}/approve").get_json()
+    assert out["synced"] is False and out["version"] == 1
+    assert "Resource not accessible" in out["warning"]
+    assert "Contents 的寫入權" in out["warning"]
