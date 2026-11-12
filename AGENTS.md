@@ -46,3 +46,5 @@ All product/code changes must go through a pull request before reaching `main`.
 - 編輯六科學習索引時，網站頁面與本機資料必須一起更新，不可只改其一：網站頁面為 `static/study/index.html`（內嵌資料與介面），本機資料為 `static/study/學習提問資料.json`、`static/study/學習提問索引.md` 與使用者 Mac 上的本機副本。
 - 改完要說明兩邊是否都已同步；本機副本無法直接存取時，要明講未同步並列出待同步的檔案。
 - 歷屆題庫分頁預設顯示民法（`#e-subject` 預設 `civil_law`），左側索引目錄跟著只列民法；說明文字收在側欄「說明」摺疊區，不佔版面。
+- 講義的原始檔是 `static/study/handouts/<id>.md`（一份一個檔案，JSON frontmatter + Markdown 本文），GitHub 的提交歷史就是講義的版本歷史。**改完講義一定要跑 `python3 scripts/build_study_page.py`**，把內容重建進 `index.html` 的 `handout-data`；`--check` 可比對兩邊是否一致。不要只改 index.html。
+- 講義開放任何人編輯、站長用 Google 帳號核准才成為下一版，流程與伺服器設定見 `docs/study-editing.md`。核准後若頁面還沒重建，伺服器會用 `/api/study/overrides` 補上最新內容。
