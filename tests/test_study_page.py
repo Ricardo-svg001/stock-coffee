@@ -98,3 +98,11 @@ def test_exam_view_defaults_to_civil_law_with_collapsed_help(client):
     assert "s.value='civil_law'" in html
     assert '<details class="dir-help"><summary>說明</summary>' in html
     assert "<small>民國 106–115 年六科申論題" in html
+
+
+def test_handouts_have_note_button_and_per_handout_note_id(client):
+    html = client.get("/study/").get_data(as_text=True)
+    assert "function hx(h)" in html and "id:'h:'+h.id" in html
+    assert "二之一、承繼共同正犯：加入時機與刑責" in html
+    r = client.post("/api/study/notes", json=_note(qid="h:k5", sec=3, secTitle="二之一、承繼共同正犯：加入時機與刑責 ★★★★☆"), headers=_h())
+    assert r.status_code == 200
