@@ -878,7 +878,11 @@ async function openVersionsDialog(h){
    li.append(meta);
    const acts=element('div',undefined,'ed-acts');
    if(v.synced&&v.commitUrl){const a=link('GitHub 提交 '+v.commit,v.commitUrl);a.target='_blank';a.rel='noopener';acts.append(a);}
-   else acts.append(element('span','尚未提交 GitHub','footnote'));
+   else{acts.append(element('span','尚未提交 GitHub','footnote'));
+    if(v.current&&EDIT.me.owner&&EDIT.me.canCommit)acts.append(button('補推到 GitHub',async()=>{
+     try{const r=await eApi('POST','/handouts/'+encodeURIComponent(h.id)+'/versions/'+v.n+'/sync');
+      await draw();u.say('');alert('已補推，提交 '+r.commit+'。');}
+     catch(err){u.say(err.message);}}));}
    if(v.restorable&&EDIT.me.owner)acts.append(button('還原到 v'+v.n,async()=>{
     if(!confirm('要把這份講義還原到 v'+v.n+' 嗎？還原會建立新的一版，舊版不會消失。'))return;
     try{const r=await eApi('POST','/handouts/'+encodeURIComponent(h.id)+'/restore',{version:v.n});

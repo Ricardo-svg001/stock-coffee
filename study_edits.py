@@ -8,7 +8,8 @@
   講義的原始檔是 static/study/handouts/<id>.md，一份一個檔案，所以 GitHub 的提交
   歷史就是講義的版本歷史。核准時若伺服器設了 GITHUB_TOKEN，會直接把該檔案提交到
   GitHub；沒設時版本只先存在本機資料庫，API 會回 synced=false，等有人把檔案同步
-  進 repo。還原只開放最近兩個版本，再舊的請到 GitHub 上處理。
+  進 repo。還原只開放最近兩個版本，再舊的請到 GitHub 上處理。提交失敗時版本仍會成立，
+  只是標成 synced=false；修好權杖後可以對最新的那一版按補推，不必重做一次編輯。
 
   index.html 內嵌的講義內容由 scripts/build_study_page.py 從這些檔案重建。核准後
   到重建、部署之間，頁面靠 /api/study/overrides 取得已核准但尚未重建進頁面的版本，
@@ -318,7 +319,15 @@ def commit_to_github(hid, body, message):
     except requests.RequestException:
         return "", "", "連線 GitHub 失敗，版本先存在本機。"
     if put.status_code not in (200, 201):
-        return "", "", "GitHub 回應 %d，版本先存在本機。" % put.status_code
+        detail = ""
+        try:
+            detail = str(put.json().get("message") or "")[:120]
+        except ValueError:
+            pass
+        if put.status_code in (401, 403, 404):
+            detail = (detail + "　" if detail else "") + "請確認權杖對這個 repo 有 Contents 的寫入權、且尚未過期。"
+        return "", "", "GitHub 回應 %d%s，版本先存在本機。" % (
+            put.status_code, ("：" + detail) if detail else "")
     info = put.json().get("commit", {})
     return info.get("sha", ""), info.get("html_url", ""), ""
 
@@ -566,6 +575,32 @@ def register(app, data_root, handout_dir, page_path):
             "restoreWindow": RESTORE_WINDOW,
             "historyUrl": "https://github.com/%s/commits/main/static/study/handouts/%s.md" % (repo, hid),
         }))
+
+    @app.post("/api/study/handouts/<hid>/versions/<int:n>/sync")
+    def study_sync(hid, n):
+        """把當時沒能提交成功的版本補推到 GitHub（例如權杖當下權限不足）。"""
+        email, denied = _need_owner()
+        if denied:
+            return denied
+        with _db() as conn:
+            latest = conn.execute("SELECT MAX(n) AS m FROM versions WHERE hid=?", (hid,)).fetchone()["m"]
+            row = conn.execute("SELECT * FROM versions WHERE hid=? AND n=?", (hid, n)).fetchone()
+            if row is None:
+                return _err("not_found", "找不到這個版本。", 404)
+            if row["commit_sha"]:
+                return _err("already_synced", "這一版已經提交過 GitHub 了。", 409)
+            if n != latest:
+                return _err("not_latest",
+                            "只能補推最新的一版（目前是 v%d）。較舊的版本內容已被後面的版本取代，"
+                            "補推會把檔案改回舊內容。" % latest, 409)
+            sha, url, warn = commit_to_github(
+                hid, row["body"], "study(%s): v%d %s（補推）" % (hid, n, row["summary"] or ""))
+            if not sha:
+                return _err("github_failed", warn or "提交 GitHub 失敗。", 502)
+            conn.execute("UPDATE versions SET commit_sha=?, commit_url=? WHERE hid=? AND n=?",
+                         (sha, url, hid, n))
+        return _no_store(jsonify({"hid": hid, "version": n, "commit": sha[:7],
+                                  "commitUrl": url, "synced": True}))
 
     @app.post("/api/study/handouts/<hid>/restore")
     def study_restore(hid):
