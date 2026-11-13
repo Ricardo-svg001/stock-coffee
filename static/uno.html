@@ -329,6 +329,196 @@ function themesHTML(){
   return `<div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="theme" data-theme="${k}" aria-pressed="${curTheme===k}"><div class="th">${sceneHTML(k,true)}</div><span>${t.n}</span></button>`).join('')}</div>`;
 }
 
+/* ---------- 線上對戰（stock-coffee 房間中繼，房主執行遊戲、其他人送操作） ----------
+   每個遊戲需提供 G = {key, snap(), apply(d), lobbySnap(), applyLobby(d), onAct(peer,n,a), onSit(peer,seat,name), onLeave(peer), onFx(e), render()} */
+const SITE=typeof window!=='undefined'&&!!window.SC_GAME_API;
+const NET={mode:'off',room:null,code:'',peer:null,hostPeer:null,hostGone:false,err:'',v:0,lastV:0,queue:[],busyQ:false,parts:{},conn:true,peers:[]};
+const netOn=()=>NET.mode!=='off';
+function netRoom(name){
+  const base=window.SC_GAME_API;
+  const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status));
+  const url=base+'/rooms/'+encodeURIComponent(name);
+  return post(url+'/join',{}).then(j=>{
+    const token=j.token,me=j.peer,H={},PH=[];let cursor=j.cursor,peers=(j.peers||[]).slice(),alive=true,q=[],qt=null,timer=null,lastOk=Date.now();
+    const flush=()=>{qt=null;if(!alive||!q.length)return;const msgs=q.splice(0,40);
+      post(url+'/emit',{token,msgs}).then(()=>{lastOk=Date.now();NET.conn=true},e=>{if(e===429){q.unshift(...msgs);qt=setTimeout(flush,400)}});if(q.length&&!qt)qt=setTimeout(flush,0)};
+    const poll=()=>{if(!alive)return;
+      fetch(url+'/poll?since='+cursor,{headers:{'X-Game-Token':token},cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{
+        lastOk=Date.now();NET.conn=true;cursor=d.cursor;
+        const np=d.peers||[],joined=np.filter(p=>!peers.includes(p)),left=peers.filter(p=>!np.includes(p));peers=np;
+        if(joined.length||left.length)PH.forEach(h=>h({peers:np,joined,left}));
+        (d.msgs||[]).forEach(m=>{if(m.peer===me)return;(H[m.topic]||[]).forEach(h=>{try{h(m)}catch(e){console.error(e)}})});
+      }).catch(e=>{if(e===401){alive=false;NET.conn=false;netLost()}else if(Date.now()-lastOk>5000)NET.conn=false})
+      .finally(()=>{if(alive)timer=setTimeout(poll,document.hidden?1500:400)})};
+    poll();
+    addEventListener('pagehide',()=>{if(alive&&navigator.sendBeacon)navigator.sendBeacon(url+'/leave',new Blob([JSON.stringify({token})],{type:'application/json'}))});
+    return {me,peers:()=>peers,emit(t,d){if(alive){q.push({topic:t,data:d});if(!qt)qt=setTimeout(flush,25)}},
+      on(t,h){(H[t]=H[t]||[]).push(h)},onPeers(h){PH.push(h)},
+      leave(){alive=false;clearTimeout(timer);return post(url+'/leave',{token}).catch(()=>{})}};
+  });
+}
+function netCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+const netInvite=()=>location.origin+location.pathname+'#'+NET.code;
+async function netHost(){
+  if(!SITE||netOn())return;
+  const code=netCode();
+  try{NET.room=await netRoom(G.key+'-'+code)}catch(e){NET.err='無法建立房間，請稍後再試';G.render();return}
+  NET.mode='host';NET.code=code;NET.peer=NET.room.me;NET.err='';
+  const r=NET.room;
+  r.onPeers(ch=>{ch.left.forEach(p=>G.onLeave(p));if(ch.joined.length)netSync(true);G.render()});
+  r.on('hi',()=>netSync(true));
+  r.on('sit',m=>{const d=m.data||{};G.onSit(m.peer,+d.seat,String(d.name||'').slice(0,10));netSync(true)});
+  r.on('act',m=>{const d=m.data||{};if(typeof d.n==='string')G.onAct(m.peer,d.n,Array.isArray(d.a)?d.a.slice(0,4):[])});
+  G.onHosted();G.render();netSync(true);
+}
+async function netJoin(code){
+  code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);
+  if(!SITE||netOn()||code.length<3){NET.err='請輸入正確的房號';G.render();return}
+  try{NET.room=await netRoom(G.key+'-'+code)}catch(e){NET.err='無法加入房間，請確認房號';G.render();return}
+  NET.mode='guest';NET.code=code;NET.peer=NET.room.me;NET.err='';NET.hostPeer=null;NET.lastV=0;
+  const r=NET.room;
+  const fromHost=m=>{if(!NET.hostPeer||NET.hostGone){NET.hostPeer=m.peer;NET.hostGone=false}return m.peer===NET.hostPeer};
+  r.onPeers(ch=>{if(NET.hostPeer&&ch.left.includes(NET.hostPeer))NET.hostGone=true;G.render()});
+  r.on('st',m=>{if(!fromHost(m))return;const d=m.data||{};
+    const P=NET.parts[d.v]=NET.parts[d.v]||[];P[d.i]=d.s;
+    if(P.filter(x=>x!=null).length===d.n){delete NET.parts[d.v];for(const k in NET.parts)if(+k<d.v)delete NET.parts[k];
+      if(d.v<=NET.lastV)return;NET.lastV=d.v;try{netEnqueue({st:JSON.parse(P.join(''))})}catch(e){console.error(e)}}});
+  r.on('fx',m=>{if(fromHost(m))netEnqueue({fx:m.data})});
+  r.emit('hi',{});setTimeout(()=>{if(NET.mode==='guest'&&!NET.lastV)r.emit('hi',{})},1500);
+  G.render();
+}
+function netEnqueue(item){NET.queue.push(item);if(!NET.busyQ)netDrain()}
+async function netDrain(){
+  NET.busyQ=true;
+  while(NET.queue.length){
+    if(NET.queue.length>10){const lastSt=[...NET.queue].reverse().find(x=>x.st);NET.queue=lastSt?[lastSt]:[]}
+    const it=NET.queue.shift();
+    if(it.fx){const ms=G.onFx(it.fx)||0;if(ms)await new Promise(r=>setTimeout(r,NET.queue.length>4?Math.min(ms,120):ms))}
+    else{try{G.apply(it.st)}catch(e){console.error(e)}await new Promise(r=>setTimeout(r,NET.queue.length>3?20:70))}
+  }
+  NET.busyQ=false;
+}
+let netSyncT=null;
+function netSync(now){
+  if(NET.mode!=='host'||!NET.room)return;
+  const snapNow=G.snap();
+  if(netSyncT){NET.snapData=snapNow;if(!now)return;clearTimeout(netSyncT)}
+  NET.snapData=snapNow;
+  netSyncT=setTimeout(()=>{netSyncT=null;const d=NET.snapData;const s=JSON.stringify(d),v=++NET.v,n=Math.ceil(s.length/2600)||1;
+    for(let i=0;i<n;i++)NET.room.emit('st',{v,i,n,s:s.slice(i*2600,(i+1)*2600)})},now?0:50);
+}
+function netFx(e){if(NET.mode==='host'&&NET.room){netSync(true);NET.room.emit('fx',e)}}
+function netAct(n,...a){if(NET.mode==='guest'&&NET.room)NET.room.emit('act',{n,a})}
+function netSit(seat){if(NET.mode==='guest'&&NET.room)NET.room.emit('sit',{seat,name:G.myName()})}
+function netLeave(){if(NET.room)NET.room.leave();Object.assign(NET,{mode:'off',room:null,code:'',hostPeer:null,hostGone:false,queue:[],lastV:0,parts:{}})}
+function netLost(){NET.err='連線中斷，請重新加入房間';G.render()}
+function netCopy(){
+  const t=netInvite(),e=document.getElementById('netInv');
+  const fb=()=>{if(e){e.focus();e.select()}};
+  try{navigator.clipboard.writeText(t).then(()=>{NET.copied=true;G.render();setTimeout(()=>{NET.copied=false;G.render()},1800)},fb)}catch(x){fb()}
+}
+/* 大廳的線上區塊 */
+function netPanelHTML(){
+  if(!SITE)return '';
+  if(!netOn())return `<div class="netbox"><div class="lbl">和好友連線</div>
+    <p class="netp">建立房間後把邀請連結傳給朋友，他們打開就能入座；沒人坐的位子由電腦遊玩。</p>
+    <div class="netrow"><button class="btn primary" id="netHostBtn">建立線上房間</button>
+      <span class="netor">或</span><input id="netCodeIn" placeholder="輸入房號" maxlength="12" autocomplete="off" aria-label="房號"><button class="btn" id="netJoinBtn">加入</button></div>
+    ${NET.err?`<p class="neterr">${esc(NET.err)}</p>`:''}</div>`;
+  return `<div class="netbox on"><div class="lbl">線上房間 <b>${esc(NET.code)}</b> ${NET.mode==='host'?'・你是房主':'・已加入'} <span class="ndot ${NET.conn?'on':''}"></span></div>
+    <div class="netrow"><input id="netInv" readonly value="${esc(netInvite())}" aria-label="邀請連結"><button class="btn" id="netCopyBtn">${NET.copied?'已複製':'複製邀請連結'}</button><button class="btn" id="netLeaveBtn">離開房間</button></div>
+    ${NET.mode==='guest'&&NET.hostGone?'<p class="neterr">房主離線，等待重新連線…</p>':''}${NET.err?`<p class="neterr">${esc(NET.err)}</p>`:''}</div>`;
+}
+const NET_CSS=`.netbox{border:1px dashed var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.netbox.on{border-style:solid;border-color:var(--gold)}
+.netbox b{color:var(--gold);letter-spacing:.1em}
+.netp{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.netrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.netrow input{flex:1;min-width:120px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit}
+.netor{color:var(--muted);font-size:13px}
+.neterr{margin:0;color:#ff9b8c;font-size:13px}
+.ndot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff7b6b;vertical-align:middle;margin-left:4px}
+.ndot.on{background:#5fd38d}
+.netbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:8px 14px;font-size:13px}
+.seat span.pic{display:flex}
+.seat-online{font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(95,211,141,.2);color:#5fd38d;font-weight:700}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+NET_CSS+'</style>');
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button');if(!b)return;
+  if(b.id==='netHostBtn'){netHost();}
+  else if(b.id==='netJoinBtn'){const v=(document.getElementById('netCodeIn')||{}).value;netJoin(v);}
+  else if(b.id==='netCopyBtn'){netCopy();}
+  else if(b.id==='netLeaveBtn'){netLeave();G.onLocal();}
+  else if(b.dataset&&b.dataset.netsit!==undefined){netSit(+b.dataset.netsit);}
+});
+function netAutoJoin(){if(SITE&&/^#[a-z0-9]{3,12}$/.test(location.hash))netJoin(location.hash.slice(1));}
+/* 大廳座位與遊戲中的連線列（各遊戲共用，S.setup.seats 需有 pic/name/custom/human/owner） */
+let NET_NAME='';try{NET_NAME=localStorage.getItem('sc_card_name')||'';}catch(e){}
+function netMyName(){return (NET_NAME||'').trim().slice(0,10)||'線上玩家';}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='netName'){NET_NAME=e.target.value;try{localStorage.setItem('sc_card_name',NET_NAME)}catch(x){}}});
+function netSeatHTML(s,i){
+  if(i===0)return `<div class="seat"><span class="pic" style="display:block">${avHTML(s.pic)}</span>
+    <div class="who"><input id="seat0" data-seat="0" value="${esc(seatName(s,0))}" maxlength="10" aria-label="你的名字"><small>房主（你）</small></div><span class="seat-online">房主</span></div>`;
+  return `<div class="seat"><span class="pic" style="display:block">${avHTML(s.pic)}</span>
+    <div class="who"><b>${esc(s.owner?(s.name||'線上玩家'):AV[s.pic].n)}</b><small>${s.owner?'線上好友':'電腦（好友打開邀請連結後可以入座）'}</small></div>
+    ${s.owner?'<span class="seat-online">線上</span>':'<span class="tag">電腦</span>'}</div>`;
+}
+function guestLobbyView(){
+  const st=S.setup;const seated=st.seats.slice(0,st.n).some(s=>s.owner===NET.peer);
+  const ready=NET.lastV>0;
+  return `<div class="setup glass">
+    <div><h1>${G.title}</h1><p>${ready?'已連上房間，選一個座位入座，等房主開始遊戲。':'正在連線房間…'}</p></div>
+    ${netPanelHTML()}
+    <div><div class="lbl">你的名字</div><div class="netrow"><input id="netName" value="${esc(NET_NAME)}" maxlength="10" placeholder="線上玩家" aria-label="你的名字"></div></div>
+    ${ready?`<div><div class="lbl">座位（${st.n} 人）</div><div class="seats">${st.seats.slice(0,st.n).map((s,i)=>`<div class="seat"><span class="pic" style="display:block">${avHTML(s.pic)}</span>
+      <div class="who"><b>${esc(i===0?(s.name||'房主'):s.owner?(s.name||'線上玩家'):AV[s.pic].n)}</b><small>${i===0?'房主':s.owner===NET.peer?'你':s.owner?'線上好友':'電腦'}</small></div>
+      ${i>0&&!s.owner&&!seated?`<button class="btn primary" data-netsit="${i}">入座</button>`:s.owner===NET.peer?'<span class="seat-online">你</span>':s.owner||i===0?'<span class="seat-online">線上</span>':'<span class="tag">電腦</span>'}</div>`).join('')}</div></div>
+      <p class="netp">${seated?'已入座，等待房主開始遊戲…':'沒有入座的話會以觀戰身分加入。'}</p>`:''}
+    <div><div class="lbl">牌桌背景</div>${themesHTML()}</div>
+  </div>`;
+}
+function netGameBar(){
+  if(!netOn())return '';
+  const v=S.players.findIndex(p=>p.owner===NET.peer);
+  const free=S.players.map((p,i)=>i).filter(i=>i>0&&!S.players[i].owner);
+  return `<div class="netbar glass zone"><span class="ndot ${NET.conn?'on':''}"></span><b>線上房間 ${esc(NET.code)}</b>
+    <span class="meta">${NET.mode==='host'?'你是房主':v>=0?'你是 '+esc(S.players[v].name):'觀戰中'}</span>
+    ${NET.mode==='guest'&&NET.hostGone?'<span class="neterr">房主離線，等待重新連線…</span>':''}
+    ${NET.mode==='guest'&&v<0&&free.length?free.map(i=>`<button class="btn" data-netsit="${i}">接手 ${esc(S.players[i].name)}</button>`).join(''):''}
+    ${NET.mode==='host'?`<span style="flex:1"></span><button class="btn" id="netCopyBtn">${NET.copied?'已複製':'複製邀請連結'}</button><input id="netInv" readonly value="${esc(netInvite())}" style="position:absolute;left:-9999px" aria-hidden="true" tabindex="-1">`:''}
+  </div>`;
+}
+/* 房主端：座位入座／離線 */
+function netSeatSit(peer,i,name){
+  const st=S.setup;
+  if(!(i>=1&&i<st.n))return false;
+  if(S.phase==='setup'||!S.players.length){
+    if(st.seats.some(s=>s.owner===peer)||st.seats[i].owner)return false;
+    Object.assign(st.seats[i],{owner:peer,human:true,name,custom:true});render();return true;
+  }
+  const p=S.players[i];if(!p||p.owner||S.players.some(x=>x.owner===peer))return false;
+  p.owner=peer;p.human=true;p.name=name;st.seats[i].owner=peer;st.seats[i].name=name;st.seats[i].custom=true;
+  log(`${name} 入座接手 ${i+1} 號位`);render();return true;
+}
+function netSeatLeave(peer){
+  const st=S.setup;
+  st.seats.forEach(s=>{if(s.owner===peer){s.owner=null;s.human=false;s.custom=false;s.name=''}});
+  const out=[];S.players.forEach((p,i)=>{if(p.owner===peer){p.owner=null;p.human=false;log(`${p.name} 離線，由電腦接手`);out.push(i)}});
+  render();return out;
+}
+function netHostSeats(){
+  S.setup.seats.forEach((s,i)=>{if(i===0){s.owner=NET.peer;s.human=true;if(!s.custom){s.name=NET_NAME.trim()||'房主';s.custom=true}}else if(!s.owner){s.human=false}});
+}
+function netLocalReset(){
+  S.setup.seats.forEach((s,i)=>{s.owner=null;if(i>0){s.human=false;s.custom=false;s.name=''}});
+}
+function netLobbySnap(){
+  const st=S.setup;return {n:st.n,seats:st.seats.map((s,i)=>({pic:s.pic,name:i===0?seatName(s,0):(s.owner?s.name:''),owner:s.owner||null,human:!!s.human}))};
+}
+function netLobbyApply(d){
+  if(!d)return;S.setup.n=d.n;d.seats.forEach((x,i)=>{const s=S.setup.seats[i];if(s)Object.assign(s,{pic:x.pic,name:x.name,owner:x.owner,human:x.human,custom:true})});
+}
+
 let S;
 function freshState(){
   const named=shuffle(NAMED.slice());
@@ -365,9 +555,12 @@ const idx=(i,k)=>((i+S.dir*k)%N()+N()*4)%N();
 const topCard=()=>S.discard[S.discard.length-1];
 const curP=()=>S.players[S.cur];
 const humans=()=>S.players.filter(p=>p.human).length;
+const mine=i=>{const p=S.players[i];return !!p&&(netOn()?p.owner===NET.peer:p.human);};
+const hotSeat=()=>!netOn()&&humans()>1;
+const CARD_BY_ID={};buildDeck().forEach(c=>CARD_BY_ID[c.id]=c);
 const canPlay=c=>c.c==='w'||c.c===S.color||c.v===topCard().v;
 function log(t){S.log.unshift(t);S.log=S.log.slice(0,6);}
-function flash(t){const el=document.createElement('div');el.className='burst';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1150);}
+function flash(t,remote){if(!remote)netFx({k:'f',t});const el=document.createElement('div');el.className='burst';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1150);}
 function later(fn,ms){
   const tok=S.token;
   const run=()=>{if(tok!==S.token)return;if(S.modal){setTimeout(run,300);return;}fn();};
@@ -423,6 +616,7 @@ function fly(inner,cls,from,to,ms,flipFrom){
 async function drawAnim(pi,k){
   const tok=S.token,got=[];
   for(let i=0;i<k;i++){
+    netFx({k:'d',pi});
     await fly(backInner,'back',rectOf('#draw'),seatRect(pi),320);
     if(tok!==S.token)return got;
     const c=drawCards(pi,1);got.push(...c);
@@ -436,7 +630,7 @@ async function drawAnim(pi,k){
 function startGame(){
   const st=S.setup;
   S.token++;
-  S.players=st.seats.slice(0,st.n).map((s,i)=>({name:seatName(s,i),human:s.human,pic:s.pic,hand:[],total:0,roundPts:0}));
+  S.players=st.seats.slice(0,st.n).map((s,i)=>({name:seatName(s,i),human:netOn()?!!s.owner:s.human,owner:netOn()?(s.owner||null):null,pic:s.pic,hand:[],total:0,roundPts:0}));
   S.target=st.target;S.round=0;S.history=[];
   startRound();
 }
@@ -459,7 +653,7 @@ async function startRound(){
 function beginTurn(){
   S.drawnId=null;S.unoArmed=false;S.pendingWild=null;S.busy=false;
   const p=curP();
-  S.phase=(p.human&&humans()>1)?'pass':'play';
+  S.phase=(p.human&&hotSeat())?'pass':'play';
   render();
   if(!p.human)later(aiTurn,1200);
 }
@@ -479,6 +673,7 @@ async function playCard(pi,id,color,srcEl){
     if(el)el.style.visibility='hidden';
     S.lift=null;
   }
+  netFx({k:'p',pi,id});
   await fly(faceInner(card),'c-'+card.c,from,rectOf('#discard'),srcEl?520:640,srcEl?null:backInner);
   if(tok!==S.token)return;
   p.hand.splice(p.hand.indexOf(card),1);
@@ -548,17 +743,22 @@ async function aiTurn(){
 }
 
 /* 玩家操作 */
-function humanTurn(){return S.phase==='play'&&curP().human&&!S.busy&&!S.modal;}
+function humanTurn(){return S.phase==='play'&&mine(S.cur)&&!S.busy&&!S.modal;}
 function onCard(id,el){
   if(!humanTurn())return;
   const c=curP().hand.find(x=>x.id===id);
   if(!c)return;
   if((S.drawnId!==null&&id!==S.drawnId)||!canPlay(c)){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return;}
   if(c.c==='w'){S.pendingWild=id;render();return;}
+  if(NET.mode==='guest'){netAct('card',id,null);return;}
   playCard(S.cur,id,null,el);
 }
 async function onDraw(){
   if(!humanTurn()||S.drawnId!==null)return;
+  if(NET.mode==='guest'){netAct('draw');return;}
+  doDraw();
+}
+async function doDraw(){
   const tok=S.token,p=curP();S.busy=true;
   const got=(await drawAnim(S.cur,1))[0];
   if(tok!==S.token)return;
@@ -584,17 +784,19 @@ function goExit(){if(window.SC_HOME){location.href=window.SC_HOME;return;}S.toke
 /* 畫面 */
 function setupView(){
   const st=S.setup;
+  if(NET.mode==='guest')return guestLobbyView();
   return `
   <div class="setup">
     <div>
       <h1>UNO <em>牌桌</em></h1>
       <p>選擇人數與座位。真人玩家輪流在同一台裝置上出牌，電腦會自動應戰。每局結束時，手上剩餘的牌換算成失分並累計，失分最少者勝。</p>
     </div>
+    ${netPanelHTML()}
     <div><div class="lbl">玩家人數</div>
       <div class="seg">${[2,3,4].map(n=>`<button data-n="${n}" aria-pressed="${st.n===n}">${n} 人</button>`).join('')}</div>
     </div>
     <div><div class="lbl">座位（點肖像可以換人）</div>
-      <div class="seats">${st.seats.slice(0,st.n).map((s,i)=>`
+      <div class="seats">${st.seats.slice(0,st.n).map((s,i)=>netOn()?netSeatHTML(s,i):`
         <div class="seat">
           <button class="pic" data-reroll="${i}" aria-label="更換玩家 ${i+1} 的肖像">${avHTML(s.pic)}<i>↻</i></button>
           <div class="who"><input id="seat${i}" data-seat="${i}" value="${esc(seatName(s,i))}" maxlength="10" aria-label="玩家 ${i+1} 名稱"><small>肖像：${esc(AV[s.pic].n)}</small></div>
@@ -627,7 +829,7 @@ function chipHTML(p,i){
   return `<div class="chip ${on?'on':''} ${p.human?'':'ai'}" data-p="${i}" style="--turn:var(--${S.color})">
     <div class="head">${avHTML(p.pic)}
       <div><div class="nm"><span>${esc(p.name)}</span>
-        ${p.hand.length===1?'<span class="tag uno">UNO</span>':`<span class="tag">${p.human?'真人':'電腦'}</span>`}</div>
+        ${p.hand.length===1?'<span class="tag uno">UNO</span>':`<span class="tag">${p.owner&&netOn()?'線上':p.human?'真人':'電腦'}</span>`}</div>
       <div class="sc">${on&&!p.human&&S.phase==='play'?'<span class="think">思考中…</span>':`累計失分 ${p.total}`}</div></div>
       <div class="cnt">${p.hand.length}<small>張</small></div>
     </div>
@@ -637,6 +839,7 @@ function chipHTML(p,i){
 
 function viewer(){
   if(!S.players.length)return -1;
+  if(netOn())return S.players.findIndex(p=>p.owner===NET.peer);
   if(humans()===1)return S.players.findIndex(p=>p.human);
   if(S.phase==='play'&&curP().human)return S.cur;
   return -1;
@@ -669,6 +872,7 @@ function gameView(){
     hand=`<div class="handwrap"><div class="waiting">${S.phase==='play'?esc(curP().name)+' 思考中…':'等待下一位玩家…'}</div></div>`;
   }
   return `
+  ${netGameBar()}
   <div class="opps">${others.map(i=>chipHTML(S.players[i],i)).join('')}</div>
   <div class="center" style="--cc:var(--${S.color})">
     <div class="pile">
@@ -768,9 +972,9 @@ function overlay(){
       <p>${S.phase==='over'?`有人累計失分達到 ${S.target}，總失分最低者為冠軍。`:(S.target?`累計失分先達 ${S.target} 時遊戲結束。`:'單局模式，依本局剩餘手牌計算失分。')}</p></div>
       <div class="tblwrap"><table><thead><tr><th>玩家</th><th>剩餘手牌</th><th>本局失分</th><th>累計</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${hist}
-      <div class="row">
+      <div class="row">${NET.mode==='guest'?'<span class="meta">等待房主開始下一局…</span><button class="btn" id="tosetup">離開房間</button>':`
         <button class="btn" id="tosetup">回到大廳</button>
-        ${over?'<button class="btn primary" id="again">同樣設定再玩一次</button>':'<button class="btn primary" id="nextround">下一局</button>'}
+        ${over?'<button class="btn primary" id="again">同樣設定再玩一次</button>':'<button class="btn primary" id="nextround">下一局</button>'}`}
       </div></div></div>`;
   }
   return '';
@@ -780,6 +984,7 @@ function render(){
   const app=document.getElementById('app');
   const body=S.phase==='setup'?setupView():S.phase==='exit'?exitView():gameView();
   app.innerHTML=body+overlay();
+  if(NET.mode==='host')netSync();
   document.getElementById('status').textContent=inGame()?`第 ${S.round} 局 · ${S.target?`失分達 ${S.target} 結束`:'單局'}`:'';
 }
 
@@ -788,8 +993,8 @@ document.querySelector('.menu').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='m-rules')openModal('rules');
   else if(b.id==='m-bg')openModal('bg');
-  else if(b.id==='m-new'){inGame()?openModal('new'):goSetup();}
-  else if(b.id==='m-exit'){inGame()?openModal('exit'):goExit();}
+  else if(b.id==='m-new'){if(NET.mode==='guest')openModal('exit');else inGame()?openModal('new'):goSetup();}
+  else if(b.id==='m-exit'){inGame()||netOn()?openModal('exit'):goExit();}
 });
 document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -797,24 +1002,24 @@ document.getElementById('app').addEventListener('click',e=>{
   if(b.dataset.close){S.modal=null;render();return;}
   if(b.dataset.theme){applyTheme(b.dataset.theme);render();return;}
   if(b.id==='confirm-new'){goSetup();return;}
-  if(b.id==='confirm-exit'){goExit();return;}
+  if(b.id==='confirm-exit'){if(netOn())netLeave();goExit();return;}
   if(b.dataset.n){st.n=+b.dataset.n;
     st.seats.forEach((s,i)=>{if(i<st.n&&st.seats.some((x,j)=>j<i&&x.pic===s.pic))rerollPic(i);});render();return;}
   if(b.dataset.reroll!==undefined){rerollPic(+b.dataset.reroll);render();return;}
   if(b.dataset.shuffle){for(let i=0;i<st.n;i++)rerollPic(i);render();return;}
   if(b.dataset.h){const s=st.seats[+b.dataset.h];s.human=b.dataset.v==='1';if(!s.human&&!NAMED.includes(s.pic))rerollPic(+b.dataset.h);render();return;}
   if(b.dataset.t!==undefined){st.target=+b.dataset.t;render();return;}
-  if(b.id==='start'){startGame();return;}
+  if(b.id==='start'){if(NET.mode!=='guest')startGame();return;}
   if(b.dataset.card!==undefined){onCard(+b.dataset.card,b);return;}
   if(b.id==='draw'){onDraw();return;}
-  if(b.id==='pass'){if(humanTurn())passTurn();return;}
-  if(b.id==='uno'){if(humanTurn()){S.unoArmed=!S.unoArmed;render();}return;}
-  if(b.dataset.color){const id=S.pendingWild;S.pendingWild=null;render();const el=document.querySelector(`[data-card="${id}"]`);playCard(S.cur,id,b.dataset.color,el);return;}
+  if(b.id==='pass'){if(humanTurn()){if(NET.mode==='guest')netAct('pass');else passTurn();}return;}
+  if(b.id==='uno'){if(humanTurn()){S.unoArmed=!S.unoArmed;render();if(NET.mode==='guest')netAct('uno',S.unoArmed);}return;}
+  if(b.dataset.color){const id=S.pendingWild;S.pendingWild=null;render();if(NET.mode==='guest'){netAct('card',id,b.dataset.color);return;}const el=document.querySelector(`[data-card="${id}"]`);playCard(S.cur,id,b.dataset.color,el);return;}
   if(b.id==='cancelwild'){S.pendingWild=null;render();return;}
   if(b.id==='reveal'){S.phase='play';render();return;}
-  if(b.id==='nextround'){startRound();return;}
-  if(b.id==='again'){startGame();return;}
-  if(b.id==='tosetup'){goSetup();return;}
+  if(b.id==='nextround'){if(NET.mode!=='guest')startRound();return;}
+  if(b.id==='again'){if(NET.mode!=='guest')startGame();return;}
+  if(b.id==='tosetup'){if(NET.mode==='guest'){netLeave();G.onLocal();}else goSetup();return;}
 });
 document.getElementById('app').addEventListener('input',e=>{
   const i=e.target.dataset.seat;if(i!==undefined){const s=S.setup.seats[+i];s.name=e.target.value;s.custom=true;}
@@ -825,10 +1030,57 @@ window.addEventListener('error',e=>{
   const app=document.getElementById('app');
   if(app&&!app.innerHTML.trim())app.innerHTML=`<div class="setup"><h1>載入失敗</h1><p>${esc(e.message||'未知錯誤')}</p></div>`;
 });
+/* ---------- UNO 線上同步 ---------- */
+const G={key:'uno',title:'UNO <em>牌桌</em>',render:()=>render(),myName:netMyName,
+  onHosted(){netHostSeats()},
+  onLocal(){netLocalReset();S.token++;S.phase='setup';S.players=[];render()},
+  snap(){
+    return {ph:S.phase==='pass'?'play':S.phase,set:netLobbySnap(),tg:S.target,
+      pl:S.players.map(p=>[p.name,p.human?1:0,p.pic,p.hand.map(c=>c.id),p.total,p.roundPts,p.owner||null]),
+      dk:S.deck.length,ds:S.discard.slice(-2).map(c=>c.id),co:S.color,dir:S.dir,cur:S.cur,rd:S.round,hi:S.history,lg:S.log,
+      dr:S.drawnId,ua:S.unoArmed,bu:S.busy,la:S.landed,ni:S.newIds,nf:S.newFor,li:S.lift,w:S.winner};
+  },
+  apply(d){
+    netLobbyApply(d.set);
+    if(d.ph==='setup'){S.phase='setup';S.players=[];render();return;}
+    const wasTurn=S.players.length&&mine(S.cur)&&S.phase==='play';
+    S.phase=d.ph;S.target=d.tg;
+    S.players=d.pl.map(x=>({name:x[0],human:!!x[1],pic:x[2],hand:x[3].map(id=>CARD_BY_ID[id]),total:x[4],roundPts:x[5],owner:x[6]}));
+    S.deck=new Array(d.dk);S.discard=d.ds.map(id=>CARD_BY_ID[id]);S.color=d.co;S.dir=d.dir;S.cur=d.cur;S.round=d.rd;S.history=d.hi;S.log=d.lg;
+    S.drawnId=d.dr;S.unoArmed=d.ua;S.busy=d.bu;S.landed=d.la;S.newIds=d.ni||[];S.newFor=d.nf;S.lift=d.li;S.winner=d.w;
+    if(!(mine(S.cur)&&S.phase==='play'))S.pendingWild=null;
+    render();S.landed=false;S.newIds=[];S.newFor=null;
+  },
+  onAct(peer,n,a){
+    if(S.phase!=='play'||S.busy)return;
+    const i=S.cur,p=S.players[i];if(!p||p.owner!==peer)return;
+    if(n==='card'){const id=+a[0],c=p.hand.find(x=>x.id===id);if(!c)return;
+      if((S.drawnId!==null&&id!==S.drawnId)||!canPlay(c))return;
+      if(c.c==='w'&&!COLORS.includes(a[1]))return;
+      playCard(i,id,c.c==='w'?a[1]:null,null);}
+    else if(n==='draw'){if(S.drawnId===null)doDraw();}
+    else if(n==='pass'){if(S.drawnId!==null)passTurn();}
+    else if(n==='uno'){S.unoArmed=!!a[0];render();}
+  },
+  onSit(peer,i,name){netSeatSit(peer,i,name||'線上玩家')},
+  onLeave(peer){const out=netSeatLeave(peer);
+    if(out.includes(S.cur)&&S.phase==='play'&&!S.busy)later(aiTurn,600);},
+  onFx(e){
+    if(e.k==='f'){flash(e.t,true);return 0;}
+    if(e.k==='d'){fly(backInner,'back',rectOf('#draw'),seatRect(e.pi),320);return 330;}
+    if(e.k==='p'){const c=CARD_BY_ID[e.id];if(!c)return 0;let from,mineSeat=e.pi===viewer();
+      if(mineSeat){const el=document.querySelector(`[data-card="${e.id}"]`);if(el){from=el.getBoundingClientRect();el.style.visibility='hidden'}}
+      if(!from){const fl=document.querySelector(`[data-p="${e.pi}"] .fan .card.lift`);from=fl?fl.getBoundingClientRect():seatRect(e.pi);if(fl)fl.style.visibility='hidden'}
+      fly(faceInner(c),'c-'+c.c,from,rectOf('#discard'),520,mineSeat?null:backInner);return 540;}
+    return 0;
+  }
+};
+
 S=freshState();
 let saved='classic';try{saved=localStorage.getItem('uno-bg')||'classic';}catch(e){}
 applyTheme(saved);
 render();
+netAutoJoin();
 </script>
 </body>
 </html>

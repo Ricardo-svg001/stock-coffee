@@ -376,8 +376,8 @@ def uno_card_table():
         f'<link rel="canonical" href="{canonical}">\n'
         '<meta property="og:title" content="UNO 牌桌｜Stock Coffee">\n'
         f'<meta property="og:url" content="{canonical}">\n'
-        # 選單「離開」直接回網站首頁
-        '<script>window.SC_HOME="/";</script>\n'
+        # 選單「離開」直接回網站首頁；SC_GAME_API 啟用和好友連線（與股市大富翁共用 game_rooms.py 的房間中繼）
+        '<script>window.SC_HOME="/";window.SC_GAME_API="/api/game";</script>\n'
     )
     html = html.replace("<title>UNO 牌桌</title>", "<title>UNO 牌桌｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
@@ -397,10 +397,31 @@ def rummi_card_table():
         f'<link rel="canonical" href="{canonical}">\n'
         '<meta property="og:title" content="拉密牌桌｜Stock Coffee">\n'
         f'<meta property="og:url" content="{canonical}">\n'
-        # 選單「離開」直接回網站首頁
-        '<script>window.SC_HOME="/";</script>\n'
+        # 選單「離開」直接回網站首頁；SC_GAME_API 啟用和好友連線（與股市大富翁共用 game_rooms.py 的房間中繼）
+        '<script>window.SC_HOME="/";window.SC_GAME_API="/api/game";</script>\n'
     )
     html = html.replace("<title>拉密牌桌</title>", "<title>拉密牌桌｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@gateway.get("/dominion")
+@gateway.get("/dominion/")
+def dominion_card_table():
+    """皇輿爭霸：2–4 人牌庫構築遊戲（基本版、陰謀、海國、繁榮第二版），可和好友連線。"""
+    html = (ROOT / "static" / "dominion.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/dominion"
+    head = (
+        '<meta name="description" content="皇輿爭霸：2 到 4 人的牌庫構築卡牌遊戲，收錄基本版、陰謀、海國、繁榮共 103 種王國牌，可自選王國牌、和電腦對戰或與好友線上連線。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="皇輿爭霸｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+        # 選單「離開」直接回網站首頁；SC_GAME_API 啟用和好友連線（與股市大富翁共用 game_rooms.py 的房間中繼）
+        '<script>window.SC_HOME="/";window.SC_GAME_API="/api/game";</script>\n'
+    )
+    html = html.replace("<title>皇輿爭霸</title>", "<title>皇輿爭霸｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
