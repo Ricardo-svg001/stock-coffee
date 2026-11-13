@@ -365,6 +365,27 @@ def stock_monopoly_game():
     return resp
 
 
+@gateway.get("/uno")
+@gateway.get("/uno/")
+def uno_card_table():
+    """UNO 牌桌：2–4 人 UNO，真人與電腦混搭，依剩餘手牌累計失分；肖像取自股市物語。"""
+    html = (ROOT / "static" / "uno.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/uno"
+    head = (
+        '<meta name="description" content="UNO 牌桌：2 到 4 人同機或和電腦對戰，股市物語角色當對手，可切換桌遊館、夏日海灘、鬧區夜市等牌桌背景，結束時依剩餘手牌計算失分。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="UNO 牌桌｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+        # 選單「離開」直接回網站首頁
+        '<script>window.SC_HOME="/";</script>\n'
+    )
+    html = html.replace("<title>UNO 牌桌</title>", "<title>UNO 牌桌｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @gateway.get("/life")
 @gateway.get("/life/")
 def life_quality_calculator():
