@@ -386,6 +386,27 @@ def uno_card_table():
     return resp
 
 
+@gateway.get("/rummi")
+@gateway.get("/rummi/")
+def rummi_card_table():
+    """拉密牌桌：2–4 人拉密（Rummikub 玩法），破冰 30 分、可拆組重排，依剩餘手牌累計失分。"""
+    html = (ROOT / "static" / "rummi.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/rummi"
+    head = (
+        '<meta name="description" content="拉密牌桌：2 到 4 人同機或和電腦對戰的數字牌遊戲，組成群組與順子、拆開桌上牌組重排，最先出完的人獲勝，其他人依剩餘手牌計算失分。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="拉密牌桌｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+        # 選單「離開」直接回網站首頁
+        '<script>window.SC_HOME="/";</script>\n'
+    )
+    html = html.replace("<title>拉密牌桌</title>", "<title>拉密牌桌｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @gateway.get("/life")
 @gateway.get("/life/")
 def life_quality_calculator():
