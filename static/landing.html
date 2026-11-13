@@ -163,26 +163,79 @@
     outline-offset: 2px;
   }
   .landing-account button:disabled { cursor: not-allowed; opacity: .7; }
-  /* 小工具入口列：手機三欄等寬，電腦一排。 */
+  /* 小工具入口：手機合併成「小遊戲」「實用工具」兩顆按鈕，點開後在上方展開選單；電腦橫向全部攤開一排。 */
   .landing-links {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    position: relative;
+    display: flex;
+    gap: 8px;
     width: 100%;
   }
-  .landing-account .landing-links .landing-game {
+  .landing-group { flex: 1 1 0; min-width: 0; }
+  .landing-account .landing-group > summary {
+    list-style: none;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .landing-group > summary::-webkit-details-marker { display: none; }
+  .landing-group > summary small {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(255, 236, 210, .22);
+  }
+  .landing-group > summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-left: 2px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform .2s ease;
+  }
+  .landing-account .landing-group[open] > summary { background: rgba(47, 74, 58, .94); }
+  .landing-group[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+  .landing-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    border-radius: 18px;
+    background: rgba(26, 18, 12, .88);
+    border: 1px solid rgba(255, 236, 210, .35);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .landing-account .landing-menu .landing-game {
     justify-content: center;
     min-width: 0;
-    padding: 7px 6px;
-    font-size: 12px;
-    gap: 4px;
+    padding: 10px 8px;
+    font-size: 13px;
+    gap: 5px;
     white-space: nowrap;
   }
-  /* 橫向（電腦）：入口一排放完，不再擠成三排壓到店內人物。 */
+  /* 橫向（電腦）：兩組選單常駐展開、隱藏切換鈕，入口一排放完，不壓到店內人物。 */
   @media (orientation: landscape) and (min-width: 700px) {
     .landing-account { width: min(760px, calc(100% - 32px)); }
-    .landing-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-    .landing-account .landing-links .landing-game { padding: 8px 14px; font-size: 13px; }
+    .landing-links { flex-wrap: wrap; justify-content: center; }
+    .landing-account .landing-group { display: contents; }
+    .landing-account .landing-group > summary { display: none; }
+    .landing-menu {
+      position: static;
+      display: contents;
+    }
+    .landing-account .landing-menu .landing-game { padding: 8px 14px; font-size: 13px; }
   }
   /* 股市大富翁遊戲入口：與登入鈕同一組膠囊樣式，跟著登陸舞台淡入。 */
   .landing-account .landing-game {
@@ -351,13 +404,23 @@
     </div>
     <section class="landing-account" aria-label="Stock Coffee 會員帳號">
       <div class="landing-links">
-        <a class="landing-game" href="/game" aria-label="股市大富翁：股市投資桌遊"><span aria-hidden="true">🎲</span>股市大富翁</a>
-        <a class="landing-game" href="/life" aria-label="生活品質計算器：依收入規劃食衣住行育樂"><span aria-hidden="true">🧮</span>生活品質計算器</a>
-        <a class="landing-game" href="/study/" aria-label="六科學習索引：檢察事務官六科講義、歷屆題詳解與學習提問"><span aria-hidden="true">📚</span>六科學習索引</a>
-        <a class="landing-game" href="/daytrade" aria-label="當沖模擬器：體驗高槓桿交易的風險"><span aria-hidden="true">📉</span>當沖模擬器</a>
-        <a class="landing-game" href="/claw" aria-label="娃娃機模擬器：調整台主參數，體驗夾娃娃出貨難度"><span aria-hidden="true">🧸</span>娃娃機模擬器</a>
-        <a class="landing-game" href="/panda" aria-label="熊貓樂園：在竹林小島上養熊貓寶寶的治癒系小遊戲"><span aria-hidden="true">🐼</span>熊貓樂園</a>
-        <a class="landing-game" href="/uno" aria-label="UNO 牌桌：2 到 4 人的 UNO 紙牌遊戲"><span aria-hidden="true">🃏</span>UNO 牌桌</a>
+        <details class="landing-group" data-group="games">
+          <summary class="landing-game" aria-label="小遊戲選單，共 5 項"><span aria-hidden="true">🎮</span>小遊戲<small>5</small></summary>
+          <span class="landing-menu">
+            <a class="landing-game" href="/game" aria-label="股市大富翁：股市投資桌遊"><span aria-hidden="true">🎲</span>股市大富翁</a>
+            <a class="landing-game" href="/panda" aria-label="熊貓樂園：在竹林小島上養熊貓寶寶的治癒系小遊戲"><span aria-hidden="true">🐼</span>熊貓樂園</a>
+            <a class="landing-game" href="/uno" aria-label="UNO 牌桌：2 到 4 人的 UNO 紙牌遊戲"><span aria-hidden="true">🃏</span>UNO 牌桌</a>
+            <a class="landing-game" href="/claw" aria-label="娃娃機模擬器：調整台主參數，體驗夾娃娃出貨難度"><span aria-hidden="true">🧸</span>娃娃機模擬器</a>
+            <a class="landing-game" href="/daytrade" aria-label="當沖模擬器：體驗高槓桿交易的風險"><span aria-hidden="true">📉</span>當沖模擬器</a>
+          </span>
+        </details>
+        <details class="landing-group" data-group="tools">
+          <summary class="landing-game" aria-label="實用工具選單，共 2 項"><span aria-hidden="true">🧰</span>實用工具<small>2</small></summary>
+          <span class="landing-menu">
+            <a class="landing-game" href="/life" aria-label="生活品質計算器：依收入規劃食衣住行育樂"><span aria-hidden="true">🧮</span>生活品質計算器</a>
+            <a class="landing-game" href="/study/" aria-label="六科學習索引：檢察事務官六科講義、歷屆題詳解與學習提問"><span aria-hidden="true">📚</span>六科學習索引</a>
+          </span>
+        </details>
       </div>
       <button id="scLandingAccountButton" type="button">使用 Google 登入</button>
       <div id="scLandingAccountStatus" class="landing-account-status" role="status" aria-live="polite"></div>
@@ -365,6 +428,27 @@
   </div>
   <script type="module" src="/static/account-landing.js?v=20260922-auth3"></script>
   <script>
+  (function () {
+    // 小遊戲／實用工具選單：電腦橫向常駐展開；手機一次只開一組，點外面或按 Esc 收起。
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.landing-group'));
+    var wide = window.matchMedia('(orientation: landscape) and (min-width: 700px)');
+    function syncGroups() { groups.forEach(function (g) { g.open = wide.matches; }); }
+    syncGroups();
+    if (wide.addEventListener) wide.addEventListener('change', syncGroups); else if (wide.addListener) wide.addListener(syncGroups);
+    groups.forEach(function (g) {
+      g.addEventListener('toggle', function () {
+        if (wide.matches) { if (!g.open) g.open = true; return; }
+        if (g.open) groups.forEach(function (o) { if (o !== g) o.open = false; });
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (wide.matches || (e.target.closest && e.target.closest('.landing-group'))) return;
+      groups.forEach(function (g) { g.open = false; });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !wide.matches) groups.forEach(function (g) { g.open = false; });
+    });
+  })();
   (function () {
     var stage = document.getElementById('stage');
     var still = document.getElementById('bgStill');
