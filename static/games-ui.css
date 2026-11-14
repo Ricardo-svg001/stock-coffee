@@ -1,0 +1,97 @@
+/* Stock Coffee 牌桌遊戲共用外框（UNO、拉密、皇輿爭霸、上洛、情書）
+   gateway 在各遊戲 </head> 前注入，排在遊戲內嵌樣式之後。
+   各遊戲的主題色、字體與牌面仍由自己的 :root（--felt、--gold、--display…）決定；
+   這裡只統一外框（頂欄、按鈕、選項膠囊）、大廳排版，並修正手機大幅滑動時的破版。 */
+
+/* ── 1. 大幅滑動破版 ──
+   - html 原本沒有底色：iOS 回彈時露出白底。改用牌桌色，並關掉整頁回彈。
+   - 背景層 #bg 原本 inset:0：網址列收合時視窗高度變動，背景跟著跳、底部露出空隙。
+     改成固定為「大視窗」高度（100lvh），網址列收放都蓋滿。
+   - 觸控裝置快速捲動時，backdrop-filter 疊在固定背景上會閃爍或出現空白圖塊；
+     手機改用不透明度較高的面板色，不做即時模糊。 */
+html{background:var(--felt);overscroll-behavior-y:none}
+body{overscroll-behavior-y:none}
+#bg{inset:auto;top:0;left:0;width:100%;height:100vh;height:100lvh}
+@media (pointer:coarse){
+  :is(.setup,.glass,.chip,.handwrap,.log){
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    background-color:color-mix(in srgb,var(--bar) 88%,transparent);
+  }
+  .center{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+/* ── 2. 共用外框：頂欄與按鈕，與網站首頁一致 ── */
+.menubar{background:var(--bar);border-bottom:1px solid var(--line)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  @media (pointer:fine){
+    .menubar{background:color-mix(in srgb,var(--bar) 80%,transparent);-webkit-backdrop-filter:saturate(1.2) blur(12px);backdrop-filter:saturate(1.2) blur(12px)}
+  }
+}
+.menubar .in{min-height:60px;gap:8px 12px}
+.home-link{
+  display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:6px 14px;
+  border-radius:999px;border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:13px;
+  text-decoration:none;transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+}
+.home-link:hover{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 40%,transparent);background:rgba(255,255,255,.06)}
+.menu{gap:2px}
+.menu button{min-height:36px;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:700}
+.menu button:hover{background:rgba(255,255,255,.09)}
+.btn{min-height:42px;padding:9px 18px;border-radius:999px;font-weight:700;transition:background-color .15s ease,filter .15s ease,transform .15s ease}
+.btn.primary{box-shadow:0 10px 24px -14px color-mix(in srgb,var(--gold) 90%,transparent)}
+.btn.primary:hover:not(:disabled){transform:translateY(-1px)}
+:is(button,a,input):focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* 選項膠囊：與網站一致的圓角膠囊，選中用遊戲自己的主題金色 */
+.seg{gap:8px}
+.seg button{
+  min-height:40px;padding:8px 16px;border-radius:999px;font-size:15px;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+.seg button:hover:not([aria-pressed="true"]){border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.seg button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#1d1606}
+.seat .seg button{min-height:34px;padding:5px 12px;font-size:13px}
+
+/* ── 3. 大廳 ── */
+/* 肖像是 <span>：原本沒有設 display，在按鈕裡是行內元素，寬高失效、被擠成 4px 寬看不到 */
+.av{display:inline-block;vertical-align:middle}
+.seat .pic{display:block;line-height:0}
+.setup{gap:22px;border-radius:22px}
+.setup>div:has(>h1) p{max-width:62ch}
+.setup .lbl{letter-spacing:.14em;margin-bottom:10px}
+.seats{gap:12px}
+.seat{padding:10px 12px;border-radius:16px;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+.seat input{min-height:40px;border-radius:12px}
+
+/* 開始按鈕列：手機固定在畫面底部，捲到哪都按得到 */
+.setup>.row{
+  position:sticky;bottom:0;z-index:5;margin:0 -24px -24px;padding:14px 24px calc(14px + env(safe-area-inset-bottom,0px));
+  background:color-mix(in srgb,var(--bar) 94%,transparent);
+  border-top:1px solid var(--line);box-shadow:0 -12px 24px -12px rgba(0,0,0,.5);
+  border-radius:0 0 22px 22px;
+}
+.setup>.row .btn.primary{min-height:48px;padding-inline:28px;font-size:16px}
+
+/* 桌機：兩欄。左欄座位，右欄人數與規則選項、好友連線；介紹、背景與按鈕列橫跨兩欄 */
+@media (min-width:960px){
+  .setup{
+    max-width:1080px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    grid-auto-flow:row dense;column-gap:32px;row-gap:22px;align-items:start;
+  }
+  .setup>*{grid-column:1/-1;order:5}
+  .setup>.steps{order:0}
+  .setup>div:has(>h1){order:1}
+  .setup>div:has(>.seats){grid-column:1;grid-row:span 3;order:2}
+  .setup>div:has(>.seg):not(:has(>.seats)){grid-column:2;order:3}
+  .setup>.netbox{grid-column:2;order:4}
+  .setup>div:has(>.themes){order:6}
+  .setup>.row{order:7;position:static;margin:0;padding:6px 0 0;background:none;border-top:1px solid var(--line);border-radius:0}
+}
+
+@media (prefers-reduced-motion:reduce){
+  :is(.home-link,.menu button,.btn,.seg button){transition:none}
+  .btn.primary:hover{transform:none}
+}
+@media (forced-colors:active){
+  .seg button[aria-pressed="true"]{outline:2px solid Highlight}
+}
