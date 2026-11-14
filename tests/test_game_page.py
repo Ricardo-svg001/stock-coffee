@@ -49,7 +49,7 @@ def test_landing_links_to_game():
     assert 'class="landing-game" href="/game"' in html
     assert "股市大富翁" in html
     # 入口放在登陸舞台的帳號區內，不可用 fixed 定位蓋住市場頁。
-    css = html[html.index(".landing-account .landing-game {"):html.index(".landing-account-status {")]
+    css = html[html.index(".landing-game {"):html.index(".site-footer {")]
     assert "position: fixed" not in css
 
 

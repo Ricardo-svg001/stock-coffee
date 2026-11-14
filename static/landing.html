@@ -1,377 +1,295 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" style="background:#1a120c">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>html,body{background:#1a120c}</style>
+<meta name="color-scheme" content="light dark">
+<style>:root{color-scheme:light dark;background:#f6efe3}@media (prefers-color-scheme:dark){:root{background:#1a120c}}</style>
 <title>Stock Coffee</title>
 <meta name="description" content="Stock Coffee 台股與美股咖啡館">
 <link rel="canonical" href="https://stock-coffee.com/">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#2a1c12">
+<meta name="theme-color" content="#f6efe3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a120c" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="Stock Coffee">
 <meta property="og:description" content="台股與美股咖啡館">
 <meta property="og:image" content="__OG_IMAGE__">
 <meta property="og:image:alt" content="Stock Coffee 咖啡館">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="__OG_IMAGE__">
-<!-- 先拉靜態圖（約 180–350KB），避免大 GIF 還沒到時只剩按鈕浮在深色底上。 -->
-<link rel="preload" as="image" href="__PORTRAIT_STILL__" media="(orientation: portrait)">
-<link rel="preload" as="image" href="__LANDSCAPE_STILL__" media="(orientation: landscape)">
+<!-- 首屏主視覺：先拉靜態 JPG，GIF 之後才疊上淡入。 -->
+<link rel="preload" as="image" href="__LANDSCAPE_STILL__" fetchpriority="high">
 <link rel="preload" as="image" href="/tw/icon-192.png?v=3">
 <style>
-  html, body {
-    margin: 0;
-    height: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: #1a120c;
-    color: #fff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
-  }
-  /* 品牌啟動層：與台股／美股 App 同思路（Logo + 骨架 → 進場景） */
-  #bootSplash{
-    position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
-    background:#1a120c;color:#f1ead9;transition:opacity .32s ease,visibility .32s ease;
-  }
-  #bootSplash.is-done{opacity:0;visibility:hidden;pointer-events:none}
-  #bootSplash .boot-inner{
-    display:flex;flex-direction:column;align-items:center;gap:14px;
-    padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom));
-  }
-  #bootSplash img{
-    width:72px;height:72px;border-radius:18px;
-    box-shadow:0 10px 28px rgba(0,0,0,.45);background:#2a1c12;
-  }
-  #bootSplash .boot-title{
-    font:800 22px/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
-    letter-spacing:.08em;
-  }
-  #bootSplash .boot-sub{
-    font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
-    letter-spacing:.2em;opacity:.7;text-transform:uppercase;
-  }
-  #bootSplash .boot-skel{width:min(220px,70vw);display:grid;gap:8px;margin-top:6px}
-  #bootSplash .boot-skel i{
-    display:block;height:10px;border-radius:999px;background:rgba(241,234,217,.16);
-    animation:bootShimmer 1.1s ease-in-out infinite alternate;
-  }
-  #bootSplash .boot-skel i:nth-child(2){width:78%;animation-delay:.12s}
-  #bootSplash .boot-skel i:nth-child(3){width:56%;animation-delay:.24s}
-  @keyframes bootShimmer{from{opacity:.55}to{opacity:1}}
-  @media (prefers-reduced-motion:reduce){
-    #bootSplash{transition:none}
-    #bootSplash .boot-skel i{animation:none}
-  }
-  .stage {
-    position: relative;
-    width: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    background: #1a120c;
-  }
-  /* 滿版 cover：場景保持 GIF 比例並大於視窗，多出的邊被裁掉。
-     按鈕百分比仍相對整張圖，不會因為裁切而離黑板／地板。 */
-  .scene {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    transform: translateX(-50%);
-    aspect-ratio: 1280 / 862;
-    width: max(100vw, calc(100dvh * 1280 / 862));
-    height: auto;
-  }
-  .bg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-  }
-  .bg img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: fill;
-    image-rendering: pixelated;
-  }
-  .bg .motion {
-    opacity: 0;
-    transition: opacity .45s ease;
-  }
-  .bg .motion.is-on { opacity: 1; }
-  .doors {
-    position: absolute;
-    z-index: 1;
-    left: 50%;
-    bottom: 8%;
-    transform: translateX(-50%);
-    display: flex;
-    justify-content: center;
-    gap: 3%;
-    width: 100%;
-    padding-bottom: env(safe-area-inset-bottom);
-    /* 靜態圖就緒前先隱藏，避免「只有按鈕、背景空白」 */
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .25s ease;
-  }
-  .stage.is-ready .doors {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  /* This is deliberately anchored to the landing stage, not the viewport.
-     It stays below the market choices and never becomes a fixed market-page
-     overlay that could cover navigation after a visitor enters /tw or /us. */
-  .landing-account {
-    position: absolute;
-    z-index: 2;
-    left: 50%;
-    bottom: max(14px, env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    width: min(380px, calc(100% - 24px));
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .25s ease;
-  }
-  .stage.is-ready .landing-account {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .landing-account button {
-    appearance: none;
-    border: 1px solid rgba(255, 236, 210, .5);
-    border-radius: 999px;
-    padding: 8px 14px;
-    background: rgba(26, 18, 12, .82);
-    color: #fff;
-    font: 700 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
-    letter-spacing: .03em;
-    cursor: pointer;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-  }
-  .landing-account button:hover,
-  .landing-account button:focus-visible {
-    background: rgba(47, 74, 58, .94);
-    outline: 2px solid rgba(255, 236, 210, .8);
-    outline-offset: 2px;
-  }
-  .landing-account button:disabled { cursor: not-allowed; opacity: .7; }
-  /* 小工具入口：手機合併成「小遊戲」「實用工具」兩顆按鈕，點開後在上方展開選單；電腦橫向全部攤開一排。 */
-  .landing-links {
-    position: relative;
-    display: flex;
-    gap: 8px;
-    width: 100%;
-  }
-  .landing-group { flex: 1 1 0; min-width: 0; }
-  .landing-account .landing-group > summary {
-    list-style: none;
-    justify-content: center;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 9px 10px;
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .landing-group > summary::-webkit-details-marker { display: none; }
-  .landing-group > summary small {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: rgba(255, 236, 210, .22);
-  }
-  .landing-group > summary::after {
-    content: "";
-    width: 6px;
-    height: 6px;
-    margin-left: 2px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
-    transition: transform .2s ease;
-  }
-  .landing-account .landing-group[open] > summary { background: rgba(47, 74, 58, .94); }
-  .landing-group[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
-  .landing-menu {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(100% + 8px);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    padding: 8px;
-    border-radius: 18px;
-    background: rgba(26, 18, 12, .88);
-    border: 1px solid rgba(255, 236, 210, .35);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-  }
-  .landing-account .landing-menu .landing-game {
-    justify-content: center;
-    min-width: 0;
-    padding: 10px 8px;
-    font-size: 13px;
-    gap: 5px;
-    white-space: nowrap;
-  }
-  /* 橫向（電腦）：兩組選單常駐展開、隱藏切換鈕，入口一排放完，不壓到店內人物。 */
-  @media (orientation: landscape) and (min-width: 700px) {
-    .landing-account { width: min(760px, calc(100% - 32px)); }
-    .landing-links { flex-wrap: wrap; justify-content: center; }
-    .landing-account .landing-group { display: contents; }
-    .landing-account .landing-group > summary { display: none; }
-    .landing-menu {
-      position: static;
-      display: contents;
+  @layer tokens, base, layout, components;
+
+  /* ── 色票：咖啡館三色（濃縮咖啡棕、奶油白、窗邊綠）＋夕陽琥珀點綴 ── */
+  @layer tokens {
+    :root {
+      --espresso: #1a120c;
+      --roast: #2a1c12;
+      --mocha: #5a3a24;
+      --cream: #f6efe3;
+      --latte: #ece0cc;
+      --foam: #fffaf2;
+      --leaf: #2f5a40;
+      --leaf-bright: #8cc59f;
+      --amber: #b85c1c;
+      --amber-bright: #f0a35a;
+
+      /* 舊瀏覽器（無 light-dark()）用媒體查詢切換 */
+      --bg: var(--cream);
+      --surface: var(--foam);
+      --surface-2: var(--latte);
+      --ink: var(--espresso);
+      --ink-soft: #5d4a3b;
+      --line: #b9a389;
+      --accent: var(--amber);
+      --green: var(--leaf);
+      --on-accent: #fff;
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--espresso);
+        --surface: var(--roast);
+        --surface-2: #35251a;
+        --ink: #f3e9d8;
+        --ink-soft: #c9b8a2;
+        --line: #6e5643;
+        --accent: var(--amber-bright);
+        --green: var(--leaf-bright);
+        --on-accent: var(--espresso);
+      }
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--cream), var(--espresso));
+        --surface: light-dark(var(--foam), var(--roast));
+        --surface-2: light-dark(var(--latte), #35251a);
+        --ink: light-dark(var(--espresso), #f3e9d8);
+        --ink-soft: light-dark(#5d4a3b, #c9b8a2);
+        --line: light-dark(#b9a389, #6e5643);
+        --accent: light-dark(var(--amber), var(--amber-bright));
+        --green: light-dark(var(--leaf), var(--leaf-bright));
+        --on-accent: light-dark(#fff, var(--espresso));
+      }
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      --font-serif: "Songti TC", "Noto Serif TC", "Source Han Serif TC", Georgia, serif;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 1px 2px rgb(26 18 12 / .08), 0 8px 24px rgb(26 18 12 / .10);
+      --gutter: max(16px, env(safe-area-inset-left));
+      --page: 1120px;
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
     }
-    .landing-account .landing-menu .landing-game { padding: 8px 14px; font-size: 13px; }
   }
-  /* 股市大富翁遊戲入口：與登入鈕同一組膠囊樣式，跟著登陸舞台淡入。 */
-  .landing-account .landing-game {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border: 1px solid rgba(255, 236, 210, .5);
-    border-radius: 999px;
-    padding: 8px 16px;
-    background: rgba(138, 79, 45, .9);
-    color: #fff;
-    font: 700 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
-    letter-spacing: .03em;
-    text-decoration: none;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+
+  @layer base {
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+    main { flex: 1; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2 { text-wrap: balance; }
+    p { text-wrap: pretty; }
+    a { color: inherit; }
+    img { max-width: 100%; height: auto; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    ::selection { background: var(--amber-bright); color: var(--espresso); }
   }
-  .landing-account .landing-game:hover,
-  .landing-account .landing-game:focus-visible {
-    background: rgba(47, 74, 58, .94);
-    outline: 2px solid rgba(255, 236, 210, .8);
-    outline-offset: 2px;
+
+  @layer layout {
+    .wrap {
+      width: min(var(--page), 100% - 2 * var(--gutter));
+      margin-inline: auto;
+    }
+    section + section { margin-block-start: clamp(40px, 6vw, 72px); }
+    main section { scroll-margin-block-start: 80px; }
   }
-  .landing-account-status {
-    min-height: 1.2em;
-    max-width: 100%;
-    color: rgba(255,255,255,.9);
-    font-size: 12px;
-    line-height: 1.35;
-    text-align: center;
-    text-shadow: 0 1px 3px rgba(0,0,0,.7);
-  }
-  .landing-account-status[data-error="1"] { color: #ffd0c8; }
-  .doors a {
-    box-sizing: border-box;
-    width: 30%;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.18em;
-    padding: 0.72em 0.5em;
-    text-align: center;
-    text-decoration: none;
-    color: #fff;
-    font-size: clamp(14px, 2.1vw, 20px);
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    line-height: 1.2;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 236, 210, 0.28);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-  }
-  .doors a .zh { display: block; }
-  .doors a .en {
-    display: block;
-    font-size: 0.68em;
-    font-weight: 550;
-    letter-spacing: 0.02em;
-    line-height: 1.2;
-    opacity: 0.92;
-  }
-  .doors a.tw { background: rgba(46, 28, 16, 0.74); }
-  .doors a.us { background: rgba(20, 42, 32, 0.76); }
-  .doors a:hover,
-  .doors a:focus-visible {
-    background: rgba(28, 18, 10, 0.9);
-    outline: 2px solid rgba(255, 236, 210, 0.7);
-    outline-offset: 2px;
-  }
-  .doors a.us:hover,
-  .doors a.us:focus-visible { background: rgba(12, 32, 24, 0.92); }
-  @media (orientation: landscape) {
+
+  @layer components {
+    /* ── 品牌啟動層：Logo + 骨架，主視覺靜態圖就緒後淡出 ── */
+    #bootSplash {
+      position: fixed; inset: 0; z-index: 2147483000;
+      display: grid; place-items: center;
+      background: var(--bg); color: var(--ink);
+      transition: opacity .32s ease, visibility .32s ease;
+      &.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+      .boot-inner { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px; }
+      img { width: 72px; height: 72px; border-radius: 18px; box-shadow: var(--shadow); background: var(--roast); }
+      .boot-title { font: 800 22px/1.2 var(--font-sans); letter-spacing: .08em; }
+      .boot-sub { font: 600 12px/1.4 var(--font-sans); letter-spacing: .2em; color: var(--ink-soft); }
+      .boot-skel { width: min(220px, 70vw); display: grid; gap: 8px; margin-top: 6px; }
+      .boot-skel i {
+        display: block; height: 10px; border-radius: 999px;
+        background: color-mix(in oklab, var(--ink) 14%, transparent);
+        animation: bootShimmer 1.1s ease-in-out infinite alternate;
+        &:nth-child(2) { width: 78%; animation-delay: .12s; }
+        &:nth-child(3) { width: 56%; animation-delay: .24s; }
+      }
+    }
+    @keyframes bootShimmer { from { opacity: .55 } to { opacity: 1 } }
+
+    /* ── 頁首：品牌 + 會員 ── */
+    .site-header {
+      position: sticky; top: 0; z-index: 10;
+      background: color-mix(in oklab, var(--bg) 88%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-block-end: 1px solid color-mix(in oklab, var(--line) 50%, transparent);
+      padding-block-start: env(safe-area-inset-top);
+      .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+      text-decoration: none; font-weight: 800; letter-spacing: .04em; font-size: 1.05rem;
+      img { width: 34px; height: 34px; border-radius: 9px; }
+    }
+    .landing-account {
+      display: flex; align-items: center; gap: 10px; min-width: 0;
+      button {
+        appearance: none; cursor: pointer;
+        min-height: 40px; padding: 8px 16px;
+        border: 1px solid var(--line); border-radius: 999px;
+        background: var(--surface); color: var(--ink);
+        font: 700 .875rem/1.2 var(--font-sans); white-space: nowrap;
+        transition: background-color .15s ease, border-color .15s ease;
+        &:hover:not(:disabled) { border-color: var(--ink-soft); background: var(--surface-2); }
+        &:disabled { cursor: not-allowed; opacity: .65; }
+      }
+    }
+    .landing-account-status {
+      font-size: .8125rem; color: var(--ink-soft);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch;
+      &:empty { display: none; }
+      &[data-error="1"] { color: #c0392b; }
+      &[data-error="1"]::before { content: "⚠ "; }
+      /* 手機：狀態文字移到頁首下方整列，不和登入鈕搶寬度 */
+      @media (width < 560px) {
+        position: absolute; inset-inline: 0; top: 100%;
+        max-width: none; padding: 6px var(--gutter);
+        text-align: center; white-space: normal;
+        background: var(--surface-2);
+        border-block-end: 1px solid color-mix(in oklab, var(--line) 50%, transparent);
+      }
+    }
+
+    /* ── 主視覺：文案 + 市場入口 ｜ 咖啡館場景 ── */
+    .hero { container: hero / inline-size; padding-block: clamp(24px, 5vw, 56px) 0; }
+    .hero-grid { display: grid; gap: clamp(24px, 4vw, 48px); align-items: center; }
+    @container hero (width > 820px) {
+      .hero-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+      .hero-copy { order: -1; }
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: .8125rem; font-weight: 700; letter-spacing: .18em; color: var(--green);
+      &::before { content: ""; width: 22px; height: 2px; background: currentColor; }
+    }
+    .hero h1 {
+      margin-block: 12px 14px;
+      font-family: var(--font-serif); font-weight: 800;
+      font-size: clamp(2rem, 1.3rem + 3vw, 3.4rem); line-height: 1.15; letter-spacing: .02em;
+    }
+    .lead { color: var(--ink-soft); font-size: clamp(1rem, .95rem + .3vw, 1.125rem); max-width: 34em; }
+
     .doors {
-      inset: 0;
-      left: 0;
-      bottom: auto;
-      transform: none;
-      display: block;
-      width: 100%;
-      height: 100%;
-      padding: 0;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 12px; margin-block-start: 24px;
+      a {
+        position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px;
+        padding: 16px 18px; border-radius: var(--radius);
+        text-decoration: none; color: #fff;
+        box-shadow: var(--shadow);
+        transition: translate .2s ease, box-shadow .2s ease;
+        &:hover { translate: 0 -2px; box-shadow: 0 2px 4px rgb(26 18 12 / .12), 0 14px 32px rgb(26 18 12 / .18); }
+      }
+      a.tw { background: linear-gradient(135deg, #6b3d22, #3a2416); }
+      a.us { background: linear-gradient(135deg, #2f5a40, #183222); }
+      .flag { grid-row: span 2; font-size: 1.9rem; line-height: 1; }
+      .zh { font-weight: 800; font-size: 1.125rem; letter-spacing: .04em; }
+      .en { grid-column: 2; font-size: .8125rem; opacity: .85; letter-spacing: .03em; }
+      .go { grid-row: 1 / span 2; grid-column: 3; font-size: 1.25rem; transition: translate .2s ease; }
+      a:hover .go { translate: 4px 0; }
     }
-    .doors a {
-      position: absolute;
-      top: 7.6%;
-      width: 13.2%;
-      height: 15.2%;
-      padding: 0.16em 0.22em;
-      border-radius: 6px;
-      container-type: inline-size;
-      font-size: clamp(15px, 15cqw, 30px);
-      font-weight: 750;
-      overflow: hidden;
+
+    .stage {
+      position: relative; margin: 0;
+      border-radius: var(--radius); overflow: hidden;
+      aspect-ratio: 1280 / 862;
+      background: var(--roast);
+      box-shadow: var(--shadow), 0 0 0 1px color-mix(in oklab, var(--line) 60%, transparent);
     }
-    .doors a .zh {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.06em;
-      line-height: 1.15;
+    .bg {
+      position: absolute; inset: 0;
+      img {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: cover; image-rendering: pixelated;
+      }
+      #bgStill { opacity: 0; transition: opacity .35s ease; }
+      .motion { opacity: 0; transition: opacity .45s ease; }
+      .motion.is-on { opacity: 1; }
     }
-    .doors a .flag { font-size: 0.92em; line-height: 1; }
-    .doors a .en { font-size: 0.58em; font-weight: 600; }
-    .doors a.tw { left: 36.0%; }
-    .doors a.us { left: 57.0%; width: 11.8%; }
-  }
-  @media (orientation: portrait) {
-    .scene {
-      top: auto;
-      bottom: 0;
-      aspect-ratio: 720 / 1080;
-      width: max(100vw, calc(100dvh * 720 / 1080));
-      height: auto;
+    .stage.is-ready #bgStill { opacity: 1; }
+
+    /* ── 小遊戲／實用工具：卡片格 ── */
+    .landing-links { padding-block: clamp(40px, 7vw, 80px); }
+    .section-head {
+      display: flex; align-items: baseline; gap: 12px; margin-block-end: 16px;
+      h2 { font-family: var(--font-serif); font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem); }
+      .count {
+        font-size: .8125rem; font-weight: 700; color: var(--ink-soft);
+        padding: 2px 10px; border-radius: 999px; background: var(--surface-2);
+      }
     }
-    .doors {
-      bottom: 26%;
-      gap: 2%;
-      width: 100vw;
-      padding-left: 3vw;
-      padding-right: 3vw;
+    .card-grid {
+      list-style: none; margin: 0; padding: 0;
+      --card-min: 200px;
+      @media (width < 600px) { --card-min: 148px; }
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr)); gap: 12px;
     }
-    .doors a {
-      width: 47%;
-      min-height: 4.2em;
-      padding: 0.78em 0.28em;
-      font-size: clamp(13px, 3.3vw, 17px);
+    .landing-game {
+      height: 100%; box-sizing: border-box;
+      display: flex; flex-direction: column; gap: 4px;
+      padding: 16px; border-radius: var(--radius-sm);
+      background: var(--surface); border: 1px solid color-mix(in oklab, var(--line) 55%, transparent);
+      text-decoration: none;
+      transition: border-color .15s ease, translate .2s ease, box-shadow .2s ease;
+      &:hover { border-color: var(--accent); translate: 0 -2px; box-shadow: var(--shadow); }
+      .icon {
+        display: grid; place-items: center; margin-block-end: 6px;
+        width: 44px; height: 44px; border-radius: 12px;
+        background: var(--surface-2); font-size: 1.4rem; line-height: 1;
+      }
+      .title { font-weight: 800; }
+      .desc { font-size: .875rem; color: var(--ink-soft); line-height: 1.5; }
     }
-    .doors a .en { font-size: 0.64em; }
+
+    .site-footer {
+      border-block-start: 1px solid color-mix(in oklab, var(--line) 50%, transparent);
+      padding-block: 20px max(20px, env(safe-area-inset-bottom));
+      font-size: .8125rem; color: var(--ink-soft);
+      .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #bootSplash, #bootSplash .boot-skel i, .doors a, .doors .go, .landing-game, .bg img { transition: none; animation: none; }
+      .doors a:hover, .landing-game:hover, .doors a:hover .go { translate: none; }
+    }
+    @media (forced-colors: active) {
+      .doors a, .landing-game, .landing-account button { border: 1px solid CanvasText; }
+      .doors a { background: Canvas; color: LinkText; }
+    }
   }
 </style>
 </head>
 <body>
-  <!-- 品牌啟動畫面：與台股／美股 App 同款體驗，靜態場景就緒後淡出 -->
+  <!-- 品牌啟動畫面：與台股／美股 App 同款體驗，主視覺靜態圖就緒後淡出（背景 #1a120c 為深色版） -->
   <div id="bootSplash" role="status" aria-live="polite" aria-label="Stock Coffee 載入中">
     <div class="boot-inner">
       <img src="/tw/icon-192.png?v=3" width="72" height="72" alt="" decoding="async" fetchpriority="high">
@@ -381,136 +299,131 @@
     </div>
   </div>
 
-  <div class="stage" id="stage">
-    <div class="scene">
-      <div class="bg" aria-hidden="true">
-        <!-- 先畫靜態 JPG（小），GIF 就緒後再疊上淡入 -->
-        <picture>
-          <source media="(orientation: portrait)" srcset="__PORTRAIT_STILL__">
-          <img id="bgStill" src="__LANDSCAPE_STILL__" alt="" width="1280" height="862" decoding="async" fetchpriority="high">
-        </picture>
-        <img id="bgMotion" class="motion" alt="" width="1280" height="862" decoding="async" hidden>
-      </div>
-      <nav class="doors" aria-label="選擇市場">
-        <a class="tw" href="/tw/" aria-label="台股咖啡館 Taiwan Stock Café">
-          <span class="zh"><span class="flag" aria-hidden="true">🇹🇼</span>台股咖啡館</span>
-          <span class="en">Taiwan Stock Café</span>
-        </a>
-        <a class="us" href="/us/" aria-label="美股咖啡館 US Stock Café">
-          <span class="zh"><span class="flag" aria-hidden="true">🇺🇸</span>美股咖啡館</span>
-          <span class="en">US Stock Café</span>
-        </a>
-      </nav>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Stock Coffee 首頁">
+        <img src="/tw/icon-192.png?v=3" width="34" height="34" alt="" decoding="async">
+        <span>Stock Coffee</span>
+      </a>
+      <section class="landing-account" aria-label="Stock Coffee 會員帳號">
+        <div id="scLandingAccountStatus" class="landing-account-status" role="status" aria-live="polite"></div>
+        <button id="scLandingAccountButton" type="button">使用 Google 登入</button>
+      </section>
     </div>
-    <section class="landing-account" aria-label="Stock Coffee 會員帳號">
-      <div class="landing-links">
-        <details class="landing-group" data-group="games">
-          <summary class="landing-game" aria-label="小遊戲選單，共 9 項"><span aria-hidden="true">🎮</span>小遊戲<small>9</small></summary>
-          <span class="landing-menu">
-            <a class="landing-game" href="/game" aria-label="股市大富翁：股市投資桌遊"><span aria-hidden="true">🎲</span>股市大富翁</a>
-            <a class="landing-game" href="/panda" aria-label="熊貓樂園：在竹林小島上養熊貓寶寶的治癒系小遊戲"><span aria-hidden="true">🐼</span>熊貓樂園</a>
-            <a class="landing-game" href="/uno" aria-label="UNO 牌桌：2 到 4 人的 UNO 紙牌遊戲"><span aria-hidden="true">🃏</span>UNO 牌桌</a>
-            <a class="landing-game" href="/rummi" aria-label="拉密牌桌：2 到 4 人的數字牌組合遊戲"><span aria-hidden="true">🀄</span>拉密牌桌</a>
-            <a class="landing-game" href="/dominion" aria-label="皇輿爭霸：牌庫構築卡牌遊戲，可和好友連線"><span aria-hidden="true">👑</span>皇輿爭霸</a>
-            <a class="landing-game" href="/joraku" aria-label="上洛：戰國吃墩區域控制桌遊，可和好友連線"><span aria-hidden="true">🏯</span>上洛</a>
-            <a class="landing-game" href="/loveletter" aria-label="情書：2 到 6 人推理卡牌小品，可和好友連線"><span aria-hidden="true">💌</span>情書</a>
-            <a class="landing-game" href="/claw" aria-label="娃娃機模擬器：調整台主參數，體驗夾娃娃出貨難度"><span aria-hidden="true">🧸</span>娃娃機模擬器</a>
-            <a class="landing-game" href="/daytrade" aria-label="當沖模擬器：體驗高槓桿交易的風險"><span aria-hidden="true">📉</span>當沖模擬器</a>
-          </span>
-        </details>
-        <details class="landing-group" data-group="tools">
-          <summary class="landing-game" aria-label="實用工具選單，共 2 項"><span aria-hidden="true">🧰</span>實用工具<small>2</small></summary>
-          <span class="landing-menu">
-            <a class="landing-game" href="/life" aria-label="生活品質計算器：依收入規劃食衣住行育樂"><span aria-hidden="true">🧮</span>生活品質計算器</a>
-            <a class="landing-game" href="/study/" aria-label="六科學習索引：檢察事務官六科講義、歷屆題詳解與學習提問"><span aria-hidden="true">📚</span>六科學習索引</a>
-          </span>
-        </details>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="wrap hero-grid">
+        <figure class="stage" id="stage">
+          <div class="bg" aria-hidden="true">
+            <!-- 先畫靜態 JPG（小），GIF 就緒後再疊上淡入 -->
+            <img id="bgStill" src="__LANDSCAPE_STILL__" alt="" width="1280" height="862" decoding="async" fetchpriority="high">
+            <img id="bgMotion" class="motion" alt="" width="1280" height="862" decoding="async" hidden>
+          </div>
+        </figure>
+        <div class="hero-copy">
+          <p class="eyebrow">台股・美股咖啡館</p>
+          <h1 id="heroTitle">今天，來杯什麼行情？</h1>
+          <p class="lead">找個靠窗的位子坐下。選一間咖啡館，慢慢看盤；累了，旁邊還有小遊戲和實用工具。</p>
+          <nav class="doors" aria-label="選擇市場">
+            <a class="tw" href="/tw/" aria-label="台股咖啡館 Taiwan Stock Café">
+              <span class="flag" aria-hidden="true">🇹🇼</span>
+              <span class="zh">台股咖啡館</span>
+              <span class="en">Taiwan Stock Café</span>
+              <span class="go" aria-hidden="true">→</span>
+            </a>
+            <a class="us" href="/us/" aria-label="美股咖啡館 US Stock Café">
+              <span class="flag" aria-hidden="true">🇺🇸</span>
+              <span class="zh">美股咖啡館</span>
+              <span class="en">US Stock Café</span>
+              <span class="go" aria-hidden="true">→</span>
+            </a>
+          </nav>
+        </div>
       </div>
-      <button id="scLandingAccountButton" type="button">使用 Google 登入</button>
-      <div id="scLandingAccountStatus" class="landing-account-status" role="status" aria-live="polite"></div>
     </section>
-  </div>
+
+    <div class="landing-links">
+      <section class="wrap" data-group="games" aria-labelledby="gamesTitle">
+        <header class="section-head">
+          <h2 id="gamesTitle">小遊戲</h2>
+          <span class="count" aria-label="共 9 項">9</span>
+        </header>
+        <ul class="card-grid">
+          <li><a class="landing-game" href="/game"><span class="icon" aria-hidden="true">🎲</span><span class="title">股市大富翁</span><span class="desc">股市投資桌遊</span></a></li>
+          <li><a class="landing-game" href="/panda"><span class="icon" aria-hidden="true">🐼</span><span class="title">熊貓樂園</span><span class="desc">在竹林小島上養熊貓寶寶的治癒系小遊戲</span></a></li>
+          <li><a class="landing-game" href="/uno"><span class="icon" aria-hidden="true">🃏</span><span class="title">UNO 牌桌</span><span class="desc">2 到 4 人的 UNO 紙牌遊戲</span></a></li>
+          <li><a class="landing-game" href="/rummi"><span class="icon" aria-hidden="true">🀄</span><span class="title">拉密牌桌</span><span class="desc">2 到 4 人的數字牌組合遊戲</span></a></li>
+          <li><a class="landing-game" href="/dominion"><span class="icon" aria-hidden="true">👑</span><span class="title">皇輿爭霸</span><span class="desc">牌庫構築卡牌遊戲，可和好友連線</span></a></li>
+          <li><a class="landing-game" href="/joraku"><span class="icon" aria-hidden="true">🏯</span><span class="title">上洛</span><span class="desc">戰國吃墩區域控制桌遊，可和好友連線</span></a></li>
+          <li><a class="landing-game" href="/loveletter"><span class="icon" aria-hidden="true">💌</span><span class="title">情書</span><span class="desc">2 到 6 人推理卡牌小品，可和好友連線</span></a></li>
+          <li><a class="landing-game" href="/claw"><span class="icon" aria-hidden="true">🧸</span><span class="title">娃娃機模擬器</span><span class="desc">調整台主參數，體驗夾娃娃出貨難度</span></a></li>
+          <li><a class="landing-game" href="/daytrade"><span class="icon" aria-hidden="true">📉</span><span class="title">當沖模擬器</span><span class="desc">體驗高槓桿交易的風險</span></a></li>
+        </ul>
+      </section>
+      <section class="wrap" data-group="tools" aria-labelledby="toolsTitle">
+        <header class="section-head">
+          <h2 id="toolsTitle">實用工具</h2>
+          <span class="count" aria-label="共 2 項">2</span>
+        </header>
+        <ul class="card-grid">
+          <li><a class="landing-game" href="/life"><span class="icon" aria-hidden="true">🧮</span><span class="title">生活品質計算器</span><span class="desc">依收入規劃食衣住行育樂</span></a></li>
+          <li><a class="landing-game" href="/study/"><span class="icon" aria-hidden="true">📚</span><span class="title">六科學習索引</span><span class="desc">檢察事務官六科講義、歷屆題詳解與學習提問</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© Stock Coffee</span>
+      <span>行情僅供參考，投資請自行判斷風險。</span>
+    </div>
+  </footer>
+
   <script type="module" src="/static/account-landing.js?v=20260922-auth3"></script>
   <script>
-  (function () {
-    // 小遊戲／實用工具選單：電腦橫向常駐展開；手機一次只開一組，點外面或按 Esc 收起。
-    var groups = Array.prototype.slice.call(document.querySelectorAll('.landing-group'));
-    var wide = window.matchMedia('(orientation: landscape) and (min-width: 700px)');
-    function syncGroups() { groups.forEach(function (g) { g.open = wide.matches; }); }
-    syncGroups();
-    if (wide.addEventListener) wide.addEventListener('change', syncGroups); else if (wide.addListener) wide.addListener(syncGroups);
-    groups.forEach(function (g) {
-      g.addEventListener('toggle', function () {
-        if (wide.matches) { if (!g.open) g.open = true; return; }
-        if (g.open) groups.forEach(function (o) { if (o !== g) o.open = false; });
-      });
-    });
-    document.addEventListener('click', function (e) {
-      if (wide.matches || (e.target.closest && e.target.closest('.landing-group'))) return;
-      groups.forEach(function (g) { g.open = false; });
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !wide.matches) groups.forEach(function (g) { g.open = false; });
-    });
-  })();
   (function () {
     var stage = document.getElementById('stage');
     var still = document.getElementById('bgStill');
     var motion = document.getElementById('bgMotion');
     var splash = document.getElementById('bootSplash');
-    var portraitMotion = "__PORTRAIT_MOTION__";
     var landscapeMotion = "__LANDSCAPE_MOTION__";
     var splashDone = false;
-    var shownAt = (window.performance && performance.now) ? performance.now() : 0;
+    var shownAt = performance.now();
     var minMs = 480;
     var maxMs = 2200;
 
     function hideSplash() {
       if (splashDone || !splash) return;
       splashDone = true;
-      var now = (window.performance && performance.now) ? performance.now() : minMs;
-      var wait = Math.max(0, minMs - (now - shownAt));
+      var wait = Math.max(0, minMs - (performance.now() - shownAt));
       setTimeout(function () {
         splash.classList.add('is-done');
-        setTimeout(function () {
-          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-        }, 400);
+        setTimeout(function () { splash.remove(); }, 400);
       }, wait);
     }
 
     function markReady() {
-      if (stage) stage.classList.add('is-ready');
+      stage.classList.add('is-ready');
       hideSplash();
     }
 
-    if (!still) {
-      markReady();
-    } else if (still.complete && still.naturalWidth) {
+    if (still.complete && still.naturalWidth) {
       markReady();
     } else {
       still.addEventListener('load', markReady, { once: true });
       still.addEventListener('error', markReady, { once: true });
-      // 極端慢網：最多等 2.5 秒仍顯示按鈕，避免整頁鎖死
-      setTimeout(markReady, 2500);
     }
     setTimeout(hideSplash, maxMs);
 
-    var reduce = false;
-    try {
-      reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (e) {}
-    if (reduce || !motion) return;
-
-    var portrait = false;
-    try {
-      portrait = window.matchMedia('(orientation: portrait)').matches;
-    } catch (e) {}
-    var src = portrait ? portraitMotion : landscapeMotion;
+    // 動態 GIF 是加分項：減少動態或省流量模式下不載入。
+    var saveData = navigator.connection && navigator.connection.saveData;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || saveData) return;
     motion.hidden = false;
-    motion.addEventListener('load', function () {
-      motion.classList.add('is-on');
-    }, { once: true });
-    motion.src = src;
+    motion.addEventListener('load', function () { motion.classList.add('is-on'); }, { once: true });
+    motion.src = landscapeMotion;
   })();
   </script>
 </body>
