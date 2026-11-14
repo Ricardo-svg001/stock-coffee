@@ -53,3 +53,23 @@ def test_lobby_two_columns_on_desktop_and_sticky_start_on_mobile():
     assert "@media (min-width:960px)" in CSS
     assert ".setup>div:has(>.seats){grid-column:1;grid-row:span 3;order:2}" in CSS
     assert ".setup>.row{\n  position:sticky;bottom:0" in CSS
+
+
+def test_mobile_lobby_is_split_into_tabs():
+    # 根本原因：大廳一頁塞進人數、座位、規則、牌組、背景與連線，手機頁面太長得用力下滑。
+    js = (ROOT / "static" / "games-lobby.js").read_text(encoding="utf-8")
+    for label in ("玩家", "規則", "背景", "連線"):
+        assert f"label: '{label}'" in js, label
+    # 遊戲改設定會用 innerHTML 重繪大廳，分頁要在重繪後重新套用
+    assert "new MutationObserver(run).observe(app, { childList: true });" in js
+    assert "button[data-n]" in js  # 玩家人數歸在「玩家」分頁
+    assert '.setup[data-lobby-step="players"]>[data-step]:not([data-step="players"])' in CSS
+    assert "@media (min-width:960px){.lobby-tabs{display:none}}" in CSS
+
+
+def test_card_tables_load_lobby_tabs_script():
+    client = _client()
+    for game in CARD_TABLES:
+        html = client.get(f"/{game}").get_data(as_text=True)
+        assert '<script src="/static/games-lobby.js?v=' in html, game
+        assert html.index('/static/games-lobby.js') > html.index('id="app"'), game

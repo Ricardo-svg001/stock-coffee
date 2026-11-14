@@ -344,10 +344,13 @@ def landing():
 
 
 def _games_ui(html):
-    """牌桌遊戲共用外框（頂欄、按鈕、大廳排版、滑動破版修正），排在遊戲內嵌樣式之後。"""
-    css = ROOT / "static" / "games-ui.css"
-    ver = int(css.stat().st_mtime) if css.exists() else 0
-    return html.replace("</head>", f'<link rel="stylesheet" href="/static/games-ui.css?v={ver}">\n</head>', 1)
+    """牌桌遊戲共用外框（頂欄、按鈕、大廳排版與分頁、滑動破版修正），排在遊戲內嵌樣式之後。"""
+    def ver(name):
+        f = ROOT / "static" / name
+        return int(f.stat().st_mtime) if f.exists() else 0
+    html = html.replace("</head>", f'<link rel="stylesheet" href="/static/games-ui.css?v={ver("games-ui.css")}">\n</head>', 1)
+    # 大廳分頁：手機一次只顯示一組設定（玩家／規則／背景／連線）
+    return html.replace("</body>", f'<script src="/static/games-lobby.js?v={ver("games-lobby.js")}" defer></script>\n</body>', 1)
 
 
 @gateway.get("/game")
