@@ -8,6 +8,8 @@
   'use strict';
   var app = document.getElementById('app');
   if (!app || !('MutationObserver' in window)) return;
+  // 標記是哪個遊戲，讓共用樣式可以針對各遊戲的牌尺寸調整
+  document.documentElement.dataset.game = (location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase();
 
   var TABS = [
     { key: 'players', label: '玩家' },
@@ -110,4 +112,32 @@
 
   new MutationObserver(run).observe(app, { childList: true });
   run();
+
+  /* ── 手機橫式（仿照股市大富翁）──
+     直拿時蓋上「請轉為橫向」提示（顯示與否由 games-ui.css 的媒體查詢決定）；
+     按下開始遊戲時，在支援的手機（Android）嘗試全螢幕並鎖定橫向。iPhone 不支援鎖定，只靠提示。 */
+  var title = (document.title || '').split('｜')[0] || '這個遊戲';
+  var rot = document.createElement('div');
+  rot.id = 'scRotate';
+  rot.setAttribute('role', 'alert');
+  rot.setAttribute('aria-live', 'assertive');
+  rot.innerHTML = '<div class="sc-rot"><div class="sc-rot-phone" aria-hidden="true"><span></span></div>' +
+    '<h2>請將手機轉為橫向</h2><p>' + title + '在橫向畫面才放得下牌桌和手牌，整局不用上下捲動。<br>轉向後畫面會自動切換。</p>' +
+    '<small>若轉了仍沒反應，請關閉手機的「直向鎖定」。</small></div>';
+  document.body.appendChild(rot);
+
+  function tryLandscape() {
+    try {
+      if (!matchMedia('(hover:none) and (pointer:coarse)').matches || Math.min(screen.width, screen.height) >= 768) return;
+      var lock = function () { try { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () {}); } catch (e) {} };
+      var el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).then(lock, lock);
+      else lock();
+    } catch (e) {}
+  }
+  // 開始遊戲（各遊戲大廳按鈕列的主要按鈕）時嘗試鎖定橫向
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.setup > .row .btn.primary, #start');
+    if (b) tryLandscape();
+  }, true);
 })();
