@@ -489,7 +489,7 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
  body:has(#game:not([hidden])) .topbar{display:none}
  body:has(#game:not([hidden])) .wrap{padding:6px max(10px,env(safe-area-inset-right,0px)) 10px max(10px,env(safe-area-inset-left,0px))}
  body:has(#game:not([hidden])) .foot-note{display:none}
- #game:not([hidden]){--bs:calc(100vh - 12px);--bs:calc(100dvh - 12px);display:grid;grid-template-columns:var(--bs) minmax(0,1fr);column-gap:10px;align-items:start;max-width:none}
+ #game:not([hidden]){--bs:calc(100vh - 12px);--bs:calc(100dvh - 12px);--bs:calc(100svh - 12px);display:grid;grid-template-columns:var(--bs) minmax(0,1fr);column-gap:10px;align-items:start;max-width:none}
  .bwrap{grid-column:1;grid-row:1/5;position:sticky;top:6px;overflow:visible;margin:0;padding:0}
  .bwrap #board{width:var(--bs);max-width:none;margin:0;padding:4px;gap:2px;border-radius:12px}
  #game>.card{grid-column:2;margin:0 0 8px;padding:10px 12px}
@@ -643,7 +643,7 @@ tr.out td{opacity:.45}.bk{display:inline-block;font-size:11px;font-weight:700;co
 @media (min-width:1024px){
  .wrap{padding-top:18px}
  #netbar{margin:0 0 12px}
- #game:not([hidden]){--bs:clamp(560px,min(calc(100vh - 112px),calc(100vw - 520px)),940px);--bs:clamp(560px,min(calc(100dvh - 112px),calc(100vw - 520px)),940px);max-width:none;display:grid;grid-template-columns:var(--bs) minmax(380px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:22px;align-items:start}
+ #game:not([hidden]){--bs:clamp(560px,min(calc(100vh - 112px),calc(100vw - 520px)),940px);--bs:clamp(560px,min(calc(100dvh - 112px),calc(100vw - 520px)),940px);--bs:clamp(560px,min(calc(100svh - 112px),calc(100vw - 520px)),940px);max-width:none;display:grid;grid-template-columns:var(--bs) minmax(380px,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:22px;align-items:start}
  .bwrap{grid-column:1;grid-row:1/4;position:sticky;top:88px;align-self:start}
  #board{width:var(--bs);margin:4px 0 12px;gap:3px;padding:8px;border-radius:20px;container-type:inline-size}
  #game>.card{grid-column:2;margin:4px 0 10px;padding:14px 16px}
@@ -908,6 +908,8 @@ html[data-theme="light"] .cell .ft small{color:#4a4234}
 html[data-theme="light"] .hud .pill{color:#f1f4ed;--tx:#f1f4ed;--mu:#c7d0d6}
 html[data-theme="light"] .hud .pill b{color:#fff}
 html[data-theme="light"] .board-pick .cbtn{--tx:#f1f4ed;--mu:#a6b3bc;color:#f1f4ed}
+/* 觸控裝置：iOS 不支援 background-attachment:fixed，快速捲動時背景會閃爍錯位；改成跟頁面一起捲。棋盤尺寸用 svh，不隨網址列收放跳動。 */
+@media (pointer:coarse){body{background-attachment:scroll}}
 </style><script>try{if(localStorage.getItem('sc_theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script></head><body>
 <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">股</span><span><strong>股市大富翁</strong><small>STOCK MONOPOLY</small></span></div><span class="edition" id="ed">台股篇</span>
 <nav class="nav" aria-label="遊戲選單"><!--home--><button type="button" class="nav-btn" id="rulesBtn" aria-expanded="false" aria-controls="rules" onclick="toggleRules()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>遊戲規則</button><button type="button" class="nav-btn" id="themeBtn" onclick="toggleTheme()">☀️ 米色</button><button type="button" class="nav-btn" onclick="toggleAch()">🏆 成就</button></nav></header>

@@ -343,6 +343,16 @@ def landing():
     return resp
 
 
+def _games_ui(html):
+    """牌桌遊戲共用外框（頂欄、按鈕、大廳排版與分頁、滑動破版修正），排在遊戲內嵌樣式之後。"""
+    def ver(name):
+        f = ROOT / "static" / name
+        return int(f.stat().st_mtime) if f.exists() else 0
+    html = html.replace("</head>", f'<link rel="stylesheet" href="/static/games-ui.css?v={ver("games-ui.css")}">\n</head>', 1)
+    # 大廳分頁：手機一次只顯示一組設定（玩家／規則／背景／連線）
+    return html.replace("</body>", f'<script src="/static/games-lobby.js?v={ver("games-lobby.js")}" defer></script>\n</body>', 1)
+
+
 @gateway.get("/game")
 @gateway.get("/game/")
 def stock_monopoly_game():
@@ -384,6 +394,7 @@ def uno_card_table():
     )
     html = html.replace("<title>UNO 牌桌</title>", "<title>UNO 牌桌｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    html = _games_ui(html)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
@@ -405,6 +416,7 @@ def rummi_card_table():
     )
     html = html.replace("<title>拉密牌桌</title>", "<title>拉密牌桌｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    html = _games_ui(html)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
@@ -426,6 +438,7 @@ def dominion_card_table():
     )
     html = html.replace("<title>皇輿爭霸</title>", "<title>皇輿爭霸｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    html = _games_ui(html)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
@@ -447,6 +460,7 @@ def joraku_board_game():
     )
     html = html.replace("<title>上洛</title>", "<title>上洛｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    html = _games_ui(html)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
@@ -468,6 +482,7 @@ def loveletter_card_game():
     )
     html = html.replace("<title>情書</title>", "<title>情書｜Stock Coffee</title>\n" + head, 1)
     html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    html = _games_ui(html)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
