@@ -62,14 +62,23 @@ class SharedTokensTests(unittest.TestCase):
         self.assertIn('/static/tokens.css?v=', GATEWAY)
 
 
-    def test_only_themes_b_and_d_remain(self):
+    def test_themes_are_auto_b_d_and_dark(self):
         for market, source in MARKETS.items():
-            self.assertIn("const CAFE_THEMES=['b','d'];", source, market)
-            self.assertIn("['b', 'd'].includes(savedTheme)", source, market)
+            self.assertIn("const CAFE_THEMES=['auto','b','d','dark'];", source, market)
+            # 開機腳本在任何 CSS 前解析「跟隨系統」，避免深色模式先閃淺色。
+            self.assertIn("['auto', 'b', 'd', 'dark'].includes(savedTheme)", source, market)
+            self.assertIn("root.dataset.theme = choice === 'auto' ? (dark ? 'dark' : 'b') : choice;", source, market)
+            self.assertIn("CAFE_DARK_MQ.addEventListener('change'", source, market)
+            for choice in ("auto", "b", "d", "dark"):
+                self.assertIn(f'data-theme-choice="{choice}"', source, (market, choice))
             self.assertNotIn('data-theme-choice="c"', source, market)
             self.assertNotRegex(source, r"data-theme=[\"']?c[\"']?\]", market)
+        self.assertIn(':root:where([data-theme="dark"])', TOKENS)
+        self.assertIn("color-scheme:dark", TOKENS)
+        self.assertLess(TOKENS.index('[data-theme="d"]'), TOKENS.index('[data-theme="dark"]'))
         self.assertNotRegex(TOKENS, r'data-theme="c"')
         self.assertNotIn("data-theme=c", PREFIX)
+        self.assertIn("html[data-theme=dark],html[data-theme=dark] body{background:#15100C}", PREFIX)
 
     def test_mobile_home_headings_share_one_scale(self):
         self.assertIn("@media(max-width:760px)", HOME_CSS)
@@ -80,7 +89,8 @@ class SharedTokensTests(unittest.TestCase):
 
     def test_gateway_appends_home_css_after_page_styles(self):
         self.assertEqual(GATEWAY.count("extra_tail=_shared_tail()"), 2)
-        self.assertIn("/static/cafe-home.css?v=", GATEWAY)
+        self.assertIn('for name in ("cafe-home.css", "market-ui.css"):', GATEWAY)
+        self.assertIn("/static/{name}?v={ver}", GATEWAY)
         self.assertIn("extra_tail + m.group(1)", PREFIX)
 
 

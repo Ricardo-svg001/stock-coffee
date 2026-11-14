@@ -172,7 +172,9 @@ def _rewrite_body(body: bytes, prefix: str, public_origin: str, extra_head: str,
     # on the browser default white until hundreds of KB later.
     paint = (
         "<style>html,body{background:#F1EAD9}"
-        "html[data-theme=d],html[data-theme=d] body{background:#E8D8D2}</style>"
+        "html[data-theme=d],html[data-theme=d] body{background:#E8D8D2}"
+        "@media(prefers-color-scheme:dark){html,body{background:#15100C}}"
+        "html[data-theme=dark],html[data-theme=dark] body{background:#15100C}</style>"
     )
     shim = (
         "<script>(function(){var P=" + repr(prefix) + ";"

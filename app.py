@@ -106,10 +106,13 @@ def _tokens_head(market):
 
 
 def _shared_tail():
-    """台美股首頁共用元件樣式，排在頁面內嵌 CSS 之後。"""
-    css = ROOT / "static" / "cafe-home.css"
-    ver = int(css.stat().st_mtime) if css.exists() else 0
-    return f'<link rel="stylesheet" href="/static/cafe-home.css?v={ver}">\n'
+    """台美股共用樣式（首頁元件＋共用介面層），排在頁面內嵌 CSS 之後。"""
+    links = []
+    for name in ("cafe-home.css", "market-ui.css"):
+        css = ROOT / "static" / name
+        ver = int(css.stat().st_mtime) if css.exists() else 0
+        links.append(f'<link rel="stylesheet" href="/static/{name}?v={ver}">\n')
+    return "".join(links)
 
 BROAD_INFLATION_HEAD = r"""
 <style>
