@@ -449,6 +449,27 @@ def joraku_board_game():
     return resp
 
 
+@gateway.get("/loveletter")
+@gateway.get("/loveletter/")
+def loveletter_card_game():
+    """情書：2–6 人推理小品卡牌遊戲，可選經典版或 2019 新版牌組，可和好友連線。"""
+    html = (ROOT / "static" / "loveletter.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/loveletter"
+    head = (
+        '<meta name="description" content="情書：2 到 6 人的推理卡牌小品，每回合抽一張打一張，用宮中人物的能力淘汰對手、把情書送到公主手上；可選經典版或 2019 新版（間諜、宰相）牌組，和電腦對戰或與好友線上連線。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="情書｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+        # 選單「離開」直接回網站首頁；SC_GAME_API 啟用和好友連線（與股市大富翁共用 game_rooms.py 的房間中繼）
+        '<script>window.SC_HOME="/";window.SC_GAME_API="/api/game";</script>\n'
+    )
+    html = html.replace("<title>情書</title>", "<title>情書｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @gateway.get("/life")
 @gateway.get("/life/")
 def life_quality_calculator():

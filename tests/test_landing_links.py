@@ -19,11 +19,11 @@ def test_mobile_links_merged_into_two_menus():
     assert block.count('<details class="landing-group"') == 2
     games = _group(block, "games")
     tools = _group(block, "tools")
-    for href in ("/game", "/panda", "/uno", "/rummi", "/dominion", "/joraku", "/claw", "/daytrade"):
+    for href in ("/game", "/panda", "/uno", "/rummi", "/dominion", "/joraku", "/loveletter", "/claw", "/daytrade"):
         assert f'class="landing-game" href="{href}"' in games, href
     for href in ("/life", "/study/"):
         assert f'class="landing-game" href="{href}"' in tools, href
-    assert "小遊戲<small>8</small>" in games
+    assert "小遊戲<small>9</small>" in games
     assert "實用工具<small>2</small>" in tools
 
 
