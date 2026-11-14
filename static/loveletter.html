@@ -322,7 +322,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let FAST=false;
 const wait=ms=>new Promise(r=>setTimeout(r,FAST?0:(reduce?Math.min(ms,100):ms)));
 /* 節奏：原本電腦出牌太快，玩家還沒看清楚就出局；電腦相關的停頓放慢 */
-const PACE={roundStart:1500,draw:1100,think:1500,afterPlay:1900,reveal:1200};
+const PACE={roundStart:2200,draw:1600,think:2300,afterPlay:2800,reveal:1800};
 const avHTML=(pic,cls='')=>`<span class="av ${cls}" style="background-image:url('${AV[pic].src}')" role="img" aria-label="${esc(AV[pic].n)}"></span>`;
 
 /* ---------- 牌 ---------- */
@@ -401,7 +401,7 @@ async function startRound(){
         else{await pause(PACE.think);a=aiChoose(p);}
         S.sel=null;
         await playCard(p,a);chk(tok);
-        render();await pause(p.human?900:PACE.afterPlay);
+        render();await pause(p.human?1300:PACE.afterPlay);
       }
       if(alive().length<=1||!S.deck.length)break;
       do{S.cur=(S.cur+1)%N();}while(S.players[S.cur].out);

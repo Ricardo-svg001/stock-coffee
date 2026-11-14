@@ -98,29 +98,19 @@ def test_love_letter_discard_pile_pace_and_easier_ai():
     assert "if(b.id==='openDisc'){openModal('disc');return;}" in ll
     assert "while(S.modal){await wait(200);chk(tok);}" in ll
     # 節奏放慢
-    assert "const PACE={roundStart:1500,draw:1100,think:1500,afterPlay:1900,reveal:1200};" in ll
+    assert "const PACE={roundStart:2200,draw:1600,think:2300,afterPlay:2800,reveal:1800};" in ll
     assert "else{await pause(PACE.think);a=aiChoose(p);}" in ll
     # 難度下降：只有一半機率利用記住的資訊，衛兵亂猜，選牌更隨機
     assert "const AI_RECALL=.5,AI_NOISE=2.2;" in ll
     assert "g=pickRand(kinds().filter(k=>k!==1))" in ll
 
 
-def test_card_games_play_in_landscape_on_phones_like_monopoly():
+def test_card_games_stay_portrait_on_phones_monopoly_stays_landscape():
+    # 牌桌遊戲手機維持直式（大廳分頁）；只有股市大富翁要求橫向
     js = (ROOT / "static" / "games-lobby.js").read_text(encoding="utf-8")
-    # 直拿提示與股市大富翁相同的條件（觸控、直向、窄螢幕）
-    assert "rot.id = 'scRotate';" in js and "請將手機轉為橫向" in js
-    assert "@media (hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:767px)" in CSS
-    # 開始遊戲時在 Android 嘗試全螢幕＋鎖定橫向
-    assert "o.lock('landscape')" in js
-    # 標記遊戲，讓各遊戲的牌尺寸可以分開調整
-    assert "document.documentElement.dataset.game" in js
-    # 橫向：固定一個畫面高，靠 #app::before 換欄成左右兩欄，不搬動 DOM
-    assert "@media (orientation:landscape) and (max-height:520px)" in CSS
-    assert "#app:not(:has(>.setup))::before{content:\"\";order:10;flex-basis:100%;width:0;margin:0}" in CSS
-    # :is() 不可夾 ID，否則會蓋過各遊戲的專屬調整
-    assert "#tableZone" not in CSS
-    for game in ("uno", "loveletter", "joraku", "dominion"):
-        assert f'html[data-game="{game}"]' in CSS, game
+    assert "scRotate" not in js and "lock('landscape')" not in js
+    assert "orientation:landscape" not in CSS and "scRotate" not in CSS
+    assert 'id="rotate"' in GAME and "請將手機轉為橫向" in GAME
 
 
 def test_music_has_two_original_pop_ballad_tracks():
