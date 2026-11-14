@@ -1,5 +1,5 @@
 /* Stock Coffee 桌遊背景音樂（UNO、拉密、皇輿爭霸、上洛、情書、股市大富翁）
-   兩首原創輕快小曲，用 Web Audio 即時合成，不需要音檔、沒有版權問題。
+   四首原創小曲（兩首輕快、兩首流行抒情），用 Web Audio 即時合成，不需要音檔、沒有版權問題。
    預設開啟、小音量；瀏覽器不允許網頁未經互動就出聲，所以在第一次點擊或按鍵時才開始。
    頂欄的 ♪ 按鈕可以開關、選曲、調音量，設定存在 localStorage。分頁切到背景時自動暫停。 */
 (function () {
@@ -38,8 +38,47 @@
         [70, _, 74, _, 77, _, 82, _], [79, _, 76, _, 72, _, _, _]
       ],
       lead: 'whistle', bass: [0, 3], bassFifth: [6], pluck: [], arp: true
+    },
+    /* 以下兩首：中速流行抒情（鋼琴／鐘琴旋律＋合成器鋪底＋輕電子鼓）。
+       和弦是流行歌常見的通用進行，旋律為本站原創。[音高, 長度] 表示延長幾個八分音符。 */
+    c: {
+      name: '晚風便利店', bpm: 88, swing: 0,
+      chords: [[41, 65, 69, 72], [43, 67, 71, 74], [40, 64, 67, 71], [45, 69, 72, 76],
+               [41, 65, 69, 72], [43, 67, 71, 74], [48, 64, 67, 72], [48, 64, 67, 72],
+               [41, 65, 69, 72], [43, 67, 71, 74], [40, 64, 67, 71], [45, 69, 72, 76],
+               [38, 62, 65, 69], [43, 67, 71, 74], [48, 64, 67, 72], [48, 64, 67, 72]],
+      melody: [
+        [_, _, 72, 74, [76, 2], _, 74, 72], [[74, 3], _, _, 71, [74, 2], _, 76, _],
+        [[71, 2], _, 67, 71, [76, 3], _, _, 74], [[72, 4], _, _, _, _, _, 69, 71],
+        [72, _, 72, 74, [76, 2], _, 79, _], [[79, 2], _, 77, 76, [74, 3], _, _, _],
+        [_, 72, 74, 76, [79, 2], _, 76, 74], [[72, 6], _, _, _, _, _, _, _],
+        [_, _, 77, 76, [77, 2], _, 79, 81], [[79, 3], _, _, 76, [74, 2], _, 71, _],
+        [[76, 2], _, 74, 72, [71, 2], _, 72, 74], [[76, 4], _, _, _, 81, _, 79, _],
+        [[77, 2], _, 76, 74, [72, 2], _, 74, _], [[74, 2], _, 76, 77, [79, 3], _, _, _],
+        [[76, 2], _, 74, 72, [74, 2], _, 72, _], [[72, 8], _, _, _, _, _, _, _]
+      ],
+      lead: 'piano', pad: true, drums: 'pop', bass: [0, 3], bassFifth: [], pluck: [], arp: false
+    },
+    d: {
+      name: '雨後的公車站', bpm: 92, swing: 0,
+      chords: [[43, 67, 71, 74], [38, 66, 69, 74], [40, 64, 67, 71], [36, 64, 67, 72],
+               [43, 67, 71, 74], [38, 66, 69, 74], [36, 64, 67, 72], [38, 66, 69, 74],
+               [40, 64, 67, 71], [36, 64, 67, 72], [43, 67, 71, 74], [38, 66, 69, 74],
+               [36, 64, 67, 72], [38, 66, 69, 74], [43, 67, 71, 74], [43, 67, 71, 74]],
+      melody: [
+        [_, 79, _, 81, [83, 2], _, 81, 79], [[78, 3], _, _, 76, [74, 4], _, _, _],
+        [_, 76, _, 78, [79, 2], _, 78, 76], [[76, 2], _, 74, 72, [74, 4], _, _, _],
+        [_, 79, _, 81, [83, 2], _, 86, _], [[86, 2], _, 83, 81, [78, 4], _, _, _],
+        [_, 76, 79, _, [84, 2], _, 83, 81], [[81, 6], _, _, _, _, _, _, _],
+        [[83, 2], _, 81, 79, [76, 2], _, 79, _], [[79, 2], _, 76, 74, [72, 4], _, _, _],
+        [_, 74, 76, 79, [81, 2], _, 79, _], [[78, 2], _, 76, 74, [78, 4], _, _, _],
+        [[76, 2], _, 79, _, [84, 3], _, _, 83], [[81, 2], _, 78, _, [74, 2], _, 76, 78],
+        [[79, 3], _, _, 81, [83, 2], _, 81, _], [[79, 8], _, _, _, _, _, _, _]
+      ],
+      lead: 'bell', pad: true, drums: 'halftime', bass: [0, 5], bassFifth: [], pluck: [], arp: true
     }
   };
+  var ORDER = ['a', 'b', 'c', 'd'];
 
   var ctx = null, master = null, noiseBuf = null, timer = null;
   var song = null, step = 0, loops = 0, nextTime = 0, playing = false;
@@ -72,6 +111,36 @@
   function marimba(m, t) { tone(m, t, 0.05, 'triangle', 0.32, 0.005, 0.32); tone(m + 12, t, 0.02, 'sine', 0.08, 0.003, 0.12); }
   function whistle(m, t, d) { tone(m, t, d * 0.8, 'sine', 0.2, 0.03, 0.18, 4); }
   function pluck(m, t) { tone(m, t, 0.03, 'triangle', 0.09, 0.004, 0.22); }
+  function piano(m, t, d) {
+    tone(m, t, Math.min(d, 1.2), 'triangle', 0.26, 0.006, 0.6);
+    tone(m + 12, t, 0.08, 'sine', 0.07, 0.004, 0.35);
+    tone(m - 12, t, 0.05, 'sine', 0.05, 0.004, 0.3);
+  }
+  function bell(m, t, d) {
+    tone(m, t, Math.min(d, 0.9) * 0.4, 'sine', 0.2, 0.004, 0.7);
+    tone(m + 19, t, 0.02, 'sine', 0.035, 0.002, 0.25);
+  }
+  // 合成器鋪底：兩個微微走音的鋸齒波經低通濾波，柔和的長音
+  function pad(notes, t, d) {
+    notes.forEach(function (m) {
+      [-6, 6].forEach(function (det) {
+        var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.value = hz(m - 12); o.detune.value = det;
+        f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 0.4;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.022, t + 0.35);
+        g.gain.setValueAtTime(0.022, t + d - 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25);
+        o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.3);
+      });
+    });
+  }
+  function clap(t) {
+    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.8;
+    g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.16);
+  }
   function bass(m, t, d) { tone(m, t, d * 0.7, 'sine', 0.34, 0.01, 0.12); }
   function shaker(t, gain) {
     var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -87,24 +156,44 @@
   }
 
   function pickSong() {
-    if (cfg.track === 'a' || cfg.track === 'b') return SONGS[cfg.track];
-    // 輪播：每首播兩輪就換另一首
+    if (SONGS[cfg.track]) return SONGS[cfg.track];
+    // 輪播：依序播四首，8 小節的短曲播兩輪、16 小節的播一輪再換下一首
     if (!song) return SONGS.a;
-    return loops > 0 && loops % 2 === 0 ? (song === SONGS.a ? SONGS.b : SONGS.a) : song;
+    var rounds = song.melody.length >= 16 ? 1 : 2;
+    if (loops < rounds) return song;
+    var i = ORDER.indexOf(Object.keys(SONGS).find(function (k) { return SONGS[k] === song; }));
+    return SONGS[ORDER[(i + 1) % ORDER.length]];
   }
 
   function scheduleStep(t) {
     var bar = Math.floor(step / 8), s = step % 8;
     var spb = 60 / song.bpm / 2;
     var ch = song.chords[bar], root = ch[0];
-    var m = song.melody[bar][s];
-    if (m) { if (song.lead === 'marimba') marimba(m, t); else whistle(m, t, spb * 1.6); }
+    var cell = song.melody[bar][s];
+    var m = Array.isArray(cell) ? cell[0] : cell, len = Array.isArray(cell) ? cell[1] : 1;
+    if (m) {
+      if (song.lead === 'marimba') marimba(m, t);
+      else if (song.lead === 'piano') piano(m, t, spb * len);
+      else if (song.lead === 'bell') bell(m, t, spb * len);
+      else whistle(m, t, spb * 1.6);
+    }
+    if (song.pad && s === 0) pad(ch.slice(1), t, spb * 8);
     if (song.bass.indexOf(s) >= 0) bass(root, t, spb * 2);
     if (song.bassFifth.indexOf(s) >= 0) bass(root + 7, t, spb);
     if (song.pluck.indexOf(s) >= 0) for (var i = 1; i < ch.length; i++) pluck(ch[i], t + i * 0.012);
     if (song.arp) pluck(ch[1 + (s % 3)] + (s >= 4 ? 12 : 0), t);
-    if (s % 2 === 1) shaker(t, 0.05);
-    if (song === SONGS.b && (s === 0 || s === 4)) kick(t);
+    if (song.drums === 'pop') {          // 流行節拍：大鼓 1、3 拍後半，拍手 2、4 拍，細碎 hi-hat
+      if (s === 0 || s === 5) kick(t);
+      if (s === 2 || s === 6) clap(t);
+      shaker(t, s % 2 ? 0.035 : 0.02);
+    } else if (song.drums === 'halftime') { // 半拍感：拍手只在第 3 拍，空間比較大
+      if (s === 0 || s === 3) kick(t);
+      if (s === 4) clap(t);
+      if (s % 2 === 1) shaker(t, 0.03);
+    } else {
+      if (s % 2 === 1) shaker(t, 0.05);
+      if (song === SONGS.b && (s === 0 || s === 4)) kick(t);
+    }
   }
 
   function tick() {
@@ -114,7 +203,7 @@
       scheduleStep(nextTime + swing);
       nextTime += spb;
       step++;
-      if (step >= 64) { step = 0; loops++; var nx = pickSong(); if (nx !== song) { song = nx; loops = 0; } }
+      if (step >= song.melody.length * 8) { step = 0; loops++; var nx = pickSong(); if (nx !== song) { song = nx; loops = 0; } }
     }
   }
 
@@ -140,7 +229,7 @@
   }
   function setTrack(t) {
     cfg.track = t; save();
-    if (t === 'a' || t === 'b') { song = SONGS[t]; step = 0; loops = 0; if (playing) nextTime = ctx.currentTime + 0.08; }
+    if (SONGS[t]) { song = SONGS[t]; step = 0; loops = 0; if (playing) nextTime = ctx.currentTime + 0.08; }
     updateUI();
   }
 
@@ -176,8 +265,10 @@
     '<div class="bgm-panel" id="bgmPanel" hidden role="group" aria-label="背景音樂設定">' +
     '<div class="opts"><button type="button" data-bgm="toggle"></button></div>' +
     '<div class="lbl2">曲目</div><div class="opts">' +
-    '<button type="button" data-track="mix">兩首輪播</button><button type="button" data-track="a">' + SONGS.a.name + '</button>' +
-    '<button type="button" data-track="b">' + SONGS.b.name + '</button></div>' +
+    '<button type="button" data-track="mix">全部輪播</button><button type="button" data-track="a">' + SONGS.a.name + '</button>' +
+    '<button type="button" data-track="b">' + SONGS.b.name + '</button>' +
+    '<button type="button" data-track="c">' + SONGS.c.name + '</button>' +
+    '<button type="button" data-track="d">' + SONGS.d.name + '</button></div>' +
     '<label class="lbl2" for="bgmVol">音量</label><input id="bgmVol" type="range" min="0" max="1" step="0.05"></div>';
   var btn = wrap.querySelector('.bgm-btn'), panel = wrap.querySelector('.bgm-panel');
   var vol = wrap.querySelector('#bgmVol');
