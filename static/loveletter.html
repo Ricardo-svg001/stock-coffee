@@ -106,8 +106,23 @@ button.chip{cursor:pointer;background:inherit}
 .inhand{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}
 
 /* 中央 */
-.center{border-radius:18px;padding:14px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
-@media (max-width:640px){.center{grid-template-columns:1fr 1fr}.center .last{grid-column:1/-1;order:-1}}
+.center{border-radius:18px;padding:14px;display:grid;grid-template-columns:auto 1fr auto auto;gap:16px;align-items:center}
+@media (max-width:640px){.center{grid-template-columns:repeat(3,1fr)}.center .last{grid-column:1/-1;order:-1}}
+/* 棄牌堆：可點開查看所有棄牌 */
+.discpile{border:1px solid var(--line);background:rgba(0,0,0,.18);border-radius:14px;padding:8px 10px;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.discpile:hover{border-color:var(--gold);color:var(--ink)}
+.discpile small{font-size:11px;color:var(--gold)}
+.card.mini.empty{opacity:.18;border:1px dashed var(--line);background:none}
+.discpanel{width:min(640px,100%)}
+.discpanel>*{flex-shrink:0}
+.dp-list{display:flex;flex-direction:column;gap:10px}
+.dp-row{display:grid;grid-template-columns:minmax(0,9em) 1fr;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.18)}
+.dp-who{display:flex;align-items:center;gap:8px;min-width:0}.dp-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-cards{display:flex;flex-wrap:wrap;gap:4px}
+.dp-tbl td.kn{display:flex;align-items:center;gap:8px;text-align:left}
+.dp-tbl .card.mini{--cw:26px;border-radius:3px}.dp-tbl .card.mini .cnum{font-size:9px;left:2px;top:1px}.dp-tbl td{padding-block:4px}
+.dp-tbl td.zero{color:var(--muted);opacity:.6}
+@media (max-width:480px){.dp-row{grid-template-columns:1fr}}
 .pile{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .pile .stack{position:relative}
 .pile .stack .card+.card{position:absolute;left:3px;top:-3px}
@@ -306,6 +321,8 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let FAST=false;
 const wait=ms=>new Promise(r=>setTimeout(r,FAST?0:(reduce?Math.min(ms,100):ms)));
+/* 節奏：原本電腦出牌太快，玩家還沒看清楚就出局；電腦相關的停頓放慢 */
+const PACE={roundStart:1500,draw:1100,think:1500,afterPlay:1900,reveal:1200};
 const avHTML=(pic,cls='')=>`<span class="av ${cls}" style="background-image:url('${AV[pic].src}')" role="img" aria-label="${esc(AV[pic].n)}"></span>`;
 
 /* ---------- 牌 ---------- */
@@ -372,19 +389,19 @@ async function startRound(){
   log(`第 ${S.roundNo} 局開始，${S.players[S.cur].name} 先手${S.faceup.length?`；公開移除 ${S.faceup.map(c=>KIND[c.v].n).join('、')}`:''}`);
   render();flash(`第 ${S.roundNo} 局`);
   try{
-    await pause(900);
+    await pause(PACE.roundStart);
     while(true){
       const p=curP();
       if(!p.out){
         p.prot=false;
         if(p.human&&hotSeat()&&S.view!==p.i){await new Promise(r=>{S.handoff=p.i;S.handoffResolve=r;render();});chk(tok);}
-        const c=S.deck.pop();p.hand.push(c);S.drawn=c.id;netFx({k:'d',pi:p.i});render();await pause(p.human?250:550);
+        const c=S.deck.pop();p.hand.push(c);S.drawn=c.id;netFx({k:'d',pi:p.i});render();await pause(p.human?300:PACE.draw);
         let a;
         if(p.human){a=await new Promise(r=>{S.uiResolve=r;render();});chk(tok);S.uiResolve=null;}
-        else{await pause(650);a=aiChoose(p);}
+        else{await pause(PACE.think);a=aiChoose(p);}
         S.sel=null;
         await playCard(p,a);chk(tok);
-        render();await pause(700);
+        render();await pause(p.human?900:PACE.afterPlay);
       }
       if(alive().length<=1||!S.deck.length)break;
       do{S.cur=(S.cur+1)%N();}while(S.players[S.cur].out);
@@ -420,7 +437,7 @@ async function playCard(p,a){
   if(NEED[v]&&!q&&v!==5){say(`${p.name} 打出${KIND[v].n}，但沒有可以指定的玩家，沒有效果`);render();return;}
   switch(v){
     case 1:{const gl=kinds().filter(k=>k!==1);const g=gl.includes(a.g)?a.g:gl[0];const hit=q.hand[0]&&q.hand[0].v===g;
-      say(`${p.name} 對 ${q.name} 使用衛兵，猜「${KIND[g].n}」：${hit?'猜中了！':'猜錯了'}`);render();await pause(600);
+      say(`${p.name} 對 ${q.name} 使用衛兵，猜「${KIND[g].n}」：${hit?'猜中了！':'猜錯了'}`);render();await pause(PACE.reveal);
       if(hit)eliminate(q,'被衛兵猜中');break;}
     case 2:{say(`${p.name} 用神父偷看了 ${q.name} 的手牌`);p.known[q.i]=q.hand[0].v;
       S.peek={pi:p.i,t:q.i,id:q.hand[0].id,round:S.roundNo};break;}
@@ -428,11 +445,11 @@ async function playCard(p,a){
       p.known[q.i]=b1.v;q.known[p.i]=a1.v;
       S.peek={pi:p.i,t:q.i,id:b1.id,round:S.roundNo,baron:a1.id};
       if(VAL(a1.v)===VAL(b1.v)){say(`${p.name} 和 ${q.name} 用男爵比較手牌：平手`);}
-      else{const lo=VAL(a1.v)<VAL(b1.v)?p:q;say(`${p.name} 和 ${q.name} 用男爵比較手牌`);render();await pause(600);eliminate(lo,'男爵比較點數較小');}
+      else{const lo=VAL(a1.v)<VAL(b1.v)?p:q;say(`${p.name} 和 ${q.name} 用男爵比較手牌`);render();await pause(PACE.reveal);eliminate(lo,'男爵比較點數較小');}
       break;}
     case 4:{p.prot=true;say(`${p.name} 打出侍女，直到下個回合受到保護`);break;}
     case 5:{const old=q.hand[0];q.hand=[];q.disc.push(old);forget(q);
-      say(`${p.name} 用王子讓 ${q===p?'自己':q.name} 棄掉 ${KIND[old.v].n}`);render();await pause(500);
+      say(`${p.name} 用王子讓 ${q===p?'自己':q.name} 棄掉 ${KIND[old.v].n}`);render();await pause(PACE.reveal);
       if(old.v===8){eliminate(q,'棄掉了公主');break;}
       const nc=S.deck.length?S.deck.pop():S.burn;if(!S.deck.length&&nc===S.burn)S.burn=null;q.hand=[nc];break;}
     case 6:{const t=p.hand;p.hand=q.hand;q.hand=t;forget(p);forget(q);p.known[q.i]=q.hand[0].v;q.known[p.i]=p.hand[0].v;
@@ -445,7 +462,7 @@ async function playCard(p,a){
       say(`${p.name} 打出宰相，抽了 ${dr.length} 張`);const all=[...p.hand,...dr];p.hand=all;render();
       let res;
       if(p.human){res=await new Promise(r=>{S.chan={pi:p.i,ids:all.map(c=>c.id),keep:null,swap:false};S.chanResolve=r;render();});S.chanResolve=null;S.chan=null;}
-      else{await pause(500);res=aiChancellor(p,all);}
+      else{await pause(PACE.think);res=aiChancellor(p,all);}
       const keep=all.find(c=>c.id===res.keep)||all[0];const rest=all.filter(c=>c!==keep);if(res.swap)rest.reverse();
       p.hand=[keep];S.deck.unshift(...rest.slice().reverse());forget(p);
       log(`${p.name} 留下 1 張，把 ${rest.length} 張放回牌堆底`);break;}
@@ -482,31 +499,36 @@ function aiChancellor(p,all){
   const best=all.slice().sort((a,b)=>VAL(b.v)-VAL(a.v))[0];
   return {keep:best.id,swap:false};
 }
+/* 難度：原本電腦會記住偷看到的牌、算牌猜衛兵、專挑領先者，對新手太強。
+   現在只有 AI_RECALL 的機率會利用記住的資訊，衛兵隨機猜、目標隨機挑，選牌加入較大的隨機性。 */
+const AI_RECALL=.5,AI_NOISE=2.2;
+const recall=()=>Math.random()<AI_RECALL;
+const pickRand=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
 function aiChoose(p){
   const opts=legalPlays(p);const others=S.players.filter(q=>q!==p&&!q.out&&!q.prot);
   let best=null;
   for(const c of opts){
     const keep=p.hand.find(x=>x!==c);const kv=keep?VAL(keep.v):0;
     let sc=0,t=null,g=null;
-    const pickTarget=()=>{const known=others.filter(q=>p.known[q.i]!=null);const lead=others.slice().sort((a,b)=>b.tokens-a.tokens);return (known[0]||lead[0]||null);};
+    const pickTarget=()=>pickRand(others);
     switch(c.v){
-      case 1:{const kn=others.find(q=>p.known[q.i]&&p.known[q.i]!==1);
-        if(kn){t=kn;g=p.known[kn.i];sc=10;}
-        else{t=pickTarget();const u=unseen(p);let gv=null;for(const v of kinds().filter(k=>k!==1))if(gv===null||u[v]>u[gv]||(u[v]===u[gv]&&VAL(v)>VAL(gv)))gv=v;g=gv;sc=3;}
+      case 1:{const kn=recall()?others.find(q=>p.known[q.i]&&p.known[q.i]!==1):null;
+        if(kn){t=kn;g=p.known[kn.i];sc=8;}
+        else{t=pickTarget();g=pickRand(kinds().filter(k=>k!==1));sc=3;}
         break;}
-      case 2:sc=2.5;t=others.find(q=>p.known[q.i]==null)||others[0]||null;break;
-      case 3:{const kn=others.find(q=>p.known[q.i]!=null&&VAL(p.known[q.i])<kv);
-        if(kn){t=kn;sc=9;}else{t=pickTarget();sc=kv>=5?3+kv/2:(kv>=3?1.5:-2);}break;}
-      case 4:sc=3.5;break;
-      case 5:{const pr=others.find(q=>p.known[q.i]===8);
-        if(pr){t=pr;sc=11;}else{t=pickTarget();sc=t?3:(kv<=3?1:-20);if(!t&&kv===8)sc=-50;}break;}
-      case 6:t=pickTarget();sc=kv<=3?3.2:1.2;if(kv===8)sc=-3;break;
+      case 2:sc=2.5;t=pickTarget();break;
+      case 3:{const kn=recall()?others.find(q=>p.known[q.i]!=null&&VAL(p.known[q.i])<kv):null;
+        if(kn){t=kn;sc=7;}else{t=pickTarget();sc=kv>=5?2.5+kv/3:(kv>=3?1.2:-1.5);}break;}
+      case 4:sc=3.2;break;
+      case 5:{const pr=recall()?others.find(q=>p.known[q.i]===8):null;
+        if(pr){t=pr;sc=8;}else{t=pickTarget();sc=t?2.8:(kv<=3?1:-20);if(!t&&kv===8)sc=-50;}break;}
+      case 6:t=pickTarget();sc=kv<=3?3:1.2;if(kv===8)sc=-3;break;
       case 7:sc=2.5;break;
       case 8:sc=-100;break;
-      case 10:sc=S.players.some(q=>q!==p&&!q.out&&q.disc.some(x=>x.v===10))?.5:2.6;break;
-      case 11:sc=S.deck.length?2.8:.8;break;
+      case 10:sc=2.4;break;
+      case 11:sc=S.deck.length?2.6:.8;break;
     }
-    sc+=kv*0.45+Math.random()*.4;
+    sc+=kv*0.3+Math.random()*AI_NOISE;
     if(!best||sc>best.sc)best={sc,id:c.id,t:t?t.i:null,g};
   }
   return {id:best.id,t:best.t,g:best.g};
@@ -535,6 +557,26 @@ function chipHTML(p,tgt){
       <span class="inhand">${p.hand.map(c=>cardHTML(c,{back:true,cls:'mini'})).join('')}</span></span>
     <span class="disc">${p.disc.length?p.disc.map(c=>cardHTML(c,{cls:'mini'})).join(''):'<span class="none">還沒有出牌</span>'}</span>
   </${tag}>`;
+}
+function allDisc(){return S.players.flatMap(p=>p.disc);}
+function discPileHTML(){
+  const n=allDisc().length;const top=S.last?CARD_BY_ID[S.last.id]:null;
+  return `<button class="pile discpile" id="openDisc" aria-label="棄牌堆 ${n} 張，點開查看所有棄牌">
+    <span class="stack">${top?cardHTML(top,{cls:'mini'}):'<span class="card mini empty"></span>'}</span>棄牌堆 ${n} 張<small>點開查看</small></button>`;
+}
+function discModalHTML(){
+  const total=curEd().cnt;const gone={};
+  [...S.faceup,...allDisc()].forEach(c=>{gone[c.v]=(gone[c.v]||0)+1;});
+  const rows=kinds().map(k=>{const t=total[k]||0,g=gone[k]||0;return `<tr><td class="kn">${cardHTML({id:'d'+k,v:k},{cls:'mini'})}<span>${cn(k)}</span></td><td>${t}</td><td>${g}</td><td class="${t-g?'':'zero'}">${t-g}</td></tr>`;}).join('');
+  const per=S.players.map(p=>`<div class="dp-row"><div class="dp-who">${avHTML(p.pic,'sm')}<b>${esc(p.name)}</b>${p.out?'<span class="tag out">出局</span>':''}</div>
+    <div class="dp-cards">${p.disc.length?p.disc.map(c=>cardHTML(c,{cls:'mini'})).join(''):'<span class="meta">還沒有出牌</span>'}</div></div>`).join('');
+  return `<div class="mask"><div class="panel discpanel"><h3>棄牌堆</h3>
+    <p>依出牌順序，由左到右。點一張牌可以看效果。查看時遊戲會暫停。</p>
+    <div class="dp-list">${per}</div>
+    <h4>各牌剩餘</h4>
+    <div class="tblwrap"><table class="dp-tbl"><thead><tr><th>牌</th><th>總數</th><th>已公開</th><th>未出現</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="meta">「未出現」包含還在牌堆、在別人手上，以及蓋牌移除的那 1 張。</p>
+    <div class="row"><button class="btn primary" data-close="1">繼續遊戲</button></div></div></div>`;
 }
 function gameView(){
   const v=viewer();const me=v>=0?S.players[v]:null;
@@ -572,6 +614,7 @@ function gameView(){
     <div class="pile"><div class="stack">${S.deck.length?cardHTML(null,{back:true,cls:'mid'}):'<div class="card mid" style="opacity:.2"></div>'}</div>牌堆 ${S.deck.length} 張</div>
     <div class="last">${lastHTML}</div>
     <div class="pile">${S.faceup.length?`<div class="faceup">${S.faceup.map(c=>cardHTML(c,{cls:'mini'})).join('')}</div>公開移除`:''}<div class="stack">${cardHTML(null,{back:true,cls:'mini'})}</div>蓋牌移除 1 張</div>
+    ${discPileHTML()}
   </section>
   ${act}${peekHTML}
   ${me?`<section class="me glass zone ${myTurn?'on':''}" data-p="${me.i}">
@@ -626,6 +669,7 @@ function rulesHTML(){
 function overlay(){
   if(S.error)return `<div class="mask"><div class="panel"><h3>發生錯誤</h3><pre style="white-space:pre-wrap;font-size:11px;color:var(--muted)">${esc(S.error).slice(0,600)}</pre><div class="row"><button class="btn primary" id="tosetup">回到大廳</button></div></div></div>`;
   if(S.modal==='rules')return rulesHTML();
+  if(S.modal==='disc'&&S.players.length)return discModalHTML();
   if(S.modal==='bg')return `<div class="mask"><div class="panel"><h3>牌桌背景</h3>${themesHTML()}<div class="row"><button class="btn primary" data-close="1">完成</button></div></div></div>`;
   if(S.modal==='new')return `<div class="mask"><div class="panel"><h3>開新遊戲？</h3><p>目前這場的進度不會保留，會回到大廳重新設定。</p><div class="row"><button class="btn" data-close="1">繼續這場</button><button class="btn primary" id="confirm-new">開新遊戲</button></div></div></div>`;
   if(S.modal==='exit')return `<div class="mask"><div class="panel"><h3>離開宮廷？</h3><p>目前這場會直接結束，進度不會保留。</p><div class="row"><button class="btn" data-close="1">留下來</button><button class="btn danger" id="confirm-exit">離開</button></div></div></div>`;
@@ -699,6 +743,7 @@ document.getElementById('app').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const st=S.setup,d=b.dataset;
   if(d.close){S.modal=null;render();return;}
+  if(b.id==='openDisc'){openModal('disc');return;}
   if(d.theme){applyTheme(d.theme);render();return;}
   if(b.id==='confirm-new'){goSetup();return;}
   if(b.id==='confirm-exit'){if(netOn())netLeave();goExit();return;}

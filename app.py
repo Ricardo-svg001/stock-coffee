@@ -350,7 +350,15 @@ def _games_ui(html):
         return int(f.stat().st_mtime) if f.exists() else 0
     html = html.replace("</head>", f'<link rel="stylesheet" href="/static/games-ui.css?v={ver("games-ui.css")}">\n</head>', 1)
     # 大廳分頁：手機一次只顯示一組設定（玩家／規則／背景／連線）
-    return html.replace("</body>", f'<script src="/static/games-lobby.js?v={ver("games-lobby.js")}" defer></script>\n</body>', 1)
+    html = html.replace("</body>", f'<script src="/static/games-lobby.js?v={ver("games-lobby.js")}" defer></script>\n</body>', 1)
+    return _games_music(html)
+
+
+def _games_music(html):
+    """桌遊背景音樂：兩首 Web Audio 合成的原創小曲，預設小音量，頂欄 ♪ 可開關。"""
+    f = ROOT / "static" / "games-music.js"
+    ver = int(f.stat().st_mtime) if f.exists() else 0
+    return html.replace("</body>", f'<script src="/static/games-music.js?v={ver}" defer></script>\n</body>', 1)
 
 
 @gateway.get("/game")
@@ -373,6 +381,7 @@ def stock_monopoly_game():
         '<a href="/" class="nav-btn">← 回 Stock Coffee</a>',
         1,
     )
+    html = _games_music(html)
     resp = Response(html, mimetype="text/html; charset=utf-8")
     resp.headers["Cache-Control"] = "no-cache"
     return resp
