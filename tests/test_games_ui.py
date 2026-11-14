@@ -121,3 +121,16 @@ def test_card_games_play_in_landscape_on_phones_like_monopoly():
     assert "#tableZone" not in CSS
     for game in ("uno", "loveletter", "joraku", "dominion"):
         assert f'html[data-game="{game}"]' in CSS, game
+
+
+def test_music_has_two_original_pop_ballad_tracks():
+    js = (ROOT / "static" / "games-music.js").read_text(encoding="utf-8")
+    # 抖音風流行抒情：中速、鋼琴／鐘琴旋律＋鋪底＋輕電子鼓；旋律原創，仍不載入任何音檔
+    for name in ("晚風便利店", "雨後的公車站"):
+        assert name in js, name
+    assert "name: '晚風便利店', bpm: 88" in js and "name: '雨後的公車站', bpm: 92" in js
+    assert "lead: 'piano', pad: true, drums: 'pop'" in js
+    assert "lead: 'bell', pad: true, drums: 'halftime'" in js
+    assert "var ORDER = ['a', 'b', 'c', 'd'];" in js
+    assert 'data-track="c"' in js and 'data-track="d"' in js and "全部輪播" in js
+    assert ".mp3" not in js and "youtube" not in js.lower()
