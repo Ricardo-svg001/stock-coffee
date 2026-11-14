@@ -73,3 +73,51 @@ def test_card_tables_load_lobby_tabs_script():
         html = client.get(f"/{game}").get_data(as_text=True)
         assert '<script src="/static/games-lobby.js?v=' in html, game
         assert html.index('/static/games-lobby.js') > html.index('id="app"'), game
+
+
+def test_board_games_get_low_volume_background_music():
+    js = (ROOT / "static" / "games-music.js").read_text(encoding="utf-8")
+    # 兩首原創、Web Audio 即時合成，不載入音檔
+    assert "咖啡館小步舞" in js and "午後跳跳糖" in js
+    assert ".mp3" not in js and ".ogg" not in js and "new Audio(" not in js
+    # 預設開啟、小音量；第一次互動才出聲（瀏覽器規定），分頁在背景時暫停
+    assert "var cfg = { on: true, vol: 0.35, track: 'mix' };" in js
+    assert "addEventListener('pointerdown', firstGesture, true);" in js
+    assert "visibilitychange" in js
+    client = _client()
+    for game in CARD_TABLES + ("game",):
+        html = client.get(f"/{game}").get_data(as_text=True)
+        assert '<script src="/static/games-music.js?v=' in html, game
+
+
+def test_love_letter_discard_pile_pace_and_easier_ai():
+    ll = (ROOT / "static" / "loveletter.html").read_text(encoding="utf-8")
+    # 棄牌堆：中央可點開，查看時遊戲暫停（pause() 會等 S.modal 關掉）
+    assert 'id="openDisc"' in ll
+    assert "if(S.modal==='disc'&&S.players.length)return discModalHTML();" in ll
+    assert "if(b.id==='openDisc'){openModal('disc');return;}" in ll
+    assert "while(S.modal){await wait(200);chk(tok);}" in ll
+    # 節奏放慢
+    assert "const PACE={roundStart:1500,draw:1100,think:1500,afterPlay:1900,reveal:1200};" in ll
+    assert "else{await pause(PACE.think);a=aiChoose(p);}" in ll
+    # 難度下降：只有一半機率利用記住的資訊，衛兵亂猜，選牌更隨機
+    assert "const AI_RECALL=.5,AI_NOISE=2.2;" in ll
+    assert "g=pickRand(kinds().filter(k=>k!==1))" in ll
+
+
+def test_card_games_play_in_landscape_on_phones_like_monopoly():
+    js = (ROOT / "static" / "games-lobby.js").read_text(encoding="utf-8")
+    # 直拿提示與股市大富翁相同的條件（觸控、直向、窄螢幕）
+    assert "rot.id = 'scRotate';" in js and "請將手機轉為橫向" in js
+    assert "@media (hover:none) and (pointer:coarse) and (orientation:portrait) and (max-width:767px)" in CSS
+    # 開始遊戲時在 Android 嘗試全螢幕＋鎖定橫向
+    assert "o.lock('landscape')" in js
+    # 標記遊戲，讓各遊戲的牌尺寸可以分開調整
+    assert "document.documentElement.dataset.game" in js
+    # 橫向：固定一個畫面高，靠 #app::before 換欄成左右兩欄，不搬動 DOM
+    assert "@media (orientation:landscape) and (max-height:520px)" in CSS
+    assert "#app:not(:has(>.setup))::before{content:\"\";order:10;flex-basis:100%;width:0;margin:0}" in CSS
+    # :is() 不可夾 ID，否則會蓋過各遊戲的專屬調整
+    assert "#tableZone" not in CSS
+    for game in ("uno", "loveletter", "joraku", "dominion"):
+        assert f'html[data-game="{game}"]' in CSS, game
