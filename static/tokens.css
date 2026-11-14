@@ -76,3 +76,15 @@
 
 /* ── 主題 C 深夜喫茶、D 玫瑰 ── */
 :root:where([data-theme="d"]){--milk:#F5EAE5;--foam:#FFF9F5;--grounds:#D8BBB3;--espresso:#50302F;--mocha:#7B675F;--caramel:#9B5148;--caramel-2:#7B6752;--primary:#9B5148;--bg:#F5EAE5;--page-edge:#E8D8D2;--page-glow:#FFF6F1}
+
+/* ── 深夜烘焙（深色）：外觀選「深夜烘焙」，或選「跟隨系統」且系統為深色時套用 ──
+   只改色票層；寫死淺色的元件在 static/market-ui.css 統一補深色。 */
+:root:where([data-theme="dark"]){
+  color-scheme:dark;
+  --milk:#1F1712;--foam:#2A1F18;--grounds:rgba(241,231,214,.14);
+  --espresso:#F1E7D6;--mocha:#C2B19C;--caramel:#E8A468;--caramel-2:#8FC7A2;
+  --primary:#E8A468;--bg:#1F1712;--page-edge:#15100C;--page-glow:#241A13;
+  --shadow:0 18px 40px rgba(0,0,0,.38);
+  --up:#F07462;--down:#6DC096;
+  --on-accent:#1A130E;
+}

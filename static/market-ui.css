@@ -1,0 +1,286 @@
+/* Stock Coffee 台股／美股共用介面層：gateway 在 cafe-home.css 之後注入，排在所有頁面 CSS 最後。
+   1. 深夜烘焙（深色）補丁：app.py 內寫死淺色的元件，在 [data-theme="dark"] 下改用色票。
+   2. 新版介面（與首頁同一套咖啡館視覺）：頂欄、選單、分頁列、卡片、按鈕、表格。
+   色票本身在 static/tokens.css；這裡只引用 var(--*)。 */
+
+/* ── 1a. 深色：瀏覽器原生元件與內嵌 style 屬性 ── */
+:root[data-theme="dark"]{
+  scrollbar-color:#5A4636 transparent;
+  accent-color:var(--caramel);
+}
+:root[data-theme="dark"] :is([style*="color:#555"],[style*="color: #555"],[style*="color:#666"],[style*="color: #666"],[style*="color:#333"],[style*="color: #333"]){color:var(--mocha)!important}
+:root[data-theme="dark"] :is([style*="color:#999"],[style*="color: #999"],[style*="color:#888"],[style*="color: #888"],[style*="color:#aaa"],[style*="color:#bbb"]){color:#9C8C7A!important}
+:root[data-theme="dark"] :is([style*="color:#c0392b"],[style*="color:#C0392B"]){color:#F08C78!important}
+:root[data-theme="dark"] :is([style*="border:1px solid #ddd"],[style*="border: 1px solid #ddd"],[style*="border-bottom:1px solid #ddd"]){border-color:var(--grounds)!important}
+:root[data-theme="dark"] :is([style*="background:#fff;"],[style*="background:#fff\""],[style*="background: #fff"],[style*="background:#EEF4FC"],[style*="background:#eef4fc"]){background:var(--foam)!important}
+:root[data-theme="dark"] svg :is([fill="#888"],[fill="#aaa"]){fill:#9C8C7A}
+:root[data-theme="dark"] svg :is([stroke="#ddd"],[stroke="#d9c9b3"]){stroke:rgba(241,231,214,.16)}
+:root[data-theme="dark"] svg [stroke="#fff"]{stroke:var(--foam)}
+:root[data-theme="dark"] :is(input,select,textarea){background-color:var(--foam);color:var(--espresso);border-color:var(--grounds)}
+:root[data-theme="dark"] ::placeholder{color:#8C7C6B}
+:root[data-theme="dark"] :is(img,video):not([src$=".svg"]){filter:brightness(.92)}
+:root[data-theme="dark"] .theme-swatches i{border-color:rgba(241,231,214,.22)}
+
+/* ── 1b. 深色：從 app.py 寫死淺色的規則自動整理（tools 同步時請一起更新） ── */
+:root[data-theme="dark"] .pwa-notice,
+:root[data-theme="dark"] .pwa-notice button,
+:root[data-theme="dark"] .install-actions .primary,
+:root[data-theme="dark"] .alinks .atag,
+:root[data-theme="dark"] label.opt:has(input:checked),
+:root[data-theme="dark"] .screen-tools .export,
+:root[data-theme="dark"] .dc-btn,
+:root[data-theme="dark"] .yield-periods button.on,
+:root[data-theme="dark"] .gobtn,
+:root[data-theme="dark"] .segbtn.active,
+:root[data-theme="dark"] #langBtn:hover,
+:root[data-theme="dark"] #topArticlesLink:hover,
+:root[data-theme="dark"] #topMenuLink:hover,
+:root[data-theme="dark"] #mktBtn:hover,
+:root[data-theme="dark"] .life-step.on .life-no,
+:root[data-theme="dark"] .life-now,
+:root[data-theme="dark"] .rk-entry-save,
+:root[data-theme="dark"] .rs-score,
+:root[data-theme="dark"] .qmore:hover,
+:root[data-theme="dark"] .ind-tabs button.on,
+:root[data-theme="dark"] .structure-chart-buttons button.on,
+:root[data-theme="dark"] .ind-kind-tabs button.on,
+:root[data-theme="dark"] .cbc-periods button.on,
+:root[data-theme="dark"] .market-periods button.on,
+:root[data-theme="dark"] .home-daily-share-button,
+:root[data-theme="dark"] .daily-menu-template[aria-pressed="true"],
+:root[data-theme="dark"] .daily-menu-actions button.primary,
+:root[data-theme="dark"] .kurtosis-guide-actions button:hover{color:var(--on-accent)}
+:root[data-theme="dark"] .install-actions button,
+:root[data-theme="dark"] .stockpick input,
+:root[data-theme="dark"] .suggest,
+:root[data-theme="dark"] .res-cafe,
+:root[data-theme="dark"] #menuBtn span,
+:root[data-theme="dark"] .ind-q,
+:root[data-theme="dark"] .ind-search input,
+:root[data-theme="dark"] .home-industry,
+:root[data-theme="dark"] .market-now-hero,
+:root[data-theme="dark"] .home-industry-list span,
+:root[data-theme="dark"] .market-return-card,
+:root[data-theme="dark"] .breadth-row,
+:root[data-theme="dark"] .island-shortcut,
+:root[data-theme="dark"] .app-tabs,
+:root[data-theme="dark"] .daily-menu-text,
+:root[data-theme="dark"] .kurtosis-guide-card,
+:root[data-theme="dark"] .rk-entry input{background:var(--foam)}
+@media(max-width:760px){
+:root[data-theme="dark"] .app-tabs{background:rgba(26,19,14,.96)}
+}
+:root[data-theme="dark"] .pgintro-b p,
+:root[data-theme="dark"] .art p,
+:root[data-theme="dark"] .artbody p,
+:root[data-theme="dark"] .artbody li,
+:root[data-theme="dark"] .yield-findings li,
+:root[data-theme="dark"] .ab-b,
+:root[data-theme="dark"] .mk-body{color:var(--mocha)}
+:root[data-theme="dark"] .yield-findings li.alert,
+:root[data-theme="dark"] .data-health-line.health-stale,
+:root[data-theme="dark"] .cs-exit.warn{color:#F08C78}
+:root[data-theme="dark"] .navitem.nav-lang,
+:root[data-theme="dark"] .ab-sponsor,
+:root[data-theme="dark"] .support-cafe-card,
+:root[data-theme="dark"] #pmenu .navitem:hover,
+:root[data-theme="dark"] .navitem:hover,
+:root[data-theme="dark"] .nav-home-share:hover,
+:root[data-theme="dark"] .menu-action:hover{background:var(--milk)}
+:root[data-theme="dark"] .navitem.nav-lang,
+:root[data-theme="dark"] .navitem.nav-lang:hover,
+:root[data-theme="dark"] .navitem.nav-lang small,
+:root[data-theme="dark"] .ab-sponsor,
+:root[data-theme="dark"] .ab-sponsor-kicker,
+:root[data-theme="dark"] .ab-sponsor-body,
+:root[data-theme="dark"] .ab-sponsor-note,
+:root[data-theme="dark"] .support-cafe-card,
+:root[data-theme="dark"] .hs-n,
+:root[data-theme="dark"] .support-cafe-card h2,
+:root[data-theme="dark"] .home-actions .hs-n{color:var(--caramel-2)}
+:root[data-theme="dark"] .ind-structure-badge.matched,
+:root[data-theme="dark"] .structure-details > summary.structure-hit,
+:root[data-theme="dark"] .structure-screen-badge.matched,
+:root[data-theme="dark"] .ind-reading-badge.broad{color:#7FCB9E}
+:root[data-theme="dark"] .ind-structure-badge.near,
+:root[data-theme="dark"] .structure-details > summary.structure-near,
+:root[data-theme="dark"] .structure-screen-badge.near,
+:root[data-theme="dark"] .ind-reading-badge.early{color:#E2B95A}
+:root[data-theme="dark"] .ind-structure-badge.developing,
+:root[data-theme="dark"] .structure-details > summary.structure-developing,
+:root[data-theme="dark"] .structure-screen-badge.developing,
+:root[data-theme="dark"] .ind-reading-badge.concentrated{color:#E8A468}
+@media(min-width:761px){
+:root[data-theme="dark"] .home-industry,
+:root[data-theme="dark"] #home .home-industry-list>span{background:var(--foam)}
+}
+@media(min-width:761px){
+:root[data-theme="dark"] #topArticlesLink:hover,
+:root[data-theme="dark"] #topMenuLink:hover,
+:root[data-theme="dark"] .alinks .atag{color:var(--on-accent)}
+}
+
+/* ── 2. 新版介面：與首頁同一套咖啡館視覺 ──
+   選擇器前綴 html[data-market] 讓本層穩定蓋過 app.py 的同名規則；
+   app.py 以 #id 寫死的版面（寬度、格線）不在這裡改，只換外觀。 */
+html[data-market]{
+  --ui-line:color-mix(in oklab,var(--espresso) 12%,transparent);
+  --ui-line-strong:color-mix(in oklab,var(--espresso) 22%,transparent);
+  --ui-surface-2:color-mix(in oklab,var(--milk) 60%,var(--foam));
+  --ui-shadow:0 1px 2px rgba(40,28,18,.05),0 10px 28px -14px rgba(40,28,18,.22);
+  --ui-shadow-hover:0 2px 4px rgba(40,28,18,.08),0 16px 34px -14px rgba(40,28,18,.3);
+  --ui-accent:var(--caramel-2);
+  --ui-on-accent:var(--on-accent,#fff);
+  --ui-cta:var(--caramel);
+}
+html[data-market][data-theme="dark"]{
+  --ui-shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -16px rgba(0,0,0,.6);
+  --ui-shadow-hover:0 2px 4px rgba(0,0,0,.35),0 18px 36px -16px rgba(0,0,0,.7);
+}
+
+/* 頁面底：平順的米色，不再用放射漸層 */
+html[data-market] body{background:var(--page-edge) linear-gradient(180deg,var(--page-glow) 0,var(--milk) 340px,var(--page-edge) 100%) no-repeat}
+
+/* 頂欄：半透明霧面，和首頁頁首一致 */
+html[data-market] #appTopbar{
+  background:color-mix(in oklab,var(--milk) 86%,transparent);
+  -webkit-backdrop-filter:saturate(1.2) blur(12px);backdrop-filter:saturate(1.2) blur(12px);
+  border-bottom:1px solid var(--ui-line);
+}
+html[data-market] #topBrand b{letter-spacing:.05em}
+html[data-market] #desktopStockSearchInput{border:1px solid var(--ui-line-strong);border-radius:var(--radius-full);padding-left:18px;background:var(--foam)}
+html[data-market] #desktopStockSearchInput:focus{border-color:var(--ui-accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--ui-accent) 22%,transparent)}
+html[data-market] :is(#topArticlesLink,#topMenuLink,#themeBtn,#mktBtn,#topBtns #langBtn){
+  border:1px solid var(--ui-line-strong);box-shadow:none;background:var(--foam);color:var(--espresso);font-weight:700;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+html[data-market] :is(#topArticlesLink,#topMenuLink,#themeBtn,#mktBtn,#topBtns #langBtn):hover{background:var(--ui-surface-2);border-color:var(--espresso);color:var(--espresso)}
+
+/* 頁面標題：襯線大標、字距收緊，拿掉標題下的咖啡杯；維持置中，與下方置中的內容欄對齊 */
+html[data-market] :is(.page>h1,.ptitle){
+  font-size:clamp(1.6rem,1.25rem + 1.4vw,2.2rem);line-height:1.2;letter-spacing:.03em;
+  margin:6px auto 16px;text-wrap:balance;
+}
+html[data-market] :is(.page>h1,.ptitle)::after{
+  content:"";display:block;width:36px;height:3px;margin:12px auto 0;border-radius:var(--radius-full);
+  background:var(--ui-cta);opacity:1;font-size:0;
+}
+
+/* 可收合說明 */
+html[data-market] .pgintro{border:1px solid var(--ui-line);box-shadow:none;background:var(--foam)}
+html[data-market] .pgintro>summary{font-size:15px;padding:14px 46px 14px 18px}
+html[data-market] .pgintro>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mocha);border-bottom:2px solid var(--mocha);transform:translateY(-70%) rotate(45deg);font-size:0}
+html[data-market] .pgintro[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+html[data-market] .pgintro>summary:hover{background:var(--ui-surface-2)}
+html[data-market] .pgintro-b{border-top-color:var(--ui-line)}
+html[data-market] .pgintro-b p{color:var(--mocha)}
+
+/* 卡片：細框＋柔和陰影，標題改成小色點，不再用左側粗直條 */
+html[data-market] :is(.card,.market-data-card,.market-now-hero,.home-screen){
+  border:1px solid var(--ui-line);box-shadow:var(--ui-shadow);background:var(--foam);
+}
+html[data-market] .card h2{
+  display:flex;align-items:center;gap:10px;border-left:0;padding-left:0;
+  font-size:17px;letter-spacing:.02em;margin-bottom:14px;
+}
+html[data-market] .card h2:not(:has(.stepno))::before{
+  content:"";flex:0 0 auto;width:8px;height:8px;border-radius:var(--radius-full);
+  background:var(--ui-cta);box-shadow:0 0 0 4px color-mix(in oklab,var(--ui-cta) 18%,transparent);
+}
+
+/* 選項膠囊：較緊湊的分段按鈕，選中改為茶綠實心 */
+html[data-market] label.opt{
+  min-height:40px;padding:8px 15px;margin:0 6px 8px 0;font-size:14px;
+  border:1px solid var(--ui-line-strong);background:var(--foam);color:var(--espresso);
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+html[data-market] label.opt:hover{border-color:var(--espresso)}
+html[data-market] label.opt:has(input:checked){
+  background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent);font-weight:700;box-shadow:none;
+}
+html[data-market] label.opt:has(input:focus-visible){outline:3px solid color-mix(in oklab,var(--ui-accent) 45%,transparent);outline-offset:2px}
+html[data-market] :is(.segbtn,.market-periods button,.ind-tabs button,.ind-kind-tabs button,.cbc-periods button,.yield-periods button,.structure-chart-buttons button){
+  border:1px solid var(--ui-line-strong);background:var(--foam);color:var(--espresso);border-radius:var(--radius-full);font-weight:700;
+}
+html[data-market] :is(.segbtn.active,.market-periods button.on,.ind-tabs button.on,.ind-kind-tabs button.on,.cbc-periods button.on,.yield-periods button.on,.structure-chart-buttons button.on){
+  background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent);
+}
+
+/* 主要按鈕：實心焦糖色膠囊，不再用斜向漸層 */
+html[data-market] .gobtn{
+  background:var(--ui-cta);color:var(--ui-on-accent);border:0;border-radius:var(--radius-full);
+  font-family:var(--font-body);font-weight:800;letter-spacing:.06em;
+  box-shadow:0 10px 24px -12px color-mix(in oklab,var(--ui-cta) 80%,transparent);
+  transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;
+}
+html[data-market] .gobtn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.05)}
+html[data-market] .gobtn:disabled{background:color-mix(in oklab,var(--mocha) 45%,var(--milk));color:var(--foam);box-shadow:none}
+
+/* 表格：淺色表頭、數字等寬、滑過整列上色 */
+html[data-market] table{box-shadow:none;border:1px solid var(--ui-line);background:var(--foam)}
+html[data-market] th{
+  background:var(--ui-surface-2);color:var(--mocha);font-family:var(--font-body);font-weight:800;
+  font-size:12px;letter-spacing:.04em;border-bottom:1px solid var(--ui-line-strong);
+}
+html[data-market] td{border-bottom-color:var(--ui-line);font-variant-numeric:tabular-nums}
+html[data-market] tbody tr:hover>td{background:color-mix(in oklab,var(--ui-accent) 7%,transparent)}
+html[data-market] :is(#p1,#p3) .res-wide th{background:var(--ui-surface-2);border-bottom:1px solid var(--ui-line-strong);color:var(--mocha)}
+
+/* 下拉選單與輸入框 */
+html[data-market] .resfilter select{border:1px solid var(--ui-line-strong);background-color:var(--foam);box-shadow:none}
+html[data-market] .resfilter select:focus{border-color:var(--ui-accent)}
+
+/* 菜單（側欄／功能目錄） */
+html[data-market] .navitem.active{background:var(--ui-accent);color:var(--ui-on-accent)}
+html[data-market] .navitem.active small{color:inherit;opacity:.8}
+html[data-market] #pmenu .navitem{border:1px solid var(--ui-line);box-shadow:none;transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease}
+html[data-market] #pmenu .navitem:hover{background:var(--foam);border-color:var(--ui-cta);box-shadow:var(--ui-shadow);transform:translateY(-1px)}
+
+/* 手機底部分頁列：霧面＋選中膠囊 */
+@media(max-width:760px){
+  html[data-market] .app-tabs{
+    background:color-mix(in oklab,var(--foam) 88%,transparent);
+    -webkit-backdrop-filter:saturate(1.2) blur(14px);backdrop-filter:saturate(1.2) blur(14px);
+    border-top:1px solid var(--ui-line);box-shadow:0 -10px 28px -18px rgba(40,28,18,.4);
+  }
+  html[data-market] .app-tab.active{background:color-mix(in oklab,var(--ui-accent) 16%,transparent);color:var(--ui-accent)}
+  html[data-market] :is(.page>h1,.ptitle){font-size:1.6rem;margin-bottom:12px}
+}
+
+/* 頁尾與資料狀態列 */
+html[data-market] .site-footer a{color:var(--ui-accent)}
+
+@media(prefers-reduced-motion:reduce){
+  html[data-market] :is(.gobtn,#pmenu .navitem){transition:none}
+  html[data-market] :is(.gobtn:hover,#pmenu .navitem:hover){transform:none}
+}
+@media(forced-colors:active){
+  html[data-market] :is(.card,.pgintro,label.opt,.gobtn,table){border:1px solid CanvasText}
+  html[data-market] label.opt:has(input:checked){outline:2px solid Highlight}
+}
+
+/* ── 3. 今日市場首頁：桌機改兩欄儀表板 ──
+   只在預設的精簡檢視（未展開「今日市場」）調整；展開後沿用 app.py 原本的整欄排法。
+   台股首頁直接含 K 線圖卡：圖在左、產業速報與 RS 在右。
+   美股首頁的 K 線圖收在展開檢視裡：RS 與產業速報左右並排。 */
+@media(min-width:1100px){
+  html[data-market] #home:not(.market-data-view) .home-dashboard{
+    grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr);gap:18px 20px;align-items:start;
+  }
+  html[data-market] #home:not(.market-data-view) .home-dashboard :is(.market-now-hero,.market-view-toggle,.cbc-policy-panel){grid-column:1/-1}
+  html[data-market] #home:not(.market-data-view) .home-dashboard .market-now-hero{grid-row:1}
+  html[data-market] #home:not(.market-data-view) .home-dashboard .market-view-toggle{grid-row:2;margin:0}
+  html[data-market] #home:not(.market-data-view) .home-dashboard>.market-chart-card{grid-column:1;grid-row:3/span 2}
+  html[data-market] #home:not(.market-data-view) .home-dashboard:has(>.market-chart-card)>.home-industry{grid-column:2;grid-row:3;margin:0}
+  html[data-market] #home:not(.market-data-view) .home-dashboard:has(>.market-chart-card)>.home-action-panel{grid-column:2;grid-row:4}
+  html[data-market] #home:not(.market-data-view) .home-dashboard:has(>.market-chart-card)>.cbc-policy-panel{grid-row:5}
+  html[data-market] #home:not(.market-data-view) .home-dashboard:not(:has(>.market-chart-card))>.home-action-panel{grid-column:1;grid-row:3}
+  html[data-market] #home:not(.market-data-view) .home-dashboard:not(:has(>.market-chart-card))>.home-industry{grid-column:2;grid-row:3;margin:0}
+
+  /* 支持本站與分享今日菜單：並排成兩張卡 */
+  html[data-market] #home.page.show{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-content:start}
+  html[data-market] #home.page.show>*{grid-column:1/-1}
+  html[data-market] #home.page.show>:is(.support-cafe-card,.daily-menu-share){grid-column:auto;margin-block:0 18px;align-self:stretch}
+  html[data-market] #home.page.show>.daily-menu-share{display:flex;flex-direction:column}
+  html[data-market] #home.page.show>.daily-menu-share>.home-daily-share-card{flex:1;margin:0}
+}

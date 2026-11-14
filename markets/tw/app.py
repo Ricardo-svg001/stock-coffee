@@ -7822,21 +7822,29 @@ PAGE = r"""
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* 主題必須在第一段 CSS 前套上，開 App 才不會先閃瀏覽器預設白底。 */
-try {
-  var savedTheme = localStorage.getItem('cafe-theme') || 'b';
-  document.documentElement.dataset.theme = ['b', 'd'].includes(savedTheme) ? savedTheme : 'b';
-} catch (e) {
-  document.documentElement.dataset.theme = 'b';
-}
+(function () {
+  var choice = 'auto', root = document.documentElement;
+  try {
+    var savedTheme = localStorage.getItem('cafe-theme-v2');
+    if (['auto', 'b', 'd', 'dark'].includes(savedTheme)) choice = savedTheme;
+    else if (localStorage.getItem('cafe-theme') === 'd') choice = 'd';
+  } catch (e) {}
+  var dark = false;
+  try { dark = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+  root.dataset.themeMode = choice;
+  root.dataset.theme = choice === 'auto' ? (dark ? 'dark' : 'b') : choice;
+})();
 </script>
 <style>
   /* 與 manifest background_color 對齊；插在 Google Fonts／大段 CSS 之前，避免 PWA 啟動白畫面。 */
   html, body { background: #F1EAD9; }
   html[data-theme="d"], html[data-theme="d"] body { background: #E8D8D2; }
+  html[data-theme="dark"], html[data-theme="dark"] body { background: #15100C; }
   /* 品牌啟動層：銜接系統 splash → 殼先出現（YouTube/Dcard 同思路） */
   #bootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
     background:#F1EAD9;color:#33241A;transition:opacity .32s ease,visibility .32s ease}
   html[data-theme="d"] #bootSplash{background:#E8D8D2;color:#50302F}
+  html[data-theme="dark"] #bootSplash{background:#15100C;color:#F1E7D6}
   #bootSplash.is-done{opacity:0;visibility:hidden;pointer-events:none}
   #bootSplash .boot-inner{display:flex;flex-direction:column;align-items:center;gap:14px;
     padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
@@ -9711,8 +9719,10 @@ try {
 </header>
 <div id="themePicker" role="dialog" aria-label="咖啡館外觀">
   <div class="theme-picker-title"><span class="q-zh">選擇咖啡館外觀</span><span class="q-en" style="display:none">Choose café theme</span></div>
+  <button class="theme-choice" data-theme-choice="auto"><span class="theme-swatches theme-swatches-auto"><i style="background:#EFE7D8"></i><i style="background:#3D5A45"></i><i style="background:#1A130E"></i><i style="background:#E8A468"></i></span><span><b><span class="q-zh">跟隨系統</span><span class="q-en" style="display:none">Match system</span></b><small><span class="q-zh">白天京都喫茶、晚上深夜烘焙</span><span class="q-en" style="display:none">Kyoto by day, dark roast at night</span></small></span><span class="theme-check"></span></button>
   <button class="theme-choice" data-theme-choice="b"><span class="theme-swatches"><i style="background:#F3EFE2"></i><i style="background:#42664C"></i><i style="background:#A45E2A"></i><i style="background:#FFFDF7"></i></span><span><b><span class="q-zh">B・京都喫茶</span><span class="q-en" style="display:none">B · Kyoto Kissaten</span></b><small><span class="q-zh">茶綠・奶油・銅色</span><span class="q-en" style="display:none">Tea green, cream, copper</span></small></span><span class="theme-check"></span></button>
   <button class="theme-choice" data-theme-choice="d"><span class="theme-swatches"><i style="background:#F5EAE5"></i><i style="background:#98574C"></i><i style="background:#7B6752"></i><i style="background:#FFF9F5"></i></span><span><b><span class="q-zh">D・玫瑰摩卡</span><span class="q-en" style="display:none">D · Rose Mocha</span></b><small><span class="q-zh">玫瑰・可可・柔和暖色</span><span class="q-en" style="display:none">Rose, cocoa, warm tones</span></small></span><span class="theme-check"></span></button>
+  <button class="theme-choice" data-theme-choice="dark"><span class="theme-swatches"><i style="background:#1A130E"></i><i style="background:#8FC7A2"></i><i style="background:#E8A468"></i><i style="background:#2A1F18"></i></span><span><b><span class="q-zh">深夜烘焙</span><span class="q-en" style="display:none">Dark Roast</span></b><small><span class="q-zh">深焙咖啡・暖光・護眼深色</span><span class="q-en" style="display:none">Deep roast, warm light, easy on the eyes</span></small></span><span class="theme-check"></span></button>
 </div>
 <div id="overlay"></div>
 
@@ -10940,13 +10950,18 @@ let LANG = (new URLSearchParams(location.search).get('lang') === 'en') ? 'en'
          : (localStorage.getItem('lang') || 'zh');
 localStorage.setItem('lang', LANG);
 
-const CAFE_THEMES=['b','d'];
+const CAFE_THEMES=['auto','b','d','dark'];
+const CAFE_DARK_MQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+const CAFE_THEME_COLORS={b:'#263A2D',d:'#50302F',dark:'#15100C'};
+function resolveCafeTheme(choice){return choice==='auto'?(CAFE_DARK_MQ&&CAFE_DARK_MQ.matches?'dark':'b'):choice}
 function applyCafeTheme(name){
-  const theme=CAFE_THEMES.includes(name)?name:'b';document.documentElement.dataset.theme=theme;
-  try{localStorage.setItem('cafe-theme',theme)}catch(e){}
-  document.querySelectorAll('[data-theme-choice]').forEach(el=>{const on=el.dataset.themeChoice===theme;el.classList.toggle('on',on);const check=el.querySelector('.theme-check');if(check)check.textContent=on?'✓':''});
-  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='d'?'#50302F':'#263A2D';
+  const choice=CAFE_THEMES.includes(name)?name:'auto',theme=resolveCafeTheme(choice),root=document.documentElement;
+  root.dataset.themeMode=choice;root.dataset.theme=theme;
+  try{localStorage.setItem('cafe-theme-v2',choice)}catch(e){}
+  document.querySelectorAll('[data-theme-choice]').forEach(el=>{const on=el.dataset.themeChoice===choice;el.classList.toggle('on',on);el.setAttribute('aria-pressed',on?'true':'false');const check=el.querySelector('.theme-check');if(check)check.textContent=on?'✓':''});
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=CAFE_THEME_COLORS[theme]||CAFE_THEME_COLORS.b;
 }
+if(CAFE_DARK_MQ&&CAFE_DARK_MQ.addEventListener)CAFE_DARK_MQ.addEventListener('change',()=>{if(document.documentElement.dataset.themeMode==='auto')applyCafeTheme('auto')});
 function closeThemePicker(){const p=$('#themePicker');if(p)p.classList.remove('show')}
 function openThemePicker(){
   const p=$('#themePicker');
@@ -11382,7 +11397,7 @@ function arrangeTwHomeDashboard(){
   if (oldGrid && !oldGrid.children.length) oldGrid.remove();
 }
 arrangeTwHomeDashboard();
-applyCafeTheme(document.documentElement.dataset.theme||'b');
+applyCafeTheme(document.documentElement.dataset.themeMode||'auto');
 const themePicker=$('#themePicker');
 if(themePicker){
   themePicker.onclick=e=>e.stopPropagation();
