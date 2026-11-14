@@ -428,6 +428,27 @@ def dominion_card_table():
     return resp
 
 
+@gateway.get("/joraku")
+@gateway.get("/joraku/")
+def joraku_board_game():
+    """上洛：3–4 人戰國吃墩區域控制遊戲，含原版 6 張變體規則，可和好友連線。"""
+    html = (ROOT / "static" / "joraku.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/joraku"
+    head = (
+        '<meta name="description" content="上洛：3 到 4 人的戰國吃墩區域控制桌遊，打牌布陣武士、調動大名爭奪各國，三輪論功行賞；可選原版變體規則、和電腦對戰或與好友線上連線。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="上洛｜Stock Coffee">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+        # 選單「離開」直接回網站首頁；SC_GAME_API 啟用和好友連線（與股市大富翁共用 game_rooms.py 的房間中繼）
+        '<script>window.SC_HOME="/";window.SC_GAME_API="/api/game";</script>\n'
+    )
+    html = html.replace("<title>上洛</title>", "<title>上洛｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @gateway.get("/life")
 @gateway.get("/life/")
 def life_quality_calculator():
