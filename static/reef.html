@@ -966,10 +966,11 @@ dev.onuncapturederror=e=>console.error('GPUERR '+e.error.message);
 const mob=matchMedia('(pointer:coarse)').matches;
 $('k').innerHTML='<span>'+(mob?'左半邊拖曳游動 · 右半邊拖曳轉頭 · 游到水面可探頭':'點一下畫面鎖定滑鼠 · WASD 游動 · 滑鼠轉頭 · Shift 加速 · Space / C 上浮下潛 · 游到水面可探頭')+'</span>';
 // ---- quality tiers: coral colonies, fish count scale, msaa, march steps, god-ray steps, pixel budget, particles
-let fhd=!mob;try{const v=localStorage.getItem('reefRes');if(v)fhd=v=='fhd'}catch(e){}if(Q.has('res'))fhd=Q.get('res')=='fhd';
-const q=Math.max(0,Math.min(3,qn('q',fhd?2:mob?1:2)));
-$('qb').style.display='block';$('qb').innerHTML=`畫質：<b>${fhd?'FHD 1920×1080':'自動'}</b> · 切換`;$('qb').onclick=()=>{try{localStorage.setItem('reefRes',fhd?'auto':'fhd')}catch(e){}const u=new URL(location.href);u.searchParams.set('res',fhd?'auto':'fhd');location.href=u.href};
-const [CN,FS,MS,ST,GR,PX,NPT,CD]=[[6000,.4,1,44,12,4e5,300,28],[11000,.75,1,52,14,9e5,700,34],[20000,1,4,80,24,2.4e6,1400,44],[26000,1.3,4,96,32,4e6,2000,52]][q];
+let rm='auto';try{rm=localStorage.getItem('reefRes')||rm}catch(e){}if(Q.has('res'))rm=Q.get('res');if(!['auto','fhd','eco'].includes(rm))rm='auto';const fhd=rm=='fhd';
+const q=Math.max(0,Math.min(3,qn('q',fhd?2:rm=='eco'?0:mob?1:2)));
+const RMN={auto:'自動（最高 FHD）',fhd:'FHD 1920×1080',eco:'省電'},RNX={auto:'fhd',fhd:'eco',eco:'auto'};
+$('qb').style.display='block';$('qb').innerHTML=`畫質：<b>${RMN[rm]}</b> · 切換`;$('qb').onclick=()=>{const n=RNX[rm];try{localStorage.setItem('reefRes',n)}catch(e){}const u=new URL(location.href);u.searchParams.set('res',n);location.href=u.href};
+const [CN,FS,MS,ST,GR,PX,NPT,CD]=[[3500,.3,1,40,8,4e5,250,26],[7000,.5,1,44,10,9e5,500,30],[20000,1,4,64,20,2.2e6,1200,40],[26000,1.3,4,96,32,4e6,2000,52]][q];
 const FAR=92;
 
 // ================= WGSL =================
@@ -1239,11 +1240,12 @@ const FISH=(SPC)=>C+FST+VO+SPW+`
 @vertex fn vs(@location(0)a:vec4f,@location(1)b:vec4f,@builtin(instance_index)ii:u32)->VO{
  let f=fa[ii];let hs=hash(ii*2654435761u+7u);
  var SPC=array<u32,${SPC.length}>(${SPC.map(x=>x+'u')});var LN=array<f32,${NSP}>(${SPECS.map(s=>s.len.toFixed(3))});
- let sp=SPC[u32(f.v.w)];let size=LN[sp]*(.85+.3*hs);
+ let sp=SPC[u32(f.v.w)];let size=LN[sp]*(.85+.3*hs);var o:VO;
+ let dv=f.p.xyz-u.cam.xyz;if(length(dv)>min(22.+LN[sp]*70.,70.)||dot(dv,u.cf.xyz)<-size*2.){o.p=vec4f(2.,2.,2.,1.);return o;}
  let hv=length(f.v.xz)+1e-5;let fw=normalize(vec3f(f.v.x,clamp(f.v.y,-.7*hv,.7*hv),f.v.z+1e-5));let rt=normalize(cross(UP,fw));let up=cross(fw,rt);
  var lp=a.xyz;let ph=f.p.w;
  ${sw('sp',SPECS.map((s,i)=>`case ${i}u:{lp=anim_${s.id}(lp,a.w,ph);}`).join(''))}
- var o:VO;o.w=f.p.xyz+(rt*lp.x+up*lp.y+fw*lp.z)*size;o.n=rt*b.x+up*b.y+fw*b.z;o.l=a;o.ln=b.xyz;o.k=vec2f(f32(sp),hs);o.p=u.vp*vec4f(o.w,1.);return o;}
+ o.w=f.p.xyz+(rt*lp.x+up*lp.y+fw*lp.z)*size;o.n=rt*b.x+up*b.y+fw*b.z;o.l=a;o.ln=b.xyz;o.k=vec2f(f32(sp),hs);o.p=u.vp*vec4f(o.w,1.);return o;}
 ${SPECS.map((s,i)=>`@fragment fn f${i}(v:VO)->@location(0)vec4f{return lit(v,alb_${s.id}(v.l.xyz,normalize(v.ln),v.l.w,fract(v.k.y*7.31+.13)));}`).join('\n')}
 fn lit(v:VO,al:vec4f)->vec4f{
  let V=normalize(u.cam.xyz-v.w);var n=normalize(v.n);if(dot(n,V)<0.){n=-n;}
@@ -1376,8 +1378,8 @@ const pPar=rp(mC,'vp','fp',LC,{nd:1,strip:1,tg:{format:PF,blend:{color:{srcFacto
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
 const cl01=x=>Math.max(0,Math.min(1,x)),sn=x=>Math.sin(PI*cl01(x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=cl01((x-a)/(b-a));return t*t*(3-2*t)};
 const mkR=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const mesh=build=>{const v=[],ix=[],rnd=mkR(987654321);
- const g=(nu,nv,f,tag)=>{const b=v.length/8,e=1e-3;
+const mesh=(build,lod=1)=>{const v=[],ix=[],rnd=mkR(987654321);
+ const g=(nu,nv,f,tag)=>{nu=Math.max(1,Math.round(nu*lod));nv=Math.max(Math.min(nv,3),Math.round(nv*lod));const b=v.length/8,e=1e-3;
   for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const a=i/nu,c=j/nv,p=f(a,c);let n=crs(sub(f(a+e,c),f(a-e,c)),sub(f(a,c+e),f(a,c-e)));
    if(!(Math.hypot(...n)>1e-12))n=[0,1,0];n=nrm(n);v.push(p[0],p[1],p[2],tag,n[0],n[1],n[2],c)}
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const k=b+i*(nv+1)+j;ix.push(k,k+1,k+nv+1,k+1,k+nv+2,k+nv+1)}};
@@ -1387,7 +1389,7 @@ const mesh=build=>{const v=[],ix=[],rnd=mkR(987654321);
  build(g,H,rnd);
  const vb=buf(v.length*4,BU.VERTEX|BU.COPY_DST),ib=buf(ix.length*4,BU.INDEX|BU.COPY_DST);
  dev.queue.writeBuffer(vb,0,new Float32Array(v));dev.queue.writeBuffer(ib,0,new Uint32Array(ix));return{vb,ib,n:ix.length}};
-const SM=SPECS.map(s=>mesh(s.build)),CM=CORALS.map(c=>mesh(c.build));
+const SM=SPECS.map(s=>mesh(s.build)),CM=CORALS.map(c=>mesh(c.build)),CML=CORALS.map(c=>mesh(c.build,.35));
 const ci=id=>CORALS.findIndex(c=>c.id==id),si=id=>SPECS.findIndex(s=>s.id==id);
 // --- coral placement: habitat rules per colony type (fraction of CN, clusters, depth band, needs reef / slope)
 const rnd=mkR(20251115);
@@ -1404,11 +1406,11 @@ CORALS.forEach((c,t)=>{const r=RULE[c.id]||[.05,0,0,-20,-4,0,0];let n=c.id=='ane
   const an=c.id=='anemone',yaw=c.id=='seafan'?.4+(rnd()-.5)*.5:an?.8+rnd()*.4:rnd()*TAU;inst.push([x,h-.04,z,mix(r[7]||.75,r[8]||1.25,rnd()),yaw,an?((k%cs.length)*.37+.11)%1:rnd(),t,0]);k++}});
 const NCI=inst.length,cnt=CORALS.map((c,t)=>inst.filter(i=>i[6]==t).length),MAXPER=Math.ceil(Math.max(64,...cnt)/64)*64;
 const CIB=buf(NCI*32,BU.STORAGE|BU.COPY_DST);dev.queue.writeBuffer(CIB,0,new Float32Array(inst.flat()));
-const VIS=buf(NT*MAXPER*4,BU.STORAGE),IND=buf(NT*20,BU.STORAGE|BU.INDIRECT|BU.COPY_DST),ind0=new Uint32Array(NT*5);CM.forEach((m,t)=>ind0[t*5]=m.n);
+const VIS=buf(2*NT*MAXPER*4,BU.STORAGE),IND=buf(NT*40,BU.STORAGE|BU.INDIRECT|BU.COPY_DST),ind0=new Uint32Array(NT*10);CM.forEach((m,t)=>{ind0[t*5]=m.n;ind0[(NT+t)*5]=CML[t].n});
 const RAD=CORALS.map(c=>{const s=c.size||[1,.6];return Math.max(s[0]*.6,s[1]||s[0]*.6)});
 const CCULL=C+CST+`
 @group(1)@binding(0)var<storage,read>ci:array<CI>;
-@group(1)@binding(1)var<storage,read_write>ind:array<atomic<u32>,${NT*5}>;
+@group(1)@binding(1)var<storage,read_write>ind:array<atomic<u32>,${NT*10}>;
 @group(1)@binding(2)var<storage,read_write>vis:array<u32>;
 @compute @workgroup_size(64) fn cs(@builtin(global_invocation_id)g:vec3u){
  let i=g.x;if(i>=${NCI}u){return;}
@@ -1417,11 +1419,11 @@ const CCULL=C+CST+`
  for(var k=0;k<6;k++){if(dot(u.pl[k].xyz,ce)+u.pl[k].w<-r){return;}}
  let d=distance(ce,u.cam.xyz);
  if(d>${CD}.||hash(i*13u+5u)<(d-${CD*.4})/${CD*.6}){return;}
- let k=atomicAdd(&ind[t*5u+1u],1u);vis[t*${MAXPER}u+k]=i;}
+ let s=select(t,t+${NT}u,d>${q>1?13:10}.);let k=atomicAdd(&ind[s*5u+1u],1u);vis[s*${MAXPER}u+k]=i;}
 `;
 const LCu=bgl([[SV.COMPUTE,'ro'],[SV.COMPUTE,'rw'],[SV.COMPUTE,'rw']]),pCull=cpl(CCULL,'coralcull',LCu),gCull=bg(LCu,[CIB,IND,VIS]);
 const mCo=mod(CORAL(),'coral'),pCoral=CORALS.map((c,i)=>rp(mCo,'vs','f'+i,L2r,{vb:1}));
-const gCo=CORALS.map((c,t)=>dev.createBindGroup({layout:L2r,entries:[{binding:0,resource:{buffer:CIB}},{binding:1,resource:{buffer:VIS,offset:t*MAXPER*4,size:MAXPER*4}}]}));
+const gCo=[...CORALS,...CORALS].map((c,t)=>dev.createBindGroup({layout:L2r,entries:[{binding:0,resource:{buffer:CIB}},{binding:1,resource:{buffer:VIS,offset:t*MAXPER*4,size:MAXPER*4}}]}));
 // --- fish schools. [species, count, behaviour 0 hover/1 roam/2 tornado/3 scripted, hMin, hMax, swirl, sep, vMin, vMax, cohesion, radius, home]
 const cAt=(id,k)=>{const L=inst.filter(i=>i[6]==ci(id));return L.length?L[k%L.length]:[30,-10,30]};
 const home=(id,k,y)=>{const p=cAt(id,k);return[p[0],p[1]+y,p[2]]};
@@ -1562,7 +1564,7 @@ const minimap=()=>{const s=Math.round((mob?108:148)*(big?1.7:1)),dpr=Math.min(de
  c.restore();c.fillStyle='#ffffffcc';c.font=`${10*dpr}px sans-serif`;c.textAlign='center';c.fillText('N',mc.width/2,12*dpr)};
 // ================= frame =================
 const FD=qn('fd',0),SUN=nrm([.35,.9,.28]),NEAR=.05,ZF=220;
-let frame=0,last=performance.now(),time=T0,acc=0,nf=0,slow=0,flip=0;
+let frame=0,last=performance.now(),time=T0,acc=0,nf=0,slow=0,fast=0,flip=0;
 function tick(now){
  let dt=Math.min((now-last)/1000,.1);last=now;if(FD)dt=FD;time+=dt;resize();
  // camera: automatic tour over the reef slope until the user takes control
@@ -1592,7 +1594,7 @@ function tick(now){
  const s=e.beginRenderPass({colorAttachments:[MS>1?{view:msV,resolveTarget:colV,loadOp:'clear',storeOp:'discard',clearValue:[0,0,0,1]}:{view:colV,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}],
   depthStencilAttachment:{view:depV,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
  s.setBindGroup(0,G0);s.setPipeline(pScene);s.draw(3);
- CM.forEach((m,t)=>{s.setPipeline(pCoral[t]);s.setBindGroup(1,gCo[t]);s.setVertexBuffer(0,m.vb);s.setIndexBuffer(m.ib,'uint32');s.drawIndexedIndirect(IND,t*20)});
+ CM.forEach((m,t)=>{s.setPipeline(pCoral[t]);for(const[k,M]of[[t,m],[NT+t,CML[t]]]){s.setBindGroup(1,gCo[k]);s.setVertexBuffer(0,M.vb);s.setIndexBuffer(M.ib,'uint32');s.drawIndexedIndirect(IND,k*20)}});
  s.setBindGroup(1,gFish[flip]);SM.forEach((m,i)=>{const d=DR[i];if(!d)return;s.setPipeline(pFish[i]);s.setVertexBuffer(0,m.vb);s.setIndexBuffer(m.ib,'uint32');s.drawIndexed(m.n,d[1],0,0,d[0])});
  s.setPipeline(pCre);s.setBindGroup(1,gCre);s.setVertexBuffer(0,mWhale.vb);s.setIndexBuffer(mWhale.ib,'uint32');s.drawIndexed(mWhale.n,2);s.end();
  const vo=e.beginRenderPass({colorAttachments:[{view:volV,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]});vo.setBindGroup(0,G0);vo.setBindGroup(1,gVol);vo.setPipeline(pVol);vo.draw(3);vo.end();
@@ -1605,7 +1607,7 @@ function tick(now){
  if(frame%3==0)minimap();
  frame++;window.__f=frame;acc+=dt;nf++;
  if(acc>=.6){const ms=acc/nf*1000;$('s').textContent=`${NCI} 株珊瑚 · ${NF} 隻魚 · ${NSP-SPECS.filter(s=>SURF.includes(s.id)).length} 種墾丁生物 · ${W}×${H} · ${Math.round(1000/ms)} fps`;
-  if(!FD&&!fhd&&!Q.has('sc')){slow=ms>24?slow+1:0;if(slow>2&&rs>.45){rs*=.85;slow=0}}acc=nf=0}
+  if(!FD&&!fhd&&!Q.has('sc')){slow=ms>24?slow+1:0;fast=ms<15?fast+1:0;if(slow>2&&rs>.4){rs*=.85;slow=0}if(fast>4&&rs<1){rs=Math.min(1,rs*1.1);fast=0}}acc=nf=0}
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 })().catch(e=>{console.error(e);const d=document.getElementById('e');d.style.display='grid';d.textContent='啟動失敗：'+e.message});
