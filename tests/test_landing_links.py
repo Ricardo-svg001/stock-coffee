@@ -18,13 +18,13 @@ def test_links_grouped_into_games_and_tools_sections():
     _, block = _links_block()
     games = _group(block, "games")
     tools = _group(block, "tools")
-    for href in ("/game", "/panda", "/uno", "/rummi", "/dominion", "/joraku", "/loveletter", "/claw", "/daytrade"):
+    for href in ("/game", "/panda", "/uno", "/rummi", "/dominion", "/joraku", "/loveletter", "/claw", "/daytrade", "/reef"):
         assert f'class="landing-game" href="{href}"' in games, href
     for href in ("/life", "/study/"):
         assert f'class="landing-game" href="{href}"' in tools, href
-    assert games.count('class="landing-game"') == 9
+    assert games.count('class="landing-game"') == 10
     assert tools.count('class="landing-game"') == 2
-    assert ">小遊戲</h2>" in games and ">9</span>" in games
+    assert ">小遊戲</h2>" in games and ">10</span>" in games
     assert ">實用工具</h2>" in tools and ">2</span>" in tools
 
 

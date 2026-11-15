@@ -706,6 +706,25 @@ def claw_simulator():
     return resp
 
 
+@gateway.get("/reef")
+@gateway.get("/reef/")
+def kenting_reef():
+    """墾丁海底世界：WebGPU 即時渲染的墾丁珊瑚礁（單一 HTML，全部程序化生成，無圖片與外部函式庫）。"""
+    html = (ROOT / "static" / "reef.html").read_text(encoding="utf-8")
+    canonical = PUBLIC_ORIGIN + "/reef"
+    head = (
+        '<meta name="description" content="墾丁海底世界：用 WebGPU 即時渲染的墾丁珊瑚礁，自由潛水看枝狀珊瑚、海扇、沉船、梭魚風暴與 20 種墾丁海洋生物，靠近就跳出生物說明卡，還能探頭出水看衝浪客與香蕉船。">\n'
+        f'<link rel="canonical" href="{canonical}">\n'
+        '<meta property="og:title" content="墾丁海底世界">\n'
+        f'<meta property="og:url" content="{canonical}">\n'
+    )
+    html = html.replace("<title>墾丁海底 · WebGPU</title>", "<title>墾丁海底世界｜Stock Coffee</title>\n" + head, 1)
+    html = html.replace("<!--home-->", '<a href="/" class="home-link">← 回 Stock Coffee</a>', 1)
+    resp = Response(html, mimetype="text/html; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 _LANDING_IMAGE_EXTS = {".gif", ".jpg", ".jpeg", ".png", ".webp"}
 _LANDING_IMAGE_CACHE = "public, max-age=31536000, immutable"
 

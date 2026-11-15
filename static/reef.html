@@ -1,0 +1,1613 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>墾丁海底 · WebGPU</title>
+<style>
+html,body{margin:0;height:100%;background:#021428;overflow:hidden;color:#d8eef8;font:13px/1.6 ui-sans-serif,system-ui,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#h{position:fixed;left:16px;top:12px;pointer-events:none;text-shadow:0 1px 8px #000c;background:#02142855;padding:4px 10px;border-radius:10px}
+#h b{display:block;font-size:15px;font-weight:600;letter-spacing:.42em}
+#qb{position:fixed;left:16px;top:calc(68px + env(safe-area-inset-top));z-index:2;font:12px/1 inherit;font-family:inherit;color:#d8eef8;background:#02142888;border:1px solid #9fe0ff44;border-radius:12px;padding:6px 12px;cursor:pointer;display:none}#qb b{color:#ffe14a;font-weight:600}
+.home-link{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;color:#d8eef8;background:#02142888;border:1px solid #9fe0ff44;border-radius:12px;padding:6px 12px;font-size:12px;text-decoration:none}
+#s{font-style:normal;opacity:.8;font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#k span{background:#02142880;padding:5px 14px;border-radius:14px}
+#k{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;pointer-events:none;text-shadow:0 1px 8px #000c;letter-spacing:.08em;opacity:.85;transition:opacity 2.5s}
+#e{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:2em;background:radial-gradient(#021428d0 30%,#02142840 75%);font-size:14px;line-height:1.9}
+#e>div{max-width:30em}#e ul{text-align:left;margin:.6em 0;padding-left:1.2em}#e a{color:#8fe3ff}#e small{display:block;opacity:.55;font-size:11px;margin-top:1em}
+#m{position:fixed;inset:auto;left:auto;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));border-radius:50%;box-shadow:0 2px 14px #0009;cursor:pointer;display:none}
+#lg{display:none;position:fixed;right:calc(12px + env(safe-area-inset-right));text-align:right;font-size:12px;line-height:1.6;opacity:.9;background:#02142866;padding:2px 8px 2px 2px;border-radius:8px;pointer-events:none;text-shadow:0 1px 4px #000}#lg i{font-style:normal;display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px 0 8px}
+#h,#lg{z-index:2}
+#cd{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(58px + env(safe-area-inset-bottom));width:min(330px,calc(100vw - 24px));background:#021a2e80;text-shadow:0 1px 3px #000c;border:1px solid #9fe0ff30;border-radius:16px;overflow:hidden;opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s;pointer-events:none;z-index:3;box-shadow:0 8px 30px #0008}
+#cd.on{opacity:1;transform:none;pointer-events:auto;cursor:pointer}#cx{position:absolute;right:10px;top:8px;text-decoration:none;font-size:11px;opacity:.75;background:#0007;padding:2px 8px;border-radius:10px;z-index:1}#cc{position:static;inset:auto;display:block;width:100%;height:150px}
+#ci{padding:10px 14px 12px}#cn{font-size:16px;letter-spacing:.06em;display:block}#cs{font-size:12px;opacity:.7}#ct{margin:.45em 0 0;font-size:13px;line-height:1.65;opacity:.92}#ct span{display:block;font-size:11.5px;opacity:.75;margin-bottom:.3em}
+@media (max-width:600px){#cc{height:110px}#ct{font-size:12px}}#f2{position:fixed;inset:0;width:100%;height:100%}
+</style>
+<canvas id="c"></canvas>
+<div id="h"><b>墾丁海底</b><i id="s"></i></div><button id="qb"></button>
+<div id="k"></div>
+<div id="e"></div>
+<!--home-->
+<canvas id="m"></canvas><div id="lg"></div>
+<div id="cd"><s id="cx">點擊略過 ✕</s><canvas id="cc"></canvas><div id="ci"><b id="cn"></b><i id="cs"></i><p id="ct"></p></div></div>
+<script>
+const SPECS=[],CORALS=[],SP=s=>SPECS.push(s),CR=s=>CORALS.push(s);
+SP({
+id:'chromis', name:'藍綠光鰓雀鯛', sci:'Chromis viridis',
+len:.08,
+wag:[.07,3],
+school:{n:180,speed:[.08,.35],sep:.035,group:60,habitat:'acropora'},
+build(g,H){
+const e=(u,p=.55)=>{const s=H.cl01(u/.77);return 2.6*s**p*(1-s)+.27*s},T=u=>.185*e(u,.48),B=u=>.17*e(u,.65),P=u=>[T(u),-B(u),.066*e(u)];
+H.loft(6,14,0,.1,P,0);H.loft(18,14,.1,.77,P,0);
+g(6,8,(a,c)=>{const v=c*2-1;return[0,v*(.05+.15*a**.8),-.25-a*.25*(.36+.64*Math.abs(v)**1.4)]},1);
+g(14,2,(a,c)=>{const z=.23-a*.48;return[0,T(.5-z)-.008+c*(.03+.04*a+.08*H.ss(.45,.85,a))*(1-a**8),z-c*.1*a]},1);
+g(6,2,(a,c)=>{const z=.01-a*.25;return[0,-B(.5-z)+.008-c*(.09*a**.3)*(1-a**8),z-c*.09*a]},1);
+for(const s of[-1,1]){g(4,2,(a,c)=>[s*(.06+.06*a),-.02+(c-.5)*.06*(1-a*a)-.02*a,.21-a*.15],2);
+g(2,1,(a,c)=>[s*(.01+.03*a),-B(.3)+.01-a*.05,.21-a*.12-c*.04*(1-a)],2);}
+},
+wgsl:`fn alb_chromis(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let g=mix(vec3f(.3,.72,.33),vec3f(.17,.62,.5),sd);
+var c=mix(mix(vec3f(.55,.75,.6),g,ss(-.12,0.,l.y)),vec3f(.09,.42,.45),ss(.05,.18,l.y));
+let p=vec2f(l.y,l.z);let q=p-vec2f(.035,.49);let d=vec2f(.03,-.09);
+let k=length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));
+c=mix(vec3f(.04,.25,.8),c,ss(.004,.009,k));
+var s=.32;
+if(tag>.5){c=mix(g,vec3f(.4,.5,.55),.5)*.7;s=.08;}
+let r=length(p-vec2f(.065,.38));
+c=mix(mix(vec3f(.01),vec3f(.35,.4,.3),ss(.028,.033,r)),c,ss(.04,.045,r));
+return vec4f(c,s);}`
+});
+SP({
+id:'dascyllus', name:'三帶圓雀鯛', sci:'Dascyllus aruanus',
+len:.08,
+wag:[.05,2.5],
+school:{n:60,speed:[.05,.25],sep:.04,group:8,habitat:'coral-head'},
+build(g,H){
+const e=(u,p)=>{const s=H.cl01(u/.78);return 2.6*s**p*(1-s)+.27*s},T=u=>.25*e(u,.45),B=u=>.23*e(u,.6),P=u=>[T(u),-B(u),.07*e(u,.55)];
+H.loft(6,14,0,.1,P,0);H.loft(18,14,.1,.78,P,0);
+g(6,8,(a,c)=>{const v=c*2-1,w=v*v;return[0,v*(.055+.075*a),-.27-a*.19*(.75+.75*w-.6*w*w)]},1);
+g(14,2,(a,c)=>{const z=.26-a*.53;return[0,T(.5-z)-.01+c*(.06+.06*a**.5+.05*H.ss(.5,.8,a))*(1-a**6)**.5,z-c*.06*a]},1);
+g(8,2,(a,c)=>{const z=.06-a*.32;return[0,-B(.5-z)+.01-c*.15*a**.3*(1-a**6)**.5,z-c*.06*a]},1);
+for(const s of[-1,1]){g(4,2,(a,c)=>[s*(.06+.05*a),(c-.5)*.06*(1-a*a)-.02*a,.22-a*.12],2);
+g(2,1,(a,c)=>[s*(.01+.025*a),-.21-a*.08,.24-a*.12-c*.04*(1-a)],3);}
+},
+wgsl:`fn alb_dascyllus(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let q=l.z+.27*l.y;
+let b=ss(.067,.057,abs(q-.38))+ss(.072,.062,abs(q-.12))+ss(.067,.057,abs(q+.12));
+var c=mix(vec3f(.75),vec3f(.015),b);
+c=mix(c,vec3f(.03),ss(.04,.03,length(vec2f(l.x*1.3,l.z-.43)))*ss(.1,.14,l.y));
+if(tag>2.5){c=vec3f(.015);}else if(tag>1.5){c=c*.4+.06;}
+else if(tag>.5){if(l.z<-.27){c=vec3f(.42);}else if(l.y<0.){c=vec3f(.015);}}
+let r=length(vec2f(l.y-.075,l.z-.37));
+c=mix(vec3f(.05,.065,.08),c,ss(.034,.04,r));c=mix(vec3f(0.),c,ss(.024,.03,r));
+return vec4f(c,.08);}`
+});
+SP({
+id:'clarkii', name:'克氏海葵魚', sci:'Amphiprion clarkii',
+len:.12,
+school:{n:24,speed:[.03,.2],sep:.05,group:3,habitat:'anemone'},
+build(g,H){
+const e=(u,p)=>{const s=H.cl01(u/.8);return 2.6*s**p*(1-s)+.27*s},T=u=>.2*e(u,.5),B=u=>.185*e(u,.62),P=u=>[T(u),-B(u),.095*e(u,.55)];
+H.loft(6,14,0,.1,P,0);H.loft(18,14,.1,.8,P,0);
+g(6,8,(a,c)=>{const v=c*2-1,w=v*v;return[0,v*(.05+.09*a),-.29-a*.2*(.85+.45*w-.35*w*w)]},1);
+g(16,2,(a,c)=>{const z=.24-a*.51;return[0,T(.5-z)-.01+c*Math.max(.065*H.sn(a/.55)**.4,.1*H.sn((a-.4)/.6)**.6),z-c*.04*a]},1);
+g(8,2,(a,c)=>{const z=-.02-a*.24;return[0,-B(.5-z)+.01-c*.11*H.sn(a)**.6,z-c*.05*a]},1);
+for(const s of[-1,1]){g(4,3,(a,c)=>[s*(.095+.06*a),-.03+(c-.5)*.09*Math.sqrt(1-a*a*.95)-.01*a,.22-a*.13],2);
+g(2,1,(a,c)=>[s*(.01+.03*a),-B(.3)+.01-a*.06,.22-a*.1-c*.04*(1-a)],3);}
+},
+wgsl:`fn alb_clarkii(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let o=vec3f(.85,.4,.04);
+var c=mix(o,vec3f(.035,.02,.012),ss(-.02,.02,l.y+.07-.3*(l.z-.1))*ss(.35,.32,l.z));
+let w=ss(.045,.035,abs(l.z-l.y*l.y-.3))+ss(.035,.027,abs(l.z+.1*l.y-.03))+ss(.022,.016,abs(l.z+.255));
+c=mix(c,vec3f(.8,.8,.75),w);
+if(tag>.5){c=o;if(l.z<-.29){c=mix(vec3f(.8,.78,.68),vec3f(.85,.7,.25),sd);}}
+let r=length(vec2f(l.y-.07,l.z-.395));
+c=mix(mix(vec3f(.01),vec3f(.5,.3,.05),ss(.02,.025,r)),c,ss(.029,.034,r));
+return vec4f(c,.1);}`,
+anim:`fn anim_clarkii(l:vec3f,tag:f32,ph:f32)->vec3f{let u=.5-l.z;var x=l.x+sin(ph*1.5-u*2.)*.07*(u*u+.1);
+if(tag>1.5&&tag<2.5){x+=sign(l.x)*sin(ph*2.)*.4*max(.22-l.z,0.);}return vec3f(x,l.y,l.z);}`
+});
+SP({
+id:'anthias', name:'金擬花鱸', sci:'Pseudanthias squamipinnis',
+len:.09,
+wag:[.1,3.5],
+school:{n:400,speed:[.05,.35],sep:.07,group:60,habitat:'slope'},
+build(g,H){
+const f=u=>u<.3?(u/.3*(2-u/.3))**.65:.35+.65*Math.cos(H.PI*(u-.3)),t=u=>.13*f(u);
+H.loft(12,8,0,.8,u=>[t(u),-.1*f(u),.048*f(u)],0);
+g(5,6,(a,c)=>{const v=c*2-1,w=Math.abs(v);return[0,v*(.045+.19*a*(.6+.4*w)),-.29-a*(.06+.17*w**4)]},1);
+g(10,1,(a,c)=>{const u=.25+a*.5;return[0,t(u)-.01+c*(.04+.025*H.sn(a))*(1-a**5),.5-u-c*.03]},1);
+g(5,1,(a,c)=>{const u=.55+a*.2;return[0,.01-.1*f(u)-c*(.07-.05*a),.5-u-c*.04]},1);
+g(1,1,(a,c)=>[0,t(.3)+a*.12,.2-a*.04+c*.012],3);
+for(const s of[-1,1]){
+g(3,1,(a,c)=>[s*(.045+c*.03),-.015-a*.05-c*.02,.27-c*.14*H.sn(a*.7+.2)],2);
+g(1,1,(a,c)=>[s*(.012+c*.02),-.1-c*.08,.22-a*.03-c*.14],2)}
+},
+wgsl:`fn alb_anthias(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let m=step(.85,sd);let z=l.z;let y=l.y;
+var c=mix(vec3f(1.,.22,.03),vec3f(.8,.1,.42),m);
+c=mix(c,mix(vec3f(1.,.5,.3),vec3f(1.,.4,.7),m),ss(-.02,-.1,y));
+if(abs(y+.045-.4*(z-.27))<.007&&z>.26&&z<.395){c=mix(vec3f(.4,.2,.9),vec3f(1.,.4,.05),m);}
+if(tag>.5){c=mix(vec3f(1.,.33,.04),vec3f(.85,.12,.45),m);
+if(y<-.08&&z>-.28){c=mix(c,vec3f(.25,.2,.85),m);}}
+if(tag>1.5){c=mix(vec3f(1.,.4,.06),vec3f(.85,.04,.15),m);}
+if(tag>2.5){c=mix(vec3f(1.,.5,.05),vec3f(.9,.05,.1),m);}
+let d=length(vec2f(z-.4,y-.035));
+c=mix(mix(vec3f(.4,.15,.8),vec3f(.9,.4,.1),m),c,ss(.027,.03,d));
+c=mix(vec3f(.02),c,ss(.017,.02,d));
+return vec4f(c,.12);}`
+});
+SP({
+id:'zanclus', name:'鐮魚', sci:'Zanclus cornutus',
+len:.2,
+wag:[.04,2.2],
+school:{n:8,speed:[.06,.25],sep:.3,group:2,habitat:'coral'},
+build(g,H){
+const S=H.ss,B=u=>S(.12,.36,u)*(1-S(.48,.82,u)),T=u=>.025+.025*u+.27*B(u),D=u=>.025+.025*u+.245*S(.1,.4,u)*(1-S(.5,.82,u));
+H.loft(16,8,0,.8,u=>[T(u),-D(u),.02+.035*B(u),-.03*(1-S(.1,.3,u))],0);
+g(8,4,(a,c)=>{const u=.32+a*.46,h=.38*(1-a)**2+.03;return[0,T(u)-.01+h*c,.5-u-h*c*(.2+.45*c)]},1);
+g(8,1,(a,c)=>{const w=.016*(1-a)+.003;return[c*w*.5,.68+.15*a-.35*a*a+c*w,-.087-.5*a]},1);
+g(6,3,(a,c)=>{const u=.42+a*.36,h=.2*(1-a)**1.5+.03;return[0,.01-D(u)-h*c,.5-u-h*c*(.2+.5*c)]},1);
+g(3,4,(a,c)=>{const v=c*2-1;return[0,v*(.045+.1*a),-.29-a*(.17+.04*v*v)]},1);
+for(const s of[-1,1]){g(2,1,(a,c)=>[s*(.04+c*.03),-.02-a*.05,.22-c*.12],2);g(1,1,(a,c)=>[s*(.012+c*.01),-.22-c*.12,.18-a*.03-c*.08],1)}
+},
+wgsl:`fn alb_zanclus(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let w=z-.2*y;let q=z+.25*y*y;let K=vec3f(.02);let W=vec3f(.92,.9,.85);
+var c=mix(W,vec3f(1.,.72,.04),ss(.06,0.,w));
+if(w>.13&&w<.3){c=K;}
+if(q<-.12&&q>-.25&&abs(q+.228)>.007){c=K;}
+if(q<-.25){c=vec3f(.95,.88,.6);}
+if(z>.32){c=W;if(z<.47&&z>.355&&y>-.022){c=K;if(z>.37&&z<.455&&y>-.012){c=vec3f(1.,.45,.05);}}if(z>.47){c=K;}}
+if(tag>.5){if(abs(y)>.33){c=W;}if(z<-.3&&y<.3){c=K;if(z<-.445-2.*y*y){c=W;}}}
+if(tag>1.5){c=vec3f(.2,.2,.18);}
+let d=length(vec2f(z-.27,y-.06));c=mix(vec3f(.07,.06,.03),c,ss(.026,.03,d));c=mix(K,c,ss(.014,.018,d));
+return vec4f(c,.08);}`
+});
+SP({
+id:'auriga', name:'揚旛蝴蝶魚', sci:'Chaetodon auriga',
+len:.2,
+wag:[.05,2.5],
+school:{n:10,speed:[.1,.35],sep:.25,group:2,habitat:'coral'},
+build(g,H){
+const S=H.ss,B=u=>S(.03,.3,u)*(1-S(.55,.83,u)),T=u=>.02+.03*u+.23*B(u),D=u=>.02+.03*u+.21*S(.02,.38,u)*(1-S(.55,.83,u));
+H.loft(14,8,0,.8,u=>[T(u),-D(u),.02+.04*B(u),-.02*(1-S(.05,.3,u))],0);
+g(10,2,(a,c)=>{const u=.3+a*.5,h=.06+.25*a*(1.15-a);return[0,T(u)-.01+h*c,.5-u-c*(.03+.05*a)]},1);
+g(6,1,(a,c)=>{const w=.012*(1-a)+.003;return[c*w*.5,.26-.06*a+c*w,-.265-.22*a]},1);
+g(6,2,(a,c)=>{const u=.5+a*.3,h=.04+.17*a*(1.1-a);return[0,.01-D(u)-h*c,.5-u-c*(.03+.06*a)]},1);
+g(3,4,(a,c)=>{const v=c*2-1;return[0,v*(.05+.09*a),-.29-a*(.2-.03*v*v)]},1);
+for(const s of[-1,1]){g(2,1,(a,c)=>[s*(.04+c*.03),-.03-a*.06,.2-c*.11],2);g(1,1,(a,c)=>[s*(.012+c*.01),-.19-c*.1,.18-a*.03-c*.07],1)}
+},
+wgsl:`fn alb_auriga(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let W=vec3f(.9,.9,.86);let Y=vec3f(1.,.72,.04);let K=vec3f(.02);
+let yl=ss(.03,-.03,z+.02-.6*y);
+var c=mix(W,Y,yl);
+let p=select(z-y,z+y,z>.18-.6*y);
+if(z<.3&&abs(fract(p*20.)-.5)>.4){c=mix(c,vec3f(.1,.08,.06),1.-.7*yl);}
+if(abs(z-.33+.08*(y-.02))<.032){c=K;}
+if(tag>.5){c=mix(W,Y,ss(.1,-.02,z));
+if(length(vec2f(z+.215,y-.235))<.028){c=K;}
+let e=z-1.5*y*y;if(e<-.445){c=vec3f(.25,.07,0.);}if(e<-.47){c=vec3f(.7,.72,.72);}}
+if(tag>1.5){c=vec3f(.8,.8,.75);}
+let d=length(vec2f(z-.33,y-.02));c=mix(vec3f(.06,.05,.03),c,ss(.024,.028,d));c=mix(K,c,ss(.012,.015,d));
+return vec4f(c,.1);}`
+});
+SP({
+id:'parrot', name:'藍點鸚哥魚', sci:'Scarus ghobban',
+len:.5,
+school:{n:8,speed:[.15,.6],sep:.5,group:3,habitat:'coral'},
+build(g,H){
+const P=Math.pow,h=(u,p)=>{const e=H.cl01(u/.84);return P(e,p)*(1-.72*P(e,2.2))},T=u=>.27*h(u,.33),B=u=>.24*h(u,.45);
+H.loft(16,10,0,.84,u=>[T(u),-B(u),.125*h(u,.4),-.03*(1-u)**4],0);
+g(10,1,(a,c)=>{const u=.27+a*.55;return[0,T(u)-.01+c*.055*H.sn(a)**.3,.5-u-c*.02]},1);
+g(4,1,(a,c)=>{const u=.6+a*.22;return[0,.006-B(u)-c*.05*H.sn(a)**.4,.5-u-c*.02]},1);
+g(3,4,(a,c)=>{const v=c*2-1;return[0,v*(.05+.1*a),-.32-.18*a*(.5+.5*v*v)]},1);
+for(const s of[-1,1])g(3,2,(a,c)=>[s*(.066+a*.07),-.035+(c-.5)*.05*(1-a*.5),.23-a*.11*(.7+.3*H.sn(c))],2);},
+wgsl:`fn alb_parrot(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let m=sd<.3;let k=fract(vec2f(l.z+l.y*.8,l.z-l.y*.8)*26.);let e=(1.-ss(0.,.4,min(k.x,k.y)))*ss(.31,.27,l.z);
+var c=vec3f(.38,.3,.13);
+if(m){c=mix(vec3f(.03,.3,.25),vec3f(.55,.18,.1),e*.8);c=mix(c,vec3f(.6,.3,.25),ss(.38,.44,l.z)*ss(.0,-.05,l.y));}
+else{c=mix(c,vec3f(.15,.28,.4),ss(.4,.9,sin(l.z*37.+l.y*9.))*(1.-e)*ss(.3,.2,l.z));c*=1.-e*.4;}
+c=mix(c,c*.6+.15,ss(-.04,-.13,l.y));
+if(tag>.5){c=select(vec3f(.4,.33,.2),mix(vec3f(.5,.18,.14),vec3f(.03,.3,.33),ss(.16,.2,abs(l.y))+ss(-.4,-.46,l.z)),m);}
+let y=l.y+.028;c=mix(c,vec3f(.75,.85,.8)*ss(0.,.004,abs(y)),ss(.462,.475,l.z)*ss(.028,.02,abs(y)));
+let d=length(vec2f(l.y-.05,l.z-.39));
+c=mix(vec3f(.02),mix(vec3f(.6,.3,.08),c,ss(.016,.02,d)),ss(.009,.012,d));
+return vec4f(c,.08);}`,
+anim:`fn anim_parrot(l:vec3f,tag:f32,ph:f32)->vec3f{let u=.5-l.z;var p=l;p.x+=sin(ph-u*3.)*.06*(u*u+.04);if(tag>1.5){p.x+=sign(l.x)*sin(ph*.6)*(.24-l.z)*.5;}return p;}`
+});
+SP({
+id:'barracuda', name:'斑條魣', sci:'Sphyraena jello',
+len:.8,
+wag:[.08,4],
+school:{n:300,speed:[.3,1.2],sep:.35,group:300,habitat:'open'},
+build(g,H){
+const f=u=>{const e=H.cl01(u/.86);return Math.pow(e,.62)*(1-.75*Math.pow(e,2.5))},T=u=>.105*f(u),
+F=(u0,u1,k,s)=>g(4,1,(a,c)=>{const u=u0+a*(u1-u0);return[0,s*(T(u)-.004+c*k*(1-a)**.7),.5-u-c*.02]},1);
+H.loft(18,8,0,.86,u=>[T(u),-.1*f(u),.08*f(u),-.014*H.cl01(1-u/.3)],0);
+F(.37,.45,.05,1);F(.66,.73,.04,1);F(.68,.75,.035,-1);F(.41,.45,.025,-1);
+g(3,4,(a,c)=>{const v=c*2-1;return[0,v*(.03+.11*a),-.35-.15*a*(.25+.75*v*v)]},1);
+for(const s of[-1,1])g(2,1,(a,c)=>[s*(.045+a*.02),-.02-c*.012,.25-a*.06-c*.02],1);
+},
+wgsl:`fn alb_barracuda(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+var c=mix(vec3f(.72,.75,.78),vec3f(.07,.11,.13),ss(-.005,.035,l.y));
+let b=ss(.2,.6,sin(l.z*230.+abs(l.y-.008)*60.)+l.y*12.)*ss(-.025,0.,l.y)*ss(.24,.2,l.z)*ss(-.37,-.3,l.z);
+c=mix(c,vec3f(.06,.08,.1),b*.85);
+c=mix(c,vec3f(.92),ss(-.02,-.05,l.y));
+if(tag>.5){c=select(vec3f(.25,.28,.3),vec3f(.75,.6,.1),l.z<-.34);}
+c*=1.-.85*ss(.004,.0015,abs(l.y+.009-(.5-l.z)*.04))*ss(.38,.4,l.z)*ss(.495,.485,l.z);
+let d=length(vec2f(l.y-.013,l.z-.335));
+c=mix(vec3f(.01),mix(vec3f(.7,.68,.55),c,ss(.016,.019,d)),ss(.009,.011,d));
+return vec4f(c,select(.8-.55*ss(0.,.035,l.y),.1,tag>.5));}`
+});
+SP({
+id:'trevally', name:'浪人鰺', sci:'Caranx ignobilis',
+len:1.1,
+wag:[.06,2.6],
+school:{n:4,speed:[.5,3],sep:1.2,group:2,habitat:'reef-edge'},
+build(g,H){
+const h=(u,p)=>{const e=H.cl01(u/.84);return e**p*(1-.9*e**1.6)},T=u=>.37*h(u,.4),B=u=>.27*h(u,.7),W=u=>.11*h(u,.6);
+H.loft(18,10,0,.84,u=>[T(u),-B(u),W(u),-.015],0);
+g(3,1,(a,c)=>{const u=.32+a*.1;return[0,T(u)-.02+c*.035*H.sn(a*.8+.2),.5-u-c*.02]},1);
+g(6,1,(a,c)=>{const u=.43+a*.36;return[0,T(u)-.02+c*(.095*(1-a)**3.5+.01),.5-u-c*.035]},1);
+g(5,1,(a,c)=>{const u=.55+a*.24;return[0,-.007-B(u)-c*(.08*(1-a)**3.5+.008),.5-u-c*.035]},1);
+g(3,5,(a,c)=>{const v=c*2-1;return[0,v*(.03+.18*a**.8),-.32-.18*a*(.12+.88*Math.abs(v)**1.5)]},1);
+for(const s of[-1,1]){g(5,1,(a,c)=>[s*(.052+a*.012),-.042+a*.062+c*.04*(1-a)**1.2,.21-a*.28],1);
+g(5,1,(a,c)=>{const u=.66+a*.18;return[s*(W(u)-.004+c*.012*H.sn(a)),-.004,.5-u]},2);}
+},
+wgsl:`fn alb_trevally(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let k=1.-sd*.6;let f=tag>.5&&tag<1.5;var c=mix(vec3f(.46,.49,.5),vec3f(.12,.14,.16)*k,ss(-.05,.12,l.y));
+c=mix(c,vec3f(.7)*k,ss(-.05,-.13,l.y));
+c*=.9+.1*sin(l.z*31.+sin(l.y*40.)*2.);
+let q=l.zy*55.;c*=1.-.7*step(.9,hash(u32(dot(floor(q),vec2f(211.,1.))+2e4)))*ss(.2,.1,length(fract(q)-.5));
+let yl=.005+.085*sin(clamp((.42-l.z)*7.,0.,3.14));c=mix(c,vec3f(.7),ss(.004,.001,abs(l.y-yl))*ss(.31,.29,l.z)*.4);
+c*=1.-.5*ss(.022,.01,abs(l.y))*ss(-.03,-.07,l.z)*(.5+.5*sin(l.z*650.));
+c*=1.-.8*ss(.004,.0015,abs(l.y+.015+(.5-l.z)*.2))*ss(.41,.43,l.z);
+if(f){c=mix(vec3f(.14),vec3f(.4),step(.02,abs(l.x)))*k;}
+let d=length(vec2f(l.y-.055,l.z-.41));c=mix(vec3f(.01),mix(vec3f(.4,.38,.3),c,ss(.022,.026,d)),ss(.013,.016,d));
+return vec4f(c,select(.45*k,.12,f));}`
+});
+SP({
+id:'turtle',name:'綠蠵龜',sci:'Chelonia mydas',
+len:.98,
+school:{n:3,speed:[.2,.6],sep:3,group:1,habitat:'reef'},
+build(g,H){const{TAU,sn,cl01,ss}=H,M=Math,
+F=(s,x,y,z,X,Z,K,W,T,t)=>g(10,8,(a,c)=>{const h=.5-.5*M.cos(c*TAU),e=(.25-h)*W*sn(a*.85+.15)**.7;return[s*(x+X*a-Z*e),y+T*(1.2-a)*M.sin(c*TAU)*(1-h),z+Z*a-K*a*a+X*e]},t);
+for(const s of[0,1])g(s?6:12,36,(a,c)=>{const A=c*TAU,o=M.cos(A);return[.3*a*M.sin(A)*(1+.12*a*o),s?-.085*(1-a**4):.15*(1-a**2.4),-.04+.38*a*o]},s);
+H.loft(10,10,0,.27,u=>{const q=u/.27,w=.03+.038*cl01(q/.3)**.5-.012*ss(.45,.75,q);return[w*.9,-w*.8,w,-.045+.02*(1-q)]},2);
+for(const s of[-1,1]){F(s,.15,-.015,.16,.5,-.12,.16,.25,.012,3);F(s,.12,-.015,-.25,.17,-.13,0,.5,.008,4)}F(1,.014,-.02,-.36,0,-.14,0,.4,.03,2)},
+wgsl:`fn alb_turtle(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{var c=vec3f(.62,.55,.32);if(t<.5){let Z=(l.z+.04)/.38;let X=abs(l.x)/(.3+.036*Z);let r=length(vec2f(X,Z));let a=atan2(X,Z);let v=(Z+.8)/.32;let f=fract(v);let w=.17+.08*(1.-abs(2.*f-1.));let k=a/.91+.27;let m=a*3.66+.5;var o=vec2f(0.,floor(v)*.32-.69);var e=min((.5-abs(f-.5))*.32,w-X);var i=floor(v);if(X>w){i=floor(k);let b=i*.91+.32;o=vec2f(sin(b),cos(b))*.6;e=min((.5-abs(fract(k)-.5))*.91*r,X-w);i+=5.;}e=min(e,.84-r);if(r>.84){i=floor(m);o=vec2f(sin(i/3.66),cos(i/3.66))*.93;e=min((.5-abs(fract(m)-.5))*r/3.66,r-.84);i+=9.;}let d=vec2f(X,Z)-o;let g=atan2(d.x,d.y)+i*1.3+step(0.,l.x)*3.+sd*6.;c=mix(vec3f(.1,.07,.03),vec3f(.38,.23,.07),ss(-.3,1.,sin(g*5.+2.*sin(g*3.+i)+length(d)*9.))*ss(0.,.2,length(d)));c=mix(c,vec3f(.03,.02,.01),ss(.012,.004,e));}else if(t>1.5){var p=vec2f(l.x+l.y*sign(l.x),l.z)*38.;p.x+=.5*floor(p.y);let q=abs(fract(p)-.5);var e=.5-max(q.x,q.y);if(t<2.5&&l.z>.44&&l.y>-.03){e=min(abs(l.x),l.z-.44)*38.;}c=mix(mix(vec3f(.5,.42,.22),vec3f(.12,.08,.04),ss(.01,.05,e)),c,ss(.001,-.002,l.y-select(-.05,-.015,t>2.5)));if(t<2.5){if(l.z>.48){c=vec3f(.4,.33,.18);}c*=ss(.002,.005,abs(l.y+.03+.25*(.5-l.z))+ss(.42,.4,l.z));c=mix(vec3f(.02),c,ss(.011,.014,length(abs(l)-vec3f(.057,0.,.43))));}}return vec4f(c,.06);}`,
+anim:`fn anim_turtle(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;if(t>2.5&&t<3.5){let d=max(abs(l.x)-.24,0.);let A=.75*sin(ph-d*2.)*ss(0.,.03,d);p+=vec3f(sign(l.x)*d*(cos(A)-1.),d*sin(A)+(l.z-.1+.52*d)*d*2.*cos(ph),.2*d*A);}if(t>3.5){p+=max(abs(l.x)-.16,0.)*vec3f(.3*sin(ph*.5),.4*sin(ph*.5+1.),0.);}p.y+=.012*sin(ph+.5)*ss(.34,.45,l.z);return p;}`
+});
+SP({
+id:'lymma',name:'藍點魟',sci:'Taeniura lymma',
+len:.7,
+school:{n:4,speed:[.1,.4],sep:.8,group:1,habitat:'sand'},
+build(g,H){const{TAU,PI,sn,ss}=H,M=Math;
+for(const s of[0,1])g(s?8:14,40,(a,c)=>{const A=c*TAU,x=.215*a*M.sin(A),b=1-a*a,k=b*M.exp(-x*x/.0064);return[x,s?-.01*b-.02*k:.012*b+.045*k,.275+.225*a*M.cos(A)]},s);
+H.loft(14,6,.42,1,u=>{const w=.05*((1-u)/.58)**.9+.003;return[w*.75,-w*.55,w,-.004]},2);
+g(12,1,(a,c)=>{const z=-.12-.38*a,w=.05*((z+.5)/.58)**.9+.003;return[0,-.004-w*.55-c*.04*ss(0,.2,a)*(1.1-a),z]},3);
+for(const s of[-1,1]){g(6,8,(a,c)=>{const t=a*PI,f=c*TAU;return[s*.055+.015*M.sin(t)*M.cos(f),.03+.015*M.cos(t),.39+.015*M.sin(t)*M.sin(f)]},4);
+g(3,2,(a,c)=>[s*(.015+c*.045*sn(a)**.6),-.004,.07-.1*a],0)}},
+wgsl:`fn sp_lymma(p:vec2f)->f32{let i=floor(p);let h=hash(u32(i.x+500.)*997u+u32(i.y+500.));return ss(.1+.12*h,.06+.12*h,length(fract(p)-.3-.4*vec2f(h,fract(h*9.1))))*step(.15,h);}
+fn alb_lymma(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{var c=vec3f(.75,.74,.7);let B=vec3f(.01,.22,.95);let T=mix(vec3f(.3,.19,.05),vec3f(.22,.18,.06),sd);
+let r=length(vec2f(l.x/.215,(l.z-.275)/.225));let x=abs(l.x);
+if(t<.5){c=mix(T*(.8+.3*ss(1.,.4,r)),B,max(sp_lymma(l.xz/.04)*ss(.75,.55,r),sp_lymma(l.xz/.025+9.)*ss(.45,.65,r)));
+c=mix(vec3f(.02),c,ss(.009,.013,length(vec2f(x-.058,(l.z-.355)*.7))));}
+else if(t<1.5){c*=1.-.3*ss(.8,1.,r);if(x>.04&&x<.07&&l.z>.24&&l.z<.34){c*=ss(.1,.25,abs(fract(l.z*55.)-.5));}c*=ss(.002,.004,abs(l.z-.4)+ss(.03,.035,x));}
+else if(t<2.5){let w=.05*pow(clamp((l.z+.5)/.58,0.,1.),.9)+.003;c=mix(c,mix(T,B,ss(.17,.1,abs(x/w-.5))*ss(-.32,-.25,l.z)),ss(-.2,.2,n.y));c=mix(c,vec3f(.05,.06,.1),ss(-.15,-.4,l.z));}
+else if(t<3.5){c=vec3f(.05,.06,.1);}
+else{c=mix(vec3f(.7,.55,.1),vec3f(.01),ss(.75,.85,dot(normalize(vec3f(x-.055,l.y-.03,l.z-.39)),vec3f(.8,.6,0.))));}
+return vec4f(c,.1);}`,
+anim:`fn anim_lymma(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;let e=ss(.06,.215,abs(l.x));p.y+=.028*e*e*sin(ph+l.z*18.);let q=ss(.08,-.5,l.z);p.x+=.05*q*q*sin(ph*.5+l.z*5.);return p;}`
+});
+SP({
+id:'fusilier', name:'雙帶鱗鰭梅鯛', sci:'Pterocaesio digramma',
+len:.22,
+wag:[.11,4.5],
+school:{n:400,speed:[.3,1.2],sep:.12,group:150,habitat:'slope'},
+build(g,H){
+const e=(u,p)=>{const s=H.cl01(u/.76);return 2.6*s**p*(1-s)+.23*s},T=u=>.1*e(u,.67),B=u=>.095*e(u,.75),W=u=>.05*e(u,.5),
+P=u=>[T(u),-B(u),W(u),.008*(1-H.ss(0,.2,u))];
+H.loft(6,16,0,.08,P,0);H.loft(22,16,.08,.76,P,0);
+g(8,12,(a,c)=>{const v=c*2-1;return[0,v*(.022+.15*a**.7),-.25-a*(.1+.15*Math.abs(v)**1.5)]},1);
+g(16,2,(a,c)=>{const u=.3+a*.43;return[0,T(u)-.006+c*(.03+.006*H.sn(a*1.5))*(1-a**6)**.5,.5-u-c*.03*a]},1);
+g(8,2,(a,c)=>{const u=.52+a*.21;return[0,-B(u)+.006-c*.03*(1-a**6)**.5,.5-u-c*.03*a]},1);
+for(const s of[-1,1]){g(4,2,(a,c)=>[s*(.045+.025*a),-.012+(c-.5)*.035*(1-a)+.012*a,.27-a*.1-c*.015],2);
+g(2,1,(a,c)=>[s*(.012+.02*a),-B(.27)+.006-a*.025,.24-a*.07-c*.025*(1-a)],2);}
+},
+wgsl:`fn T_fusilier(z:f32)->f32{let s=clamp((.5-z)/.76,1e-4,1.);return .1*(2.6*pow(s,.67)*(1.-s)+.23*s);}
+fn alb_fusilier(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let r=y/T_fusilier(z);let Y=vec3f(1.,.78,.05);
+let bk=mix(vec3f(.03,.4,.5),vec3f(.05,.32,.62),sd);
+var c=mix(vec3f(.88,.79,.82),bk,ss(-.08,.24,r));
+c=mix(c,bk*.6,ss(.75,1.,r));
+let w=.0055/T_fusilier(z);
+c=mix(c,Y,ss(w,w*.4,abs(r-.8))*ss(.37,.33,z)*ss(-.29,-.26,z));
+c=mix(c,Y,ss(w,w*.4,abs(r-.36))*ss(.36,.34,z)*ss(-.29,-.26,z));
+var s=mix(.45,.2,ss(0.,.4,r));
+if(tag>.5){s=.1;c=mix(vec3f(.65,.7,.75),bk*.9,ss(-.03,.03,y));
+if(z<-.24){c=bk*.85;if(z<-.43){c=vec3f(.02,.03,.04);}}}
+if(tag>1.5){c=vec3f(.7,.72,.75);}
+c=mix(c,vec3f(.08,.06,.08),ss(.004,.002,abs(y-.006-.35*(z-.5)))*ss(.462,.472,z));
+let d=length(vec2f(z-.385,y-.02));
+c=mix(mix(vec3f(.01),vec3f(.55,.6,.55),ss(.015,.018,d)),c,ss(.024,.027,d));
+return vec4f(c,s);}`
+});
+SP({
+id:'abudefduf', name:'條紋豆娘魚', sci:'Abudefduf vaigiensis',
+len:.16,
+wag:[.06,2.6],
+school:{n:150,speed:[.1,.5],sep:.12,group:30,habitat:'reef-top'},
+build(g,H){
+const S=H.ss,e=(u,p)=>{const s=H.cl01(u/.78);return 2.6*s**p*(1-s)+.28*s},T=u=>.245*e(u,.62),B=u=>.22*e(u,.72),
+P=u=>[T(u),-B(u),.07*e(u,.55),-.012*(1-S(0,.3,u))];
+H.loft(6,16,0,.1,P,0);H.loft(20,16,.1,.78,P,0);
+g(8,10,(a,c)=>{const v=c*2-1;return[0,v*(.06+.11*a**.8),-.27-a*(.13+.1*Math.abs(v)**1.5)]},1);
+g(16,2,(a,c)=>{const u=.27+a*.49;return[0,T(u)-.012+c*(.06+.02*a+.045*S(.55,.85,a))*(1-a**8)**.4*(.4+.6*S(0,.1,a)),.5-u-c*.09*a*a]},1);
+g(10,2,(a,c)=>{const u=.5+a*.26;return[0,-B(u)+.012-c*(.03+.075*a**.6)*(1-a**8)**.4,.5-u-c*.1*a]},1);
+for(const s of[-1,1]){g(4,2,(a,c)=>[s*(.065+.04*a),-.03+(c-.5)*.07*(1-a*a)-.01*a,.25-a*.13],2);
+g(3,1,(a,c)=>[s*(.012+.03*a),-B(.29)+.01-a*.07,.22-a*.12-c*.05*(1-a)],3);}
+},
+wgsl:`fn alb_abudefduf(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let K=vec3f(.015,.02,.04);let Y=vec3f(1.,.72,0.);
+var c=mix(vec3f(.8,.84,.88),vec3f(.62,.7,.76),ss(-.1,.1,y));
+c=mix(c,Y,ss(-.05,.04,y)*ss(-.22,-.06,z)*ss(.34,.25,z)*(.8+.2*sd));
+c=mix(c,vec3f(.32,.44,.46),ss(0.,.14,y)*ss(.24,.32,z));
+let q=z+.06*y;var b=0.;
+let h=.025+.008*ss(-.15,.15,y);
+for(var i=0;i<5;i++){b=max(b,ss(h+.003,h-.003,abs(q-.25+f32(i)*.1275)));}
+b*=mix(.35,1.,ss(-.2,-.08,y));
+var s=.2;
+if(tag>.5){s=.08;c=vec3f(.28,.36,.44);if(y>0.){c=mix(c,K,b*ss(.07,.04,y-.22));}
+if(z<-.27){c=vec3f(.44,.5,.55);}}
+else{c=mix(c,K,b);}
+if(tag>1.5){c=vec3f(.4,.46,.5);c=mix(K,c,ss(.012,.018,length(vec2f(z-.245,y))));}
+if(tag>2.5){c=vec3f(.75,.8,.85);}
+let d=length(vec2f(z-.395,y-.065));
+c=mix(mix(vec3f(.02),vec3f(.45,.5,.45),ss(.02,.024,d)),c,ss(.033,.037,d));
+return vec4f(c,s);}`
+});
+SP({
+id:'tang', name:'橫帶刺尾鯛', sci:'Acanthurus triostegus',
+len:.2,
+wag:[.045,2.3],
+school:{n:200,speed:[.1,.45],sep:.18,group:40,habitat:'reef-flat'},
+build(g,H){
+const S=H.ss,k=u=>(1-(1-H.cl01(u/.08))**2)**.5,G=u=>1-.86*S(.33,.86,u),
+T=u=>(.015+.215*S(-.07,.27,u)**.55*G(u))*k(u),B=u=>(.02+.19*S(-.06,.4,u)**.75*G(u))*k(u),
+W=u=>.055*S(-.1,.35,u)**.5*(1-.7*S(.5,.85,u))*k(u),P=u=>[T(u),-B(u),W(u),-.04*(1-S(0,.35,u))];
+H.loft(6,16,0,.08,P,0);H.loft(22,16,.08,.8,P,0);
+g(6,10,(a,c)=>{const v=c*2-1;return[0,v*(.045+.105*a**.85),-.29-a*(.18+.03*v*v)]},1);
+const F=(u0,u1,s,h)=>g(16,2,(a,c)=>{const u=u0+a*(u1-u0),y=s>0?T(u)+P(u)[3]:P(u)[3]-B(u);return[0,y-s*.008+s*c*h*(.5+.5*S(0,.15,a))*(1-a**4)**.5,.5-u-c*.03*a]},1);
+F(.23,.79,1,.065);F(.42,.79,-1,.06);
+for(const s of[-1,1]){g(4,2,(a,c)=>[s*(.05+.03*a),-.025+(c-.5)*.05*(1-a)+.02*a,.21-a*.13],2);
+g(2,1,(a,c)=>[s*(.01+.02*a),-.17-a*.06,.2-a*.07-c*.03*(1-a)],2);
+g(1,1,(a,c)=>[s*(W(.77)+.003),-.005+c*.01,-.25-a*.04],3);}
+},
+wgsl:`fn alb_tang(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let K=vec3f(.012);
+var c=mix(vec3f(.9,.9,.78),mix(vec3f(.78,.78,.42),vec3f(.46,.52,.24),ss(.04,.18,y)),ss(-.14,0.,y));
+c*=.95+.1*sd;
+let q=z+.05*y;var b=0.;
+for(var i=0;i<5;i++){b=max(b,ss(.013,.009,abs(q-.19+f32(i)*.115)));}
+b*=ss(-.16,-.1,y+.15*ss(-.15,-.29,z));
+b=max(b,ss(.016,.012,abs(z-.35+.3*(y-.09)))*ss(-.05,-.02,y));
+var s=.12;
+if(tag>.5){s=.06;c=vec3f(.52,.52,.32);if(z<-.3){c=vec3f(.56,.57,.4);}}else{c=mix(c,K,b);}
+if(tag>1.5){c=vec3f(.5,.52,.36);}
+if(tag>2.5){c=vec3f(.85,.85,.8);}
+c=mix(c,vec3f(.15,.1,.1),ss(.006,.003,abs(y+.042))*ss(.475,.49,z));
+let d=length(vec2f(z-.35,y-.09));
+c=mix(mix(vec3f(.01),vec3f(.55,.5,.3),ss(.014,.017,d)),c,ss(.023,.026,d));
+return vec4f(c,s);}`
+});
+SP({
+id:'wrasse', name:'新月錦魚', sci:'Thalassoma lunare',
+len:.25,
+school:{n:10,speed:[.15,.5],sep:.3,group:3,habitat:'coral'},
+build(g,H){
+const P=Math.pow,e=u=>H.cl01(u/.8),k=u=>1-.76*P(e(u),2.2),T=u=>.25*P(e(u),.68)*k(u),B=u=>.205*P(e(u),.72)*k(u),W=u=>.075*P(e(u),.5)*(1-.75*e(u)**2),Y=u=>-.012*(1-e(u))**2;
+H.loft(28,16,0,.8,u=>[T(u),-B(u),W(u),Y(u)],0);
+for(const s of[1,-1]){
+g(14,2,(a,c)=>{const u=s>0?.24+a*.52:.49+a*.27,h=(s>0?.04:.036)*H.sn(a)**.3;return[.002*c,s>0?T(u)+Y(u)-.008+c*h:Y(u)-B(u)+.008-c*h,.5-u-c*.025*a]},1);
+g(4,3,(a,c)=>[s*(.044+.04*a),-.052+.052*c*(1-.45*a)+.02*a,.215-.012*c-a*(.12+.05*c)],2);
+g(2,1,(a,c)=>[s*(.012+.02*a),-.1-.035*a,.19-a*.05-c*.025],4);
+}
+g(4,12,(a,c)=>{const v=c*2-1;return[0,v*(.045+.135*a+.025*Math.abs(v)*H.sn(a)),-.29-a*(.085+.125*v*v)]},3);
+},
+wgsl:`fn alb_wrasse(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let M=vec3f(.8,.06,.4);let C=vec3f(.06,.3,.75);let P=vec3f(.9,.15,.55);
+var c=mix(vec3f(.03,.4,.16),vec3f(.08,.45,.4),ss(-.03,-.1,y));
+let q=vec2f(z*36.,y*30.);let f=fract(vec2f(q.x+.5*floor(q.y),q.y));
+c=mix(c,M*.8,ss(.11,.06,abs(f.x-.5))*ss(0.,.15,f.y)*ss(1.,.85,f.y)*ss(.3,.26,z)*ss(-.31,-.27,z));
+let e=vec2f(z-.388,y-.022);let r=length(e);let o=z-2.*y*y;
+var h=mix(mix(vec3f(.3,.1,.6),vec3f(.12,.2,.75),sd),vec3f(.15,.45,.5),ss(0.,-.06,y));
+let an=atan2(e.y,e.x);h=mix(h,P,ss(.8,.9,abs(sin(an*2.5+r*12.+.6*sin(an*5.+3.))))*ss(.012,.022,r));
+c=mix(c,h,ss(.255,.27,o));c=mix(c,P,ss(.006,0.,abs(o-.262)));
+if(t>.5&&t<1.5){let k=l.x*500.;c=mix(mix(vec3f(.1,.4,.3),M,ss(.1,.3,k)),C,ss(.75,.9,k));}
+if(t>1.5&&t<2.5){let p=(.215-z)/.17;c=mix(mix(C,M,ss(.25,.45,p)),C,ss(.85,.95,p));}
+if(t>2.5){let d=.045+(-.29-z)*.643-abs(y);c=mix(vec3f(.05,.4,.4),vec3f(1.,.8,.05),ss(-.32,-.34,z+3.86*y*y));c=mix(c,M,ss(.04,.03,d));c=mix(c,C,ss(.012,.006,d));}
+if(t>3.5){c=C;}
+c=mix(mix(vec3f(.01),vec3f(.9,.3,.1),ss(.008,.01,r)),c,ss(.015,.017,r));
+return vec4f(c,.1);}`,
+anim:`fn anim_wrasse(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;let u=.5-l.z;p.x+=sin(ph*.7-u*4.)*.04*(u*u+.03);
+if(t>1.5&&t<2.5){let r=.215-l.z;let q=ph*1.5;let a=.15+.3*(1.+sin(q));p.x+=sign(l.x)*(.044+r*sin(a))-l.x;p.z=.215-r*cos(a);p.y+=r*.3*cos(q);}
+return p;}`
+});
+SP({
+id:'boxfish', name:'粒突箱魨', sci:'Ostracion cubicus',
+len:.18,
+school:{n:4,speed:[.03,.15],sep:.6,group:1,habitat:'coral'},
+build(g,H){
+const S=H.ss,M=Math,m=u=>M.sqrt(H.cl01(u/.012)),T=u=>m(u)*(.025+.14*S(-.02,.18,u)-.11*S(.48,.72,u)),B=u=>m(u)*(.025+.16*S(-.01,.15,u)-.13*S(.5,.72,u)),
+W=u=>m(u)*(.022+.13*S(0,.17,u)-.11*S(.5,.72,u)),Y=u=>-.055*(1-S(0,.2,u)),q=x=>M.sign(x)*M.abs(x)**.42;
+g(24,24,(a,c)=>{const u=.72*a**1.4,A=c*H.TAU,C=M.cos(A),N=M.sin(A),y=q(N);return[W(u)*q(C)*(1-.12*y),Y(u)+(N>0?T(u):B(u))*y,.5-u]},0);
+H.loft(5,8,.66,.8,u=>[.052-.1*(u-.66),-.052+.1*(u-.66),.034-.08*(u-.66)],5);
+g(4,10,(a,c)=>{const v=c*2-1;return[0,v*(.035+.1*a**.8),-.29-a*(.2-.05*v*v)]},1);
+for(const s of[1,-1]){
+g(4,3,(a,c)=>{const u=.6+.06*a,h=.065*M.sqrt(H.sn(.15+.85*a));return[0,s*((s>0?T(u):B(u))-.012+c*h),.5-u-c*(.03+.06*a)]},3);
+g(3,3,(a,c)=>[s*(.158+.025*a),-.025+(c-.5)*(.035+.05*a),.2-a*.075],2);
+}
+},
+wgsl:`fn alb_boxfish(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let K=vec3f(.02,.02,.03);let Y=mix(vec3f(1.,.72,.02),vec3f(.95,.62,.04),sd);
+let a=abs(n);var p=l.zy;if(a.y>a.x&&a.y>a.z){p=l.zx;}if(a.z>a.x&&a.z>a.y){p=l.xy;}
+p=p/vec2f(.078,.07)+vec2f(sd*7.,.5);let w=floor(p.y);let i=vec2f(p.x+.5*w,p.y);let j=floor(i);let h=hash(u32(j.x+99.)*131u+u32(j.y+99.));let d=length(fract(i)-.5-.16*vec2f(h-.5,fract(h*7.)-.5));
+var c=Y;
+if(t<.5){c=mix(c,K,ss(.25,.22,d));c=mix(c,vec3f(.75,.85,.95),ss(.16,.13,d));
+let e=length(vec2f(z-.33,y-.085));if(a.x>.3){c=mix(c,vec3f(.55,.35,.04),ss(.024,.021,e));c=mix(c,K,ss(.015,.013,e));}
+if(z>.475){c=mix(vec3f(.95,.75,.3),K,ss(.005,.002,abs(y+.055)));}}
+else{if(t<4.5){c=mix(Y,vec3f(.9,.85,.5),.3);}if(t<1.5||t>4.5){c=mix(c,K,ss(.2,.15,length(fract(l.zy*20.)-.5)));}}
+return vec4f(c,.12);}`,
+anim:`fn anim_boxfish(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;
+if(abs(t-1.)<.5||t>4.5){let d=max(-.17-l.z,0.);p.x+=d*.5*sin(ph-d*5.);}
+if(t>1.5&&t<2.5){let r=.2-l.z;let a=.5+.5*sin(ph*2.2);p.x=sign(l.x)*(.158+r*sin(a));p.z=.2-r*cos(a);p.y+=r*.3*cos(ph*2.2);}
+if(t>2.5&&t<3.5){p.x+=sin(ph*1.6+l.z*20.)*(abs(l.y)-.06)*.7;}
+return p;}`
+});
+SP({
+id:'angelfish', name:'皇帝神仙魚', sci:'Pomacanthus imperator',
+len:.35,
+school:{n:3,speed:[.08,.3],sep:.8,group:2,habitat:'coral'},
+build(g,H){
+const S=H.ss,M=Math,m=u=>M.sqrt(H.cl01(u/.02)),T=u=>m(u)*(.03+.255*S(-.05,.4,u)-.215*S(.45,.8,u)),B=u=>m(u)*(.03+.22*S(-.05,.38,u)-.19*S(.48,.8,u)),W=u=>m(u)*(.015+.055*S(0,.3,u)-.04*S(.45,.8,u));
+H.loft(30,18,0,.8,u=>[T(u),-B(u),W(u)],0);
+for(const s of[1,-1]){
+g(16,3,(a,c)=>{const u=s>0?.33+a*.49:.5+a*.32,h=(s>0?.035+.13*S(.2,.65,a):.025+.12*S(0,.4,a))*M.sqrt(1-a**4);return[.002*c,s*((s>0?T(u):B(u))-.01+c*h),.5-u-c*.13*a*a]},1);
+g(3,2,(a,c)=>[s*(.07+.03*a),-.03+(c-.5)*.07*(1-.4*a),.21-a*.1],2);
+g(3,1,(a,c)=>[s*(.02+.025*a),-.19-.11*a,.23-.08*a-c*.05*(1-a)],5);
+H.tube(3,4,a=>[s*(.05+.014*a),-.09-.014*a,.3-.085*a],a=>.011*(1-a),4);
+}
+g(4,10,(a,c)=>{const v=c*2-1;return[0,v*(.05+.07*a),-.29-a*(.2-.08*v*v)]},3);
+},
+wgsl:`fn alb_angelfish(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let K=vec3f(.01,.01,.04);let Y=vec3f(1.,.72,.04);let L=vec3f(.3,.65,1.);let D=vec3f(.03,.07,.38);
+let s=y+z*(.3+.5*ss(0.,.25,y));
+var c=mix(D,Y,ss(.3,.2,abs(fract(s/.026)-.5)));
+let zr=.135+.27*y;let zf=.25+.04*y;let dm=z-.37-.25*(y-.05);
+if(z>zr){c=K;if(z>zf&&y>-.13){c=vec3f(.04,.12,.45);}c=mix(c,L,ss(.007,.003,abs(z-zf))*step(-.13,y));
+c=mix(c,L,ss(.045,.04,abs(dm)));c=mix(c,K,ss(.038,.034,abs(dm)));if(dm>.042&&y>-.12){c=vec3f(.6,.72,.85);}}
+c=mix(c,L,ss(.007,.003,abs(z-zr)));
+if(z>.485){c=vec3f(.7,.75,.8);}
+if(t>.5&&t<1.5){let k=l.x*500.;if(y<0.){c=mix(vec3f(.08,.05,.3),L,ss(.12,.06,abs(fract(k*3.)-.5)));}else{c=mix(c,Y,ss(.8,.95,k));}}
+if(t>1.5&&t<2.5){c=vec3f(.05,.05,.09);}
+if(t>2.5&&t<3.5){c=vec3f(1.,.42,0.);}
+if(t>3.5&&t<4.5){c=L;}
+if(t>4.5){c=mix(D,vec3f(1.,.5,.05),ss(.4,.7,fract((y+z)*40.)));}
+let e=length(vec2f(z-.375,y-.05));c=mix(mix(K,vec3f(.15,.25,.4),ss(.011,.013,e)),c,ss(.02,.023,e));
+return vec4f(c,.08);}`,
+anim:`fn anim_angelfish(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;let u=.5-l.z;p.x+=sin(ph-u*2.5)*.05*(u*u+.04);
+if(t>1.5&&t<2.5){p.x+=sign(l.x)*(.5+.5*sin(ph*1.3))*(.21-l.z)*.7;}return p;}`
+});
+SP({
+id:'picasso', name:'尖吻棘魨', sci:'Rhinecanthus aculeatus',
+len:.22,
+school:{n:6,speed:[.05,.3],sep:.8,group:1,habitat:'coral'},
+build(g,H){
+const S=H.ss,T=u=>.012+.205*S(-.05,.42,u)*(1-.75*S(.45,.84,u)),B=u=>.014+.19*S(-.1,.5,u)*(1-.73*S(.52,.84,u)),
+F=(s,f)=>g(10,2,(a,c)=>{const u=.48+a*.32;return[0,s*(f(u)-.005+c*(.012+.065*(1-a)*S(0,.2,a))),.5-u-c*.03]},1);
+H.loft(24,14,0,.84,u=>[T(u),-B(u),.015+.048*S(0,.35,u)*(1-.65*S(.45,.84,u))],0);
+F(1,T);F(-1,B);
+g(4,4,(a,c)=>{const v=c*2-1;return[0,v*(.045+.075*a),-.33-.17*a*(1-.08*v*v)]},2);
+for(const s of[-1,1])g(2,2,(a,c)=>[s*(.052+.012*a),-.015+.035*(c-.5)*(.5+a),.125-.05*a],3);
+g(3,1,(a,c)=>{const u=.29+a*.09;return[0,T(u)-.004+c*.045*(1-a),.5-u-c*.035]},4);
+},
+wgsl:`fn alb_picasso(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let K=vec3f(.02);let U=vec3f(.06,.3,.9);let Y=vec3f(1.,.68,.04);
+var c=mix(vec3f(.45,.37,.24),vec3f(.88,.87,.82),ss(.0,-.04,y-.03*(z-.1)));
+c=mix(c,vec3f(.4,.42,.3),ss(-.15,-.3,z));
+let q=y-z;let m=ss(-.15,-.13,q)*ss(.03,.01,y)*ss(-.22,-.18,z)*ss(.12,.1,z);
+c=mix(c,K,m);
+c=mix(c,vec3f(.72,.84,.95),m*ss(.2,.13,.5-abs(fract((q+.1)/.06)-.5))*ss(.12,.1,q)*ss(0.,-.025,y));
+let d=abs(y)+(z+.21)*.3;c=mix(c,vec3f(.75,.35,.06),ss(.014,.01,d));c=mix(c,K,ss(.004,0.,d));
+let e=(z-.24)*.737-(y-.1)*.676;
+if(abs(e)<.034&&y>-.035){c=mix(K,U,ss(.28,.18,abs(fract(e*44.+.5)-.5)));}
+c=mix(c,vec3f(.95,.5,.08),ss(-.032,-.036,e)*ss(-.06,-.055,e)*ss(.06,.02,y)*ss(-.06,-.03,y));
+let e2=y+.008+.063*(.48-z);
+if(z>.12&&z<.48){c=mix(c,Y,ss(.013,.01,abs(e2)));c=mix(c,U,ss(.006,.004,abs(e2)));}
+if(z>.47&&abs(y)<.02){c=Y;}
+if(t>.5){c=vec3f(.8,.8,.75)*(.65+.35*ss(.004,.015,abs(y)-.2-.47*z));}
+if(t>1.5){c=vec3f(.7,.72,.68)*(1.-.3*ss(-.47,-.5,z));}
+if(t>2.5){c=vec3f(.9,.8,.5);}
+if(t>3.5){c=vec3f(.12,.1,.08);}
+let r=length(vec2f(z-.24,y-.1));c=mix(vec3f(.3,.2,.04),c,ss(.02,.023,r));c=mix(K,c,ss(.011,.014,r));
+return vec4f(c,.06);}`,
+anim:`fn anim_picasso(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;
+if(t>.5&&t<1.5){p.x+=.03*ss(.004,.07,abs(l.y)-.2-.47*l.z)*sin(ph*2.+l.z*24.);}
+if(t>2.5&&t<3.5){p.x+=sign(l.x)*.3*(.125-l.z)*sin(ph*2.5);}
+p.x+=.008*sin(ph*.5)*ss(-.15,-.5,l.z);
+return p;}`
+});
+SP({
+id:'trumpet', name:'中華管口魚', sci:'Aulostomus chinensis',
+len:.6,
+school:{n:4,speed:[.02,.25],sep:2,group:1,habitat:'coral'},
+build(g,H){
+const S=H.ss,D=u=>.011+.006*S(0,.18,u)+.019*S(.15,.35,u)-.024*S(.6,.9,u);
+H.loft(40,8,0,.9,u=>[D(u),-D(u),u?D(u)*(1-.45*S(.15,.35,u)):0],0);
+for(const s of[-1,1]){
+g(6,2,(a,c)=>{const u=.71+a*.13;return[0,s*(D(u)-.003+c*.05*H.sn(a)**.6*(1-.3*a)),.5-u-c*.015]},1);
+g(1,2,(a,c)=>[s*(.019+.004*a),-.008+.018*(c-.5)*(.6+a),.19-.03*a],3);
+g(1,1,(a,c)=>[s*(.008+.01*c),-.03-.006*c,-.03-.035*a],3);
+}
+g(3,6,(a,c)=>{const A=(c-.5)*1.5,R=.01+.08*a;return[0,Math.sin(A)*R,-.4-Math.cos(A)*R*1.25]},2);
+g(30,1,(a,c)=>{const u=.42+.3*a;return[0,D(u)-.002+c*(Math.round(a*30)%3==1?.012:0),.5-u-c*.006]},3);
+H.tube(2,3,a=>[0,-.011-.012*a,.495-.003*a],a=>.0018*(1-.6*a),4);
+},
+wgsl:`fn alb_trumpet(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;let K=vec3f(.03,.02,.015);let Y=sd<.2;
+var c=select(vec3f(.3,.13,.05),vec3f(1.,.7,.03),Y);
+let P=select(vec3f(.75,.6,.42),vec3f(1.,.86,.35),Y);
+if(!Y){c=mix(c,P,.55*ss(.8,.97,sin(z*125.+sin(y*110.+z*30.)*.3))*ss(.25,.12,z));
+c=mix(c,P,.4*ss(.003,.001,abs(abs(y+.003)-.012))*ss(.3,.2,z));}
+c=mix(c,P,.4*ss(-.005,-.03,y));
+if(z>.38&&abs(y-.005)<.0025){c=K;}
+if(z>.494){c=K;}
+if(length(vec2f(z+.03,y+.03))<.008){c=K;}
+if(t>.5){c=select(vec3f(.45,.3,.18),vec3f(1.,.78,.15),Y);c=mix(c,K,ss(.012,.008,abs(y)-.022-.15*(z+.21)));}
+if(t>1.5){c=mix(c,K,ss(.011,.008,length(vec2f(z+.445,abs(y)-.022))));}
+if(t>2.5){c=select(vec3f(.5,.35,.22),vec3f(1.,.8,.2),Y);}
+if(t>3.5){c=P;}
+let r=length(vec2f(z-.295,y-.009));c=mix(vec3f(.5,.35,.1),c,ss(.009,.011,r));c=mix(K,c,ss(.005,.006,r));
+return vec4f(c,.08);}`,
+anim:`fn anim_trumpet(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;let u=.5-l.z;
+p.x+=.008*sin(ph*.25-u*4.)*u*u;
+if(t>.5&&t<1.5){p.x+=.014*ss(.0,.05,abs(l.y)-.024)*sin(ph*1.5+l.z*70.);}
+if(t>1.5&&t<2.5){p.x+=.012*ss(-.4,-.5,l.z)*sin(ph*1.5);}
+if(t>2.5&&l.z>.1){p.x+=sign(l.x)*.004*sin(ph*2.);}
+return p;}`
+});
+SP({
+id:'moray', name:'爪哇裸胸鯙', sci:'Gymnothorax javanicus',
+len:1.4,
+school:{n:2,speed:[0,.15],sep:4,group:1,habitat:'crevice'},
+build(g,H){
+const M=Math,S=H.ss,f=u=>M.sqrt(1-S(.4,1,u)),Q=u=>S(0,.09,u)**.45,
+T=u=>(.006+.038*Q(u))*f(u),B=u=>(.003+.037*S(.05,.095,u))*f(u),
+W=u=>(.004+.028*M.sqrt(S(0,.12,u)))*f(u)*(1-.55*S(.3,1,u)),P=u=>[T(u),-B(u),W(u)],
+Z=(y,s,j)=>g(26,1,(a,c)=>{const t=a*2-1,i=M.round(a*26)%2;return[t*.021,y+s*c*i*(.008+.008*(1-M.abs(t))),.495-.065*t*t-c*i*.002]},j);
+H.loft(10,12,0,.14,P,0);H.loft(40,12,.14,1,P,0);
+H.loft(8,10,0,.11,u=>[.001,-.005-.029*Q(u),W(u)*.9,-.004],3);
+Z(-.002,-1,2);Z(-.004,1,4);
+for(const s of[1,-1])g(s>0?44:24,1,(a,c)=>{const u=s>0?.09+.91*a:.5+.5*a;return[0,s*((s>0?T(u):B(u))-.002+c*(.005+.009*S(.09,.4,u))*(1-.45*S(.8,1,u))),.5-u-c*.02*S(.85,1,u)]},1);
+},
+wgsl:`fn sp_moray(p:vec2f)->f32{let i=floor(p);let h=hash(u32(i.x+4e3)*7919u+u32(i.y+4e3));return ss(.36,.22,length(fract(p)-.25-.5*vec2f(h,fract(h*13.)))-.12*h);}
+fn alb_moray(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let z=l.z;let y=l.y;
+let p=vec2f(z,select(atan2(y,abs(l.x))*.034,y,t>.5&&t<1.5))/mix(.032,.013,ss(-.45,.35,z));
+var c=mix(vec3f(.42,.3,.13),vec3f(.34,.3,.13),ss(.02,.04,y))*(.85+.3*sd);
+c=mix(c,c*1.2+.05,.6*ss(-.01,-.035,y));
+c=mix(c,vec3f(.05,.035,.02),.92*max(sp_moray(p),.9*sp_moray(p*1.6+vec2f(3.,7.))));
+c=mix(c,vec3f(.015),ss(.022,.015,length(vec2f(z-.365,y+.004))));
+if(z>.405&&((t<.5&&n.y<-.4&&y<.004&&y>-.022)||(t>2.5&&n.y>.4&&y>-.008))){c=vec3f(.15,.08,.07);}
+if((t>1.5&&t<2.5)||t>3.5){c=vec3f(.9,.87,.78);}
+let r=length(vec3f(abs(l.x)-.0093,y-.013,z-.474));c=mix(vec3f(.25,.2,.05),c,ss(.0065,.008,r));c=mix(vec3f(.01),c,ss(.004,.005,r));
+return vec4f(c,.1);}`,
+anim:`fn anim_moray(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;
+if(t>2.5){let a=.15+.15*(1.+sin(ph*.6));let d=l.yz-vec2f(-.002,.43);p.y=-.002+d.x*cos(a)-d.y*sin(a);p.z=.43+d.x*sin(a)+d.y*cos(a);}
+let u=.5-l.z;p.x+=(.008+.05*u*u)*sin(ph*.3-u*7.);
+return p;}`
+});
+SP({
+id:'surfer',name:'衝浪客',sci:'Homo sapiens (surfer)',
+len:2.2,
+school:{n:6,speed:[0,.9],sep:5,group:3,habitat:'surface'},
+build(g,H){const{PI,TAU,cl01,ss}=H,M=Math,S=M.sin,C=M.cos,
+I=(A,a)=>{const k=A.length-1,i=M.min(k-1,a*k|0),f=a*k-i;return A[i]+(A[i+1]-A[i])*f},
+P=(Q,R,t,n)=>H.tube(n,6,a=>[0,1,2].map(j=>I(Q.map(q=>q[j]),a)),a=>I(R,a),t);
+g(26,10,(a,c)=>{const w=(a>.45?.125*(1-((a-.45)/.55)**2)**.6:.125-.045*((.45-a)/.45)**2)*M.sqrt(cl01(a*14)),o=C(c*TAU),s=S(c*TAU);return[w*M.sign(o)*M.abs(o)**.55,.06*a**4+.02*(1-a)**3-.018+(.004+.13*w)*(s>0?s:.6*s),a-.5]},0);
+for(const[x,z]of[[0,-.43],[.065,-.36],[-.065,-.36]])g(2,3,(a,c)=>[x,-.01-c*.05,z-a*.05*(1-.85*c)-c*.035],1);
+H.loft(10,12,.32,.6,u=>{const q=(u-.32)/.28,e=M.sqrt(cl01(S(PI*q)*3)),h=(.05-.012*q)*e;return[h,-h,(.088-.025*ss(.1,.6,q)+.014*ss(.6,.9,q))*e,.08-.035*q]},3);
+P([[0,.07,.16],[0,.1,.215]],[.024,.022],2,2);
+g(8,8,(u,v)=>{const p=u*PI,q=v*TAU;return[.036*S(p)*C(q),.115-.046*C(p),.25+.046*S(p)*S(q)]},2);
+for(const s of[-1,1]){P([[s*.088,.085,.15],[s*.088,-.255,.15]],[.027,.023,.02,.016,.017,.022,.018,0],4,14);
+P([[s*.045,.045,-.09],[s*.058,.035,-.29],[s*.06,.115,-.46],[s*.06,.14,-.56]],[.037,.03,.022,.026,.02,.016,.019,0],5,14)}},
+wgsl:`fn alb_surfer(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let K=mix(vec3f(.7,.42,.27),vec3f(.22,.1,.05),fract(sd*3.7));
+let R=pow(.5+.5*cos(6.28*(fract(sd*5.3)+vec3f(0.,.33,.67))),vec3f(2.2))*.75+.02;
+let B=pow(.5+.5*cos(6.28*(fract(sd*9.1)+vec3f(.6,.9,.2))),vec3f(2.2))*.6+.02;
+var c=K;
+if(t<.5){c=vec3f(.82,.8,.75);if(n.y<-.2&&fract(sd*2.9)>.4){c=R+.15;}c=mix(c,vec3f(.3,.17,.06),ss(.003,.0015,abs(l.x))*step(.2,n.y));}
+else if(t<1.5){c=vec3f(.03);}
+else if(t<2.5){if((n.z<.3||n.y>.6)&&l.z>.215){c=mix(vec3f(.025,.018,.012),vec3f(.35,.22,.1),step(.8,sd));}
+if(length(vec2f(abs(l.x)-.014,l.y-.122))<.005&&l.z>.28){c=vec3f(.02);}}
+else if(t<3.5){c=select(R,B,l.z<-.04);}
+else if(t<4.5){if(.085-l.y<select(.1,.26,sd>.5)){c=R;}}
+else if(l.z>-.23){c=B;}
+return vec4f(c,0.);}`,
+anim:`fn anim_surfer(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;let x=sign(l.x);
+if(t>3.5&&t<4.5){let s=fract(ph*.48+step(0.,l.x)*.5);var d:vec3f;var k=1.;
+if(s<.55){let a=1.2-s*4.5;d=vec3f(.35*x,-cos(a),sin(a));}else{let r=(s-.55)*6.98;let e=sin(r);d=vec3f(x*(.35+.8*e),.6*e-.3,-.95*cos(r));k=1.-.25*e;}
+d=normalize(d);let b=normalize(cross(d,select(vec3f(0.,0.,1.),UP,abs(d.y)<.7)));
+p=vec3f(.088*x,.085,.15)+d*(.085-l.y)*k+b*(l.x-.088*x)+cross(d,b)*(l.z-.15);}
+if(t>4.5&&l.z<-.29){let a=.15*sin(ph*3.+x*1.6);let q=vec2f(l.z+.29,l.y-.035);p=vec3f(p.x,.035+q.x*sin(a)+q.y*cos(a),-.29+q.x*cos(a)-q.y*sin(a));}
+let r=.03*sin(ph*3.)+.02*sin(ph*.9);let q=.02*sin(ph*.8+1.);p=vec3f(p.x*cos(r)-p.y*sin(r),p.x*sin(r)+p.y*cos(r),p.z);
+return vec3f(p.x,p.y*cos(q)+p.z*sin(q)+.006*sin(ph*.8),p.z*cos(q)-p.y*sin(q));}`
+});
+SP({
+id:'bananaboat',name:'香蕉船',sci:'Inflatable banana boat (5 riders)',
+len:5.1,
+school:{n:2,speed:[3,7],sep:30,group:1,habitat:'surface'},
+build(g,H){const{PI,TAU,cl01}=H,M=Math,S=M.sin,C=M.cos,
+I=(A,a)=>{const k=A.length-1,i=M.min(k-1,a*k|0),f=a*k-i;return A[i]+(A[i+1]-A[i])*f},
+P=(Q,R,t,n=6,m=5)=>H.tube(n,m,a=>[0,1,2].map(j=>I(Q.map(q=>q[j]),a)),a=>I(R,a),t),
+E=(x,y,z,a,b,c,t,n=8,k=0)=>g(n,n,(u,v)=>{const p=u*PI,q=v*TAU,Y=-b*C(p);return[x+a*S(p)*C(q),y+Y,z+c*S(p)*S(q)+k*Y]},t);
+H.tube(34,12,a=>{const s=a*.966,f=(s-.79)/.16;return s<.79?[0,.024,s-.49]:[0,.024+.16*(1-C(f)),.3+.16*S(f)]},a=>{const s=a*.966;return .06*M.sqrt(1-(1-M.min(s/.05,1))**2)*(s>.76?(1-(s-.76)/.206)**.6:1)},0);
+for(const s of[-1,1])H.tube(15,8,a=>[s*.075,I([-.006,-.006,-.006,.016],a),I([-.44,-.4,.22,.3],a)],a=>.03*M.sqrt(cl01(M.min(a,1-a)*3)),1);
+for(const z of[.24,.075,-.09,-.255,-.42]){H.tube(6,4,a=>[.02*C(a*PI),.078+.018*S(a*PI),z+.06],a=>.0035,2);
+E(0,.15,z,.034,.056,.027,3,8,.2);E(0,.229,z+.012,.016,.021,.019,4,6);
+for(const s of[-1,1]){P([[s*.032,.185,z+.008],[s*.044,.14,z+.032],[s*.012,.098,z+.06]],[.011,.009,.008,.007,.0075,0],5);
+P([[s*.022,.098,z],[s*.095,.048,z+.035],[s*.13,-.03,z+.05],[s*.135,-.04,z+.088]],[.015,.013,.01,.011,.008,.009,0],6,9)}}},
+wgsl:`fn alb_bananaboat(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let r=hash(u32(floor((.33-l.z)/.165)*7.+sd*997.));
+let K=mix(vec3f(.72,.46,.3),vec3f(.3,.15,.07),r);
+let W=pow(.5+.5*cos(6.28*(r*3.1+vec3f(0.,.33,.67))),vec3f(2.))*.6+.02;
+var c=vec3f(.95,.62,.02);
+if(t<.5){if(l.z>.425){c=vec3f(.06,.07,.02);}c*=1.-.5*ss(-.02,-.05,l.y);}
+else if(t<1.5){c*=1.-.6*ss(.004,.002,abs(n.x));}
+else if(t<2.5){c=vec3f(.03);}
+else if(t<3.5){c=vec3f(1.,.2,.01);if(abs(l.y-.135)<.004||abs(l.y-.168)<.004||(abs(l.x)<.003&&n.z>.3)){c=vec3f(.03);}if(l.y<.106){c=W;}}
+else if(t<4.5){c=select(K,vec3f(.02,.015,.01),n.z<.35||n.y>.5);}
+else{c=K;if(t>5.5&&abs(l.x)<.05){c=W;}}
+return vec4f(c,0.);}`,
+anim:`fn anim_bananaboat(l:vec3f,t:f32,ph:f32)->vec3f{var p=l;
+if(t>2.5){let z=.24-.165*round((.24-l.z)/.165);let w=ss(.1,.2,l.y);let a=.08*sin(ph*1.7+z*9.)*w;let y=p.y-.1;
+p=vec3f(p.x*cos(a)-y*sin(a),.1+p.x*sin(a)+y*cos(a),p.z+.012*sin(ph*1.3+z*7.)*w);
+if(t>5.5){p.x+=.008*sin(ph*2.3+l.z*13.)*ss(.05,-.03,l.y)*sign(l.x);}}
+let r=.03*sin(ph*.7);let q=.012*sin(ph*.9+1.2);p=vec3f(p.x*cos(r)-p.y*sin(r),p.x*sin(r)+p.y*cos(r),p.z);
+return vec3f(p.x,p.y*cos(q)+p.z*sin(q)+.006*sin(ph*.9),p.z*cos(q)-p.y*sin(q));}`
+});
+SP({
+id:'anglerboat',name:'膠筏釣客',sci:'PVC raft (膠筏) with 2 anglers',
+len:6.1,
+school:{n:3,speed:[0,.15],sep:25,group:1,habitat:'surface'},
+build(g,H){const{PI,TAU}=H,M=Math,S=M.sin,C=M.cos,
+I=(A,a)=>{const k=A.length-1,i=M.min(k-1,a*k|0),f=a*k-i;return A[i]+(A[i+1]-A[i])*f},
+P=(Q,R,t,n=6,m=5)=>H.tube(n,m,a=>[0,1,2].map(j=>I(Q.map(q=>q[j]),a)),a=>I(R,a),t),
+E=(x,y,z,a,b,c,t,n=8)=>g(n,n,(u,v)=>{const p=u*PI,q=v*TAU;return[x+a*S(p)*C(q),y-b*C(p),z+c*S(p)*S(q)]},t);
+for(let i=0;i<8;i++){const x=(i-3.5)*.05;H.tube(10,6,a=>{const f=(a-.2)*1.125;return a<.1?[x,0,a*.3-.48]:a<.2?[x,0,(a-.1)*6.7-.45]:[x,.25*(1-C(f)),.22+.25*S(f)]},a=>.025*M.min(1,M.sqrt(M.min(a,1-a)*30)),0)}
+g(1,1,(a,c)=>[(a-.5)*.4,.027,c*.66-.46],1);
+E(0,.075,-.505,.024,.034,.03,2);P([[0,.05,-.505],[0,-.06,-.5]],[.008,.008],2,1);E(0,-.06,-.497,.008,.009,.022,2,5);
+g(1,8,(a,c)=>[.022*a*C(c*TAU),-.06+.022*a*S(c*TAU),-.522],2);
+const A=(x,z,f)=>{const b=[x+.02*f,.11,z+.005],D=[.82*f,.57,.05],R=t=>b.map((e,j)=>e+D[j]*t),T=R(.36),r=R(.06);
+P([[x,.027,z],[x,.09,z],[x,.091,z]],[.019,.022,.022,0],3,4,8);
+E(x,.145,z,.022,.045,.03,4);E(x+.004*f,.207,z,.017,.02,.015,5,6);
+g(1,10,(a,c)=>[x+.046*a*C(c*TAU),.236-.02*a,z+.046*a*S(c*TAU)],6);
+P([b,T],[.003,.0012],9,6,4);E(r[0],r[1]-.008,r[2],.006,.006,.004,9,4);
+for(const s of[-1,1]){P([[x,.178,z+.03*s],[x+(s>0?.005:.045)*f,s>0?.135:.16,z+(s>0?.045:-.03)],R(s>0?.03:.11)],[.009,.008,.007,.006,.007,0],7);
+P([[x+.005*f,.1,z+.018*s],[x+.075*f,.1,z+.022*s],[x+.08*f,.035,z+.022*s],[x+.115*f,.03,z+.022*s]],[.013,.011,.009,.01,.008,.009,0],8,9)}
+P([T,[T[0],-1.3,T[2]]],[.0008,.0008],10,10,3);E(T[0],-1.2,T[2],.004,.009,.004,11,5);E(T[0],-1.285,T[2],.004,.014,.006,12,6)};
+A(.07,.1,1);A(-.07,-.22,-1)},
+wgsl:`fn alb_anglerboat(l:vec3f,n:vec3f,t:f32,sd:f32)->vec4f{
+let f=sign(l.x);let r=hash(u32(step(0.,l.x)*5.+sd*997.));
+let K=mix(vec3f(.6,.36,.2),vec3f(.25,.12,.06),r);
+let W=pow(.5+.5*cos(6.28*(r*2.3+vec3f(0.,.33,.67))),vec3f(2.))*.5+.03;
+var c=vec3f(.7,.72,.7);var s=0.;
+if(t<.5){c=mix(c,vec3f(.18,.22,.1),ss(-.005,-.015,l.y));}
+else if(t<1.5){c=vec3f(.3,.22,.14);}
+else if(t<2.5){c=select(vec3f(.04),vec3f(.3,.32,.33),l.y>.05);}
+else if(t<3.5){c=W*.8+vec3f(0.,.05,.2);}
+else if(t<4.5){c=select(W,vec3f(1.,.2,.01),r>.6);}
+else if(t<5.5){c=select(K,vec3f(.02,.015,.01),n.y>.5||n.x*f<.3);}
+else if(t<6.5){c=vec3f(.55,.42,.2);}
+else if(t<7.5){c=W;if(length(cross(l-vec3f(.09*f,.11,select(-.215,.105,f>0.)),normalize(vec3f(.82*f,.57,.05))))<.011){c=K;}}
+else if(t<8.5){c=select(vec3f(.06,.07,.1),vec3f(.85,.85,.8),l.y<.088);}
+else if(t<9.5){c=select(vec3f(.04),vec3f(.7,.05,.03),abs(l.x)>.33);}
+else if(t<10.5){c=select(vec3f(.9,.85,.05),vec3f(1.,.35,.02),f<0.);}
+else if(t<11.5){c=vec3f(.12);s=.3;}
+else{c=mix(vec3f(1.,.15,.45),vec3f(.6,1.,.1),step(.5,r));s=.7*ss(.2,.6,abs(n.z));}
+return vec4f(c,s);}`,
+anim:`fn B_anglerboat(p:vec3f,ph:f32)->vec3f{let r=.025*sin(ph*.8);let q=.012*sin(ph*.65+1.);let a=vec3f(p.x*cos(r)-p.y*sin(r),p.x*sin(r)+p.y*cos(r),p.z);return vec3f(a.x,a.y*cos(q)+a.z*sin(q)+.004*sin(ph*.9),a.z*cos(q)-a.y*sin(q));}
+fn anim_anglerboat(l:vec3f,t:f32,ph:f32)->vec3f{let k=step(0.,l.x)*2.;let W=vec3f(0.,.02*sin(ph*1.7+k),.015*sin(ph*1.1+k));
+if(t>9.5){let T=vec3f(sign(l.x)*.385,.315,select(-.197,.123,l.x>0.));return l+B_anglerboat(T+W,ph)-T+(.315-l.y)/1.6*vec3f(.04*sin(ph*.5+k),0.,.03*cos(ph*.4+k));}
+var p=l;if(t>8.5){p+=W*pow(clamp((abs(l.x)-.09)/.295,0.,1.),2.);}
+return B_anglerboat(p,ph);}`
+});
+CR({
+id:'acropora', name:'枝狀軸孔珊瑚', size:[1,.5],
+habitat:'reef-top', density:'very common; dense thickets, colonies merge into fields of 3-20 on reef flat / upper slope',
+build(g,H,rnd){
+const T=(p,q,r,s,t,m)=>H.tube(1,m,a=>p.map((v,i)=>v+(q[i]-v)*a),a=>r+(s-r)*a,t),
+B=(p,d,L,r,k)=>{const q=p.map((v,i)=>v+d[i]*L);
+T(p,q,r,k>2?r*.5:r*.9,k>2?1:k/4,k?3:4);
+if(k<3)for(let j=0;j<2;j++)B(q,H.nrm([d[0]+(rnd()-.5)*1.3,d[1]+.1+rnd()*.4,d[2]+(rnd()-.5)*1.3]),k>1?.05+rnd()*.04:L*(.7+rnd()*.25),r*.88,k+1)};
+for(let i=0;i<31;i++){const a=i*2.4,o=.28*rnd(),e=a+(rnd()-.5)*1.6;B([Math.cos(a)*o,0,Math.sin(a)*o],H.nrm([Math.cos(e),.6+rnd()*.6+(.28-o)*8,Math.sin(e)]),.14+rnd()*.07,.012,0)}
+g(4,10,(a,c)=>{const A=c*H.TAU,p=a*1.5;return[Math.cos(A)*Math.sin(p)*.27,Math.cos(p)*.2,Math.sin(A)*Math.sin(p)*.27]},2)
+},
+sway:`fn sway_acropora(l:vec3f,t:f32,sd:f32)->vec3f{return l*vec3f(1.1-.2*fract(sd*5.),.8+.4*fract(sd*11.),.9+.2*fract(sd*3.));}`,
+wgsl:`fn alb_acropora(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let w=length(fwidth(l));
+var b=vec3f(.36,.21,.08);var t=vec3f(.6,.46,.26);
+if(sd>.78){b=vec3f(.38,.3,.13);t=vec3f(.38,.46,.6);}
+if(sd>.88){b=vec3f(.3,.13,.17);t=vec3f(.5,.32,.55);}
+if(tag>1.5){let u=atan2(l.z,l.x)*9.;let v=l.y*30.;return vec4f(b*.12,step(.75,max(sin(u*3.+v),sin(u*2.3-v*1.3+1.)))*step(l.y,.14));}
+let q=l*900.;let k=sin(q.x)*sin(q.y+q.z*.6)*sin(q.z-q.x*.5);
+var c=mix(b,t,ss(.6,1.,tag))*(1.+.35*k*ss(.004,.001,w));
+c*=.35+.65*ss(0.,.4,l.y+length(l.xz)*.4);
+return vec4f(c,1.);}`
+});
+CR({
+id:'table', name:'桌形軸孔珊瑚', size:[1.3,.42],
+habitat:'slope', density:'common on reef edge / upper slope 3-12 m; scattered singles or loose groups of 2-6, often tiered on a slope',
+build(g,H,rnd){
+const S=.26,R=A=>.65*(1+.07*Math.sin(3*A+1)+.04*Math.sin(7*A+2)+.02*Math.sin(17*A));
+H.tube(3,10,a=>[.03*a,a*(S+.03),0],a=>.06+.12*a**3+.06*(1-a)**5,2);
+for(let o=0;o<2;o++)g(14,72,(t,c)=>{const A=c*H.TAU,r=t*R(A);
+return[Math.cos(A)*r,o?S+.02*t+.11*t**4:S+.07+.06*t**4+t*t*(1-t)*(.07*Math.sin(A*11)*Math.sin(r*30)+.04*Math.sin(A*2)),Math.sin(A)*r]},o);
+},
+sway:`fn sway_table(l:vec3f,t:f32,sd:f32)->vec3f{let k=fract(sd*7.);return vec3f(l.x*(.85+.3*k),l.y+l.x*(k-.5)*.12,l.z*(1.15-.3*k));}`,
+wgsl:`fn alb_table(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let w=length(fwidth(l));
+let a=atan2(l.z,l.x);let r=length(l.xz)/(.65*(1.+.07*sin(3.*a+1.)+.04*sin(7.*a+2.)+.02*sin(17.*a)));
+var b=vec3f(.22,.2,.09);
+if(sd>.45){b=vec3f(.32,.23,.12);}
+if(sd>.8){b=vec3f(.17,.22,.28);}
+let f=length(fract(l.xz*85.+sin(l.zx*23.))-.5);let m=l.xz*22.+sin(l.zx*9.);let j=fract(sin(dot(floor(m),vec2f(12.9,78.2)))*4e4);let h=length(fract(m)-.5-(vec2f(j,fract(j*13.))-.5)*.5);
+var c=b*(1.+.5*(ss(.2+.25*j,.05,h)-.3-.3*j)*ss(.025,.01,w)+.4*(ss(.4,.1,f)-.5)*ss(.006,.002,w));
+c*=.9+.15*sin(l.x*7.+sin(l.z*5.))*sin(l.z*6.);
+c=mix(c,vec3f(.7,.68,.55),ss(.84,.99,r)*.7);
+if(tag>.5){c=b*.5*(.5+.5*r);}
+if(tag>1.5){c=vec3f(.17,.15,.12)*(.6+.4*l.y/.3);}
+return vec4f(c,max(step(r,.975),step(0.,sin(a*240.+sin(a*31.)*3.)+1.-(r-.975)*80.)));}`
+});
+CR({
+id:'porites', name:'微孔珊瑚', size:[1.4,.9],
+habitat:'sand', density:'scattered single heads 3-15 m apart on sand / reef base, occasionally 2-3 fused; big old heads 2-4 m',
+build(g,H,rnd){
+const K=[];for(let i=0;i<54;i++){const a=rnd()*H.TAU,y=rnd()*1.5-.5,s=Math.sqrt(1-y*y),B=i<8;K.push([Math.cos(a)*s,y,Math.sin(a)*s,B?.09+rnd()*.06:.045+rnd()*.035,B?5+rnd()*4:18+rnd()*20])}
+g(28,56,(a,c)=>{const p=a*2.3,A=c*H.TAU,d=[Math.sin(p)*Math.cos(A),Math.cos(p),Math.sin(p)*Math.sin(A)];
+let r=1;for(const k of K)r+=k[3]*Math.exp((d[0]*k[0]+d[1]*k[1]+d[2]*k[2]-1)*k[4]);
+return[d[0]*r*.68,(.62+d[1]*r)*.52,d[2]*r*.68]},0)
+},
+sway:`fn sway_porites(l:vec3f,t:f32,sd:f32)->vec3f{let s=1.-.3*fract(sd*7.)*ss(.35,0.,l.y);return vec3f(l.x*s,l.y*(.75+.5*fract(sd*13.)),l.z*s);}`,
+wgsl:`fn alb_porites(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let w=length(fwidth(l));
+var b=vec3f(.4,.32,.14);
+if(sd>.4){b=vec3f(.44,.35,.2);}
+if(sd>.72){b=vec3f(.3,.33,.17);}
+let o=ss(.7,.98,dot(n,normalize(l-vec3f(0.,.32,0.))));
+let q=l*1500.;let k=sin(q.x)*sin(q.y)*sin(q.z);
+var c=b*(.35+.65*o)*(.85+.25*ss(.3,.85,l.y))*(1.+.3*k*ss(.004,.0015,w));
+c*=.92+.08*sin(l.x*23.+sin(l.z*7.))*sin(l.z*19.+l.y*11.);
+let p=sin(l.x*7.+sin(l.z*11.)*2.+sd*40.)*sin(l.z*6.+sin(l.y*13.)*2.)*sin(l.y*9.-sd*17.+sin(l.x*15.));
+c*=.8+.25*ss(-.6,.6,p);
+c=mix(c*.4,c,ss(.02,.2,l.y));
+let m=l*16.;let j=fract(sin(dot(floor(m),vec3f(12.9,78.2,37.7)))*4e4);
+let z=select(select(vec3f(.7,.1,.05),vec3f(.1,.25,.7),j>.96),vec3f(.85,.65,.1),j>.98);
+c=mix(c,z,step(.94,j)*ss(.17,.12,length(fract(m)-.5))*ss(.012,.005,w));
+return vec4f(c,1.);}`
+});
+CR({
+id:'sarcophyton', name:'肉質軟珊瑚', size:[.55,.26],
+habitat:'reef-top', density:'very common on 後壁湖 west side / 出水口 soft-coral fields 1-15 m; loose groups of 3-10, 0.3-1 colony/m², mixed with Sinularia & Lobophytum',
+build(g,H,rnd){
+const T=H.TAU,S=Math.sin,C=Math.cos,w=.074,P=[1,2,3].map(()=>rnd()*T),
+F=t=>.026*(S(6*t+P[0])+.55*S(10*t+P[1])+.3*S(15*t+P[2])),
+Q=t=>.27*(1+.06*S(3*t+P[1])+.03*S(7*t+P[2])),
+Y=(a,t)=>.17+.025*a*a+F(t)*a**2.6;
+g(5,24,(a,c)=>{const t=c*T,r=w*(1+.35*(1-a)**4)*(1+.05*S(3*t+a*5));return[C(t)*r,a*.106,S(t)*r]},1);
+g(8,90,(a,c)=>{const t=c*T,q=Q(t),r=w+(q-w)*a;return[C(t)*r,Y(r/q,t)-.03*Math.sqrt(1-a)-.042*(1-a)**4,S(t)*r]},1);
+g(18,90,(a,c)=>{const t=c*T,r=a*Q(t);return[C(t)*r,Y(a,t),S(t)*r]},0);
+},
+sway:`fn sway_sarcophyton(l:vec3f,t:f32,sd:f32)->vec3f{let k=l.y*l.y;
+return l+vec3f(sin(t*.8+sd*6.3)*k*.35,sin(atan2(l.z,l.x)*3.-t*.7+sd*9.)*.012*ss(.1,.27,length(l.xz)),cos(t*.6+sd*4.)*k*.2);}`,
+wgsl:`fn alb_sarcophyton(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+var b=mix(vec3f(.19,.13,.06),vec3f(.25,.21,.07),ss(.2,.3,sd));
+b=mix(b,vec3f(.34,.29,.19),ss(.45,.55,sd));
+b=mix(b,vec3f(.14,.19,.08),ss(.75,.85,sd))*(.9+.2*fract(sd*17.));
+var q=l.xz*95.+l.y*vec2f(75.,48.);q.x+=floor(q.y)*.5;let i=floor(q);
+let h=hash(u32(i.x+999.)*4096u+u32(i.y+999.));
+let f=fract(q)-.5+(vec2f(h,fract(h*9.))-.5)*.36;let d=length(f)*(1.3-.5*fract(h*31.));
+if(tag>.5){return vec4f(mix(b,vec3f(.36,.33,.25),.5)*(.95+.05*h)*(1.-.12*ss(.15,.05,d)),1.);}
+let p=ss(.55,.08,d)*(.75+.25*cos(atan2(f.y,f.x)*8.+h*6.));let z=hash(u32(q.x*2.7+999.)*8192u+u32(q.y*2.7+999.));
+var c=mix(b*.78,mix(b,vec3f(.5,.46,.35),.3+.2*h),p)*(.9+.2*z);
+c=mix(c,b*.62,ss(.08,.02,d));
+return vec4f(c*(.82+.18*abs(n.y)),1.);}`
+});
+CR({
+id:'dendro', name:'棘穗軟珊瑚', size:[.36,.4],
+habitat:'slope', density:'出水口 / 後壁湖 deeper slope, channels & overhangs 8-30 m in current; clusters of 5-20 mixed colours, 1-4 colonies/m² inside a cluster',
+build(g,H,rnd){
+const S=Math.sin,C=Math.cos,
+B=(p,s)=>{const o=rnd()*9;g(4,8,(a,c)=>{const u=a*H.PI,v=c*H.TAU,k=s*(1+.2*S(u)*S(u*2+o)*S(v*3+o));return[p[0]+S(u)*C(v)*k,p[1]-C(u)*k*.85,p[2]+S(u)*S(v)*k]},1)},
+T=(p,d,L,r,k)=>{const q=p.map((x,i)=>x+d[i]*L);
+H.tube(2,k>2?9:4,a=>p.map((x,i)=>x+d[i]*L*a),a=>r*(1-.3*a),0);
+if(k){const n=k>2?5:3;for(let i=0;i<n;i++){const A=(i+rnd()*.7)/n*H.TAU,s=k>2?.8:.75;
+T(q,H.nrm([d[0]+C(A)*s,d[1]+.4,d[2]+S(A)*s]),L*(.72+rnd()*.2),r*.62,k-1)}
+if(k<2)B(q,.013)}
+else B(q,.014+rnd()*.008)};
+T([0,0,0],[0,1,0],.12,.03,3);
+},
+sway:`fn sway_dendro(l:vec3f,t:f32,sd:f32)->vec3f{let w=t*1.1+sd*6.3;
+return l+vec3f(sin(w)*.32+sin(t*2.3+l.z*30.+sd*9.)*.07,0.,cos(w*.8)*.2+cos(t*2.7+l.x*30.)*.07)*l.y*l.y;}`,
+wgsl:`fn alb_dendro(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+var A=mix(vec3f(.9),clamp(abs(fract(.78+sd*.38+vec3f(0.,.667,.333))*6.-3.)-1.,vec3f(0.),vec3f(1.)),.85)*.85;
+A=mix(A,vec3f(.85,.8,.75),step(.93,fract(sd*13.)));
+if(tag>.5){let q=l*240.;let i=floor(q);
+let k=hash(u32(i.x+500.)+u32(i.y+500.)*1024u+u32(i.z+500.)*1048576u);let d=length(fract(q)-.5);
+var c=mix(A*.5,A*(.8+.4*k),ss(.55,.2,d));
+return vec4f(mix(c,vec3f(.95,.9,.88),step(.8,k)*ss(.3,.1,d)),1.);}
+let s=l*vec3f(350.,90.,350.);let j=floor(s);
+let m=hash(u32(j.x+500.)+u32(j.y+500.)*1024u+u32(j.z+500.)*1048576u);
+let e=length((fract(s)-.5)*vec3f(1.,.3,1.));
+let w=mix(vec3f(.62,.6,.64),A,.15+.3*ss(.05,.3,l.y));
+return vec4f(mix(w*.85,mix(vec3f(.92,.9,.88),A,step(.6,fract(sd*7.))*.6),step(.75,m)*ss(.35,.15,e)),1.);}`
+});
+CR({
+id:'seafan', name:'海扇', size:[1.5,1],
+habitat:'wall', density:'scattered singles on current-swept walls / cave mouths, 8–25 m',
+build(g,H){
+const T=.12,M=1.35,Q=1.55,P=(x,r)=>{const a=(x-.5)*2*M,X=r*Math.sin(a);return[X,T+r*Math.cos(a),.12*X*X]};
+H.tube(4,6,a=>[0,a*T*1.1,0],a=>.024+.05*(1-a)**4,0);
+for(let k=0;k<4;k++){const N=3<<k,rk=k?.07*Q**k:0,re=.07*Q**(k+1);
+for(let j=0;j<N;j++){const c=((j>>1)*2+1)/N,o=(j&1?.5:-.5)/N;
+H.tube(3,4,a=>{const r=rk+(re-rk)*a;return P(c+o*(k?H.ss(rk,rk*1.25,r):1),r)},a=>.017*.7**k*(1-.2*a),0)}}
+g(24,7,(a,c)=>P(a,c*.86*(1-.38*(2*a-1)**4)*(1+.04*Math.sin(a*23))),1);
+},
+sway:`fn sway_seafan(l:vec3f,t:f32,sd:f32)->vec3f{return l+vec3f(0.,0.,l.y*l.y*.03*sin(t*.8+sd*6.3+l.x*.7));}`,
+wgsl:`fn alb_seafan(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let pw=length(fwidth(l.xy))*.4;
+var c=mix(mix(vec3f(.6,.05,.035),vec3f(.85,.3,.06),ss(0.,.55,sd)),vec3f(.85,.62,.14),ss(.72,1.,sd));c*=1.-.45*ss(.7,.9,fract(sd*5.3));
+if(tag<.5){return vec4f(c*mix(.45,.85,ss(0.,.1,l.y)),1.);}
+let p=l.xy-vec2f(0.,.12);let r=length(p);
+let x=atan2(p.x,p.y)/2.7+.5+.05*sin(r*13.+p.x*5.+sd*9.)*max(r-.404,0.);
+let k=max(floor(log(r/.07)/.4383),0.);let N=3.*exp2(k);let rk=.07*pow(1.55,k);
+let s=select(ss(rk,rk*1.25,r),1.,k<.5);let P=(floor(x*N*.5)*2.+1.)/N;let o=.5/N*s;
+let d=min(abs(x-P+o),abs(x-P-o))*2.7*r;
+let j=floor(x*N-.5);let hj=hash(u32(j+k*97.+sd*500.));
+let m=r/.024+hj+(hash(u32(j+k*61.+3.))-.5)*1.6*(fract(x*N-.5)-.5);
+let e=abs(fract(m)-.5)*.024;
+let cl=e<max(.0026,pw)&&hash(u32(j*31.+floor(m)*7.+k*977.))>.12&&s>.85;
+let w=max(.008*pow(.72,k),pw);let cv=select(0.,1.,d<w||cl);
+let fz=fract(sin(dot(floor(l.xy*300.),vec2f(12.9898,78.233)))*43758.5);return vec4f(c*(.8+.3*hj)*(1.-.3*ss(.4,1.,min(d/w,e/max(.0022,pw)))),select(0.,cv,fz<clamp(.006/pw,.2,1.)));}`
+});
+CR({
+id:'anemone', name:'公主海葵', size:[.5,.2],
+habitat:'reef-top', density:'clonal groups of 3–20 touching individuals (same colour) on exposed rock tops, 3–15 m',
+build(g,H,rnd){
+const h=.13,R=.2,Y=r=>h+.012*(1-r*r*25),W=t=>1+.03*Math.sin(t*5);
+g(20,5,(a,c)=>{const t=a*H.TAU,r=(.168+.025*(1-c)**6+.035*c**4)*W(t);return[r*Math.cos(t),c*h,r*Math.sin(t)]},0);
+g(20,5,(a,c)=>{const t=a*H.TAU,r=R*(1-c)**1.6*W(t);return[r*Math.cos(t),Y(r)+.02*Math.exp(-r*r*1100),r*Math.sin(t)]},3);
+for(let i=0;i<290;i++){const r=Math.sqrt(.0012+.0388*(i+.5)/290),t=i*2.39996,f=(r/R)**1.5*.95+(rnd()-.5)*.45,
+q=t+(rnd()-.5)*.6,d=[Math.sin(f)*Math.cos(q),Math.cos(f),Math.sin(f)*Math.sin(q)],L=.06+.02*rnd(),
+b=[r*Math.cos(t),Y(r)-.002,r*Math.sin(t)];
+H.tube(2,3,a=>{const u=a<.5?a*1.8:.9+(a-.5)*.2,k=u*u*L*.25;return[b[0]+d[0]*u*L+Math.cos(t)*k,b[1]+d[1]*u*L-k*.4,b[2]+d[2]*u*L+Math.sin(t)*k]},
+a=>a<.5?.005+a*.004:.007-(a-.5)*.008,1+.9*rnd())}
+},
+sway:`fn sway_anemone(l:vec3f,t:f32,sd:f32)->vec3f{let w=min(w_anemone(l),1.2);let w2=w*w;
+let s=sin(t*1.3+sd*6.3-l.x*9.)*.7+sin(t*2.3+l.z*14.+l.x*11.)*.3;
+return l+vec3f(.032*s,-.008*abs(s),.012*sin(t*1.7+l.x*13.-l.z*5.))*w2;}
+fn w_anemone(l:vec3f)->f32{let r=length(l.xz);return length(max(vec2f(l.y-.142+.3*r*r,r-.2),vec2f(0.)))/.075;}`,
+wgsl:`fn alb_anemone(l:vec3f,n:vec3f,tag:f32,sd:f32)->vec4f{
+let r=length(l.xz);
+if(tag<.5){var P=array(vec3f(.3,.05,.36),vec3f(.55,.04,.08),vec3f(.62,.5,.36),vec3f(.62,.16,.4));
+return vec4f(P[u32(fract(sd*7.13)*4.)]*(.92+.08*sin(atan2(l.z,l.x)*24.))*mix(.6,1.,ss(0.,.05,l.y)),1.);}
+if(tag>2.5){let m=length(vec2f(l.x/.016,l.z/.0045));
+let c=mix(vec3f(.7,.6,.45),vec3f(.34,.25,.11),ss(.015,.035,r))*(.9+.1*sin(atan2(l.z,l.x)*48.));
+return vec4f(select(c,vec3f(.08,.04,.04),m<1.),1.);}
+let f=fract(tag);let w=w_anemone(l);
+let b=mix(vec3f(.36,.22,.08),vec3f(.26,.24,.08),fract(sd*3.1+f*.4))*(.85+.3*f);
+let tp=mix(vec3f(.7,.6,.36),vec3f(.62,.62,.3),step(.75,fract(sd*5.7)));
+return vec4f(mix(b*mix(.8,1.,w),tp,ss(.65,.95,w)),1.);}`
+});
+// species info cards: [中文名, 學名, 大小, 習性, 墾丁哪裡看得到]
+const INFO={
+chromis:['藍綠光鰓雀鯛','Chromis viridis','約 8 cm','成群浮在枝狀軸孔珊瑚上方，迎著水流啄食浮游動物；一有動靜整群立刻躲進珊瑚枝縫。','後壁湖、萬里桐淺礁的枝狀珊瑚叢'],
+dascyllus:['三帶圓雀鯛','Dascyllus aruanus','約 8 cm','三到十多隻固定守著同一叢珊瑚，地盤性強，體型雖小卻會對靠近的潛水員示威。','後壁湖、萬里桐淺礁'],
+clarkii:['克氏海葵魚（小丑魚）','Amphiprion clarkii','約 12 cm','與海葵共生，體表黏液保護牠不被觸手刺傷。雄性先熟：群體中最大的是雌魚，雌魚消失後最大的雄魚會轉為雌性。','出水口「小丑魚谷」、各潛點的海葵'],
+anthias:['金擬花鱸','Pseudanthias squamipinnis','雌約 7 cm／雄約 15 cm','大群在礁坡上方迎流捕食浮游動物。雌性先熟：橘色多半是雌魚，少數桃紅色、背鰭第三棘延長的是雄魚。','雙峰藍洞、礁坡外緣'],
+zanclus:['鐮魚（角蝶）','Zanclus cornutus','約 20 cm','常成對或小群慢游，用管狀長吻啄食海綿；白色長背鰭絲是最好認的特徵。','後壁湖、各礁區'],
+auriga:['揚旛蝴蝶魚','Chaetodon auriga','約 20 cm','成對生活，啄食珊瑚蟲、多毛類與藻類；背鰭後方的黑色假眼斑能讓掠食者搞錯頭尾。','淺礁與碎石區'],
+parrot:['藍點鸚哥魚','Scarus ghobban','約 50 cm','用喙狀齒刮食珊瑚岩上的藻類，消化後排出細沙，是珊瑚礁沙灘的來源之一。雌性先熟，雄魚藍綠、雌魚偏黃。','礁台與礁坡'],
+barracuda:['梭魚（畫面採用斑條魣）','Sphyraena jello','約 80 cm','白天常聚成圓柱狀的「梭魚風暴」在中層水域緩慢繞游，入夜後分散獵食小魚。','出水口一帶常見大群'],
+trevally:['浪人鰺','Caranx ignobilis','可達 1.7 m','珊瑚礁的頂級掠食者，單獨或小群沿礁緣高速巡游，突襲落單的小魚。','礁緣與外海側'],
+turtle:['綠蠵龜','Chelonia mydas','背甲約 1 m','成龜主要吃海藻與海草，以肺呼吸，需要定時浮出水面換氣。受保育的海洋野生動物：請保持距離，不追逐、不觸摸。','三角町、獨立礁等'],
+lymma:['藍點魟','Taeniura lymma','盤寬約 30 cm','白天多躲在礁石下或沙地，漲潮時到淺沙覓食甲殼類與貝類。尾巴有毒棘，看到請別伸手。','北岸花園一帶沙地'],
+whale:['大翅鯨（座頭鯨）','Megaptera novaeangliae','約 13–15 m','冬季到溫暖海域繁殖育幼。墾丁南灣過去是大翅鯨的度冬海域，日治時期還設過捕鯨站；如今已很少見。','南灣外海（歷史紀錄）'],
+fusilier:['雙帶鱗鰭梅鯛','Pterocaesio digramma','約 22 cm','白天成大群在礁坡外側的中層水域快速游動，捕食浮游動物；入夜後回到礁區休息。','礁坡外側中層水域'],
+abudefduf:['條紋豆娘魚','Abudefduf vaigiensis','約 16 cm','常在近水面成群，會主動靠近浮潛客。繁殖期雄魚在礁石上守護卵塊，卵塊附近會變得很兇。','後壁湖等淺水區'],
+tang:['橫帶刺尾鯛','Acanthurus triostegus','約 20 cm','大群在礁台上啃食藻類，靠數量優勢闖進雀鯛的地盤。刺尾鯛尾柄兩側有硬棘，「刺尾」名稱由此而來。','礁台與淺礁'],
+wrasse:['新月錦魚','Thalassoma lunare','約 25 cm','用胸鰭划水前進，整天不停游動，常跟在潛水員旁撿食被翻起的小生物。雌性先熟。','各淺礁'],
+boxfish:['粒突箱魨','Ostracion cubicus','約 18 cm（成魚可達 45 cm）','身體包在骨板組成的硬「箱子」裡，只能靠小鰭慢慢划。受到威脅時皮膚會分泌毒素保護自己。','珊瑚叢附近'],
+angelfish:['主刺蓋魚（皇帝神仙）','Pomacanthus imperator','約 35 cm','鰓蓋後方有硬棘，常在洞穴與礁縫附近獨居或成對。幼魚是深藍底白色同心圓紋，長大後花紋完全改變。','礁坡、洞穴與礁縫'],
+picasso:['尖吻棘魨（畢卡索砲彈）','Rhinecanthus aculeatus','約 22 cm','背鰭第一棘豎起後能鎖住，把自己卡在礁縫裡。繁殖期守護沙地上的巢，對闖入者相當兇。','淺礁邊緣與沙地'],
+trumpet:['中華管口魚（喇叭魚）','Aulostomus chinensis','約 60 cm','常頭下尾上靜止在珊瑚或柳珊瑚旁偽裝，也會貼著大型魚一起游，伺機伏擊小魚。','礁坡'],
+moray:['爪哇裸胸鯙','Gymnothorax javanicus','可達 2.5 m','白天躲在礁縫只露出頭，嘴巴一開一合是在讓水流過鰓呼吸，不是威嚇；夜間出洞獵食。','礁坡岩縫'],
+surfer:['衝浪者','','板長約 2.2 m','南灣一帶以夏季西南季風帶來的浪為主，佳樂水則以冬季東北季風浪聞名。從水下看，只看得到浪板底部和划水的手。','南灣、佳樂水'],
+bananaboat:['香蕉船遊客','','約 5 m','香蕉船由水上摩托車拖行，是南灣最熱門的水上活動之一。從水下看，只看得到乘客懸在水中的腿。務必穿好救生衣。','南灣'],
+anglerboat:['船釣','','約 6 m','釣線帶著鉛錘與假餌垂入水中，吸引掠食魚。墾丁國家公園部分海域與後壁湖海洋資源保護區禁止或限制採捕，下竿前請先確認規定。','墾丁沿海']};
+
+// fallback when WebGPU is missing: a light Canvas2D reef scene (rays, school, coral silhouettes, particles)
+function fb2d(){const c=document.createElement('canvas');c.id='f2';document.body.prepend(c);const x=c.getContext('2d'),R=Math.random;let W=0,H=0,co=[];
+ const F=[...Array(80)].map(()=>({o:[R()-.5,R()-.5],p:R()*6,s:.8+R()*.4})),P=[...Array(70)].map(()=>[R(),R(),R()]);
+ const fit=()=>{const d=Math.min(devicePixelRatio||1,2);W=c.width=innerWidth*d;H=c.height=innerHeight*d;co=[...Array(26)].map((_,i)=>({x:(i+R()*.6)/25*W,h:(.06+R()*.12)*H,k:R()*3|0,c:['#1b4a5a','#24506a','#3a3f5e','#1d5a55'][R()*4|0]}))};
+ const br=(X,Y,a,l,d)=>{if(d<0)return;const X2=X+Math.sin(a)*l,Y2=Y-Math.cos(a)*l;x.lineWidth=Math.max(1,d*1.6);x.beginPath();x.moveTo(X,Y);x.lineTo(X2,Y2);x.stroke();br(X2,Y2,a-.45,l*.72,d-1);br(X2,Y2,a+.4,l*.72,d-1)};
+ const f=t=>{t/=1e3;if(W!=innerWidth*Math.min(devicePixelRatio||1,2))fit();const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3fb4dc');g.addColorStop(.5,'#137cae');g.addColorStop(1,'#0a4a72');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const u=(i/6+.04*Math.sin(t*.3+i*2))*W;x.fillStyle=`rgba(150,220,255,${.035+.02*Math.sin(t*.7+i)})`;x.beginPath();x.moveTo(u-W*.03,0);x.lineTo(u+W*.03,0);x.lineTo(u+W*.12,H);x.lineTo(u-W*.02,H);x.fill()}
+  x.globalCompositeOperation='source-over';const cx=W*(.5+.25*Math.sin(t*.13)),cy=H*(.74+.04*Math.sin(t*.21)),dx=Math.cos(t*.13)>0?1:-1,L=Math.min(W,H)*.018;
+  F.forEach(q=>{const X=cx+q.o[0]*W*.3+Math.sin(t+q.p)*W*.01,Y=cy+q.o[1]*H*.16+Math.cos(t*.8+q.p)*H*.01,w=Math.sin(t*9+q.p)*.25;x.fillStyle='#bfe3f2cc';x.beginPath();x.ellipse(X,Y,L*q.s,L*.36*q.s,w*.1,0,TAU);x.fill();
+   x.beginPath();x.moveTo(X-dx*L*.9*q.s,Y);x.lineTo(X-dx*L*1.5*q.s,Y-L*.4*q.s+w*L*.3);x.lineTo(X-dx*L*1.5*q.s,Y+L*.4*q.s+w*L*.3);x.fill()});
+  co.forEach(k=>{x.strokeStyle=x.fillStyle=k.c;const b=H;if(k.k==0)br(k.x,b,Math.sin(t*.8+k.x)*.04,k.h*.45,4);else if(k.k==1){x.beginPath();x.ellipse(k.x,b,k.h*.9,k.h*.7,0,PI,TAU);x.fill()}else{x.beginPath();x.ellipse(k.x,b-k.h*.55,k.h*.75,k.h*.18,Math.sin(t+k.x)*.05,0,TAU);x.fill();x.fillRect(k.x-k.h*.08,b-k.h*.55,k.h*.16,k.h*.55)}});
+  x.fillStyle='#d9f3ff';P.forEach(p=>{const X=((p[0]+t*.004*p[2])%1)*W,Y=((p[1]+t*.01*(p[2]+.3))%1)*H;x.globalAlpha=.25+.4*p[2];x.fillRect(X,Y,1+p[2]*2,1+p[2]*2)});x.globalAlpha=1;requestAnimationFrame(f)};
+ requestAnimationFrame(f)}
+const PI=Math.PI,TAU=PI*2;
+(async()=>{
+const $=i=>document.getElementById(i),cv=$('c'),Q=new URLSearchParams(location.search),qn=(k,d)=>Q.has(k)?+Q.get(k):d;
+const ua=navigator.userAgent,ios=/iP(hone|ad|od)/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,brn=/CriOS/.test(ua)?'Chrome':/FxiOS/.test(ua)?'Firefox':/EdgiOS/.test(ua)?'Edge':/Line\//.test(ua)?'LINE':/FBAN|FBAV|Instagram/.test(ua)?'App 內建瀏覽器':ios?'Safari':'';
+const die=m=>{const e=$('e');e.style.display='grid';e.innerHTML=`<div>${m}${self!==top?`<br><a href="${location.href}" target="_blank" rel="noopener">在新分頁開啟</a>`:''}<small>診斷：${brn||'瀏覽器'}${ios?' · iOS':''} · ${navigator.gpu?'瀏覽器有 WebGPU':'瀏覽器未提供 WebGPU'} · ${isSecureContext?'安全連線':'非安全連線'}${self!==top?' · 內嵌框架':''}<br>背景為簡易 2D 預覽，不是 WebGPU 版本</small></div>`;$('k').style.display='none';fb2d()};
+const noGPU=()=>die(ios?`iPhone／iPad 上的 ${brn} 和 Safari 一樣使用 WebKit 引擎，要 iOS 26 以上才內建 WebGPU。<ul><li>iOS 26 以上：更新到最新版 ${brn}，或改用 Safari 開啟</li><li>iOS 18：改用 Safari，<span style="white-space:nowrap">到「設定 › App › Safari › 進階 › 功能旗標」</span>開啟 WebGPU 後重新整理</li></ul>`:'這個瀏覽器還不支援 WebGPU<br>請改用 Chrome / Edge 113+、Safari 26+，或 Android Chrome 121+');
+if(!navigator.gpu)return noGPU();
+let ad=null;try{ad=await navigator.gpu.requestAdapter({powerPreference:'high-performance'})}catch(e){}
+if(!ad)return die('找不到可用的 WebGPU 顯示裝置<br>可能是裝置或省電模式停用了 GPU，請關閉省電模式後重新整理');
+const dev=await ad.requestDevice();
+dev.lost.then(i=>die('GPU 裝置中斷：'+i.message));
+dev.onuncapturederror=e=>console.error('GPUERR '+e.error.message);
+const mob=matchMedia('(pointer:coarse)').matches;
+$('k').innerHTML='<span>'+(mob?'左半邊拖曳游動 · 右半邊拖曳轉頭 · 游到水面可探頭':'點一下畫面鎖定滑鼠 · WASD 游動 · 滑鼠轉頭 · Shift 加速 · Space / C 上浮下潛 · 游到水面可探頭')+'</span>';
+// ---- quality tiers: coral colonies, fish count scale, msaa, march steps, god-ray steps, pixel budget, particles
+let fhd=!mob;try{const v=localStorage.getItem('reefRes');if(v)fhd=v=='fhd'}catch(e){}if(Q.has('res'))fhd=Q.get('res')=='fhd';
+const q=Math.max(0,Math.min(3,qn('q',fhd?2:mob?1:2)));
+$('qb').style.display='block';$('qb').innerHTML=`畫質：<b>${fhd?'FHD 1920×1080':'自動'}</b> · 切換`;$('qb').onclick=()=>{try{localStorage.setItem('reefRes',fhd?'auto':'fhd')}catch(e){}const u=new URL(location.href);u.searchParams.set('res',fhd?'auto':'fhd');location.href=u.href};
+const [CN,FS,MS,ST,GR,PX,NPT,CD]=[[6000,.4,1,44,12,4e5,300,28],[11000,.75,1,52,14,9e5,700,34],[20000,1,4,80,24,2.4e6,1400,44],[26000,1.3,4,96,32,4e6,2000,52]][q];
+const FAR=92;
+
+// ================= WGSL =================
+const FSV=`struct V{@builtin(position)p:vec4f,@location(0)uv:vec2f}
+@vertex fn vs(@builtin(vertex_index)i:u32)->V{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return V(vec4f(p.x*2.-1.,1.-p.y*2.,0.,1.),p);}
+`;
+// procedural textures: heightmap (fringing reef: wreck basin, reef slope, spur-and-groove sand channels), noise, analytic caustics
+const GEN=FSV+`
+@group(0)@binding(0)var<uniform>tm:vec4f;
+fn ss(a:f32,b:f32,x:f32)->f32{let t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+fn pc(n:u32)->f32{var x=n*747796405u+2891336453u;x=((x>>((x>>28u)+4u))^x)*277803737u;x=(x>>22u)^x;return f32(x>>8u)/16777216.;}
+fn lh(i:vec2f,per:f32,s:u32)->f32{let w=i-per*floor(i/per);return pc((u32(w.x)*1597334677u)^(u32(w.y)*3812015801u)^(s*2654435761u));}
+fn gd(i:vec2f,f:vec2f,per:f32,s:u32)->f32{let a=lh(i,per,s)*6.28318;return dot(vec2f(cos(a),sin(a)),f);}
+fn gn(p:vec2f,per:f32,s:u32)->f32{let i=floor(p);let f=p-i;let w=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(gd(i,f,per,s),gd(i+vec2f(1.,0.),f-vec2f(1.,0.),per,s),w.x),mix(gd(i+vec2f(0.,1.),f-vec2f(0.,1.),per,s),gd(i+vec2f(1.,1.),f-vec2f(1.,1.),per,s),w.x),w.y)*1.5;}
+fn fb(p:vec2f,per:f32,oc:i32,s:u32)->f32{var a=.5;var r=0.;var q=p;var pr=per;for(var o=0;o<oc;o++){r+=a*gn(q,pr,s+u32(o));a*=.5;q*=2.;pr*=2.;}return r;}
+fn rf(p:vec2f,per:f32,oc:i32,s:u32)->f32{var a=.5;var r=0.;var q=p;var pr=per;for(var o=0;o<oc;o++){r+=a*(1.-abs(gn(q,pr,s+u32(o))));a*=.5;q*=2.;pr*=2.;}return r;}
+@fragment fn fh(v:V)->@location(0)vec4f{
+ let uv=v.uv;let w=(uv-.5)*256.;let dw=length(w-vec2f(0.,35.));
+ let ed=(1.-cos(uv.x*6.28318))*(1.-cos(uv.y*6.28318))*.25;
+ let big=fb(uv*3.,3.,4,1u);
+ let sz=w.y+sin(w.x*.045)*7.+fb(uv*4.,4.,3,17u)*9.;
+ let sl=ss(-42.,24.,sz);
+ let gv=ss(.7,.99,abs(sin(w.x*.2+fb(uv*5.,5.,3,19u)*3.)))*ss(-42.,-32.,sz)*ss(16.,2.,sz);
+ let rk=ss(-.02,.3,fb(uv*7.,7.,3,7u));let rd=rf(uv*16.,16.,4,3u);
+ var h=mix(-4.8+big*1.2,-24.2+big*.8,sl)-ss(15.,90.,sz)*3.;
+ h+=(1.-sl)*rk*(.3+pow(rd,2.5)*1.6)-gv*1.8;
+ h+=sl*rk*ss(12.,22.,dw)*(.3+pow(rd,2.)*2.4);
+ h=mix(h,-24.6+fb(uv*24.,24.,2,9u)*.4,ss(21.,13.,dw));
+ h+=fb(uv*40.,40.,2,5u)*.4*(.3+rk);
+ h=min(h,-3.4)-(1.-ss(0.,.3,ed))*8.;
+ let reef=clamp((1.-sl*1.05)*(1.-gv*.85)*2.+rk*.5*sl*ss(14.,24.,dw),0.,1.);
+ return vec4f(h,reef,fb(uv*64.,64.,3,13u)*.5+.5,reef*ss(-3.,-5.,h));}
+@fragment fn fz(v:V)->@location(0)vec4f{let uv=v.uv;
+ return vec4f(fb(uv*8.,8.,5,21u)*.9+.5,fb(uv*16.,16.,4,22u)*.9+.5,rf(uv*8.,8.,4,23u),fb(uv*32.,32.,3,24u)*.9+.5);}
+// caustics = 1/|det(I + d*Hessian(wave height))| : true focusing of refracted sunlight
+@fragment fn fc(v:V)->@location(0)vec4f{
+ var W=array<vec3f,12>(vec3f(3.,1.,0.),vec3f(-2.,3.,1.3),vec3f(4.,-2.,2.1),vec3f(1.,5.,.7),vec3f(-5.,2.,4.),vec3f(6.,3.,5.2),vec3f(-3.,-6.,3.3),vec3f(7.,-1.,1.9),vec3f(2.,8.,.4),vec3f(-8.,4.,2.6),vec3f(9.,5.,5.9),vec3f(-4.,10.,3.7));
+ let t=tm.x;var x=v.uv*6.28318;x+=.22*sin(x.yx*2.+t*.13);
+ var g=vec2f(0.);var hxx=0.;var hyy=0.;var hxy=0.;
+ for(var i=0;i<12;i++){let k=W[i].xy;let kl=length(k);let a=1./(kl*kl*sqrt(kl));let th=dot(k,x)+t*sqrt(kl)*.9+W[i].z;let s=sin(th);
+  g+=a*cos(th)*k;hxx-=a*s*k.x*k.x;hyy-=a*s*k.y*k.y;hxy-=a*s*k.x*k.y;}
+ let d1=(1.+.95*hxx)*(1.+.95*hyy)-.9*hxy*hxy;
+ let d2=(1.+.4*hxx)*(1.+.4*hyy)-.16*hxy*hxy;
+ return vec4f(1./(abs(d1)+.09)/8.,1./(abs(d2)+.12)/4.,g*.7+.5);}
+`;
+const NSCH=80;
+const C=`
+struct U{vp:mat4x4f,cam:vec4f,cr:vec4f,cu:vec4f,cf:vec4f,sun:vec4f,res:vec4f,pl:array<vec4f,6>,tg:array<vec4f,${NSCH}>,ms:vec4f}
+@group(0)@binding(0)var<uniform>u:U;
+@group(0)@binding(1)var sm:sampler;
+@group(0)@binding(2)var hT:texture_2d<f32>;
+@group(0)@binding(3)var cT:texture_2d<f32>;
+@group(0)@binding(4)var nT:texture_2d<f32>;
+const KD=vec3f(.13,.045,.028);
+const SG=vec3f(.085,.036,.028);
+const SUNC=vec3f(2.3,2.1,1.9);
+const UP=vec3f(0.,1.,0.);
+const L=vec3f(.3536,.9091,.2201);
+const WATER=vec3f(.012,.085,.2);
+fn ss(a:f32,b:f32,x:f32)->f32{let t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+fn hash(n:u32)->f32{var x=n*747796405u+2891336453u;x=((x>>((x>>28u)+4u))^x)*277803737u;x=(x>>22u)^x;return f32(x>>8u)/16777216.;}
+fn hm(p:vec2f)->vec4f{return textureSampleLevel(hT,sm,p/256.+.5,0.);}
+fn nz(p:vec2f)->vec4f{return textureSampleLevel(nT,sm,p,0.);}
+fn srf(p:vec3f)->vec2f{return p.xz-u.sun.xz*(p.y/u.sun.y);}
+fn shaft(p:vec3f)->f32{return textureSampleLevel(cT,sm,srf(p)/13.,0.).g*4.;}
+fn caus(p:vec3f)->f32{if(p.y>-.02){return 1.;}let s=srf(p);let a=textureSampleLevel(cT,sm,s/9.,0.);let b=textureSampleLevel(cT,sm,s.yx/41.+.3,0.).g;
+ return mix(1.,(.3+.7*pow(mix(a.g*4.,a.r*8.,ss(2.,9.,-p.y)),.8))*(.5+b*2.),.8-.4*ss(10.,28.,-p.y));}
+fn sunAt(y:f32)->vec3f{return SUNC*exp(KD*min(y,0.)/u.sun.y);}
+fn amb(y:f32)->vec3f{return vec3f(.22,.55,.85)*.55*exp(KD*min(y,0.)*.75);}
+fn vz(d:f32)->f32{return u.cu.w*u.cf.w/(u.cf.w-d*(u.cf.w-u.cu.w));}
+`;
+// shipwreck SDF (local frame: x = bow, y = up, keel at y=0) — like Kenting's 合界 "排骨" wreck
+const WR=`
+const BC=vec3f(2.4,9.4,1.6);const BH=vec3f(21.4,10.4,8.8);
+fn wl(p:vec3f)->vec3f{var q=p-vec3f(0.,-24.4,35.);
+ q=vec3f(q.x*.8776+q.z*.4794,q.y,-q.x*.4794+q.z*.8776);
+ q=vec3f(q.x,q.y*.9659+q.z*.2588,-q.y*.2588+q.z*.9659);
+ q=vec3f(q.x*.9986+q.y*.0523,-q.x*.0523+q.y*.9986,q.z);
+ return q+vec3f(0.,1.9,0.);}
+fn sb(p:vec3f,b:vec3f)->f32{let q=abs(p)-b;return length(max(q,vec3f(0.)))+min(max(q.x,max(q.y,q.z)),0.);}
+fn cp(p:vec3f,a:vec3f,b:vec3f,r:f32)->f32{let pa=p-a;let ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.))-r;}
+fn wk(q:vec3f)->vec2f{
+ let xn=q.x/17.;
+ let w=max(4.3*(1.-pow(clamp(xn,0.,1.),2.4))*(1.-.3*pow(clamp(-xn,0.,1.),5.)),.06);
+ let dk=5.+.007*q.x*q.x+2.2*ss(-8.5,-9.5,q.x);
+ let e=vec2f(abs(q.z)/w,max(5.6-q.y,0.)/5.6);
+ var d=(pow(pow(e.x,2.6)+pow(e.y,2.6),.3846)-1.)*min(w,3.)*.75;
+ d=max(d,max(-17.-q.x,q.x-17.2));
+ let n1=nz(q.xy*vec2f(.021,.05)).r;let n2=nz(q.xz*.03+.5).g;
+ var sh=abs(d+.2)-.2;
+ sh=max(sh,q.y-dk-.9+(n1-.5)*1.4);
+ sh=max(sh,-(length((q-vec3f(-2.5,4.6,3.8))*vec3f(.42,.8,1.))-2.9+(n1-.5)*3.));
+ sh=max(sh,(n1*.6+n2*.4-.7)*5.);
+ sh=max(sh,-sb(vec3f(q.x+17.,q.y-6.3,abs(abs(q.z)-1.6)-.8),vec3f(.6,.45,.4)));
+ var r=vec2f(sh,1.);
+ var de=max(abs(q.y-dk+.15)-.09,d+.3);
+ de=max(de,-(length((q.xz-vec2f(-3.,1.2))*vec2f(.5,1.))-2.6+(n2-.5)*2.));
+ de=max(de,-sb(q-vec3f(5.,dk,0.),vec3f(1.4,1.,1.1)));
+ if(de<r.x){r=vec2f(de,2.);}
+ var m=cp(q,vec3f(8.,4.,0.),vec3f(8.,19.,0.),.33);
+ m=min(m,cp(q,vec3f(8.,14.5,-5.5),vec3f(8.,15.3,5.5),.17));
+ m=min(m,cp(q,vec3f(8.,9.,-6.5),vec3f(8.,8.4,6.5),.2));
+ m=min(m,max(length(q.xz-vec2f(8.,0.))-1.,abs(q.y-16.2)-.09));
+ m=min(m,cp(q,vec3f(-1.,4.,0.),vec3f(-1.6,10.8,.7),.38));
+ m=min(m,cp(q,vec3f(-11.,6.5,0.),vec3f(-12.4,16.,-1.),.27));
+ m=min(m,cp(q,vec3f(-11.9,12.5,-3.8),vec3f(-11.7,12.,3.4),.14));
+ m=min(m,cp(q,vec3f(16.2,5.9,0.),vec3f(23.,8.6,0.),.26));
+ m=min(m,cp(q,vec3f(-7.,1.3,6.8),vec3f(6.,1.,9.6),.33));
+ m=min(m,sb(q-vec3f(-17.7,2.6,0.),vec3f(.75,2.6,.13)));
+ if(m<r.x){r=vec2f(m,3.);}
+ var rb=max(abs(d+.55)-.13,abs(fract(q.x/1.3)-.5)*1.3-.11);
+ rb=max(rb,q.y-dk-.2);
+ if(rb<r.x){r=vec2f(rb,4.);}
+ return r;}
+`;
+// raymarched SDF scene: FBM heightfield reef + wreck + water surface seen from below
+const SCN=C+WR+FSV+`
+fn mp(p:vec3f)->vec2f{var d=(p.y-hm(p.xz).r)*.5;var m=0.;
+ let q=wl(p);let b=sb(q-BC,BH);
+ if(b<d){if(b<.4){let w=wk(q);if(w.x<d){d=w.x;m=w.y;}}else{d=b;m=-2.;}}
+ return vec2f(d,m);}
+fn wsh(p:vec3f)->f32{var r=1.;var t=.12;
+ for(var i=0;i<${q>1?24:14};i++){let q=wl(p+u.sun.xyz*t);let b=sb(q-BC,BH);
+  if(b>.6){t+=b;}else{let d=wk(q).x;r=min(r,6.*d/t);t+=clamp(d,.08,1.5);}
+  if(r<.01||t>45.){break;}}
+ return clamp(r,0.,1.);}
+fn dtl(x:vec2f,rk:f32)->f32{let c=nz(x*.83).r;
+ return rk*(nz(x*.07).b*1.2+nz(x*.23+.4).b*.35+c*.08)+(1.-rk)*(sin(dot(x,vec2f(.39,-.92))*17.+nz(x*.035).g*14.)*.03+c*.03);}
+struct FO{@location(0)c:vec4f,@builtin(frag_depth)d:f32}
+fn sky(d:vec3f)->vec3f{let s=max(dot(d,u.sun.xyz),0.);var c=mix(vec3f(.42,.58,.74),vec3f(.08,.24,.58),pow(max(d.y,0.),.5));
+ if(d.y>0.){let p=d.xz/(d.y+.1);let cl=ss(.5,.78,nz(p*.04+u.cam.w*.001).r*.65+nz(p*.11).g*.35)*ss(0.,.2,d.y);c=mix(c,vec3f(.86,.86,.86)*(.85+.25*s),cl*.8);}
+ return c+vec3f(1.,.9,.72)*(pow(s,8.)*.2+pow(s,400.)*4.+pow(s,4000.)*80.);}
+fn above(ro:vec3f,rd:vec3f)->FO{
+ if(rd.y>=0.){var c=sky(rd);let az=atan2(rd.x,-rd.z);
+  let hh=(.05+.018*sin(az*9.)+.01*sin(az*23.))*ss(1.8,.5,abs(az))+.075*exp(-pow((az+.3)/.06,2.))+.03*exp(-pow((az-.55)/.12,2.));
+  if(rd.y<hh){c=mix(vec3f(.09,.17,.11),vec3f(.36,.48,.6),.25+.45*ss(0.,hh,rd.y)+.3*ss(.6,1.8,abs(az)));}
+  return FO(vec4f(c,1.),.99999);}
+ let t=-ro.y/rd.y;let p=ro+rd*t;
+ let a=(textureSampleLevel(cT,sm,p.xz/13.,0.).ba-.5)/.7;let b=(textureSampleLevel(cT,sm,p.zx/4.7+u.cam.w*.013,0.).ba-.5)/.7;
+ let nf=.3*exp(-t*.02);let n=normalize(vec3f(-(a.x*.5+b.x)*nf,1.,-(a.y*.5+b.y)*nf));
+ let F=.02+.98*pow(1.-max(dot(-rd,n),0.),5.);let r=reflect(rd,n);
+ let dp=-hm(p.xz).r;let body=mix(vec3f(.03,.3,.34),vec3f(.01,.08,.18),ss(3.,22.,dp))*(.55+.45*max(dot(n,u.sun.xyz),0.));
+ let c=mix(body,sky(r),F)+vec3f(1.,.95,.85)*pow(max(dot(r,u.sun.xyz),0.),600.)*30.;
+ let z=max(t*dot(rd,u.cf.xyz),u.cu.w);
+ return FO(vec4f(c,1.),u.cf.w*(z-u.cu.w)/(z*(u.cf.w-u.cu.w)));}
+@fragment fn fs(v:V)->FO{
+ let nd=vec2f(v.uv.x*2.-1.,1.-v.uv.y*2.);
+ let rd=normalize(u.cf.xyz+nd.x*u.cr.xyz+nd.y*u.cu.xyz);let ro=u.cam.xyz;let L=u.sun.xyz;
+ if(ro.y>0.){return above(ro,rd);}
+ var ts=1e4;if(rd.y>1e-4){ts=-ro.y/rd.y;}
+ let tm=min(${FAR}.,ts);
+ var t=.05;var m=-1.;var p=ro;var r=vec2f(0.);var i=0;
+ for(;i<${ST};i++){p=ro+rd*t;r=mp(p);if(r.x<.0012*t+.003){m=r.y;break;}t+=r.x;if(t>tm){break;}}
+ if(i==${ST}&&r.x<.8&&r.y>-1.){m=r.y;}
+ var col=vec3f(0.);
+ if(m<0.){
+  if(ts<${FAR}.){
+   t=ts;p=ro+rd*t;
+   let a=(textureSampleLevel(cT,sm,p.xz/13.,0.).ba-.5)/.7;let b=(textureSampleLevel(cT,sm,p.zx/4.7+u.cam.w*.013,0.).ba-.5)/.7;
+   let nf=.34*exp(-t*.035);let n=normalize(vec3f((a.x*.5+b.x)*nf,-1.,(a.y*.5+b.y)*nf));
+   let rr=refract(rd,n,1.333);
+   let ci=max(dot(-rd,n),0.);let kk=1.-1.777*(1.-ci*ci);
+   col=vec3f(.01,.07,.15);
+   if(kk>0.){let sd=max(dot(rr,L),0.);
+    col=mix(col,mix(vec3f(.85,.95,1.),vec3f(.35,.6,1.),clamp(rr.y,0.,1.))*1.8+vec3f(1.,.97,.88)*(pow(sd,60.)*1.6+pow(sd,900.)*60.),ss(0.,.45,kk)*ss(0.,.3,rr.y)*ss(60.,22.,t));}
+  }else{t=${FAR}.;}
+ }else if(m<.5){
+  let e=vec2f(.45,0.);let hc=hm(p.xz);
+  let sn=normalize(vec3f(hm(p.xz-e.xy).r-hm(p.xz+e.xy).r,2.*e.x,hm(p.xz-e.yx).r-hm(p.xz+e.yx).r));
+  let tq=p.xz;let fd=exp(-t*.04);let n1=nz(tq*.045);let n3=nz(tq*.83);
+  let rk=clamp(hc.g*1.6+(1.-sn.y)*2.4-.25+(n1.r-.5)*.7,0.,1.);
+  let de=.06+t*.012;let rq=select(tq,p.xz,sn.y>.93);let d0=dtl(rq,rk);
+  let n=normalize(sn+vec3f(d0-dtl(rq+vec2f(de,0.),rk),0.,d0-dtl(rq+vec2f(0.,de),rk))/de*mix(fd*fd*fd,fd,rk)*.7*ss(.75,.95,sn.y+rk*.2));
+  let cav=nz(tq*.07).b*.55+nz(tq*.23+.4).b*.45;
+  var sand=vec3f(.66,.62,.53)*(.75+.4*n1.b)*(.85+.3*hc.b)*(.92+.1*sin(dot(p.xz,vec2f(.39,-.92))*17.+nz(p.xz*.035).g*14.)*fd*fd*fd*ss(.85,.97,sn.y));
+  sand=mix(sand,vec3f(.42,.4,.35),ss(.64,.7,n3.a)*.35*fd);
+  sand=mix(sand,vec3f(.9,.88,.82),ss(.72,.76,n3.g)*.6*fd);
+  var rock=mix(vec3f(.19,.17,.14),vec3f(.36,.19,.27),ss(.5,.72,n1.g)*.6)*(.55+.45*ss(.3,1.,cav))*(.75+.35*n3.r);
+  rock=mix(rock,vec3f(.2,.22,.1),ss(.5,.8,n1.a*.5+cav*.3+sn.y*.3)*.5);
+  let cc=nz(tq*.43+.17);let cov=ss(.35,.6,cc.b)*hc.a*.8;
+  rock=mix(rock,mix(mix(vec3f(.36,.25,.13),vec3f(.24,.3,.14),ss(.4,.6,cc.r)),vec3f(.34,.2,.3),ss(.6,.8,cc.g)*.6)*(.9+.15*n3.g),cov);
+  let al=mix(sand,rock,rk);
+  let hv=(hm(p.xz+vec2f(1.6,0.)).r+hm(p.xz-vec2f(1.6,0.)).r+hm(p.xz+vec2f(0.,1.6)).r+hm(p.xz-vec2f(0.,1.6)).r)*.25-hc.r;
+  let ao=clamp(1.-hv*.55,.3,1.15);
+  var sh=1.;let wq=p.xz-vec2f(0.,35.);if(dot(wq,wq)<2500.){sh=wsh(p+n*.06);}
+  col=al*(sunAt(p.y)*max(dot(n,L),0.)*mix(1.,caus(p),exp(-t*.028)*(1.-.55*rk))*sh+amb(p.y)*(.5+.5*n.y)*ao);
+ }else{
+  let q=wl(p);let k=vec2f(1.,-1.)*.02;
+  let n=normalize(k.xyy*mp(p+k.xyy).x+k.yyx*mp(p+k.yyx).x+k.yxy*mp(p+k.yxy).x+k.xxx*mp(p+k.xxx).x);
+  let g1=nz(q.xy*vec2f(.13,.9)).r;let g2=nz(q.xz*vec2f(.13,.9)).r;
+  var c=vec3f(.3,.24,.17);
+  if(m<1.5){let s=q.y/.4;let tn=nz(vec2f(q.x*.012+floor(s)*.173,floor(s)*.37)).r;
+   c=vec3f(.34,.26,.18)*(.4+.95*tn)*(.65+.6*g1)*(.3+.7*ss(0.,.09,min(fract(s),1.-fract(s))));}
+  else if(m<2.5){let s=q.z/.28;let tn=nz(vec2f(q.x*.012+floor(s)*.173,floor(s)*.37)).g;
+   c=vec3f(.36,.3,.22)*(.4+.95*tn)*(.65+.6*g2)*(.3+.7*ss(0.,.1,min(fract(s),1.-fract(s))));}
+  else if(m<3.5){c=vec3f(.2,.15,.1)*(.35+1.1*nz(vec2f(q.y*.06+q.x*.05,q.x*.9+q.z*1.1+q.y*.2)).r);}
+  else{c=vec3f(.2,.15,.1)*(.6+.6*g1);}
+  let gr=ss(.4,.62,nz(q.xy*.035+q.z*.02).g*.55+nz(q.zx*.05).b*.3+n.y*.22+.07);
+  c=mix(c,mix(vec3f(.12,.2,.09),vec3f(.42,.2,.26),nz(q.xz*.13+q.y*.1).a),gr*.8);
+  c=mix(c,vec3f(.6,.6,.54),ss(.66,.8,nz(q.xy*.31+q.zz*.23).a)*.55);
+  c=mix(c,vec3f(.62,.57,.45),ss(.5,.95,n.y)*select(.8,.25,m>2.5&&m<3.5)*(.45+.55*g2));
+  let ao=(.3+.7*clamp(mp(p+n*.35).x/.35,0.,1.))*(.4+.6*clamp(mp(p+n*1.4).x/1.4,0.,1.));
+  col=c*(sunAt(p.y)*max(dot(n,L),0.)*caus(p)*wsh(p+n*.08)+amb(p.y)*(.5+.5*n.y)*ao);
+ }
+ let z=max(t*dot(rd,u.cf.xyz),u.cu.w);
+ return FO(vec4f(col,1.),u.cf.w*(z-u.cu.w)/(z*(u.cf.w-u.cu.w)));}
+`;
+// ---- species + corals: WGSL assembled from the procedural spec files
+const NSP=SPECS.length,NT=CORALS.length;
+const dAnim=s=>`fn anim_${s.id}(l:vec3f,tag:f32,ph:f32)->vec3f{let uu=.5-l.z;let am=uu*uu+.04;return vec3f(l.x+sin(ph-uu*${(s.wag||[.1,4])[1]})*${(s.wag||[.1,4])[0]}*am,l.y,l.z);}`;
+const SPW=SPECS.map(s=>s.wgsl+'\n'+(s.anim||dAnim(s))).join('\n'),CRW=CORALS.map(c=>c.wgsl+'\n'+(c.sway||`fn sway_${c.id}(l:vec3f,t:f32,sd:f32)->vec3f{return l;}`)).join('\n');
+const sw=(n,f)=>`switch ${n} {${f} default:{}}`;
+// coral colonies: placed on the CPU from the heightmap, culled on the GPU into per-type indirect draws
+const CST=`struct CI{a:vec4f,b:vec4f}
+`;
+const FST=`struct F{p:vec4f,v:vec4f}
+`;
+const VO=`struct VO{@builtin(position)p:vec4f,@location(0)w:vec3f,@location(1)n:vec3f,@location(2)l:vec4f,@location(3)ln:vec3f,@location(4)k:vec2f}
+`;
+const CORAL=()=>C+CST+VO+CRW+`
+@group(1)@binding(0)var<storage,read>ci:array<CI>;
+@group(1)@binding(1)var<storage,read>vis:array<u32>;
+@vertex fn vs(@location(0)a:vec4f,@location(1)b:vec4f,@builtin(instance_index)ii:u32)->VO{
+ let c=ci[vis[ii]];let t=u32(c.b.z);let sd=c.b.y;var lp=a.xyz;let T=u.cam.w;
+ ${sw('t',CORALS.map((c,i)=>`case ${i}u:{lp=sway_${c.id}(lp,T,sd);}`).join(''))}
+ let cs=cos(c.b.x);let sn=sin(c.b.x);
+ var o:VO;o.w=c.a.xyz+vec3f(lp.x*cs-lp.z*sn,lp.y,lp.x*sn+lp.z*cs)*c.a.w;o.n=vec3f(b.x*cs-b.z*sn,b.y,b.x*sn+b.z*cs);
+ o.l=a;o.ln=b.xyz;o.k=vec2f(f32(t),sd);o.p=u.vp*vec4f(o.w,1.);return o;}
+${CORALS.map((c,i)=>`@fragment fn f${i}(v:VO)->@location(0)vec4f{let al=alb_${c.id}(v.l.xyz,normalize(v.ln),v.l.w,v.k.y);if(al.a<.5){discard;}return lit(v,al);}`).join('\n')}
+fn lit(v:VO,al:vec4f)->vec4f{
+ let V=normalize(u.cam.xyz-v.w);var n=normalize(v.n);if(dot(n,V)<0.){n=-n;}
+ let nl=dot(n,u.sun.xyz);let sl=sunAt(v.w.y)*caus(v.w);let ao=.6+.4*ss(0.,.35,v.l.y);
+ return vec4f(al.rgb*(sl*(max(nl,0.)*.8+.22+max(-nl,0.)*.25)+amb(v.w.y)*(.75+.35*n.y))*ao,1.);}
+`;
+// boids: every school has its own range, behaviour (hover over its coral / roam the reef / barracuda tornado / scripted) and height band
+const BOID=(NF,OF,PR,BHV)=>C+WR+FST+`
+@group(1)@binding(0)var<storage,read>fa:array<F>;
+@group(1)@binding(1)var<storage,read_write>fo:array<F>;
+@compute @workgroup_size(64) fn cs(@builtin(global_invocation_id)g:vec3u){
+ let i=g.x;if(i>=${NF}u){return;}
+ let me=fa[i];let s=u32(me.v.w);
+ var OF=array<u32,${OF.length}>(${OF.map(x=>x+'u')});var PR=array<vec4f,${PR.length}>(${PR.map(x=>`vec4f(${x})`)});var BB=array<vec4f,${BHV.length}>(${BHV.map(x=>`vec4f(${x})`)});
+ let bh=BB[s];if(bh.x>2.5){fo[i]=me;return;}
+ let pr=PR[s];let R=pr.x*5.;let P=me.p.xyz;let Vv=me.v.xyz;
+ var sep=vec3f(0.);var ali=vec3f(0.);var coh=vec3f(0.);var n=0.;
+ for(var j=OF[s];j<OF[s+1u];j++){let o=fa[j];let d=o.p.xyz-P;let l2=dot(d,d);
+  if(l2<R*R&&l2>1e-9){let l=sqrt(l2);if(l<pr.x){sep-=d/l*(pr.x-l)/pr.x;}ali+=o.v.xyz;coh+=d;n+=1.;}}
+ var acc=sep*16.;
+ if(n>0.){acc+=(ali/n-Vv)*2.2+coh/n*pr.w*.8;}
+ let tg=u.tg[s];var to=tg.xyz-P;if(bh.x>1.5){to.y*=.35;}let dl=max(length(to),.01);
+ acc+=to/dl*ss(tg.w*.5,tg.w*2.2,dl)*4.5*(1.+pr.z*.3)+cross(UP,to)/dl*bh.w;
+ let h=hm(P.xz).r;acc.y+=max(h+bh.y-P.y,0.)*12.-max(P.y-h-bh.z,0.)*3.-max(P.y+1.2,0.)*10.;
+ let q=wl(P);if(sb(q-BC,BH)<1.5){let d=wk(q).x;if(d<1.4){let e=vec2f(.15,0.);
+  acc+=normalize(vec3f(wk(wl(P+e.xyy)).x-d,wk(wl(P+e.yxy)).x-d,wk(wl(P+e.yyx)).x-d)+1e-5)*(1.4-d)*10.;}}
+ let dc=P-u.cam.xyz;let cl=max(length(dc),.01);let fl=max(1.1+pr.z*1.6-cl,0.);
+ acc+=dc/cl*fl*7.;if(bh.x<.5){acc+=(tg.xyz-vec3f(0.,tg.w,0.)-P)*fl*2.;}
+ let fr=u32(u.ms.x)/20u;
+ acc+=(vec3f(hash(i*3u+fr*977u),hash(i*3u+1u+fr*977u),hash(i*3u+2u+fr*977u))-.5)*pr.z*1.2;
+ let dt=u.cr.w;
+ var v=Vv+acc*dt;v.y*=1.-dt*.9;let sp=max(length(v),1e-4);v=v/sp*clamp(sp,pr.y,pr.z+fl*.5);
+ var ph=me.p.w+dt*(5.+11.*sp/pr.z);ph-=6.28318*floor(ph/6.28318);
+ fo[i]=F(vec4f(P+v*dt,ph),vec4f(v,me.v.w));}
+`;
+const FISH=(SPC)=>C+FST+VO+SPW+`
+@group(1)@binding(0)var<storage,read>fa:array<F>;
+@vertex fn vs(@location(0)a:vec4f,@location(1)b:vec4f,@builtin(instance_index)ii:u32)->VO{
+ let f=fa[ii];let hs=hash(ii*2654435761u+7u);
+ var SPC=array<u32,${SPC.length}>(${SPC.map(x=>x+'u')});var LN=array<f32,${NSP}>(${SPECS.map(s=>s.len.toFixed(3))});
+ let sp=SPC[u32(f.v.w)];let size=LN[sp]*(.85+.3*hs);
+ let hv=length(f.v.xz)+1e-5;let fw=normalize(vec3f(f.v.x,clamp(f.v.y,-.7*hv,.7*hv),f.v.z+1e-5));let rt=normalize(cross(UP,fw));let up=cross(fw,rt);
+ var lp=a.xyz;let ph=f.p.w;
+ ${sw('sp',SPECS.map((s,i)=>`case ${i}u:{lp=anim_${s.id}(lp,a.w,ph);}`).join(''))}
+ var o:VO;o.w=f.p.xyz+(rt*lp.x+up*lp.y+fw*lp.z)*size;o.n=rt*b.x+up*b.y+fw*b.z;o.l=a;o.ln=b.xyz;o.k=vec2f(f32(sp),hs);o.p=u.vp*vec4f(o.w,1.);return o;}
+${SPECS.map((s,i)=>`@fragment fn f${i}(v:VO)->@location(0)vec4f{return lit(v,alb_${s.id}(v.l.xyz,normalize(v.ln),v.l.w,fract(v.k.y*7.31+.13)));}`).join('\n')}
+fn lit(v:VO,al:vec4f)->vec4f{
+ let V=normalize(u.cam.xyz-v.w);var n=normalize(v.n);if(dot(n,V)<0.){n=-n;}
+ let L=u.sun.xyz;let sl=sunAt(v.w.y)*caus(v.w);let nl=dot(n,L);
+ var col=al.rgb*(sl*(max(nl,0.)*.8+.2)+amb(v.w.y)*(.6+.4*n.y));
+ let rf=reflect(-V,n);let sil=clamp(al.a,0.,1.);
+ col+=sil*(mix(amb(v.w.y)*.25,sl*.45,ss(-.3,.9,rf.y))*.8+sl*pow(max(dot(rf,L),0.),40.)*2.)+sl*pow(max(dot(rf,L),0.),14.)*.04;
+ return vec4f(col,1.);}
+`;
+// humpback whales (Kenting was a humpback wintering ground)
+const CRE=C+`
+struct I{p:vec4f,f:vec4f,up:vec4f}
+@group(1)@binding(0)var<storage,read>ci:array<I>;
+struct FO{@builtin(position)p:vec4f,@location(0)w:vec3f,@location(1)n:vec3f,@location(2)l:vec4f}
+@vertex fn vs(@location(0)a:vec4f,@location(1)b:vec4f,@builtin(instance_index)ii:u32)->FO{
+ let c=ci[ii];let ph=c.f.w;var lp=a.xyz;var ln=b.xyz;
+ let w=clamp((2.5-lp.z)/9.5,0.,1.);let A=1.5*w*w;let th=ph-w*2.4;
+ lp.y+=sin(th)*A;let sl=(cos(th)*2.4*A-sin(th)*3.*w)/9.5;
+ ln=normalize(vec3f(ln.x,ln.y,ln.z-sl*ln.y));
+ if(a.w>1.5){lp.y+=sin(ph*.6+.8)*(abs(lp.x)-1.3)*.22;}
+ let fw=c.f.xyz;let rt=normalize(cross(c.up.xyz,fw));let up=cross(fw,rt);
+ var o:FO;o.w=c.p.xyz+(rt*lp.x+up*lp.y+fw*lp.z)*c.p.w;o.n=rt*ln.x+up*ln.y+fw*ln.z;o.l=a;o.p=u.vp*vec4f(o.w,1.);return o;}
+@fragment fn fs(v:FO)->@location(0)vec4f{
+ let V=normalize(u.cam.xyz-v.w);var n=normalize(v.n);if(dot(n,V)<0.){n=-n;}
+ let L=u.sun.xyz;let l=v.l.xyz;let tag=v.l.w;let sk=nz(l.xz*.31+l.y*.2);
+ var al=mix(vec3f(.5,.52,.5),vec3f(.05,.065,.085),ss(-.9,.15,l.y));
+ if(tag<.5){al*=mix(1.,.55+.45*ss(-.3,.3,sin(atan2(l.x,-l.y)*26.)),ss(-.2,-.9,l.y)*ss(-1.5,1.,l.z));}
+ else if(tag<1.5){al=mix(vec3f(.05,.065,.085),vec3f(.55,.57,.56),ss(.5,.68,sk.r)*ss(.25,1.,abs(l.x)/2.4));}
+ else{al=mix(al,vec3f(.5,.52,.52),.55);}
+ al*=.75+.5*sk.a;
+ let sl=sunAt(v.w.y)*caus(v.w);
+ return vec4f(al*(sl*max(dot(n,L),0.)+amb(v.w.y)*(.5+.5*n.y))+sl*pow(max(dot(reflect(-V,n),L),0.),12.)*.03,1.);}
+`;
+// composite: importance-sampled volumetric in-scatter with light shafts, fog, tonemap; plus marine snow
+const DPT=MS>1?'texture_depth_multisampled_2d':'texture_depth_2d';
+const VOL=C+FSV+`
+@group(1)@binding(0)var dp:${DPT};
+@fragment fn fs(v:V)->@location(0)vec4f{
+ if(u.cam.y>0.){return vec4f(0.,0.,0.,1e4);}
+ let px=min(vec2i(v.p.xy)*2+1,vec2i(u.res.xy)-1);let nd=vec2f(v.uv.x*2.-1.,1.-v.uv.y*2.);
+ let ru=u.cf.xyz+nd.x*u.cr.xyz+nd.y*u.cu.xyz;let rd=normalize(ru);let ro=u.cam.xyz;let L=u.sun.xyz;
+ let D=min(vz(textureLoad(dp,px,0))*length(ru),${FAR}.);
+ let ct=dot(rd,L);let ph=.3+.42*.64/pow(1.36-1.2*ct,1.5);
+ let sg=SG.y;let E=1.-exp(-sg*D);
+ let dj=fract(52.9829189*fract(dot(v.p.xy,vec2f(.06711056,.00583715)))+u.ms.x*.618034);
+ var acc=vec3f(0.);
+ for(var i=0;i<${GR};i++){let t=-log(1.-(f32(i)+dj)/${GR}.*E)/sg;let p=ro+rd*t;
+  let sf=srf(p);let sh=mix(textureSampleLevel(cT,sm,sf/13.,0.).g,textureSampleLevel(cT,sm,sf.yx/37.,0.).g,ss(5.,28.,t))*4.;
+  let s2=mix(.1+.9*sh*sqrt(sh),1.,ss(8.,30.,-p.y)*.7);
+  acc+=(sunAt(p.y)*s2*ph+amb(p.y)*.38)*exp(-(SG-sg)*t);}
+ return vec4f(acc*(E/sg/${GR}.)*vec3f(.0011,.0068,.0158),D);}
+`;
+const CMP=C+FSV+`
+@group(1)@binding(0)var sc:texture_2d<f32>;
+@group(1)@binding(1)var dp:${DPT};
+@group(1)@binding(2)var vt:texture_2d<f32>;
+@fragment fn fs(v:V)->@location(0)vec4f{
+ let px=vec2i(v.p.xy);let nd=vec2f(v.uv.x*2.-1.,1.-v.uv.y*2.);
+ let ru=u.cf.xyz+nd.x*u.cr.xyz+nd.y*u.cu.xyz;
+ let dist=vz(textureLoad(dp,px,0))*length(ru);let dc=min(dist,${FAR}.);
+ let up=u.cam.y>0.;var col=textureLoad(sc,px,0).rgb*select(exp(-SG*dist),vec3f(1.),up);
+ let hp=vec2i(v.p.xy*.5);let vd=vec2i(textureDimensions(vt))-1;
+ var ins=vec3f(0.);var ws=0.;
+ for(var j=-1;j<2;j++){for(var i=-1;i<2;i++){let s=textureLoad(vt,clamp(hp+vec2i(i,j),vec2i(0),vd),0);let w=exp(-abs(s.a-dc)/(.12*dc+.25))+1e-4;ins+=s.rgb*w;ws+=w;}}
+ col+=select(ins/ws,vec3f(0.),up);if(up){col=mix(col,vec3f(.42,.56,.7),1.-exp(-dc*.003))*.8;}
+ col*=1.25;
+ col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);
+ col=pow(clamp(col,vec3f(0.),vec3f(1.)),vec3f(.4545));
+ col*=1.-.12*dot(nd,nd);
+ let dj=fract(52.9829189*fract(dot(v.p.xy,vec2f(.06711056,.00583715))));
+ return vec4f(col+(dj-.5)/255.,1.);}
+struct PO{@builtin(position)p:vec4f,@location(0)q:vec2f,@location(1)c:vec3f}
+@vertex fn vp(@builtin(vertex_index)vi:u32,@builtin(instance_index)ii:u32)->PO{
+ let h=vec3f(hash(ii*3u+1u),hash(ii*3u+2u),hash(ii*3u+3u));let T=u.cam.w;
+ let ba=h*14.+vec3f(.06,-.015,.025)*T*(.5+h.zxy)+sin(vec3f(T*.4,T*.33,T*.27)+h*20.)*.12;
+ var r=ba-u.cam.xyz;r-=14.*floor(r/14.+.5);
+ let w=u.cam.xyz+r;let di=length(r);let c0=u.vp*vec4f(w,1.);
+ var ok=c0.w>.15&&u.cam.y<0.;
+ if(ok){let uv=c0.xy/c0.w*vec2f(.5,-.5)+.5;let px=clamp(vec2i(uv*u.res.xy),vec2i(0),vec2i(u.res.xy)-1);ok=vz(textureLoad(dp,px,0))>c0.w;}
+ let sz=max(.003+.01*h.y*h.y,c0.w*1.7*length(u.cu.xyz)/u.res.y);
+ let c=vec2f(f32(vi&1u),f32(vi>>1u))*2.-1.;
+ var o:PO;o.p=u.vp*vec4f(w+(normalize(u.cr.xyz)*c.x+normalize(u.cu.xyz)*c.y)*sz,1.);
+ if(!ok){o.p=vec4f(2.,2.,2.,1.);}
+ o.c=(sunAt(w.y)*shaft(w)*.2+amb(w.y)*.12)*exp(-SG*di)*ss(7.,4.5,di)*ss(.15,.7,di)*(.3+h.z)*.8;o.q=c;return o;}
+@fragment fn fp(v:PO)->@location(0)vec4f{let a=max(1.-dot(v.q,v.q),0.);return vec4f(v.c*a*a,0.);}
+`;
+
+// ================= GPU resources =================
+const ctx=cv.getContext('webgpu'),PF=navigator.gpu.getPreferredCanvasFormat();
+ctx.configure({device:dev,format:PF,alphaMode:'opaque'});
+const TU=GPUTextureUsage,BU=GPUBufferUsage,SV=GPUShaderStage,RA=TU.RENDER_ATTACHMENT,TB=TU.TEXTURE_BINDING;
+const tex=(w,h,format,usage,sampleCount=1)=>dev.createTexture({size:[w,h],format,usage,sampleCount});
+const buf=(size,usage)=>dev.createBuffer({size,usage});
+const mod=(code,label)=>{const m=dev.createShaderModule({code,label});m.getCompilationInfo().then(i=>i.messages.forEach(x=>x.type=='error'&&console.error('WGSL '+label+' '+x.lineNum+':'+x.linePos+' '+x.message+' >> '+(code.split('\n')[x.lineNum-1]||'').slice(Math.max(0,x.linePos-40),x.linePos+60))));return m};
+const bgl=e=>dev.createBindGroupLayout({entries:e.map(([visibility,t],binding)=>Object.assign({binding,visibility},
+ t=='u'?{buffer:{}}:t=='ro'?{buffer:{type:'read-only-storage'}}:t=='rw'?{buffer:{type:'storage'}}:t=='s'?{sampler:{}}:t=='d'?{texture:{sampleType:'depth',multisampled:MS>1}}:{texture:{}}))});
+const bg=(layout,r)=>dev.createBindGroup({layout,entries:r.map((x,binding)=>({binding,resource:x instanceof GPUBuffer?{buffer:x}:x}))});
+const ALL=SV.VERTEX|SV.FRAGMENT|SV.COMPUTE,VF=SV.VERTEX|SV.FRAGMENT;
+const hT=tex(1024,1024,'rgba16float',RA|TB),hC=tex(256,256,'rgba32float',RA|TU.COPY_SRC),nT=tex(256,256,'rgba8unorm',RA|TB),cT=tex(512,512,'rgba8unorm',RA|TB);
+const smp=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'});
+const UB=buf(1568,BU.UNIFORM|BU.COPY_DST),ud=new Float32Array(392);
+const L0=bgl([[ALL,'u'],[ALL,'s'],[ALL,'t'],[ALL,'t'],[ALL,'t']]);
+const G0=bg(L0,[UB,smp,hT.createView(),cT.createView(),nT.createView()]);
+// --- generated textures
+const gm=mod(GEN,'gen');
+const gp=(fs,format)=>dev.createRenderPipeline({layout:'auto',vertex:{module:gm,entryPoint:'vs'},fragment:{module:gm,entryPoint:fs,targets:[{format}]}});
+const full=(enc,view,pipe,g)=>{const p=enc.beginRenderPass({colorAttachments:[{view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});p.setPipeline(pipe);g&&p.setBindGroup(0,g);p.draw(3);p.end()};
+const cPipe=gp('fc','rgba8unorm'),cBG=bg(cPipe.getBindGroupLayout(0),[UB]),cV=cT.createView();
+let hd;
+{const e=dev.createCommandEncoder();
+ full(e,hT.createView(),gp('fh','rgba16float'));full(e,hC.createView(),gp('fh','rgba32float'));full(e,nT.createView(),gp('fz','rgba8unorm'));full(e,cV,cPipe,cBG);
+ const rb=buf(256*256*16,BU.COPY_DST|BU.MAP_READ);
+ e.copyTextureToBuffer({texture:hC},{buffer:rb,bytesPerRow:4096},[256,256]);
+ dev.queue.submit([e.finish()]);await rb.mapAsync(GPUMapMode.READ);hd=new Float32Array(rb.getMappedRange().slice(0));rb.unmap();}
+const hAt=(x,z,ch=0)=>{const u=(x/256+.5)*256-.5,v=(z/256+.5)*256-.5,i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,H=(a,b)=>hd[(((b%256+256)%256)*256+((a%256+256)%256))*4+ch];
+ return(H(i,j)*(1-f)+H(i+1,j)*f)*(1-g)+(H(i,j+1)*(1-f)+H(i+1,j+1)*f)*g};
+// --- pipelines
+const pl=(...l)=>dev.createPipelineLayout({bindGroupLayouts:l});
+const DS={format:'depth32float',depthWriteEnabled:true,depthCompare:'less'};
+const rp=(m,vs,fs,l1,o={})=>dev.createRenderPipeline({layout:l1?pl(L0,l1):pl(L0),vertex:{module:m,entryPoint:vs,buffers:o.vb?[{arrayStride:32,attributes:[{shaderLocation:0,offset:0,format:'float32x4'},{shaderLocation:1,offset:16,format:'float32x4'}]}]:[]},
+ fragment:{module:m,entryPoint:fs,targets:[o.tg||{format:'rgba16float'}]},primitive:{topology:o.strip?'triangle-strip':'triangle-list',cullMode:'none'},depthStencil:o.nd?undefined:DS,multisample:{count:o.nd?1:MS}});
+const cpl=(code,label,l1)=>dev.createComputePipeline({layout:pl(L0,l1),compute:{module:mod(code,label),entryPoint:'cs'}});
+const L1r=bgl([[SV.VERTEX,'ro']]),L2r=bgl([[SV.VERTEX,'ro'],[SV.VERTEX,'ro']]);
+const pScene=rp(mod(SCN,'scene'),'vs','fs');
+const LC=bgl([[SV.FRAGMENT,'t'],[VF,'d'],[SV.FRAGMENT,'t']]),mC=mod(CMP,'composite'),LV=bgl([[SV.FRAGMENT,'d']]);
+const pVol=rp(mod(VOL,'vol'),'vs','fs',LV,{nd:1,tg:{format:'rgba16float'}});
+const pCmp=rp(mC,'vs','fs',LC,{nd:1,tg:{format:PF}});
+const pPar=rp(mC,'vp','fp',LC,{nd:1,strip:1,tg:{format:PF,blend:{color:{srcFactor:'one',dstFactor:'one'},alpha:{srcFactor:'one',dstFactor:'one'}}}});
+// --- parametric meshes (spec files build them with g + helpers H, identical to the lab)
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const cl01=x=>Math.max(0,Math.min(1,x)),sn=x=>Math.sin(PI*cl01(x)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=cl01((x-a)/(b-a));return t*t*(3-2*t)};
+const mkR=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const mesh=build=>{const v=[],ix=[],rnd=mkR(987654321);
+ const g=(nu,nv,f,tag)=>{const b=v.length/8,e=1e-3;
+  for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const a=i/nu,c=j/nv,p=f(a,c);let n=crs(sub(f(a+e,c),f(a-e,c)),sub(f(a,c+e),f(a,c-e)));
+   if(!(Math.hypot(...n)>1e-12))n=[0,1,0];n=nrm(n);v.push(p[0],p[1],p[2],tag,n[0],n[1],n[2],c)}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const k=b+i*(nv+1)+j;ix.push(k,k+1,k+nv+1,k+1,k+nv+2,k+nv+1)}};
+ const H={PI,TAU,cl01,sn,mix,ss:sst,sub,crs,nrm,rnd,
+  loft:(nu,nv,u0,u1,prof,tag=0)=>g(nu,nv,(a,c)=>{const u=u0+(u1-u0)*a,[t,b,w,y0=0]=prof(u),s=Math.sin(c*TAU),k=Math.cos(c*TAU);return[k*w,y0+(s>0?s*t:-s*b),.5-u]},tag),
+  tube:(nu,nv,path,r,tag=0)=>g(nu,nv,(a,c)=>{const p=path(a),q=path(Math.min(a+.01,1)),o=path(Math.max(a-.01,0)),t=nrm(sub(q,o)),ref=Math.abs(t[1])<.9?[0,1,0]:[1,0,0],n=nrm(crs(t,ref)),bn=crs(t,n),rr=r(a),A=c*TAU;return[p[0]+(n[0]*Math.cos(A)+bn[0]*Math.sin(A))*rr,p[1]+(n[1]*Math.cos(A)+bn[1]*Math.sin(A))*rr,p[2]+(n[2]*Math.cos(A)+bn[2]*Math.sin(A))*rr]},tag)};
+ build(g,H,rnd);
+ const vb=buf(v.length*4,BU.VERTEX|BU.COPY_DST),ib=buf(ix.length*4,BU.INDEX|BU.COPY_DST);
+ dev.queue.writeBuffer(vb,0,new Float32Array(v));dev.queue.writeBuffer(ib,0,new Uint32Array(ix));return{vb,ib,n:ix.length}};
+const SM=SPECS.map(s=>mesh(s.build)),CM=CORALS.map(c=>mesh(c.build));
+const ci=id=>CORALS.findIndex(c=>c.id==id),si=id=>SPECS.findIndex(s=>s.id==id);
+// --- coral placement: habitat rules per colony type (fraction of CN, clusters, depth band, needs reef / slope)
+const rnd=mkR(20251115);
+const RULE={acropora:[.39,CN/60,4,-22,-4,.25,0,.8,1.6],table:[.07,0,0,-18,-5,.3,0,.8,1.4],porites:[.022,0,0,-21,-4,0,0,.5,1.3],sarcophyton:[.27,CN/80,4.5,-22,-4,.2,0,.7,1.6],dendro:[.12,CN/400,6,-24.5,-8,0,1,.6,1.5],seafan:[.02,0,0,-24.5,-8,0,1,.7,1.2],anemone:[0,q>1?4:3,.55,-16,-5,.2,0,.8,1.4]};
+const inst=[],clus={};
+const slope=(x,z)=>Math.hypot(hAt(x+.8,z)-hAt(x-.8,z),hAt(x,z+.8)-hAt(x,z-.8))/1.6;
+const okAt=(r,x,z)=>{const d=Math.hypot(x,z),h=hAt(x,z);if(Math.hypot(x,z-35)<20||d>97||h<r[3]||h>r[4])return 0;if(r[5]&&hAt(x,z,1)<r[5])return 0;if(r[6]&&slope(x,z)<.3)return 0;return h};
+const spot=(r,k=400)=>{for(let i=0;i<k;i++){const a=rnd()*TAU,d=20+Math.sqrt(rnd())*77,x=Math.cos(a)*d,z=Math.sin(a)*d;if(okAt(r,x,z)!==0)return[x,z]}return null};
+CORALS.forEach((c,t)=>{const r=RULE[c.id]||[.05,0,0,-20,-4,0,0];let n=c.id=='anemone'?Math.round(r[1])*5:Math.round(CN*r[0]),cs=[];
+ if(r[1])for(let i=0;i<Math.round(r[1]);i++){const p=spot(r);p&&cs.push(p)}cs.sort((a,b)=>Math.abs(a[1]+20)+Math.abs(a[0])*.15-Math.abs(b[1]+20)-Math.abs(b[0])*.15);clus[c.id]=cs;
+ for(let k=0,tries=0;k<n&&tries<n*30;tries++){let x,z;
+  if(cs.length){const p=cs[k%cs.length],a=rnd()*TAU,d=Math.sqrt(rnd())*r[2];x=p[0]+Math.cos(a)*d;z=p[1]+Math.sin(a)*d}else{const p=spot(r,8);if(!p)continue;[x,z]=p}
+  const h=okAt(r,x,z);if(h===0)continue;
+  const an=c.id=='anemone',yaw=c.id=='seafan'?.4+(rnd()-.5)*.5:an?.8+rnd()*.4:rnd()*TAU;inst.push([x,h-.04,z,mix(r[7]||.75,r[8]||1.25,rnd()),yaw,an?((k%cs.length)*.37+.11)%1:rnd(),t,0]);k++}});
+const NCI=inst.length,cnt=CORALS.map((c,t)=>inst.filter(i=>i[6]==t).length),MAXPER=Math.ceil(Math.max(64,...cnt)/64)*64;
+const CIB=buf(NCI*32,BU.STORAGE|BU.COPY_DST);dev.queue.writeBuffer(CIB,0,new Float32Array(inst.flat()));
+const VIS=buf(NT*MAXPER*4,BU.STORAGE),IND=buf(NT*20,BU.STORAGE|BU.INDIRECT|BU.COPY_DST),ind0=new Uint32Array(NT*5);CM.forEach((m,t)=>ind0[t*5]=m.n);
+const RAD=CORALS.map(c=>{const s=c.size||[1,.6];return Math.max(s[0]*.6,s[1]||s[0]*.6)});
+const CCULL=C+CST+`
+@group(1)@binding(0)var<storage,read>ci:array<CI>;
+@group(1)@binding(1)var<storage,read_write>ind:array<atomic<u32>,${NT*5}>;
+@group(1)@binding(2)var<storage,read_write>vis:array<u32>;
+@compute @workgroup_size(64) fn cs(@builtin(global_invocation_id)g:vec3u){
+ let i=g.x;if(i>=${NCI}u){return;}
+ let c=ci[i];let t=u32(c.b.z);var R=array<f32,${NT}>(${RAD.map(x=>x.toFixed(2))});
+ let r=R[t]*c.a.w*1.2;let ce=c.a.xyz+vec3f(0.,r*.4,0.);
+ for(var k=0;k<6;k++){if(dot(u.pl[k].xyz,ce)+u.pl[k].w<-r){return;}}
+ let d=distance(ce,u.cam.xyz);
+ if(d>${CD}.||hash(i*13u+5u)<(d-${CD*.4})/${CD*.6}){return;}
+ let k=atomicAdd(&ind[t*5u+1u],1u);vis[t*${MAXPER}u+k]=i;}
+`;
+const LCu=bgl([[SV.COMPUTE,'ro'],[SV.COMPUTE,'rw'],[SV.COMPUTE,'rw']]),pCull=cpl(CCULL,'coralcull',LCu),gCull=bg(LCu,[CIB,IND,VIS]);
+const mCo=mod(CORAL(),'coral'),pCoral=CORALS.map((c,i)=>rp(mCo,'vs','f'+i,L2r,{vb:1}));
+const gCo=CORALS.map((c,t)=>dev.createBindGroup({layout:L2r,entries:[{binding:0,resource:{buffer:CIB}},{binding:1,resource:{buffer:VIS,offset:t*MAXPER*4,size:MAXPER*4}}]}));
+// --- fish schools. [species, count, behaviour 0 hover/1 roam/2 tornado/3 scripted, hMin, hMax, swirl, sep, vMin, vMax, cohesion, radius, home]
+const cAt=(id,k)=>{const L=inst.filter(i=>i[6]==ci(id));return L.length?L[k%L.length]:[30,-10,30]};
+const home=(id,k,y)=>{const p=cAt(id,k);return[p[0],p[1]+y,p[2]]};
+const clu=(id,k,y)=>{const c=clus[id]&&clus[id].length?clus[id][k%clus[id].length]:[40*Math.cos(k),40*Math.sin(k)];return[c[0],hAt(c[0],c[1])+y,c[1]]};
+const S0=[];const sc=(sp,n,b,h0,h1,sw,sep,v0,v1,co,R,hm)=>{if(si(sp)>=0)S0.push({sp:si(sp),n:b==3?n:Math.max(2,Math.round(n*FS)),b,h0,h1,sw,sep,v0,v1,co,R,hm})};
+for(let k=0;k<8;k++)sc('chromis',80,0,.2,1.2,.2,.035,.05,.38,1.2,.9,clu('acropora',k,.75));
+for(let k=0;k<4;k++)sc('dascyllus',9,0,.15,.7,.1,.04,.04,.3,1,.3,home('acropora',k*53+7,.65));
+for(let k=0;k<(q>1?4:3);k++)sc('clarkii',3,0,.06,.4,.1,.06,.03,.25,.8,.22,clu('anemone',k,.18));
+for(let k=0;k<3;k++)sc('anthias',160,0,.6,4,.3,.06,.08,.55,1,3.2,clu('sarcophyton',k+3,2.2));
+for(let k=0;k<2;k++)sc('zanclus',3,1,.6,2.5,0,.25,.15,.7,1,1.2,null);
+for(let k=0;k<3;k++)sc('auriga',2,1,.4,1.8,0,.2,.15,.6,1.2,1,null);
+for(let k=0;k<2;k++)sc('parrot',4,1,.2,.9,0,.5,.15,.55,.8,1.6,null);
+sc('barracuda',260,2,3,12,1.6,.4,.3,.85,1,3.3,[18,hAt(18,-11)+6,-11]);
+sc('trevally',3,1,1.2,4,0,1.4,.6,1.6,.6,2,null);
+for(let k=0;k<3;k++)sc('fusilier',130,1,3,9,0,.3,.6,1.6,1,5,null);
+for(let k=0;k<3;k++)sc('abudefduf',40,0,2.2,4.2,.2,.12,.08,.5,1,2,[[-25,-1.9,-50],[12,-1.9,-47],[44,-1.9,-53]][k]);
+for(let k=0;k<3;k++)sc('tang',35,1,.3,1.2,0,.14,.15,.6,1,2.5,null);
+for(let k=0;k<6;k++)sc('wrasse',1,1,.3,1.5,0,.25,.3,.9,1,1.5,null);
+for(let k=0;k<4;k++)sc('boxfish',1,0,.3,1,0,.25,.03,.2,1,.6,home('acropora',k*31+5,.6));
+for(let k=0;k<3;k++)sc('angelfish',1,0,.4,1.5,0,.4,.05,.3,1,1.2,home('seafan',k,1));
+for(let k=0;k<4;k++)sc('picasso',1,0,.15,.7,0,.3,.05,.35,1,.8,home('porites',k,.4));
+for(let k=0;k<4;k++)sc('trumpet',1,0,.5,2,0,.4,.02,.15,1,.5,home('dendro',k*7,1.2));
+sc('turtle',2,3);sc('lymma',4,3);sc('moray',5,3);sc('surfer',6,3);sc('bananaboat',2,3);sc('anglerboat',4,3);
+S0.sort((a,b)=>a.sp-b.sp);
+const OF=[0];S0.forEach(s=>OF.push(OF[OF.length-1]+s.n));const NF=OF[OF.length-1],NS=S0.length;
+const PRS=S0.map(s=>[s.sep||.1,s.v0||.1,s.v1||1,s.co||1].map(x=>(+x).toFixed(3))),BHS=S0.map(s=>[s.b,s.h0||0,s.h1||1,s.sw||0].map(x=>(+x).toFixed(3)));
+const RT=S0.map((s,k)=>{const a=k*2.4;return[Math.cos(a)*(36+k%3*12),Math.sin(a)*(36+k%3*12)]});
+const tgt=(k,t)=>{const s=S0[k];
+ if(s.b==0)return[s.hm[0]+Math.sin(t*.07+k)*s.R*.3,s.hm[1],s.hm[2]+Math.cos(t*.05+k)*s.R*.3,s.R];
+ if(s.b==2)return[...s.hm,s.R];
+ const sp=(s.v0+s.v1)*.5,a=t*sp*.6/60+k*1.3,x=Math.sin(a)*65,z=-20+Math.sin(a*1.7+k)*12;
+ return[x,hAt(x,z)+(s.h0+s.h1)*.5,z,s.R]};
+const FB=[0,1].map(()=>buf(NF*32,BU.STORAGE|BU.COPY_DST|BU.COPY_SRC)),fr0=mkR(1234567),T0=qn('t',40);
+{const d=new Float32Array(NF*8);S0.forEach((s,k)=>{const c=s.b==3?[0,-10,0,1]:tgt(k,T0);for(let i=OF[k];i<OF[k+1];i++){const a=fr0()*TAU,z=fr0()*2-1,r=c[3]*Math.cbrt(fr0())*1.2,h=Math.sqrt(1-z*z),va=fr0()*TAU;
+ d.set([c[0]+Math.cos(a)*h*r,c[1]+z*r*.4,c[2]+Math.sin(a)*h*r,fr0()*6.28,Math.cos(va)*s.v0*2,0,Math.sin(va)*s.v0*2,k],i*8)}});
+ dev.queue.writeBuffer(FB[0],0,d);dev.queue.writeBuffer(FB[1],0,d);}
+const LB=bgl([[SV.COMPUTE,'ro'],[SV.COMPUTE,'rw']]),pBoid=cpl(BOID(NF,OF,PRS,BHS),'boids',LB),gBoid=[bg(LB,[FB[0],FB[1]]),bg(LB,[FB[1],FB[0]])],gFish=FB.map(b=>bg(L1r,[b]));
+const DR0=i=>S0.some(x=>x.sp==i),DR=SPECS.map((s,i)=>{const ks=S0.map((x,k)=>x.sp==i?k:-1).filter(k=>k>=0);return ks.length?[OF[ks[0]],OF[ks[ks.length-1]+1]-OF[ks[0]]]:null});
+const mFi=mod(FISH(S0.map(s=>s.sp)),'fish'),pFish=SPECS.map((s,i)=>DR0(i)?rp(mFi,'vs','f'+i,L1r,{vb:1}):null);
+// scripted animals: green turtles cruise the reef, bluespotted ribbontail rays rest on sand or glide low,
+// giant morays poke out of crevices on the slope; surfers, a banana boat and fishing boats ride the surface
+const MOR=[];{const rr=mkR(77);for(let k=0;k<400&&MOR.length<5;k++){const x=(rr()-.5)*120,z=-34+rr()*30,e=1,gx=hAt(x+e,z)-hAt(x-e,z),gz=hAt(x,z+e)-hAt(x,z-e),g=Math.hypot(gx,gz)/2;if(g<.32||MOR.some(m=>Math.hypot(m[0][0]-x,m[0][2]-z)<12))continue;const d=nrm([-gx,0,-gz]);MOR.push([[x,hAt(x,z)+.1,z],d])}}
+const SURF=['surfer','bananaboat','anglerboat'],MKC={surfer:'#ff7fb0',bananaboat:'#ffb300',anglerboat:'#ffffff'};
+const scr=new Float32Array(8);
+const scripted=(t,fb)=>S0.forEach((s,k)=>{if(s.b!=3)return;for(let i=0;i<s.n;i++){const id=SPECS[s.sp].id,j=i+k;let p,f,ph;
+ if(id=='turtle'){const w=.5/55,P=a=>{const x=Math.sin(a)*(58-i*14),z=-28+i*14+Math.sin(a*2)*6;return[x,hAt(x,z)+2+Math.sin(a*3)*.8,z]},a=t*w*(i?-1:1)+i*2.5;p=P(a);f=sub(P(a+.01*(i?-1:1)),p);ph=t*1.7+i}
+ else if(id=='moray'){const m=MOR[i%MOR.length]||[[0,-20,0],[0,0,1]];p=m[0];f=m[1];ph=t*1.6+i}
+ else if(id=='surfer'){const dr=i%2?1:-1,a=t*.025*dr+i*2.1;p=[Math.sin(a)*20+(i%3)*22-22,0,-72+(i%3)*3+(i>2?9:0)];f=[Math.cos(a)*dr,0,.12];ph=t*1.3+i}
+ else if(id=='bananaboat'){const a=t*.13*(i?-1:1)+i*3,cx=i?-22:8;p=[cx+Math.cos(a)*24,0,64+Math.sin(a)*17];f=[-Math.sin(a)*24*(i?-1:1),0,Math.cos(a)*17*(i?-1:1)];ph=t*1.1+i}
+ else if(id=='anglerboat'){const b=[[-40,-6],[44,6],[-12,-2],[18,3]][i%4],y=.3*Math.sin(t*.07+i*2)+i*1.7;p=[b[0],0,b[1]];f=[Math.cos(y),0,Math.sin(y)];ph=t*.9+i}
+ else{const moving=i<2,P=a=>{const x=Math.sin(a)*(40-i*6)+i*9-14,z=26+i*6+Math.sin(a*1.3)*5;return[x,hAt(x,z)+(moving?.35:.05),z]},a=moving?t*.016*(i?1:-1)+i*2:i*1.9+.6;p=P(a);f=sub(P(a+(moving?.01*(i?1:-1):.01)),p);ph=t*(moving?4:.9)+i}
+ if(id!='moray')mk.push([p[0],p[2],id=='turtle'?2.4:SURF.includes(id)?2.6:1.6,id=='turtle'?'#7dff9a':MKC[id]||'#5fd0ff']);const l=Math.hypot(...f)||1;scr.set([...p,ph,f[0]/l*.3,f[1]/l*.3,f[2]/l*.3,k]);dev.queue.writeBuffer(fb,(OF[k]+i)*32,scr)}});
+// --- humpback whales
+const wr=u=>{u=cl01(u);return 5.3*u**.36*(1-u)**1.2+.22*u};
+const fin=(g,n,P,tag)=>g(n,8,(a,c)=>{const[o,ch,cd,th,td]=P(cl01(a)),k=Math.cos(c*TAU)*ch*.5,w=Math.sin(c*TAU)*th;return[o[0]+cd[0]*k+td[0]*w,o[1]+cd[1]*k+td[1]*w,o[2]+cd[2]*k+td[2]*w]},tag);
+const mWhale=mesh(g=>{
+ g(26,14,(a,c)=>{const r=wr(a);let y=Math.sin(c*TAU)*r;if(y<0)y*=1.12;else y*=1-.22*cl01(1-a*4);return[Math.cos(c*TAU)*r*.9,y,7-a*13.2]},0);
+ fin(g,18,a=>{const x=a*2-1,aa=Math.abs(x),l=-5.8-1.*aa-.7*aa*aa,t=-6.55-.25*Math.sqrt(aa)-.75*aa**1.5;return[[x*2.5,0,(l+t)/2],(l-t)*(1-aa**8)+.03,[0,0,1],.14*(1-aa)+.02,[0,1,0]]},1);
+ g(4,1,(a,c)=>[0,wr((7+2+a*1.3)/13.2)*.95+c*.5*sn(a)**.7,-2-a*1.3-c*.5],1);
+ for(const s of[-1,1])fin(g,12,a=>{const d=5*a;return[[s*(1.2+.52*d),-1.1-.62*d,3.2-.5*d-.5*a*a],2.1*(1-a*.62)*(1+.06*Math.sin(a*26)),[0,.25,-1],.2*(1-a)+.04,[s*.75,.6,.1]]},2)});
+const pCre=rp(mod(CRE,'whale'),'vs','fs',L1r,{vb:1});
+const CI2=buf(2*48,BU.STORAGE|BU.COPY_DST),cd=new Float32Array(24),gCre=bg(L1r,[CI2]);
+const whales=t=>{mk.length=0;S0.forEach((s,k)=>{if(s.b==2||SPECS[s.sp].id=='trevally'){const g=tgt(k,t);mk.push([g[0],g[2],s.b==2?3.2:2,'#e8eef2'])}});for(let i=0;i<2;i++){const P=a=>[Math.cos(a)*36,-16+Math.sin(a*2.3+i)*1.5-i*1.5,64+Math.sin(a)*20],a=t*.03+2.1-i*.2,p=P(a),f=nrm(sub(P(a+.01),p));mk.push([p[0],p[2],i?2.2:3,'#d7c2ff']);
+ cd.set([...(i?[p[0]+f[2]*6,p[1]-.5,p[2]-f[0]*6]:p),i?.62:1.15,...f,t*(i?1.5:1.05)+i,...nrm([f[2]*.12,1,-f[0]*.12]),1],i*12)}dev.queue.writeBuffer(CI2,0,cd)};
+// --- render targets (canvas backing store = render resolution, CSS upscales)
+let W=0,H=0,rs=qn('sc',1),colT,msT,depT,volT,gCmp,gVol,colV,msV,depV,volV;
+const resize=()=>{const dpr=Math.min(devicePixelRatio||1,2),cw=cv.clientWidth,ch=cv.clientHeight;let w=cw*dpr,h=ch*dpr;const k=fhd?Math.max(1920/Math.max(cw,ch),1080/Math.min(cw,ch))/dpr:Math.min(1,Math.sqrt(PX/(w*h)))*rs;
+ w=Math.max(16,Math.round(w*k));h=Math.max(16,Math.round(h*k));if(w==W&&h==H)return;W=w;H=h;cv.width=w;cv.height=h;
+ for(const t of[colT,msT,depT,volT])t&&t.destroy();
+ colT=tex(w,h,'rgba16float',RA|TB);colV=colT.createView();msT=MS>1?tex(w,h,'rgba16float',RA,MS):null;msV=msT&&msT.createView();
+ depT=tex(w,h,'depth32float',RA|TB,MS);depV=depT.createView();volT=tex(w+1>>1,h+1>>1,'rgba16float',RA|TB);volV=volT.createView();gVol=bg(LV,[depV]);gCmp=bg(LC,[colV,depV,volV])};
+const CG={},ck=(x,z)=>(Math.floor(x/4)+60)*240+Math.floor(z/4)+60;inst.forEach((i,n)=>{(CG[ck(i[0],i[2])]=CG[ck(i[0],i[2])]||[]).push(n)});
+const unstick=p=>{for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const n of CG[ck(p[0]+a*4,p[2]+b*4)]||[]){const i=inst[n],R=RAD[i[6]]*i[3]*.8+.3,c=[i[0],i[1]+R*.45,i[2]],d=sub(p,c),l=Math.hypot(...d);if(l<R&&l>1e-4)for(let k=0;k<3;k++)p[k]=c[k]+d[k]/l*R}};
+// ---- info cards: every ~12 frames read back fish positions, pick the nearest species in view, show its card with a live 3D model
+const cdEl=$('cd'),ccv=$('cc'),cctx=ccv.getContext('webgpu');cctx.configure({device:dev,format:PF,alphaMode:'premultiplied'});
+const UB2=buf(1568,BU.UNIFORM|BU.COPY_DST),ud2=new Float32Array(392),G02=bg(L0,[UB2,smp,hT.createView(),cT.createView(),nT.createView()]);
+const FC=buf(32,BU.STORAGE|BU.COPY_DST),gFC=bg(L1r,[FC]),mBl=mod(FSV+`@group(0)@binding(0)var t:texture_2d<f32>;
+@fragment fn fs(v:V)->@location(0)vec4f{let s=textureLoad(t,vec2i(v.p.xy),0);let a=clamp(s.a,0.,1.);var c=s.rgb/max(a,1e-4)*1.25;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return vec4f(pow(clamp(c,vec3f(0.),vec3f(1.)),vec3f(.4545))*a,a);}`,'blit');
+const pBl=dev.createRenderPipeline({layout:'auto',vertex:{module:mBl,entryPoint:'vs'},fragment:{module:mBl,entryPoint:'fs',targets:[{format:PF}]}});
+let cW=0,cH=0,cMs=null,cRes=null,cDep=null,kBG=null,curK=-1,seen=-9,rbB=0;
+const RB=buf(NF*32,BU.COPY_DST|BU.MAP_READ),RAD2=SPECS.map(s=>Math.min(Math.max(s.len*16+1.5,2.6),26));
+const look=(at,cp,fov,w,h,n,F,t,U,D)=>{const f=nrm(sub(at,cp)),r=nrm(crs(f,[0,1,0])),up=crs(r,f),ty=Math.tan(fov*PI/360),tx=ty*w/h,d3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const P=[1/tx,0,0,0,0,1/ty,0,0,0,0,F/(n-F),-1,0,0,n*F/(n-F),0],Vm=[r[0],up[0],-f[0],0,r[1],up[1],-f[1],0,r[2],up[2],-f[2],0,-d3(r,cp),-d3(up,cp),d3(f,cp),1];
+ D.set(mul(P,Vm),0);D.set([...cp,t,r[0]*tx,r[1]*tx,r[2]*tx,0,up[0]*ty,up[1]*ty,up[2]*ty,n,...f,F,...SUN,0,w,h,1/w,1/h],16);dev.queue.writeBuffer(U,0,D)};
+const cardDraw=(k,t)=>{const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(ccv.clientWidth*dpr),h=Math.round(ccv.clientHeight*dpr);if(!w||!h||k<0)return;
+ if(w!=cW||h!=cH){cW=ccv.width=w;cH=ccv.height=h;for(const x of[cMs,cRes,cDep])x&&x.destroy();cRes=tex(w,h,'rgba16float',RA|TB);cMs=MS>1?tex(w,h,'rgba16float',RA,MS):null;cDep=tex(w,h,'depth32float',RA,MS);kBG=dev.createBindGroup({layout:pBl.getBindGroupLayout(0),entries:[{binding:0,resource:cRes.createView()}]})}
+ const sp=S0[k].sp,S=SPECS[sp],Ln=S.len,id=S.id,su=SURF.includes(id),P=[0,-2.5,0],a=t*.45,ph=t*(id=='turtle'?1.7:su?1.2:id=='moray'?1.5:7);
+ dev.queue.writeBuffer(FC,0,new Float32Array([...P,ph,Math.sin(a)*.3,0,Math.cos(a)*.3,k]));
+ const D=Ln*(su?1.15:['moray','trumpet','barracuda','fusilier'].includes(id)?.95:1.35)+.05,at=[0,P[1]-(id=='anglerboat'?Ln*.3:0),0];look(at,[D*.93,P[1]+D*.33,D*.16],30,w,h,D*.03,D*12,t,UB2,ud2);
+ const e=dev.createCommandEncoder(),cv0=[0,0,0,0],r=e.beginRenderPass({colorAttachments:[cMs?{view:cMs.createView(),resolveTarget:cRes.createView(),loadOp:'clear',storeOp:'discard',clearValue:cv0}:{view:cRes.createView(),loadOp:'clear',storeOp:'store',clearValue:cv0}],depthStencilAttachment:{view:cDep.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
+ r.setBindGroup(0,G02);r.setPipeline(pFish[sp]);r.setBindGroup(1,gFC);r.setVertexBuffer(0,SM[sp].vb);r.setIndexBuffer(SM[sp].ib,'uint32');r.drawIndexed(SM[sp].n,1);r.end();
+ const b=e.beginRenderPass({colorAttachments:[{view:cctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]});b.setPipeline(pBl);b.setBindGroup(0,kBG);b.draw(3);b.end();dev.queue.submit([e.finish()])};
+const SK={},skipOf=k=>k==-2?'whale':SPECS[S0[k].sp].id,dismiss=()=>{if(curK==-1)return;SK[skipOf(curK)]=time+60;cdEl.classList.remove('on');curK=-1};cdEl.onclick=dismiss;
+const pick=(d,cp,cf,T)=>{let best=1e9,bk=-1;
+ for(let i=0;i<NF;i++){const o=i*8,dx=d[o]-cp[0],dy=d[o+1]-cp[1],dz=d[o+2]-cp[2],L=Math.hypot(dx,dy,dz)||1,k=d[o+7]|0,R=RAD2[S0[k].sp];if(L>R||SK[SPECS[S0[k].sp].id]>T)continue;const c=(dx*cf[0]+dy*cf[1]+dz*cf[2])/L;if(c<.86)continue;const v=L/R*(1.6-c);if(v<best){best=v;bk=k}}
+ for(let i=0;i<2;i++){const dx=cd[i*12]-cp[0],dy=cd[i*12+1]-cp[1],dz=cd[i*12+2]-cp[2],L=Math.hypot(dx,dy,dz)||1,c=(dx*cf[0]+dy*cf[1]+dz*cf[2])/L;if(L<32&&c>.8&&!(SK.whale>T)){const v=L/32*(1.6-c);if(v<best){best=v;bk=-2}}}
+ return bk};
+const showCard=(k,t)=>{if(k==-1){if(curK!=-1&&t-seen>3.5){cdEl.classList.remove('on');curK=-1}return}seen=t;if(k===curK)return;curK=k;
+ const id=k==-2?'whale':SPECS[S0[k].sp].id,I=(typeof INFO!='undefined'&&INFO[id])||[id,'','','',''];
+ $('cn').textContent=I[0];$('cs').textContent=I[1];$('ct').innerHTML=`<span>${I[2]}${I[4]?' · 墾丁：'+I[4]:''}</span>${I[3]}`;ccv.style.display=k==-2?'none':'block';cdEl.classList.add('on')};
+// ================= camera + input =================
+let user=Q.has('cam'),pos=[-30,-14,22],yaw=0,pitch=0,roll=0,vel=[0,0,0],joy=[0,0];
+if(user){const c=Q.get('cam').split(',').map(Number);pos=c.slice(0,3);yaw=(c[3]||0)*PI/180;pitch=(c[4]||0)*PI/180}
+if(Q.has('at')){const g=tgt(+Q.get('at'),T0);pos=[g[0],g[1]+.5,g[2]+g[3]+1.2];yaw=0;pitch=-.12;user=1}
+const key={},wake=()=>{if(!user){user=1}$('k').style.opacity=0};
+addEventListener('keydown',e=>{key[e.code]=1;if(/^(Key[WASDQEC]|Space|Arrow)/.test(e.code)){wake();e.preventDefault()}});
+addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
+cv.addEventListener('mousedown',()=>{if(document.pointerLockElement==cv&&curK!=-1)dismiss();wake();try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(e){}});
+addEventListener('mousemove',e=>{if(document.pointerLockElement==cv||e.buttons&1){yaw+=e.movementX*.0022;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.0022))}});
+const tch={};
+cv.addEventListener('touchstart',e=>{wake();for(const t of e.changedTouches)tch[t.identifier]={x:t.clientX,y:t.clientY,ox:t.clientX,oy:t.clientY,l:t.clientX<innerWidth/2};e.preventDefault()},{passive:false});
+cv.addEventListener('touchmove',e=>{for(const t of e.changedTouches){const s=tch[t.identifier];if(!s)continue;
+ if(s.l)joy=[Math.max(-1,Math.min(1,(t.clientX-s.ox)/55)),Math.max(-1,Math.min(1,(t.clientY-s.oy)/55))];
+ else{yaw+=(t.clientX-s.x)*.005;pitch=Math.max(-1.5,Math.min(1.5,pitch-(t.clientY-s.y)*.005))}s.x=t.clientX;s.y=t.clientY}e.preventDefault()},{passive:false});
+const tend=e=>{for(const t of e.changedTouches){if(tch[t.identifier]&&tch[t.identifier].l)joy=[0,0];delete tch[t.identifier]}};
+cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
+const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
+// ---- minimap (top-right): relief + reef cover from the heightmap, wreck, live markers; tap to enlarge
+const mc=$('m'),mx=mc.getContext('2d'),mbg=document.createElement('canvas');let MZ=0,big=0;
+mbg.width=mbg.height=128;{const g=mbg.getContext('2d'),im=g.createImageData(128,128);
+ for(let j=0;j<128;j++)for(let i=0;i<128;i++){const x=(i/127-.5)*200,z=(j/127-.5)*200,h=hAt(x,z),rf=hAt(x,z,1),sh=(hAt(x-1,z)-hAt(x+1,z)+hAt(x,z-1)-hAt(x,z+1))*.25,d=cl01((h+26)/23);
+  const c=[mix(10,105,d),mix(45,190,d),mix(95,215,d)].map((v,k)=>mix(v,[150,128,92][k]*(.5+.5*d),rf*.5)*(1+sh));im.data.set([...c,255],(j*128+i)*4)}
+ g.putImageData(im,0,0)}
+mc.style.display=$('lg').style.display='block';mc.onclick=()=>{big^=1;MZ=0};$('lg').innerHTML=[['#ffe14a','你'],['#d9b98a','沉船'],['#ff9a3c','海葵'],['#7dff9a','海龜'],['#5fd0ff','魟'],['#e8eef2','梭魚／鰺'],['#d7c2ff','鯨'],['#ff7fb0','衝浪'],['#ffb300','香蕉船'],['#ffffff','釣船']].map(([c,t],i)=>`<i style="background:${c}"></i>${t}${i%4==3?'<br>':''}`).join('');
+const mk=[];
+const minimap=()=>{const s=Math.round((mob?108:148)*(big?1.7:1)),dpr=Math.min(devicePixelRatio||1,2);
+ if(MZ!=s){MZ=s;mc.width=mc.height=s*dpr;mc.style.width=mc.style.height=s+'px';$('lg').style.top=`calc(${s+18}px + env(safe-area-inset-top))`}
+ const k=mc.width/200,X=x=>(x+100)*k,c=mx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,mc.width,mc.height);c.save();
+ c.beginPath();c.arc(mc.width/2,mc.width/2,mc.width/2,0,TAU);c.clip();c.imageSmoothingEnabled=true;c.drawImage(mbg,0,0,mc.width,mc.width);
+ c.fillStyle='#0003';c.fillRect(0,0,mc.width,mc.width);
+ c.translate(X(0),X(35));c.rotate(Math.atan2(.4794,.8776));c.fillStyle='#3a2a1ccc';c.strokeStyle='#d9b98a';c.lineWidth=dpr;c.beginPath();c.ellipse(0,0,17*k,4.4*k,0,0,TAU);c.fill();c.stroke();c.setTransform(1,0,0,1,0,0);
+ const dot=(x,z,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(X(x),X(z),r*dpr,0,TAU);c.fill()};
+ inst.forEach(i=>{if(CORALS[i[6]].id=='anemone')dot(i[0],i[2],1.3,'#ff9a3c')});
+ mk.forEach(m=>dot(m[0],m[1],m[2],m[3]));
+ c.strokeStyle='#ffffff55';c.lineWidth=dpr;c.beginPath();c.arc(X(0),X(0),98*k,0,TAU);c.stroke();
+ const a=yaw,px=X(pos[0]),pz=X(pos[2]),fv=.62,R=26*k;c.fillStyle='#ffffff30';c.beginPath();c.moveTo(px,pz);c.arc(px,pz,R,a-PI/2-fv,a-PI/2+fv);c.closePath();c.fill();
+ c.translate(px,pz);c.rotate(a);c.fillStyle='#ffe14a';c.strokeStyle='#000a';c.lineWidth=1.5*dpr;c.beginPath();c.moveTo(0,-8*dpr);c.lineTo(5.5*dpr,6*dpr);c.lineTo(0,3.5*dpr);c.lineTo(-5.5*dpr,6*dpr);c.closePath();c.fill();c.stroke();
+ c.restore();c.fillStyle='#ffffffcc';c.font=`${10*dpr}px sans-serif`;c.textAlign='center';c.fillText('N',mc.width/2,12*dpr)};
+// ================= frame =================
+const FD=qn('fd',0),SUN=nrm([.35,.9,.28]),NEAR=.05,ZF=220;
+let frame=0,last=performance.now(),time=T0,acc=0,nf=0,slow=0,flip=0;
+function tick(now){
+ let dt=Math.min((now-last)/1000,.1);last=now;if(FD)dt=FD;time+=dt;resize();
+ // camera: automatic tour over the reef slope until the user takes control
+ if(!user){const s=time*.02+.6,p=[Math.sin(s)*62,0,-25+Math.sin(s*2.1)*7];let hm=-99;for(let i=0;i<9;i++)hm=Math.max(hm,hAt(p[0]+(i%3-1)*4.5,p[2]+((i/3|0)-1)*4.5));p[1]=Math.min(-2.5,hm+3.6+Math.sin(s*3.1)*.8);
+  const tx=Math.sin(s+.14)*62,tz=p[2]+6+Math.sin(s*1.3)*6,l=nrm(sub([tx,hAt(tx,tz)+2.2,tz],p));pos=p;yaw=Math.atan2(l[0],-l[2]);pitch=Math.asin(l[1]);roll=Math.sin(time*.3)*.02}
+ const cp=Math.cos(pitch),f=[Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp];let r=nrm(crs(f,[0,1,0])),up=crs(r,f);
+ if(user){const mx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+joy[0],mz=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)-joy[1],my=(key.Space||key.KeyE?1:0)-(key.KeyC||key.KeyQ?1:0),a=(key.ShiftLeft||key.ShiftRight?22:9)*dt,dr=Math.exp(-1.8*dt);
+  for(let i=0;i<3;i++){vel[i]=(vel[i]+(f[i]*mz+r[i]*mx+(i==1?my:0))*a)*dr;pos[i]+=vel[i]*dt}
+  roll+=((-(vel[0]*r[0]+vel[1]*r[1]+vel[2]*r[2])*.035+Math.sin(time*.5)*.012)-roll)*Math.min(1,dt*4);
+  pos[1]+=Math.sin(time*.9)*.02*dt}
+ const rr=Math.hypot(pos[0],pos[2]);if(rr>98){pos[0]*=98/rr;pos[2]*=98/rr}
+ unstick(pos);pos[1]=Math.min(1.1,Math.max(hAt(pos[0],pos[2])+.6,pos[1]));
+ const cr=Math.cos(roll),sr=Math.sin(roll),r2=[0,1,2].map(i=>r[i]*cr+up[i]*sr),u2=[0,1,2].map(i=>up[i]*cr-r[i]*sr);r=r2;up=u2;
+ const ty=Math.tan(qn('fov',72)*PI/360),asp=W/H,tx=ty*asp,d3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const P=[1/tx,0,0,0,0,1/ty,0,0,0,0,ZF/(NEAR-ZF),-1,0,0,NEAR*ZF/(NEAR-ZF),0],Vm=[r[0],up[0],-f[0],0,r[1],up[1],-f[1],0,r[2],up[2],-f[2],0,-d3(r,pos),-d3(up,pos),d3(f,pos),1],vp=mul(P,Vm);
+ ud.set(vp,0);ud.set([...pos,time,r[0]*tx,r[1]*tx,r[2]*tx,dt,up[0]*ty,up[1]*ty,up[2]*ty,NEAR,...f,ZF,...SUN,0,W,H,1/W,1/H],16);
+ const row=i=>[vp[i],vp[4+i],vp[8+i],vp[12+i]],r3=row(3);
+ [[0,1],[0,-1],[1,1],[1,-1],[2,0],[2,-1]].forEach(([i,s],k)=>{const a=row(i),p=s?r3.map((x,j)=>x+s*a[j]):a;if(i==2&&s)for(let j=0;j<4;j++)p[j]=r3[j]-a[j];const l=Math.hypot(p[0],p[1],p[2]);ud.set(p.map(x=>x/l),40+k*4)});
+ for(let k=0;k<NS;k++)if(S0[k].b!=3)ud.set(tgt(k,time),64+k*4);
+ ud[64+NSCH*4]=frame;dev.queue.writeBuffer(UB,0,ud);dev.queue.writeBuffer(IND,0,ind0);whales(time);scripted(time,FB[flip]);
+ const e=dev.createCommandEncoder();
+ full(e,cV,cPipe,cBG);
+ const c=e.beginComputePass();c.setBindGroup(0,G0);
+ c.setPipeline(pCull);c.setBindGroup(1,gCull);c.dispatchWorkgroups(Math.ceil(NCI/64));
+ c.setPipeline(pBoid);c.setBindGroup(1,gBoid[flip]);c.dispatchWorkgroups(Math.ceil(NF/64));c.end();flip^=1;
+ const rbW=!rbB&&frame%12==0;if(rbW)e.copyBufferToBuffer(FB[flip],0,RB,0,NF*32);
+ const s=e.beginRenderPass({colorAttachments:[MS>1?{view:msV,resolveTarget:colV,loadOp:'clear',storeOp:'discard',clearValue:[0,0,0,1]}:{view:colV,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}],
+  depthStencilAttachment:{view:depV,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
+ s.setBindGroup(0,G0);s.setPipeline(pScene);s.draw(3);
+ CM.forEach((m,t)=>{s.setPipeline(pCoral[t]);s.setBindGroup(1,gCo[t]);s.setVertexBuffer(0,m.vb);s.setIndexBuffer(m.ib,'uint32');s.drawIndexedIndirect(IND,t*20)});
+ s.setBindGroup(1,gFish[flip]);SM.forEach((m,i)=>{const d=DR[i];if(!d)return;s.setPipeline(pFish[i]);s.setVertexBuffer(0,m.vb);s.setIndexBuffer(m.ib,'uint32');s.drawIndexed(m.n,d[1],0,0,d[0])});
+ s.setPipeline(pCre);s.setBindGroup(1,gCre);s.setVertexBuffer(0,mWhale.vb);s.setIndexBuffer(mWhale.ib,'uint32');s.drawIndexed(mWhale.n,2);s.end();
+ const vo=e.beginRenderPass({colorAttachments:[{view:volV,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]});vo.setBindGroup(0,G0);vo.setBindGroup(1,gVol);vo.setPipeline(pVol);vo.draw(3);vo.end();
+ const o=e.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
+ o.setBindGroup(0,G0);o.setBindGroup(1,gCmp);o.setPipeline(pCmp);o.draw(3);o.setPipeline(pPar);o.draw(4,NPT);o.end();
+ dev.queue.submit([e.finish()]);
+ if(rbW){rbB=1;const P0=[...pos],F0=[...f],T=time;RB.mapAsync(GPUMapMode.READ).then(()=>{const k=pick(new Float32Array(RB.getMappedRange()),P0,F0,T);RB.unmap();rbB=0;showCard(k,T)},()=>{rbB=0})}
+ if(Q.has('card')&&!(SK[Q.get('card')]>time)){const k=S0.findIndex(s=>SPECS[s.sp].id==Q.get('card'));if(k>=0)showCard(k,time)}
+ if(curK>=0)cardDraw(curK,time);
+ if(frame%3==0)minimap();
+ frame++;window.__f=frame;acc+=dt;nf++;
+ if(acc>=.6){const ms=acc/nf*1000;$('s').textContent=`${NCI} 株珊瑚 · ${NF} 隻魚 · ${NSP-SPECS.filter(s=>SURF.includes(s.id)).length} 種墾丁生物 · ${W}×${H} · ${Math.round(1000/ms)} fps`;
+  if(!FD&&!fhd&&!Q.has('sc')){slow=ms>24?slow+1:0;if(slow>2&&rs>.45){rs*=.85;slow=0}}acc=nf=0}
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+})().catch(e=>{console.error(e);const d=document.getElementById('e');d.style.display='grid';d.textContent='啟動失敗：'+e.message});
+</script>
+</html>
