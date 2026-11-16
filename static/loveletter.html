@@ -105,6 +105,32 @@ button.chip{cursor:pointer;background:inherit}
 .disc .none{font-size:12px;color:var(--muted)}
 .inhand{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}
 
+/* 版面：手機照原本由上往下；電腦版左「回合進度＋棄牌區」、右「其他角色」、下方整排「我的手牌」 */
+.board{display:flex;flex-direction:column;gap:12px}
+.b-act{display:flex;flex-direction:column;gap:12px}.b-act:empty{display:none}
+.zt{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;display:flex;gap:10px;align-items:baseline}
+.zt span{letter-spacing:0;font-weight:500;font-size:11px;opacity:.8}
+.discarea{border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.da-rows{display:flex;flex-direction:column;gap:6px}
+.da-row{display:grid;grid-template-columns:minmax(0,8.5em) 1fr;gap:10px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(0,0,0,.18);border:1px solid transparent}
+.da-row.on{border-color:color-mix(in srgb,var(--gold) 60%,transparent)}
+.da-row.out{opacity:.5}
+.da-cards{display:flex;gap:4px;flex-wrap:wrap;min-height:63px;align-items:center}
+.da-cards .none{font-size:12px;color:var(--muted)}
+@media (min-width:1000px){
+  #app,.menubar .in{max-width:1240px}
+  .board.wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,330px);grid-template-areas:"center opps" "disc opps" "act opps" "me me";align-items:start}
+  .board.wide>.center{grid-area:center}
+  .board.wide>.discarea{grid-area:disc}
+  .board.wide>.b-act{grid-area:act}
+  .board.wide>.opps{grid-area:opps;display:flex;flex-direction:column;gap:8px;align-self:stretch}
+  .board.wide>.me{grid-area:me}
+  .board.wide .center{min-height:250px}
+  .board.wide .center .card.mid{--cw:112px}
+  .board.wide .chip{flex-direction:row;align-items:center}
+  .board.wide .chip .head{flex:1}
+  .board.wide .me .handwrap{padding-bottom:6px}
+}
 /* 中央 */
 .center{border-radius:18px;padding:14px;display:grid;grid-template-columns:auto 1fr auto auto;gap:16px;align-items:center}
 @media (max-width:640px){.center{grid-template-columns:repeat(3,1fr)}.center .last{grid-column:1/-1;order:-1}}
@@ -555,14 +581,22 @@ function chipHTML(p,tgt){
   return `<${tag} class="chip glass ${on?'on':''} ${p.out?'out':''} ${tgt?'target':''}" data-p="${p.i}" ${tgt?`data-tgt="${p.i}" aria-label="指定 ${esc(p.name)}"`:''}>
     <span class="head">${avHTML(p.pic)}<span style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px"><span class="nm"><span>${esc(p.name)}</span>${p.prot?'<span class="tag prot">侍女保護</span>':''}${p.out?'<span class="tag out">出局</span>':''}<span class="tag">${p.owner&&netOn()?'線上':p.human?'真人':'電腦'}</span></span>${heartsHTML(p)}</span>
       <span class="inhand">${p.hand.map(c=>cardHTML(c,{back:true,cls:'mini'})).join('')}</span></span>
-    <span class="disc">${p.disc.length?p.disc.map(c=>cardHTML(c,{cls:'mini'})).join(''):'<span class="none">還沒有出牌</span>'}</span>
+    ${WIDE()?'':`<span class="disc">${p.disc.length?p.disc.map(c=>cardHTML(c,{cls:'mini'})).join(''):'<span class="none">還沒有出牌</span>'}</span>`}
   </${tag}>`;
+}
+/* 電腦版版面：左邊「回合進度」與「棄牌區」，右邊「其他角色」，下方整排「我的手牌」 */
+const wideMQ=matchMedia('(min-width:1000px)');const WIDE=()=>wideMQ.matches;
+wideMQ.addEventListener&&wideMQ.addEventListener('change',()=>{try{render();}catch(e){}});
+function discAreaHTML(v){
+  return `<section class="discarea glass zone" aria-label="棄牌區"><div class="zt">棄牌區<span>依出牌順序，由左到右</span></div>
+    <div class="da-rows">${S.players.map(p=>`<div class="da-row ${p.out?'out':''} ${p.i===S.cur&&S.phase==='play'?'on':''}"><div class="dp-who">${avHTML(p.pic,'sm')}<b>${p.i===v?'你':esc(p.name)}</b>${p.out?'<span class="tag out">出局</span>':''}</div>
+      <div class="da-cards">${p.disc.length?p.disc.map(c=>cardHTML({id:'da'+c.id,v:c.v},{cls:'mini'})).join(''):'<span class="none">還沒有出牌</span>'}</div></div>`).join('')}</div></section>`;
 }
 function allDisc(){return S.players.flatMap(p=>p.disc);}
 function discPileHTML(){
   const n=allDisc().length;const top=S.last?CARD_BY_ID[S.last.id]:null;
   return `<button class="pile discpile" id="openDisc" aria-label="棄牌堆 ${n} 張，點開查看所有棄牌">
-    <span class="stack">${top?cardHTML(top,{cls:'mini'}):'<span class="card mini empty"></span>'}</span>棄牌堆 ${n} 張<small>點開查看</small></button>`;
+    <span class="stack">${top?cardHTML({id:'dp'+top.id,v:top.v},{cls:'mini'}):'<span class="card mini empty"></span>'}</span>棄牌堆 ${n} 張<small>點開查看</small></button>`;
 }
 function discModalHTML(){
   const total=curEd().cnt;const gone={};
@@ -609,21 +643,24 @@ function gameView(){
   const pk=S.peek&&me&&S.peek.pi===v&&S.peek.round===S.roundNo&&!me.out?S.peek:null;
   const peekHTML=pk&&S.players[pk.t]&&(S.players[pk.t].hand[0]&&S.players[pk.t].hand[0].id===pk.id)?`<section class="peek glass zone">${cardHTML(CARD_BY_ID[pk.id],{cls:'mid'})}<p>${pk.baron?'男爵比較時看到':'你用神父偷看到'}：<b>${esc(S.players[pk.t].name)}</b> 手上是 <b>${cn(CARD_BY_ID[pk.id].v)}</b>。<br><span class="meta">對方換牌後這個資訊就會失效。</span></p></section>`:'';
   return `${netGameBar()}
-  <div class="opps zone">${others.map(p=>chipHTML(p,needT&&ts.includes(p))).join('')}</div>
+  <div class="board ${WIDE()?'wide':''}">
+  <div class="opps zone">${WIDE()?'<div class="zt">其他角色</div>':''}${others.map(p=>chipHTML(p,needT&&ts.includes(p))).join('')}</div>
   <section class="center glass zone">
     <div class="pile"><div class="stack">${S.deck.length?cardHTML(null,{back:true,cls:'mid'}):'<div class="card mid" style="opacity:.2"></div>'}</div>牌堆 ${S.deck.length} 張</div>
     <div class="last">${lastHTML}</div>
     <div class="pile">${S.faceup.length?`<div class="faceup">${S.faceup.map(c=>cardHTML(c,{cls:'mini'})).join('')}</div>公開移除`:''}<div class="stack">${cardHTML(null,{back:true,cls:'mini'})}</div>蓋牌移除 1 張</div>
     ${discPileHTML()}
   </section>
-  ${act}${peekHTML}
+  ${WIDE()?discAreaHTML(v):''}
+  <div class="b-act">${act}${peekHTML}</div>
   ${me?`<section class="me glass zone ${myTurn?'on':''}" data-p="${me.i}">
     <div class="head">${avHTML(me.pic)}<div><h2>${esc(me.name)} 的手牌 ${me.prot?'<span class="tag prot">侍女保護</span>':''}${me.out?'<span class="tag out">出局</span>':''}</h2>${heartsHTML(me)}</div></div>
     ${me.out?'<div class="waiting">你這局出局了，等待下一局。</div>':`<div class="handwrap" id="hand">${me.hand.map(c=>{
       const ok=myTurn&&legalPlays(me).includes(c);
       return `<div class="hcard">${cardHTML(c,{btn:true,cls:`${ok?'ok':''} ${sel&&sel.id===c.id?'sel':''}`,attrs:`data-play="${c.id}" ${ok?'':'disabled'}`})}<div class="eff"><b>${cn(c.v)}</b><br>${KIND[c.v].e}</div></div>`;}).join('')}</div>`}
-    <div class="disc">${me.disc.map(c=>cardHTML(c,{cls:'mini'})).join('')}</div>
+    ${WIDE()?'':`<div class="disc">${me.disc.map(c=>cardHTML(c,{cls:'mini'})).join('')}</div>`}
   </section>`:`<section class="me glass zone"><div class="waiting">觀戰中</div></section>`}
+  </div>
   <div class="log glass">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
 }
 function setupView(){
