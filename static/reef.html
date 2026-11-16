@@ -1504,7 +1504,7 @@ const FC=buf(32,BU.STORAGE|BU.COPY_DST),gFC=bg(L1r,[FC]),mBl=mod(FSV+`@group(0)@
 @fragment fn fs(v:V)->@location(0)vec4f{let s=textureLoad(t,vec2i(v.p.xy),0);let a=clamp(s.a,0.,1.);var c=s.rgb/max(a,1e-4)*1.25;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return vec4f(pow(clamp(c,vec3f(0.),vec3f(1.)),vec3f(.4545))*a,a);}`,'blit');
 const pBl=dev.createRenderPipeline({layout:'auto',vertex:{module:mBl,entryPoint:'vs'},fragment:{module:mBl,entryPoint:'fs',targets:[{format:PF}]}});
 let cW=0,cH=0,cMs=null,cRes=null,cDep=null,kBG=null,curK=-1,seen=-9,rbB=0;
-const RB=buf(NF*32,BU.COPY_DST|BU.MAP_READ),RAD2=SPECS.map(s=>Math.min(Math.max(s.len*16+1.5,2.6),26));
+const RB=buf(NF*32,BU.COPY_DST|BU.MAP_READ),RAD2=SPECS.map(s=>s.len<.4?5:10);
 const look=(at,cp,fov,w,h,n,F,t,U,D)=>{const f=nrm(sub(at,cp)),r=nrm(crs(f,[0,1,0])),up=crs(r,f),ty=Math.tan(fov*PI/360),tx=ty*w/h,d3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  const P=[1/tx,0,0,0,0,1/ty,0,0,0,0,F/(n-F),-1,0,0,n*F/(n-F),0],Vm=[r[0],up[0],-f[0],0,r[1],up[1],-f[1],0,r[2],up[2],-f[2],0,-d3(r,cp),-d3(up,cp),d3(f,cp),1];
  D.set(mul(P,Vm),0);D.set([...cp,t,r[0]*tx,r[1]*tx,r[2]*tx,0,up[0]*ty,up[1]*ty,up[2]*ty,n,...f,F,...SUN,0,w,h,1/w,1/h],16);dev.queue.writeBuffer(U,0,D)};
@@ -1519,7 +1519,7 @@ const cardDraw=(k,t)=>{const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(cc
 const SK={},skipOf=k=>k==-2?'whale':SPECS[S0[k].sp].id,dismiss=()=>{if(curK==-1)return;SK[skipOf(curK)]=time+60;cdEl.classList.remove('on');curK=-1};cdEl.onclick=dismiss;
 const pick=(d,cp,cf,T)=>{let best=1e9,bk=-1;
  for(let i=0;i<NF;i++){const o=i*8,dx=d[o]-cp[0],dy=d[o+1]-cp[1],dz=d[o+2]-cp[2],L=Math.hypot(dx,dy,dz)||1,k=d[o+7]|0,R=RAD2[S0[k].sp];if(L>R||SK[SPECS[S0[k].sp].id]>T)continue;const c=(dx*cf[0]+dy*cf[1]+dz*cf[2])/L;if(c<.86)continue;const v=L/R*(1.6-c);if(v<best){best=v;bk=k}}
- for(let i=0;i<2;i++){const dx=cd[i*12]-cp[0],dy=cd[i*12+1]-cp[1],dz=cd[i*12+2]-cp[2],L=Math.hypot(dx,dy,dz)||1,c=(dx*cf[0]+dy*cf[1]+dz*cf[2])/L;if(L<32&&c>.8&&!(SK.whale>T)){const v=L/32*(1.6-c);if(v<best){best=v;bk=-2}}}
+ for(let i=0;i<2;i++){const dx=cd[i*12]-cp[0],dy=cd[i*12+1]-cp[1],dz=cd[i*12+2]-cp[2],L=Math.hypot(dx,dy,dz)||1,c=(dx*cf[0]+dy*cf[1]+dz*cf[2])/L;if(L<10&&c>.8&&!(SK.whale>T)){const v=L/10*(1.6-c);if(v<best){best=v;bk=-2}}}
  return bk};
 const showCard=(k,t)=>{if(k==-1){if(curK!=-1&&t-seen>3.5){cdEl.classList.remove('on');curK=-1}return}seen=t;if(k===curK)return;curK=k;
  const id=k==-2?'whale':SPECS[S0[k].sp].id,I=(typeof INFO!='undefined'&&INFO[id])||[id,'','','',''];
