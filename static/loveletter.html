@@ -120,7 +120,12 @@ button.chip{cursor:pointer;background:inherit}
 @media (min-width:1000px){
   #app,.menubar .in{max-width:1240px}
   .board.wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,330px);grid-template-areas:"center opps" "disc opps" "act opps" "me me";align-items:start}
-  .board.wide>.center{grid-area:center}
+  .board.wide>.center,.board.wide>.tlog{grid-area:center}
+  .tlog{border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .tlog-list{display:flex;flex-direction:column;gap:4px;max-height:230px;overflow:auto;font-size:14px;line-height:1.6;color:var(--muted)}
+  .tlog-list div:first-child{color:var(--ink);font-size:16px;font-weight:700}
+  .tableinfo{margin-top:auto;padding:6px 4px 0;font-size:13px;line-height:1.7;color:var(--muted)}
+  .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer}
   .board.wide>.discarea{grid-area:disc}
   .board.wide>.b-act{grid-area:act}
   .board.wide>.opps{grid-area:opps;display:flex;flex-direction:column;gap:8px;align-self:stretch}
@@ -644,13 +649,14 @@ function gameView(){
   const peekHTML=pk&&S.players[pk.t]&&(S.players[pk.t].hand[0]&&S.players[pk.t].hand[0].id===pk.id)?`<section class="peek glass zone">${cardHTML(CARD_BY_ID[pk.id],{cls:'mid'})}<p>${pk.baron?'男爵比較時看到':'你用神父偷看到'}：<b>${esc(S.players[pk.t].name)}</b> 手上是 <b>${cn(CARD_BY_ID[pk.id].v)}</b>。<br><span class="meta">對方換牌後這個資訊就會失效。</span></p></section>`:'';
   return `${netGameBar()}
   <div class="board ${WIDE()?'wide':''}">
-  <div class="opps zone">${WIDE()?'<div class="zt">其他角色</div>':''}${others.map(p=>chipHTML(p,needT&&ts.includes(p))).join('')}</div>
-  <section class="center glass zone">
+  <div class="opps zone">${WIDE()?'<div class="zt">其他角色</div>':''}${others.map(p=>chipHTML(p,needT&&ts.includes(p))).join('')}${WIDE()?`<div class="tableinfo">牌堆 ${S.deck.length} 張・蓋牌移除 1 張${S.faceup.length?`・公開移除 ${S.faceup.map(c=>KIND[c.v].n).join('、')}`:''}・棄牌堆 ${allDisc().length} 張 <button class="linkbtn" id="openDisc">查看</button></div>`:''}</div>
+  ${WIDE()?`<section class="tlog glass zone" aria-label="回合說明"><div class="zt">回合說明</div><div class="tlog-list" aria-live="polite">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div></section>`:''}
+  ${WIDE()?'':`<section class="center glass zone">
     <div class="pile"><div class="stack">${S.deck.length?cardHTML(null,{back:true,cls:'mid'}):'<div class="card mid" style="opacity:.2"></div>'}</div>牌堆 ${S.deck.length} 張</div>
     <div class="last">${lastHTML}</div>
     <div class="pile">${S.faceup.length?`<div class="faceup">${S.faceup.map(c=>cardHTML(c,{cls:'mini'})).join('')}</div>公開移除`:''}<div class="stack">${cardHTML(null,{back:true,cls:'mini'})}</div>蓋牌移除 1 張</div>
     ${discPileHTML()}
-  </section>
+  </section>`}
   ${WIDE()?discAreaHTML(v):''}
   <div class="b-act">${act}${peekHTML}</div>
   ${me?`<section class="me glass zone ${myTurn?'on':''}" data-p="${me.i}">
@@ -661,7 +667,7 @@ function gameView(){
     ${WIDE()?'':`<div class="disc">${me.disc.map(c=>cardHTML(c,{cls:'mini'})).join('')}</div>`}
   </section>`:`<section class="me glass zone"><div class="waiting">觀戰中</div></section>`}
   </div>
-  <div class="log glass">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
+  ${WIDE()?'':`<div class="log glass">${S.log.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`}`;
 }
 function setupView(){
   const st=S.setup;
