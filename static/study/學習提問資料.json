@@ -2,10 +2,10 @@
   "schema_version": 1,
   "window": {
     "start": "2026-09-03T00:00:00+08:00",
-    "end_exclusive": "2026-11-12T00:00:00+08:00",
+    "end_exclusive": "2026-11-17T00:00:00+08:00",
     "timezone": "Asia/Taipei",
-    "interpretation": "保留既有09-03至10-24資料；依使用者10/31要求，加入10/24至10/31之間建立的 Claude 法律問答對話（講義製作、專案建置、非法律對話不收錄）。不宣稱10/31全日或帳號全量。 2026-11-05 依使用者要求再延伸至11/05：加入10/31 22:16 之後至11/05 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱11/05全日或帳號全量。 2026-11-12 依使用者要求（從11月5日後）再延伸至11/11：加入11/05 21:00 之後至11/11 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱帳號全量。",
-    "display_end_date": "2026-11-11"
+    "interpretation": "保留既有09-03至10-24資料；依使用者10/31要求，加入10/24至10/31之間建立的 Claude 法律問答對話（講義製作、專案建置、非法律對話不收錄）。不宣稱10/31全日或帳號全量。 2026-11-05 依使用者要求再延伸至11/05：加入10/31 22:16 之後至11/05 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱11/05全日或帳號全量。 2026-11-12 依使用者要求（從11月5日後）再延伸至11/11：加入11/05 21:00 之後至11/11 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱帳號全量。 2026-11-16 依使用者要求再延伸至11/16：加入11/14 使用者貼上的課本題目擬答，及11/12 之後至11/16 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱帳號全量。",
+    "display_end_date": "2026-11-16"
   },
   "coverage": {
     "method": "Codex app list_threads/read_thread（ChatGPT）；claude.ai 分享快照（使用者提供連結，內建瀏覽器登入後讀取）",
@@ -24,10 +24,11 @@
       "2026-10-23新增Claude來源：自Claude對話清單（最近40筆）挑出10/16起建立的6段法律對話；10/16前建立但尚未收錄的Claude對話（如〈改作與同人作品的區別〉〈傳聞法則〉〈董事代表權〉）本次未收；Claude對話僅取文字區塊，不含思考區塊；10/9起的ChatGPT對話仍未收集。",
       "2026-10-23使用者說明：10/9之後未使用ChatGPT提問，且不需補收10/16前尚未入庫的舊Claude對話；故ChatGPT資料止於10/8、Claude資料止於10/23屬使用者確認的範圍。",
       "2026-11-05新增Claude來源：自對話清單（最近60筆）挑出10/31 22:16之後建立的5段法律對話；股市、系統建置、考試日期等非法律對話未收；Claude對話僅取文字區塊；本批提問尚未潤稿，頁面顯示原文；11/01–11/05 ChatGPT 未收集（使用者10/23說明未再使用）。",
-      "2026-11-12新增Claude來源：自對話清單（91筆）挑出11/05 21:00之後建立的4段法律對話（羈押、違法性認識錯誤與買票罪、承繼共同正犯、警察誤捕）；股市、網站與系統建置等非法律對話未收；Claude對話僅取文字區塊，思考與網路搜尋工具區塊不收；本批提問尚未潤稿，頁面顯示原文；ChatGPT 未收集（使用者10/23說明未再使用）。"
+      "2026-11-12新增Claude來源：自對話清單（91筆）挑出11/05 21:00之後建立的4段法律對話（羈押、違法性認識錯誤與買票罪、承繼共同正犯、警察誤捕）；股市、網站與系統建置等非法律對話未收；Claude對話僅取文字區塊，思考與網路搜尋工具區塊不收；本批提問尚未潤稿，頁面顯示原文；ChatGPT 未收集（使用者10/23說明未再使用）。",
+      "2026-11-16新增：Claude〈刑法競合論判斷〉1則（只收目前分支，重送前的舊分支未收），課本題1則；其他 11/12–11/16 對話為股市、程式、創作與系統建置，未收。"
     ],
-    "last_collection_run": "2026-11-12-claude-01",
-    "last_collection_at": "2026-11-12T09:10:00+08:00",
+    "last_collection_run": "2026-11-16-claude-01",
+    "last_collection_at": "2026-11-16T09:00:00+08:00",
     "listing_oldest_updated_date": "2026-09-26"
   },
   "collection_batches": [
@@ -143,6 +144,18 @@
       "captured_at": "2026-11-12T09:10:00+08:00",
       "source": "claude",
       "note": "內建瀏覽器（已登入）列出對話清單（91筆），讀取11/05 21:00之後建立的4段法律問答全文（7則提問）。"
+    },
+    {
+      "run_id": "2026-11-16-claude-01",
+      "window": {
+        "start": "2026-09-03T00:00:00+08:00",
+        "end_exclusive": "2026-11-17T00:00:00+08:00",
+        "timezone": "Asia/Taipei",
+        "interpretation": "保留既有09-03至10-24資料；依使用者10/31要求，加入10/24至10/31之間建立的 Claude 法律問答對話（講義製作、專案建置、非法律對話不收錄）。不宣稱10/31全日或帳號全量。 2026-11-05 依使用者要求再延伸至11/05：加入10/31 22:16 之後至11/05 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱11/05全日或帳號全量。 2026-11-12 依使用者要求（從11月5日後）再延伸至11/11：加入11/05 21:00 之後至11/11 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱帳號全量。 2026-11-16 依使用者要求再延伸至11/16：加入11/14 使用者貼上的課本題目擬答，及11/12 之後至11/16 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱帳號全量。"
+      },
+      "captured_at": "2026-11-16T09:00:00+08:00",
+      "source": "claude+textbook",
+      "note": "內建瀏覽器（已登入）列出對話清單：11/12 後的法律對話只有〈刑法競合論判斷〉1段；另補入 11/14 課本題（刑法107高考第二版擬答，當時先入雲端 artifact）。"
     }
   ],
   "window_history": [
@@ -197,6 +210,15 @@
         "end_exclusive": "2026-11-06T00:00:00+08:00",
         "timezone": "Asia/Taipei",
         "interpretation": "保留既有09-03至10-24資料；依使用者10/31要求，加入10/24至10/31之間建立的 Claude 法律問答對話（講義製作、專案建置、非法律對話不收錄）。不宣稱10/31全日或帳號全量。 2026-11-05 依使用者要求再延伸至11/05：加入10/31 22:16 之後至11/05 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱11/05全日或帳號全量。"
+      }
+    },
+    {
+      "run_id": "2026-11-16-claude-01",
+      "window": {
+        "start": "2026-09-03T00:00:00+08:00",
+        "end_exclusive": "2026-11-12T00:00:00+08:00",
+        "timezone": "Asia/Taipei",
+        "interpretation": "保留既有09-03至10-24資料；依使用者10/31要求，加入10/24至10/31之間建立的 Claude 法律問答對話（講義製作、專案建置、非法律對話不收錄）。不宣稱10/31全日或帳號全量。 2026-11-05 依使用者要求再延伸至11/05：加入10/31 22:16 之後至11/05 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱11/05全日或帳號全量。 2026-11-12 依使用者要求（從11月5日後）再延伸至11/11：加入11/05 21:00 之後至11/11 建立的 Claude 法律問答對話（非法律對話不收錄）。不宣稱帳號全量。"
       }
     }
   ],
@@ -1806,9 +1828,157 @@
         "method": "claude.ai 帳號對話（Claude 桌面版內建瀏覽器已登入，2026-11-12 以對話 API 依對話ID讀取；非分享快照）；僅取文字區塊，模型思考區塊與工具呼叫（網路搜尋）區塊不收錄",
         "non_text_content_blocks": 0
       }
+    },
+    {
+      "id": "9a6cc6ce-bc1f-5128-9777-46bc72216e91",
+      "source": "textbook",
+      "external_id": "5c2b7d3e-1a64-4f0c-9b8e-2d7a4e61c9f3",
+      "title": "課本題目與擬答（2026-11-14）",
+      "source_url": "local://textbook/5c2b7d3e-1a64-4f0c-9b8e-2d7a4e61c9f3",
+      "external_created_at": "2026-11-14T04:57:00+00:00",
+      "external_updated_at": "2026-11-14T04:57:00+00:00",
+      "raw_path": "raw/5c2b7d3e-1a64-4f0c-9b8e-2d7a4e61c9f3.json",
+      "snapshot_sha256": "053a179239b7384c7d6df88dcd5933883d7ab23217ec384747cd81afaa0d5248",
+      "coverage": {
+        "complete_pages": true,
+        "pages_read": 1,
+        "max_output_chars_per_item": null,
+        "method": "使用者於2026-11-14在對話中貼上的課本考題與自寫擬答（1題）；題目與擬答照原文逐字保存，未潤稿。",
+        "non_text_content_blocks": 0
+      }
+    },
+    {
+      "id": "14225b24-77a6-5363-94ba-942c788a800d",
+      "source": "claude",
+      "external_id": "74ca36e8-4784-4a8d-9259-082c4a5a1002",
+      "title": "刑法競合論判斷",
+      "source_url": "https://claude.ai/chat/74ca36e8-4784-4a8d-9259-082c4a5a1002",
+      "external_created_at": "2026-11-15T16:38:25.900000+00:00",
+      "external_updated_at": "2026-11-15T16:39:13.790000+00:00",
+      "raw_path": "raw/74ca36e8-4784-4a8d-9259-082c4a5a1002.json",
+      "snapshot_sha256": "ef9f20bad3fd7957dcdaabc3cc84cc9c623209bea906720cecc2ca6437cf3d84",
+      "coverage": {
+        "complete_pages": true,
+        "pages_read": 1,
+        "max_output_chars_per_item": null,
+        "method": "claude.ai 帳號對話（Claude 桌面版內建瀏覽器已登入，2026-11-16 以對話 API 讀取目前分支；非分享快照）；僅取文字區塊，模型思考區塊與工具呼叫區塊不收錄；同對話另有一則重送前的舊分支提問（錯字「雨數罪」），未收錄",
+        "non_text_content_blocks": 0
+      }
     }
   ],
   "questions": [
+    {
+      "id": "f4f06784-69dc-5e9c-a683-66cf28dc8924",
+      "conversation_id": "14225b24-77a6-5363-94ba-942c788a800d",
+      "external_conversation_id": "74ca36e8-4784-4a8d-9259-082c4a5a1002",
+      "external_turn_id": "01a1e013-06e3-71ce-a4cb-b4c7c99e2d04",
+      "external_user_message_ids": [
+        "01a1e013-06e3-71ce-a4cb-b4c7c99e2d04"
+      ],
+      "external_answer_message_ids": [
+        "01a1e013-06e3-79f4-b9fe-52b37754b4b0"
+      ],
+      "conversation_title": "刑法競合論判斷",
+      "source_url": "https://claude.ai/chat/74ca36e8-4784-4a8d-9259-082c4a5a1002",
+      "asked_at": "2026-11-15T16:38:25.988243+00:00",
+      "local_date": "2026-11-16",
+      "local_datetime": "2026-11-16T00:38:25+08:00",
+      "title": "刑法競合論的判斷：一行為的法條競合與想像競合、數行為的不罰前後行為與數罪併罰",
+      "title_source": "assistant_organized",
+      "subject_code": "criminal_law",
+      "subject_name": "刑法",
+      "related_subject_codes": [],
+      "original_question": "說明刑法競合論如何判斷：\n一行為的想像競合與法條競合\n數行為的不罰前行為與數罪並罰",
+      "original_answer": "**結論**：判斷順序是先看行為單複數，再看法律評價。一行為再分「法條競合（只適用一條）」與「想像競合（第55條從一重處斷）」。數行為則先看是否評價為一罪（如不罰前後行為），仍為數罪才併罰（第50、51條）。\n\n## 一、爭點\n1. 一行為觸犯數法條時，如何區分法條競合與想像競合？\n2. 數行為時，不罰前行為如何排除處罰？何時才數罪併罰？\n\n## 二、法條\n- **第55條**：一行為觸犯數罪名者，從一重處斷，但不得科以較輕罪名所定最輕本刑以下之刑（輕罪封鎖作用）。\n- **第11條**：總則適用於其他法律；但其他法律有特別規定者，從其規定。這是特別法優於普通法的依據。\n- **第50條**：裁判確定前犯數罪者併合處罰（109年修正，但書各款之罪須經受刑人請求才併罰）。\n- **第51條**：定應執行刑的方法，有期徒刑不得逾30年。\n- 法條競合與不罰前後行為**無明文**，屬學說與實務所建立。連續犯、常業犯已於95年7月1日隨修正刪除。\n\n## 三、學說\n**（一）一行為：先認定行為單數**\n- 自然行為單數：一個意思決定、一個舉動，或持續行為（繼續犯）。\n- 法律上行為單數：接續犯（單一犯意、同一法益、時空密接）、集合犯（構成要件預設反覆實行，如業務性、營業性）。\n- 想像競合要求「行為完全或局部重疊」，不能只是目的相同。\n\n**（二）法條競合 vs 想像競合**\n- **法條競合**：數法條在邏輯或價值上有排他關係，適用一條即已充分評價全部不法，其餘條文被排斥。常見類型：\n  - 特別關係：如第272條殺直系血親尊親屬與第271條。\n  - 補充關係：如基本規定與補充規定、實害犯與危險犯。\n  - 吸收關係：重行為吸收輕行為，可與不罰前後行為相通。\n  - 擇一關係：多數說認為不屬法條競合。\n- **想像競合**：同一行為侵害不同法益，或不法內涵不同，須全部評價（明示輕罪），科刑時從一重。這是「科刑上一罪」，不排斥其他條文。\n- 判準是看有無被另一條文「完整評價」，也就是法益是否同一、不法內涵是否被涵蓋。\n\n**（三）數行為：不罰前行為與數罪併罰**\n- 不罰前行為（事前不罰）：前行為是後行為的必經階段或當然手段，不法與罪責已被後行為包含，不另論罪。例：預備行為被著手後的行為吸收，或毀損、侵入為竊盜的必經手段而被吸收。\n- 事後不罰行為（相對的）：事後處分贓物等，若未侵害新法益，也不另論罪。\n- 若前行為侵害不同法益、或後行為侵害新法益，就不能吸收，成立數罪。\n- 數罪併罰要件：數行為、數罪名、裁判確定前所犯。若前案已確定又再犯，則是累犯（第47條）問題，不是競合。\n\n## 四、實務\n- 最高法院一貫見解：法條競合只適用一法條，不引用第55條；想像競合是「裁判上一罪」，判決須論及輕罪罪名。\n- 近年爭議集中在輕罪封鎖作用、輕罪附加刑（如罰金）是否須併予宣告，以及詐欺與洗錢等「行為局部重疊」是否構成想像競合。\n- 實務趨勢：集合犯日益限縮，除立法預設者外多改論數罪併罰。\n- 相關最高法院判決與憲法法庭裁判之字號：**（字號待查證）**。\n\n## 五、涵攝與法律效果（判斷流程）\n1. 行為單數或複數？\n2. **單數**：有排他關係？有，是法條競合，適用一條。無，是想像競合，從一重處斷，且不得低於輕罪最輕本刑。\n3. **複數**：是否評價為一罪（接續犯、集合犯、不罰前後行為）？是，論一罪。否，進入第50條。\n4. 裁判確定前所犯？是，數罪併罰（第51條定應執行刑）。否，各自論罪，後案可能構成累犯。\n\n## 六、結論\n- 一行為：法條競合是「排他，只論一罪」；想像競合是「全部評價，從一重」。\n- 數行為：不罰前行為因已被後行為完整評價，不另處罰；其他數罪則依第50、51條併罰。\n\n*以上為學習用論述架構。字號與刑度請考前核對現行條文與法源資料庫。*",
+      "answer_excerpt": "結論：判斷順序是先看行為單複數，再看法律評價。一行為再分「法條競合（只適用一條）」與「想像競合（第55條從一重處斷）」。數行為則先看是否評價為一罪（如不罰前後行為），仍為數罪才併罰（第50、51條）。 一、爭點 1. 一行為觸犯數法條時，如何區分法條競合與想像競合？ 2. 數行為時，不罰前行為如何排除處罰？何時才數罪併罰？ 二、法條 - 第55條：一行為觸犯",
+      "term_ids": [
+        "392cf132-b300-5ee5-9c59-e38c770ea1d0",
+        "0d4b77ee-4079-5559-83bd-0ddf75535b99",
+        "a29af00a-2b21-55c2-820c-1c09ab54cab9",
+        "79717009-73dc-522d-a8e0-0800baab2e4a",
+        "a93c9558-e17a-5594-b145-4248ab3757c0",
+        "f8514c50-574a-51fa-b7bb-7acb1e48e478",
+        "c9f7ac78-425a-5ffa-bc07-35fd5e16b2c0",
+        "1e016ff9-ad70-5aa6-a234-c54ea6614fc5",
+        "c43f6a57-c3fd-5526-91e2-2608a53ac88e"
+      ],
+      "term_names": [
+        "想像競合",
+        "法條競合",
+        "數罪併罰",
+        "不罰前後行為",
+        "接續犯",
+        "集合犯",
+        "繼續犯",
+        "輕罪封鎖作用",
+        "累犯"
+      ],
+      "attachments": [],
+      "context_previous_question_id": null,
+      "classification_note": "Claude 歷史回答未查證；回答自陳字號待查證，第50條但書與第51條上限等請對照現行條文核對。",
+      "review_status": "pending_review",
+      "legal_verification_status": "unverified",
+      "citation_status": "not_assessed",
+      "version_sha256": "a92d230a701b4ffa84e17a436c6e92b009e547ebf8c19bcb8b214a10a53c7044",
+      "version_id": "2b96e1d0-40c3-54af-9a76-0a0fa58baae2"
+    },
+    {
+      "id": "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
+      "conversation_id": "9a6cc6ce-bc1f-5128-9777-46bc72216e91",
+      "external_conversation_id": "5c2b7d3e-1a64-4f0c-9b8e-2d7a4e61c9f3",
+      "external_turn_id": "b17e4c08-6d2a-4a35-8f19-0e53c7a2d4b6",
+      "external_user_message_ids": [
+        "b17e4c08-6d2a-4a35-8f19-0e53c7a2d4b6"
+      ],
+      "external_answer_message_ids": [
+        "e9a05d71-3c48-4b26-a7d0-81f2b6c4e5a9"
+      ],
+      "conversation_title": "課本題目與擬答（2026-11-14）",
+      "source_url": "local://textbook/5c2b7d3e-1a64-4f0c-9b8e-2d7a4e61c9f3",
+      "asked_at": "2026-11-14T04:57:00+00:00",
+      "local_date": "2026-11-14",
+      "local_datetime": "2026-11-14T12:57:00+08:00",
+      "title": "刑法 8-36（107 高考）第二版擬答：甲乙如何論罪（甲為共同正犯；乙未遂與中止未遂之主觀說、客觀說）",
+      "title_source": "assistant_organized",
+      "subject_code": "criminal_law",
+      "subject_name": "刑法",
+      "related_subject_codes": [],
+      "original_question": "甲與A有金錢糾紛，兩人相約某日至某森林公園談判。甲行前突然心生殺意，決定隨身攜帶裝填子彈之槍枝一把，並命令其隨身跟班小弟乙提前到公園與他會合。在甲、乙兩人等待A 出現之前，甲交給乙他攜帶來的槍枝，乙在未表示反對或提出疑問下，收下該槍。當看到 A出現在遠處時，甲即對乙說：「可以動手了！」乙隨即朝\nA連開數槍，A就近躲進某棵大樹後方。乙以為 A得到樹本掩護沒有受傷，雖尚有未被擊發的子彈，仍決定攜帶該手槍離開現場。甲看到乙離開現場，恐 A反擊，亦於隨後離開現場。實際上，A已受到致命性槍傷，所幸自行就醫後僥倖存活。試問：甲、乙之行為如何論罪？（107高考）",
+      "original_answer": "先解乙 因為甲是共同正犯（甲交給乙槍枝……..甲對乙說：「可以動手了！」，足見甲跟乙兩人具有共同殺人行為決意，甲雖然是提供槍械，由乙進行殺人罪構成要件的行為，但這只是甲乙兩個人的共同殺人行為分擔，甲雖無直接實行殺人罪構成要件，但不影響甲成立殺人罪共同正犯）\n題目中，甲沒有任何中止行為，而且就算甲有中止行為，甲也並非因己意中止（甲害怕a反擊而逃亡），當然不可能適用27條第一項或第二項的中止犯規定。\n\n乙：\n前審查階段：乙的行為還沒達到殺人既遂，而且殺人罪有罰未遂。\n\n構成要件：主觀上乙開a數槍，乙已經著手殺人行為，客觀上a沒有死亡，殺人結果沒有既遂，乙構成271第二項。\n\n違法性與罪責：乙的行為具備完整違法性以及罪責。\n\n中止犯的討論：\n⒈主觀說認為乙以為a得到樹木掩護而沒有受傷，雖然有還沒擊發出去的子彈，還是決定離開現場。所以乙「主觀上」認為殺人行為還沒實行完畢（因為槍裡還有子彈），乙的殺人行為是未了未遂。然而事實上a受到了致命槍傷，自行就醫後僥倖存活。依照27條第一項前段，乙的行為既然屬於未了未遂，乙只需要單純因己意「放棄」殺人行為的構成要件行為即可。雖然a並非因此沒死亡，而是救護車來了以後救治乙才沒死亡，乙的中止行為與a的死亡結果沒有因果關係，但是乙只要單純放棄犯行即可適用27條第一項前段。\n\n⒉客觀說認為乙既然已經開槍，也就是乙的行為已經足以導致a有死亡的風險，所以乙是既了未遂。而乙並沒有積極的防止犯罪（a死亡）結果發生，即使a事後因為救護車救助而沒死亡，乙也絕不可能適用中止犯之規定。",
+      "answer_excerpt": "先解乙 因為甲是共同正犯（甲交給乙槍枝……..甲對乙說：「可以動手了！」，足見甲跟乙兩人具有共同殺人行為決意，甲雖然是提供槍械，由乙進行殺人罪構成要件的行為，但這只是甲乙兩個人的共同殺人行為分擔，甲雖無直接實行殺人罪構成要件，但不影響甲成立殺人罪共同正犯） 題目中，甲沒有任何中止行為，而且就算甲有中止行為，甲也並非因己意中止（甲害怕a反擊而逃亡），當然不可能",
+      "term_ids": [
+        "9e92b78c-b34a-5719-9a9d-ac416c1aa26c",
+        "647db917-47d4-5538-8830-e06f8c337373",
+        "a2800107-6cf2-531e-b495-eef4427418e0",
+        "0f1c35b4-5b4e-55a7-8394-345657a2bc2f",
+        "89b6f188-3ae1-5dd0-ad3e-e58370712ff9",
+        "7cc9b609-684d-5f28-8fc7-d33620260d57",
+        "9ec5ee3f-d354-5b32-942f-133dc0f41538",
+        "8028c014-5c2e-560b-a43f-14acdf28b891",
+        "e32b996e-102d-5b6c-add8-356a17229dab",
+        "00fe45fd-9d73-56be-b4aa-c7e44a6d5e3e"
+      ],
+      "term_names": [
+        "殺人罪",
+        "共同正犯",
+        "犯意聯絡",
+        "行為分擔",
+        "未遂犯",
+        "未了未遂",
+        "既了未遂",
+        "中止未遂",
+        "因己意中止",
+        "積極防止結果發生"
+      ],
+      "attachments": [],
+      "context_previous_question_id": null,
+      "classification_note": "使用者貼上的課本題目與自寫擬答（第二版）；擬答未經查證，照原文保存、不潤稿。同題另有 2026-10-31 入庫的第一版擬答（甲寫成教唆犯／間接正犯），兩版結論不同，不視為重複。擬答將「A 自行就醫」寫成「救護車來了以後救治」，與題意不一致；乙的未遂罪名寫「271 第二項」未寫第一項；主觀說、客觀說對未了／既了未遂與中止的結論，是使用者整理，建議核對。標籤由我依擬答內容建議後入庫，未經使用者逐項確認。",
+      "review_status": "pending_review",
+      "legal_verification_status": "unverified",
+      "citation_status": "not_assessed",
+      "version_sha256": "b0b2aa9f5de8e2b2c309c46be6f3c937751366228aa92d8e63155392e632d508",
+      "version_id": "0287b363-9340-5219-ad82-8ede9524e4eb"
+    },
     {
       "id": "ce40f664-6291-502a-8159-c0126daad2a4",
       "conversation_id": "8b3e189a-a469-52a2-bb1e-471f8cf27189",
@@ -7582,6 +7752,30 @@
       ]
     },
     {
+      "id": "79717009-73dc-522d-a8e0-0800baab2e4a",
+      "name": "不罰前後行為",
+      "aliases": [],
+      "zhuyin": "ㄅㄨˋ ㄈㄚˊ ㄑㄧㄢˊ ㄏㄡˋ ㄒㄧㄥˊ ㄨㄟˊ",
+      "zhuyin_initial": "ㄅ",
+      "sort_keys": {
+        "zhuyin": "01360003.04220001.1335300001.11290003.1435330001.36270001"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924"
+      ],
+      "topic_ids": [
+        "cl-concurrence"
+      ],
+      "concept_id": "k-concurrence",
+      "question_count": 1,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
+      "subject_codes": [
+        "criminal_law"
+      ]
+    },
+    {
       "id": "6e4f1bab-3ed8-5425-8467-65c4cb456b5e",
       "name": "不法意識",
       "aliases": [],
@@ -8038,6 +8232,30 @@
       ]
     },
     {
+      "id": "0d4b77ee-4079-5559-83bd-0ddf75535b99",
+      "name": "法條競合",
+      "aliases": [],
+      "zhuyin": "ㄈㄚˇ ㄊㄧㄠˊ ㄐㄧㄥˋ ㄏㄜˊ",
+      "zhuyin_initial": "ㄈ",
+      "sort_keys": {
+        "zhuyin": "04220002.0635280001.1235330003.11240001"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924"
+      ],
+      "topic_ids": [
+        "cl-concurrence"
+      ],
+      "concept_id": "k-concurrence",
+      "question_count": 1,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
+      "subject_codes": [
+        "criminal_law"
+      ]
+    },
+    {
       "id": "26372873-da1c-59d0-a2cf-9c48d310423a",
       "name": "法律保留",
       "aliases": [],
@@ -8251,6 +8469,7 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "b272e98b-7510-56cc-af9a-e2b72c2a6802",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07",
         "044507b2-f1cc-5f91-ac75-45d07e74a86f",
@@ -8260,8 +8479,8 @@
         "cl-participation"
       ],
       "concept_id": "k-participation",
-      "question_count": 4,
-      "last_asked_at": "2026-11-10T12:56:12.766536+00:00",
+      "question_count": 5,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -9181,6 +9400,30 @@
       "last_asked_at": "2026-10-03T12:55:35.865000+00:00",
       "subject_codes": [
         "civil_law"
+      ]
+    },
+    {
+      "id": "c43f6a57-c3fd-5526-91e2-2608a53ac88e",
+      "name": "累犯",
+      "aliases": [],
+      "zhuyin": "ㄌㄟˇ ㄈㄢˋ",
+      "zhuyin_initial": "ㄌ",
+      "sort_keys": {
+        "zhuyin": "08270002.04300003"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924"
+      ],
+      "topic_ids": [
+        "cl-concurrence"
+      ],
+      "concept_id": "k-concurrence",
+      "question_count": 1,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
+      "subject_codes": [
+        "criminal_law"
       ]
     },
     {
@@ -10199,6 +10442,7 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "2de39ff2-3f34-5f66-8ce4-0d3d3aa92579",
         "b272e98b-7510-56cc-af9a-e2b72c2a6802",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07",
@@ -10210,8 +10454,8 @@
         "cl-participation"
       ],
       "concept_id": "k-participation",
-      "question_count": 6,
-      "last_asked_at": "2026-11-10T14:03:25.447198+00:00",
+      "question_count": 7,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -10620,6 +10864,30 @@
       ]
     },
     {
+      "id": "00fe45fd-9d73-56be-b4aa-c7e44a6d5e3e",
+      "name": "積極防止結果發生",
+      "aliases": [],
+      "zhuyin": "ㄐㄧ ㄐㄧˊ ㄈㄤˊ ㄓˇ ㄐㄧㄝˊ ㄍㄨㄛˇ ㄈㄚ ㄕㄥ",
+      "zhuyin_initial": "ㄐ",
+      "sort_keys": {
+        "zhuyin": "12350000.12350001.04320001.150002.1235250001.0936230002.04220000.17330000"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68"
+      ],
+      "topic_ids": [
+        "cl-stages"
+      ],
+      "concept_id": "k-stage",
+      "question_count": 1,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
+      "subject_codes": [
+        "criminal_law"
+      ]
+    },
+    {
       "id": "0678723c-d9e0-52f5-b31f-48956bb5ac9f",
       "name": "羈押",
       "aliases": [],
@@ -10777,6 +11045,30 @@
       ]
     },
     {
+      "id": "f8514c50-574a-51fa-b7bb-7acb1e48e478",
+      "name": "集合犯",
+      "aliases": [],
+      "zhuyin": "ㄐㄧˊ ㄏㄜˊ ㄈㄢˋ",
+      "zhuyin_initial": "ㄐ",
+      "sort_keys": {
+        "zhuyin": "12350001.11240001.04300003"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924"
+      ],
+      "topic_ids": [
+        "cl-concurrence"
+      ],
+      "concept_id": "k-concurrence",
+      "question_count": 1,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
+      "subject_codes": [
+        "criminal_law"
+      ]
+    },
+    {
       "id": "7d28e0ae-2b34-5a6b-b573-384859104436",
       "name": "即時強制",
       "aliases": [],
@@ -10837,14 +11129,15 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07"
       ],
       "topic_ids": [
         "cl-stages"
       ],
       "concept_id": "k-stage",
-      "question_count": 1,
-      "last_asked_at": "2026-10-31T13:40:03+00:00",
+      "question_count": 2,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -10861,14 +11154,15 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924",
         "b272e98b-7510-56cc-af9a-e2b72c2a6802"
       ],
       "topic_ids": [
         "cl-stages"
       ],
       "concept_id": "k-stage",
-      "question_count": 1,
-      "last_asked_at": "2026-11-10T12:56:12.766536+00:00",
+      "question_count": 2,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -10923,6 +11217,30 @@
       "concept_id": "k-public",
       "question_count": 1,
       "last_asked_at": "2026-10-06T12:01:13.905712+00:00",
+      "subject_codes": [
+        "criminal_law"
+      ]
+    },
+    {
+      "id": "a93c9558-e17a-5594-b145-4248ab3757c0",
+      "name": "接續犯",
+      "aliases": [],
+      "zhuyin": "ㄐㄧㄝ ㄒㄩˋ ㄈㄢˋ",
+      "zhuyin_initial": "ㄐ",
+      "sort_keys": {
+        "zhuyin": "1235250000.14370003.04300003"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924"
+      ],
+      "topic_ids": [
+        "cl-concurrence"
+      ],
+      "concept_id": "k-concurrence",
+      "question_count": 1,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -12004,6 +12322,30 @@
       ]
     },
     {
+      "id": "1e016ff9-ad70-5aa6-a234-c54ea6614fc5",
+      "name": "輕罪封鎖作用",
+      "aliases": [],
+      "zhuyin": "ㄑㄧㄥ ㄗㄨㄟˋ ㄈㄥ ㄙㄨㄛˇ ㄗㄨㄛˋ ㄩㄥˋ",
+      "zhuyin_initial": "ㄑ",
+      "sort_keys": {
+        "zhuyin": "1335330000.1936270003.04330000.2136230002.1936230003.37330003"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924"
+      ],
+      "topic_ids": [
+        "cl-concurrence"
+      ],
+      "concept_id": "k-concurrence",
+      "question_count": 1,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
+      "subject_codes": [
+        "criminal_law"
+      ]
+    },
+    {
       "id": "0307d1af-a593-55a6-b88d-e581eaeef56b",
       "name": "取締規定",
       "aliases": [],
@@ -12541,6 +12883,7 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924",
         "68f35980-5fc6-5891-a1b9-55a610087095",
         "dac38342-9420-5a3e-823d-8ac65fe08ad6",
         "f16fdf93-a0ec-5bb8-bf15-778fc62da7e2"
@@ -12549,8 +12892,8 @@
         "cl-concurrence"
       ],
       "concept_id": "k-concurrence",
-      "question_count": 3,
-      "last_asked_at": "2026-10-25T14:53:40.397000+00:00",
+      "question_count": 4,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
       "subject_codes": [
         "criminal_law",
         "criminal_procedure"
@@ -12792,6 +13135,7 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "b272e98b-7510-56cc-af9a-e2b72c2a6802",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07",
         "044507b2-f1cc-5f91-ac75-45d07e74a86f",
@@ -12801,8 +13145,8 @@
         "cl-participation"
       ],
       "concept_id": "k-participation",
-      "question_count": 4,
-      "last_asked_at": "2026-11-10T12:56:12.766536+00:00",
+      "question_count": 5,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -13545,14 +13889,15 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07"
       ],
       "topic_ids": [
         "cl-stages"
       ],
       "concept_id": "k-stage",
-      "question_count": 1,
-      "last_asked_at": "2026-10-31T13:40:03+00:00",
+      "question_count": 2,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -14148,6 +14493,7 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07",
         "914e04c7-d67d-548a-bc92-55ea43559d50"
       ],
@@ -14155,8 +14501,8 @@
         "cl-person"
       ],
       "concept_id": "k-life",
-      "question_count": 2,
-      "last_asked_at": "2026-10-31T13:40:03+00:00",
+      "question_count": 3,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -14564,6 +14910,30 @@
       "last_asked_at": "2026-10-11T02:20:56.485000+00:00",
       "subject_codes": [
         "criminal_procedure"
+      ]
+    },
+    {
+      "id": "a29af00a-2b21-55c2-820c-1c09ab54cab9",
+      "name": "數罪併罰",
+      "aliases": [],
+      "zhuyin": "ㄕㄨˋ ㄗㄨㄟˋ ㄅㄧㄥˋ ㄈㄚˊ",
+      "zhuyin_initial": "ㄕ",
+      "sort_keys": {
+        "zhuyin": "17360003.1936270003.0135330003.04220001"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "f4f06784-69dc-5e9c-a683-66cf28dc8924"
+      ],
+      "topic_ids": [
+        "cl-concurrence"
+      ],
+      "concept_id": "k-concurrence",
+      "question_count": 1,
+      "last_asked_at": "2026-11-15T16:38:25.988243+00:00",
+      "subject_codes": [
+        "criminal_law"
       ]
     },
     {
@@ -15911,6 +16281,30 @@
       ]
     },
     {
+      "id": "e32b996e-102d-5b6c-add8-356a17229dab",
+      "name": "因己意中止",
+      "aliases": [],
+      "zhuyin": "ㄧㄣ ㄐㄧˇ ㄧˋ ㄓㄨㄥ ㄓˇ",
+      "zhuyin_initial": "ㄧ",
+      "sort_keys": {
+        "zhuyin": "35310000.12350002.350003.1536330000.150002"
+      },
+      "sort_key_version": "bopomofo-syllable-tone-v1",
+      "pronunciation_status": "pending_review",
+      "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68"
+      ],
+      "topic_ids": [
+        "cl-stages"
+      ],
+      "concept_id": "k-stage",
+      "question_count": 1,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
+      "subject_codes": [
+        "criminal_law"
+      ]
+    },
+    {
       "id": "a01c16a1-4b30-5764-aeca-bf92339f1b5c",
       "name": "無權代理",
       "aliases": [],
@@ -16361,14 +16755,15 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07"
       ],
       "topic_ids": [
         "cl-stages"
       ],
       "concept_id": "k-stage",
-      "question_count": 1,
-      "last_asked_at": "2026-10-31T13:40:03+00:00",
+      "question_count": 2,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -16387,6 +16782,7 @@
       "sort_key_version": "bopomofo-syllable-tone-v1",
       "pronunciation_status": "pending_review",
       "question_ids": [
+        "1346b6ca-84aa-501a-8fa9-7e7aadf3de68",
         "86a9274e-dc2b-5036-83a9-46b3178a9a07",
         "dac38342-9420-5a3e-823d-8ac65fe08ad6",
         "1a8a0d89-72ac-5fd0-829a-8749ad2b2793",
@@ -16398,8 +16794,8 @@
         "cl-stages"
       ],
       "concept_id": "k-stage",
-      "question_count": 6,
-      "last_asked_at": "2026-10-31T13:40:03+00:00",
+      "question_count": 7,
+      "last_asked_at": "2026-11-14T04:57:00+00:00",
       "subject_codes": [
         "criminal_law"
       ]
@@ -16661,11 +17057,11 @@
     }
   ],
   "stats": {
-    "conversations": 65,
-    "questions": 109,
-    "terms": 367,
+    "conversations": 67,
+    "questions": 111,
+    "terms": 376,
     "by_subject": {
-      "criminal_law": 46,
+      "criminal_law": 48,
       "criminal_procedure": 21,
       "civil_law": 30,
       "enforcement_law": 0,
@@ -16673,6 +17069,6 @@
       "administrative_law": 7
     },
     "first_question_date": "2026-09-20",
-    "last_question_date": "2026-11-11"
+    "last_question_date": "2026-11-16"
   }
 }
