@@ -56,6 +56,23 @@ BUY_ME_A_COFFEE_URL = _buy_me_a_coffee_url()
 # ---------------------------------------------------------------- 基本設定
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _leverage_module():
+    """Load diagnostics beside this file, independent of gateway/test cwd."""
+    import importlib.util
+    import sys
+    name = "stock_coffee_us_leverage_watch"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, os.path.join(BASE_DIR, "leverage_watch.py"))
+        if spec is None or spec.loader is None:
+            raise ImportError("unable to load leverage_watch.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        sys.modules[name] = module
+    return sys.modules[name]
+
+
 CACHE_DIR = os.environ.get("CACHE_DIR") or os.path.join(BASE_DIR, "cache")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
@@ -4457,7 +4474,7 @@ def _fred_policy_series_raw():
     import zipfile
     ids = ("DFF", "DFEDTARL", "DFEDTARU", "IORB", "A191RL1Q225SBEA", "GDP", "RRPONTSYD", "RPONTSYD",
            "WALCL", "WSHOSHO", "TREAST", "WSHOMCB", "WDTGAL", "WRESBAL", "WTREGEN", "SOFR",
-           "GFDEGDQ188S")
+           "GFDEGDQ188S", "M2SL", "NASDAQ100", "BOGZ1LM883164115Q")
     start = (_utcnow() - timedelta(days=366 * 3 + 14)).strftime("%Y-%m-%d")
     output = {key: [] for key in ids}
     def parse(text, expected):
@@ -5305,7 +5322,8 @@ def _liquidity_history(series):
 
 
 def _fed_policy_refresh_due(data):
-    if not data or (data.get("funding") or {}).get("schema") != 1:
+    if (not data or (data.get("funding") or {}).get("schema") != 1
+            or (data.get("leverage_watch") or {}).get("schema") != 1):
         return True
     try:
         fetched = datetime.strptime(data.get("fetched_at"), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
@@ -5333,7 +5351,12 @@ def _fed_treasury_policy_data(force=False):
     except (TypeError, ValueError):
         margin_due = True
     margin_due = margin_due or margin_cached.get("history_schema") != 2
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    leverage_mod = _leverage_module()
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        insider_future = ex.submit(leverage_mod.fetch_insider)
+        ndx_pe_future = ex.submit(leverage_mod.fetch_ndx_pe)
+        concentration_future = ex.submit(leverage_mod.fetch_concentration)
+        odte_future = ex.submit(leverage_mod.fetch_odte, _utcnow().date())
         sofr_future = ex.submit(_nyfed_sofr_raw)
         fred_future = ex.submit(_fred_policy_series_raw)
         effr_future = ex.submit(_nyfed_effr_raw)
@@ -5377,6 +5400,14 @@ def _fed_treasury_policy_data(force=False):
             fomc = fomc_future.result(timeout=35)
         except Exception as exc:
             fomc, errors = {}, errors + ["FOMC:%s" % type(exc).__name__]
+        leverage_sources = {}
+        for source_key, future in (("concentration", concentration_future), ("odte", odte_future),
+                                   ("insider", insider_future), ("ndx_pe", ndx_pe_future)):
+            try:
+                leverage_sources[source_key] = future.result(timeout=40)
+            except Exception as exc:
+                leverage_sources[source_key] = {}
+                errors.append("Leverage-%s:%s" % (source_key, type(exc).__name__))
         if margin_future is None:
             margin_debt = margin_cached
         else:
@@ -5392,7 +5423,8 @@ def _fed_treasury_policy_data(force=False):
     # 分批下載仍可能只缺其中一批；針對首頁必要序列改走單序列官方 CSV 補回。
     # 這一步只在缺值時執行，避免平常增加 FRED 請求數。
     required_fred = ("DFEDTARL", "DFEDTARU", "IORB", "WALCL", "WSHOSHO", "WDTGAL", "RRPONTSYD",
-                     "WRESBAL", "WTREGEN", "SOFR", "GFDEGDQ188S", "A191RL1Q225SBEA", "GDP")
+                     "WRESBAL", "WTREGEN", "SOFR", "GFDEGDQ188S", "A191RL1Q225SBEA", "GDP",
+                     "M2SL", "NASDAQ100", "BOGZ1LM883164115Q")
     missing_fred = [key for key in required_fred if not series.get(key)]
     if missing_fred:
         with ThreadPoolExecutor(max_workers=4) as ex:
@@ -5410,6 +5442,17 @@ def _fed_treasury_policy_data(force=False):
         return ({"date": rows[-1][0], "value": rows[-1][1]} if rows else {})
 
     funding = _funding_snapshot(series, sofr_rows, old.get("funding"))
+    leverage_margin = margin_debt
+    leverage_margin_source = "cache"
+    if not _finra_margin_usable(leverage_margin):
+        leverage_margin = _load_finra_margin_seed()
+        leverage_margin_source = "seed"
+    leverage_watch = leverage_mod.build_snapshot(
+        series, margin=_finra_margin_view(leverage_margin, leverage_margin_source,
+                                         _finra_margin_refresh_due(leverage_margin)),
+        concentration=leverage_sources["concentration"], odte=leverage_sources["odte"],
+        previous=old.get("leverage_watch"), today=_utcnow().date(),
+        insider=leverage_sources["insider"], ndx_pe=leverage_sources["ndx_pe"])
     policy = {key.lower(): latest(key) for key in ("DFF", "DFEDTARL", "DFEDTARU", "IORB")}
     one_year_ago = (_utcnow() - timedelta(days=366)).strftime("%Y-%m-%d")
     policy["history"] = {
@@ -5476,6 +5519,7 @@ def _fed_treasury_policy_data(force=False):
     data = {"policy": policy, "liquidity": liquidity, "balance_sheet": balance,
             "treasury": treasury, "fiscal_health": fiscal_health, "next_fomc": fomc,
             "margin_debt": margin_debt, "liquidity_history": history, "funding": funding,
+            "leverage_watch": leverage_watch,
             "as_of": max(fresh_dates) if fresh_dates else "",
             "fetched_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC"), "errors": errors}
     # 部分來源失敗時保留前次完整子區塊；不能把正常畫面倒退成空白。
@@ -13208,6 +13252,9 @@ PAGE = (PAGE.replace("/* __US_PRICE_CHART_CSS__ */", US_PRICE_CHART_CSS, 1)
             .replace("/* __US_PRICE_CHART_JS__ */", US_PRICE_CHART_JS, 1))
 
 
+PAGE = PAGE.replace("</style>", _leverage_module().CSS + "</style>", 1)
+
+
 # ---------------------------------------------------------------- Flask
 
 app = Flask(__name__)
@@ -14659,7 +14706,8 @@ def _fed_policy_panel_html():
         + status("利率", "Rates", str(dff.get("date") or ""), expected_lag=1, publish_hour=10)
         + status("資產負債表", "Balance sheet", str(assets.get("date") or ""), True)
         + status("財政部", "Treasury", str(tga.get("date") or ""), expected_lag=1, publish_hour=16) + '</div></div>'
-        + liquidity_dashboard + _funding_panel_html(data.get("funding") or {}) + margin_debt_html + liquidity_chart
+        + liquidity_dashboard + _funding_panel_html(data.get("funding") or {})
+        + _leverage_module().render_panel(data.get("leverage_watch") or {}) + margin_debt_html + liquidity_chart
         + '<details class="fed-policy-fold policy-detail-fold"><summary>'
         + bi("政策與財政詳細數據<small>點擊展開</small>",
              "Policy and fiscal detail<small>Tap to expand</small>")
@@ -16562,6 +16610,16 @@ def api_fed_funding():
     if not (funding.get("spread") or funding.get("tga_reserves")):
         return jsonify(pending=True, error="官方融資資料正在背景整理"), 202
     return jsonify(**funding, fetched_at=cached.get("fetched_at"), errors=cached.get("errors", []))
+
+
+@app.route("/api/leverage-watch")
+def api_leverage_watch():
+    """Seven independently dated observations, from scheduler cache."""
+    cached = _load_cache(FED_POLICY_CACHE_FILE, None) or {}
+    payload = cached.get("leverage_watch") or {}
+    if not payload:
+        return jsonify(pending=True, recognized_count=7, skipped_count=0), 202
+    return jsonify(**payload, fetched_at=cached.get("fetched_at"))
 
 
 @app.route("/api/market-years")

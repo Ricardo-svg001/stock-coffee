@@ -195,6 +195,10 @@ class FedTreasuryPolicyTest(unittest.TestCase):
                       "history": [{"period": "1997-01", "debit_million": 100}],
                       "fetched_at": app._utcnow().strftime("%Y-%m-%d %H:%M UTC")}
             with ExitStack() as stack:
+                stack.enter_context(mock.patch.object(app._leverage_module(), "fetch_concentration", return_value={}))
+                stack.enter_context(mock.patch.object(app._leverage_module(), "fetch_odte", return_value={}))
+                stack.enter_context(mock.patch.object(app._leverage_module(), "fetch_insider", return_value={}))
+                stack.enter_context(mock.patch.object(app._leverage_module(), "fetch_ndx_pe", return_value={}))
                 stack.enter_context(mock.patch.object(app, "_load_cache", return_value={"margin_debt": margin}))
                 stack.enter_context(mock.patch.object(app, "_save_cache"))
                 for name in ["_fred_policy_series_raw", "_nyfed_effr_raw", "_nyfed_sofr_raw", "_fiscal_tga_raw",
