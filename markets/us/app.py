@@ -4456,7 +4456,7 @@ def _fred_policy_series_raw():
     """分批下載政策序列，單一批失敗時仍保留其他已取得資料。"""
     import zipfile
     ids = ("DFF", "DFEDTARL", "DFEDTARU", "IORB", "A191RL1Q225SBEA", "GDP", "RRPONTSYD", "RPONTSYD",
-           "WALCL", "WSHOSHO", "TREAST", "WSHOMCB", "WDTGAL", "WRESBAL",
+           "WALCL", "WSHOSHO", "TREAST", "WSHOMCB", "WDTGAL", "WRESBAL", "WTREGEN", "SOFR",
            "GFDEGDQ188S")
     start = (_utcnow() - timedelta(days=366 * 3 + 14)).strftime("%Y-%m-%d")
     output = {key: [] for key in ids}
@@ -4922,6 +4922,163 @@ def _nyfed_effr_raw():
     return sorted(set(rows))
 
 
+def _nyfed_sofr_raw():
+    """SOFR effective dates, not publication dates; official NY Fed JSON API."""
+    r = requests.get("https://markets.newyorkfed.org/api/rates/secured/sofr/last/90.json",
+                     headers=HEADERS, timeout=(5, 20))
+    r.raise_for_status()
+    rows = []
+    for item in r.json().get("refRates", []):
+        try:
+            date = str(item.get("effectiveDate") or "")
+            datetime.strptime(date, "%Y-%m-%d")
+            value = float(item["percentRate"])
+            if math.isfinite(value) and item.get("type") == "SOFR":
+                rows.append((date, value))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if not rows:
+        raise ValueError("NY Fed returned no SOFR observations")
+    return sorted(dict(rows).items())
+
+
+def _funding_snapshot(series, nyfed_sofr=None, previous=None):
+    """Exact-date rates and matched H.4.1 week averages, all amounts in USD million.
+
+    WDTGAL is a Wednesday level; WTREGEN and WRESBAL are week averages.
+    Never substitute daily Treasury cash or Wednesday levels into this comparison.
+    """
+    def clean(rows):
+        result = {}
+        for date, raw in rows or []:
+            try:
+                datetime.strptime(date, "%Y-%m-%d")
+                value = float(raw)
+                if math.isfinite(value):
+                    result[date] = value
+            except (TypeError, ValueError):
+                continue
+        return result
+
+    sofr = clean(series.get("SOFR"))
+    ny = clean(nyfed_sofr)
+    sofr.update(ny)  # NY Fed is the originator; FRED is the dated fallback.
+    iorb = clean(series.get("IORB"))
+    spreads = [{"date": d, "sofr_pct": sofr[d], "iorb_pct": iorb[d],
+                "spread_bp": round((sofr[d] - iorb[d]) * 100, 4),
+                "sofr_source": "NY Fed API" if d in ny else "FRED SOFR"}
+               for d in sorted(sofr.keys() & iorb.keys())][-90:]
+    result = {"schema": 1, "spread": {}, "tga_reserves": {}}
+    if spreads:
+        last = spreads[-1]
+        recent = spreads[-20:]
+        streak = 0
+        for row in reversed(spreads):
+            if row["spread_bp"] <= 0:
+                break
+            streak += 1
+        result["spread"] = {**last, "history": spreads,
+            "mean_20_bp": round(sum(r["spread_bp"] for r in recent) / len(recent), 4),
+            "max_20_bp": max(r["spread_bp"] for r in recent),
+            "sample_count": len(recent), "positive_observations": streak,
+            "latest_sofr_date": max(sofr), "latest_iorb_date": max(iorb),
+            "retained": False}
+    tga, reserves = clean(series.get("WTREGEN")), clean(series.get("WRESBAL"))
+    common = sorted(tga.keys() & reserves.keys())
+    if common:
+        date = common[-1]
+        comparisons = []
+        for weeks in (1, 4, 13):
+            before = (datetime.strptime(date, "%Y-%m-%d") - timedelta(weeks=weeks)).strftime("%Y-%m-%d")
+            if before not in tga or before not in reserves:
+                continue
+            dt, dr = round(tga[date] - tga[before], 3), round(reserves[date] - reserves[before], 3)
+            comparisons.append({"weeks": weeks, "start_date": before, "end_date": date,
+                "tga_change_million": dt, "tga_effect_million": -dt,
+                "reserves_change_million": dr, "other_effects_million": round(dr + dt, 3)})
+        result["tga_reserves"] = {"date": date, "tga_million": tga[date],
+            "reserves_million": reserves[date], "basis": "week_average_ending_wednesday",
+            "unit": "USD million", "tga_series": "WTREGEN", "reserves_series": "WRESBAL",
+            "comparisons": comparisons, "retained": False}
+    for key in ("spread", "tga_reserves"):
+        old = (previous or {}).get(key) or {}
+        if old and (not result[key] or old.get("date", "") > result[key].get("date", "")):
+            result[key] = {**old, "retained": True}
+    return result
+
+
+def _funding_panel_html(data):
+    """Cache-only, bilingual funding diagnostics; never infer a crisis threshold."""
+    def bi(zh, en):
+        return '<span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span>' % (zh, en)
+
+    def bp(value):
+        return "—" if value is None else "%+.2f bp" % value
+
+    def money(value):
+        if value is None:
+            return "—"
+        return bi("%+.2f 億美元" % (value / 100), "%+.2f B USD" % (value / 1000))
+
+    spread, balance = data.get("spread") or {}, data.get("tga_reserves") or {}
+    out = ['<details id="fed-funding" class="fed-policy-fold funding-fold" open><summary>',
+           bi("美元融資壓力與 TGA 影響", "Dollar funding pressure &amp; TGA effects"),
+           '</summary><div class="funding-content"><div class="funding-grid"><div class="funding-card"><h3>SOFR − IORB</h3>',
+           '<strong>' + bp(spread.get("spread_bp")) + '</strong><p>',
+           bi("共同交易日：", "Matched effective date: ") + html_escape(spread.get("date") or "—"),
+           '</p>']
+    if spread:
+        out += ['<p>SOFR %.2f%% · IORB %.2f%%</p>' % (spread["sofr_pct"], spread["iorb_pct"]),
+                '<p>' + bi("近 %s 筆平均／最高：" % spread["sample_count"],
+                           "Last %s observations, mean / max: " % spread["sample_count"]),
+                bp(spread["mean_20_bp"]) + ' / ' + bp(spread["max_20_bp"]) + '</p>',
+                '<p>' + bi("最近連續 %s 筆高於零" % spread["positive_observations"],
+                           "%s consecutive available observations above zero" % spread["positive_observations"]) + '</p>']
+    else:
+        out += ['<p>' + bi("等待同日官方資料，不跨日配對。", "Awaiting matched official observations; no cross-date pairing.") + '</p>']
+    if spread.get("retained"):
+        out += ['<p>' + bi("來源未取得較新資料，沿用上次結果。", "No newer complete source data; previous result retained.") + '</p>']
+    out += ['</div><div class="funding-card"><h3>' + bi("TGA 對準備金的機械性影響", "Mechanical TGA effect on reserves") + '</h3><strong>−ΔTGA</strong><p>',
+            bi("TGA 上升抽離準備金；下降則補回，前提是其他項目不變。", "A rising TGA drains reserves; a falling TGA adds them, all else equal."),
+            '</p><p>' + bi("同週平均截至：", "Matched week averages through: ") + html_escape(balance.get("date") or "—") + '</p><p>',
+            bi("WTREGEN 與 WRESBAL；單位百萬美元。未混用每日或週三單日值。", "WTREGEN and WRESBAL, USD million. Daily and Wednesday-level observations are excluded."), '</p>']
+    if balance.get("retained"):
+        out += ['<p>' + bi("來源未取得較新資料，沿用上次結果。", "No newer complete source data; previous result retained.") + '</p>']
+    out += ['</div></div><div class="funding-table-wrap"><table class="funding-table"><caption>',
+            bi("同期間變化：理論貢獻與實際結果", "Matched-period changes: mechanical contribution and actual outcome"),
+            '</caption><thead><tr>']
+    for zh, en in [("期間", "Period"), ("TGA 影響 −ΔTGA", "TGA effect −ΔTGA"),
+                   ("準備金實際變動", "Actual reserve change"), ("其餘項目合計", "Other effects combined")]:
+        out += ['<th scope="col">' + bi(zh, en) + '</th>']
+    out += ['</tr></thead><tbody>']
+    for row in balance.get("comparisons") or []:
+        out += ['<tr><th scope="row">' + bi("%s週" % row["weeks"], "%sW" % row["weeks"]),
+                '<small>%s → %s</small></th>' % (html_escape(row["start_date"]), html_escape(row["end_date"]))]
+        for key in ("tga_effect_million", "reserves_change_million", "other_effects_million"):
+            out += ['<td>' + money(row[key]) + '</td>']
+        out += ['</tr>']
+    if not balance.get("comparisons"):
+        out += ['<tr><td colspan="4">' + bi("尚無完整同期間比較資料", "No complete matched-period comparisons available") + '</td></tr>']
+    out += ['</tbody></table></div><p class="policy-note">',
+            bi("其餘項目＝準備金實際變動＋ΔTGA，包含 Fed 資產、逆回購、現金及其他負債的淨影響，並非單一原因。利差須比較平日基準、月底效應與持續性；沒有通用的 3／5 bp 危機線。",
+               "Other effects = actual reserve change + ΔTGA, including Fed assets, reverse repos, currency and other liabilities. Compare spreads with normal days, reporting dates and persistence; 3/5 bp are not universal crisis thresholds."),
+            '</p><details><summary>' + bi("近期利差與資料來源", "Recent spreads &amp; data sources") + '</summary><div class="funding-table-wrap"><table class="funding-table"><thead><tr><th>',
+            bi("交易日", "Effective date"), '</th><th>SOFR</th><th>IORB</th><th>SOFR − IORB</th></tr></thead><tbody>']
+    for row in reversed((spread.get("history") or [])[-20:]):
+        out += ['<tr><td>%s</td><td>%.2f%%</td><td>%.2f%%</td><td>%s</td></tr>' %
+                (html_escape(row["date"]), row["sofr_pct"], row["iorb_pct"], bp(row["spread_bp"]))]
+    out += ['</tbody></table></div><p class="policy-note">',
+            bi("每小時由背景更新；SOFR 次一營業日公布，配對較晚的來源可能使最新共同日落後。SOFR 來源：", "Background refresh hourly. SOFR is published the next business day; source lags can delay the latest matched date. SOFR source: "),
+            html_escape(spread.get("sofr_source") or "—"), ' · ',
+            ' · '.join('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (url, label)
+                       for url, label in [("https://markets.newyorkfed.org/static/docs/markets-api.html", "NY Fed API"),
+                                          ("https://fred.stlouisfed.org/series/IORB", "IORB"),
+                                          ("https://fred.stlouisfed.org/series/WTREGEN", "WTREGEN"),
+                                          ("https://fred.stlouisfed.org/series/WRESBAL", "WRESBAL")]),
+            '</p></details></div></details>']
+    return ''.join(out)
+
+
 def _fiscal_auctions_raw():
     """未來 14 日美國國債標售；只讀官方已公告資料。"""
     et_today = (_utcnow() - timedelta(hours=_et_offset_hours(_utcnow()))).date()
@@ -5148,7 +5305,7 @@ def _liquidity_history(series):
 
 
 def _fed_policy_refresh_due(data):
-    if not data:
+    if not data or (data.get("funding") or {}).get("schema") != 1:
         return True
     try:
         fetched = datetime.strptime(data.get("fetched_at"), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
@@ -5176,7 +5333,8 @@ def _fed_treasury_policy_data(force=False):
     except (TypeError, ValueError):
         margin_due = True
     margin_due = margin_due or margin_cached.get("history_schema") != 2
-    with ThreadPoolExecutor(max_workers=7) as ex:
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        sofr_future = ex.submit(_nyfed_sofr_raw)
         fred_future = ex.submit(_fred_policy_series_raw)
         effr_future = ex.submit(_nyfed_effr_raw)
         tga_future = ex.submit(_fiscal_tga_raw)
@@ -5188,6 +5346,11 @@ def _fed_treasury_policy_data(force=False):
             series = fred_future.result(timeout=55)
         except Exception as exc:
             errors.append("FRED:%s" % type(exc).__name__)
+        try:
+            sofr_rows = sofr_future.result(timeout=30)
+        except Exception as exc:
+            sofr_rows = []
+            errors.append("NYFed-SOFR:%s" % type(exc).__name__)
         try:
             effr = effr_future.result(timeout=35)
             if effr and (not series.get("DFF") or effr[-1][0] >= series["DFF"][-1][0]):
@@ -5229,7 +5392,7 @@ def _fed_treasury_policy_data(force=False):
     # 分批下載仍可能只缺其中一批；針對首頁必要序列改走單序列官方 CSV 補回。
     # 這一步只在缺值時執行，避免平常增加 FRED 請求數。
     required_fred = ("DFEDTARL", "DFEDTARU", "IORB", "WALCL", "WSHOSHO", "WDTGAL", "RRPONTSYD",
-                     "WRESBAL", "GFDEGDQ188S", "A191RL1Q225SBEA", "GDP")
+                     "WRESBAL", "WTREGEN", "SOFR", "GFDEGDQ188S", "A191RL1Q225SBEA", "GDP")
     missing_fred = [key for key in required_fred if not series.get(key)]
     if missing_fred:
         with ThreadPoolExecutor(max_workers=4) as ex:
@@ -5246,6 +5409,7 @@ def _fed_treasury_policy_data(force=False):
         rows = series.get(key) or []
         return ({"date": rows[-1][0], "value": rows[-1][1]} if rows else {})
 
+    funding = _funding_snapshot(series, sofr_rows, old.get("funding"))
     policy = {key.lower(): latest(key) for key in ("DFF", "DFEDTARL", "DFEDTARU", "IORB")}
     one_year_ago = (_utcnow() - timedelta(days=366)).strftime("%Y-%m-%d")
     policy["history"] = {
@@ -5311,7 +5475,7 @@ def _fed_treasury_policy_data(force=False):
                    if x and x.get("date")]
     data = {"policy": policy, "liquidity": liquidity, "balance_sheet": balance,
             "treasury": treasury, "fiscal_health": fiscal_health, "next_fomc": fomc,
-            "margin_debt": margin_debt, "liquidity_history": history,
+            "margin_debt": margin_debt, "liquidity_history": history, "funding": funding,
             "as_of": max(fresh_dates) if fresh_dates else "",
             "fetched_at": _utcnow().strftime("%Y-%m-%d %H:%M UTC"), "errors": errors}
     # 部分來源失敗時保留前次完整子區塊；不能把正常畫面倒退成空白。
@@ -8635,6 +8799,7 @@ __SEO_HEAD__
   .fed-policy-fold{border:1px solid var(--grounds);border-radius:var(--radius-container);background:color-mix(in srgb,var(--foam) 92%,var(--grounds));overflow:hidden}.fed-policy-fold+.fed-policy-fold{margin-top:10px}.fed-policy-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;font-family:var(--font-head);font-weight:850;color:var(--espresso)}.fed-policy-fold>summary::-webkit-details-marker{display:none}.fed-policy-fold>summary:after{content:'›';font:700 24px/1 var(--font-num);color:var(--caramel-2);transform:rotate(90deg);transition:transform .18s}.fed-policy-fold[open]>summary:after{transform:rotate(-90deg)}.fed-policy-fold>summary small{margin-left:8px;font:500 11px var(--font-num);color:var(--mocha)}.policy-detail-fold>.policy-board{padding:0 16px 4px}.liquidity-dashboard{padding:0 16px 16px}.liquidity-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:var(--radius-element);background:linear-gradient(135deg,color-mix(in srgb,var(--caramel) 22%,var(--foam)),color-mix(in srgb,var(--up) 10%,var(--foam)));border:1px solid color-mix(in srgb,var(--caramel) 45%,var(--grounds))}.liquidity-hero small{color:var(--mocha)}.liquidity-hero h3{margin:3px 0 2px;font:850 27px var(--font-num)}.liquidity-delta{white-space:nowrap;padding:6px 9px;border-radius:var(--radius-full);background:var(--foam);color:var(--up);font:700 12px var(--font-num)}.liquidity-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 16px}.liquidity-metric{min-width:0;padding:12px;border:1px solid var(--grounds);border-radius:var(--radius-element);background:var(--foam)}.liquidity-metric-top{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;font-size:11px;font-weight:800;color:var(--espresso)}.liquidity-metric code{font-size:9px;color:var(--mocha)}.liquidity-metric>b{display:block;margin:8px 0 1px;font:800 17px var(--font-num);overflow-wrap:anywhere}.liquidity-metric>small{display:block;color:var(--caramel-2);font:700 10px var(--font-num)}.liquidity-metric>p{margin:8px 0 0;color:var(--mocha);font-size:10.5px;line-height:1.45}.liquidity-chart-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}.liquidity-chart-head h3{margin:0;font-size:16px}.liquidity-chart-formula{color:var(--mocha);font:600 10px/1.45 var(--font-num)}.liquidity-chart-head p{margin:2px 0 0;color:var(--mocha);font-size:10px}.liquidity-tabs{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.liquidity-tabs button{border:1px solid var(--grounds);border-radius:var(--radius-full);background:var(--foam);color:var(--mocha);padding:5px 9px;font:700 10px var(--font-num);cursor:pointer}.liquidity-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}#liquidityChart{position:relative;min-height:220px;border:1px solid var(--grounds);border-radius:var(--radius-element);padding:7px;background:var(--foam)}#liquidityChart svg{display:block;width:100%;height:auto;touch-action:none}.liquidity-chart-read{min-height:18px;padding:2px 5px;color:var(--espresso);font:700 11px var(--font-num)}.liquidity-formula-note{margin:8px 2px 0;color:var(--mocha);font-size:10px;line-height:1.5}
   .policy-rate-history{margin-top:13px;padding-top:10px;border-top:1px dashed var(--grounds)}.policy-rate-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mocha);font-size:10px;font-weight:700}.policy-rate-history-head>span{white-space:nowrap;font:600 9px var(--font-num)}.policy-rate-history-head i{display:inline-block;width:7px;height:2px;margin:0 3px 2px 7px;vertical-align:middle}.policy-rate-history-head i.effr{background:var(--caramel-2)}.policy-rate-history-head i.iorb{background:var(--up)}#policyRateChart{min-height:145px;margin-top:5px}#policyRateChart svg{display:block;width:100%;height:auto;touch-action:none}.policy-rate-read{min-height:17px;color:var(--espresso);font:700 10px var(--font-num)}
   .fiscal-trend{margin-top:13px;padding-top:10px;border-top:1px dashed var(--grounds)}.fiscal-trend-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;color:var(--mocha);font-size:10px;font-weight:700}.fiscal-trend-tabs{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}.fiscal-trend-tabs button{border:1px solid var(--grounds);border-radius:var(--radius-full);background:var(--foam);color:var(--mocha);padding:3px 6px;font:700 9px var(--font-num);cursor:pointer}.fiscal-trend-tabs button.on{background:var(--espresso);border-color:var(--espresso);color:var(--foam)}.fiscal-trend-chart{min-height:132px;margin-top:5px}.fiscal-trend-chart svg{display:block;width:100%;height:auto;touch-action:none}.fiscal-trend-read{min-height:17px;color:var(--espresso);font:700 10px var(--font-num)}
+  .funding-content{padding:0 16px 16px}.funding-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.funding-card{min-width:0;padding:14px;border:1px solid var(--grounds);border-radius:var(--radius-element);background:var(--foam)}.funding-card h3{margin:0 0 8px;font-size:14px}.funding-card strong{font:800 26px var(--font-num)}.funding-card p{font-size:11px;color:var(--mocha);line-height:1.6;margin:6px 0}.funding-table-wrap{overflow-x:auto;margin:12px 0}.funding-table{width:100%;border-collapse:collapse;font:12px var(--font-num);text-align:right}.funding-table caption{text-align:left;font-weight:700;padding:8px 0}.funding-table td,.funding-table th{padding:10px 8px;border-bottom:1px solid var(--grounds)}.funding-table th:first-child{text-align:left}.funding-table th small{display:block;font-size:9px;font-weight:400}.funding-content>details>summary{cursor:pointer;color:var(--caramel-2);font-size:12px}@media(max-width:560px){.funding-content{padding:0 10px 12px}.funding-grid{grid-template-columns:1fr}.funding-table{font-size:10px}.funding-table td,.funding-table th{padding:8px 4px}.funding-table th small{font-size:8px}}
   .fed-policy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fed-policy-block{border:1px solid var(--grounds);border-radius:var(--radius-element);padding:13px 14px;background:color-mix(in srgb,var(--foam) 88%,var(--grounds))}.fed-policy-block h3{font-size:15px;margin:0 0 9px}.policy-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.policy-kpi{min-width:0}.policy-kpi small{display:block;color:var(--mocha);font-size:11px;line-height:1.35}.policy-kpi b{display:block;margin-top:2px;font:700 17px var(--font-num);overflow-wrap:anywhere}.policy-note{margin:9px 0 0;color:var(--mocha);font-size:11px;line-height:1.55}.auction-list{margin:8px 0 0;padding:0;list-style:none;color:var(--mocha);font-size:11px;line-height:1.55}.auction-list b{color:var(--espresso)}.fomc-line{margin-top:10px;padding:10px 13px;border-left:4px solid var(--caramel);background:color-mix(in srgb,var(--foam) 82%,var(--caramel) 18%);font-size:12px}.fed-reading{margin-top:12px}.fed-source{margin-top:10px;color:var(--mocha);font-size:10.5px;line-height:1.5}.fed-source a{color:var(--caramel-2)}.margin-debt-wrap{padding:0 16px 16px}.margin-debt-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}.margin-debt-kpis>div{padding:11px 12px;border:1px solid var(--grounds);border-radius:var(--radius-element);background:var(--foam)}.margin-debt-kpis small{display:block;color:var(--mocha);font-size:10.5px}.margin-debt-kpis b{display:block;margin-top:4px;font:800 18px var(--font-num)}.margin-debt-fallback{margin:0 0 10px;color:var(--caramel-2);font:700 12px/1.55 var(--font-body)}#marginDebtChart{border:1px solid var(--grounds);border-radius:var(--radius-element);padding:7px;background:var(--foam)}#marginDebtChart svg{display:block;width:100%;height:auto;touch-action:none}.margin-debt-read{min-height:18px;padding:2px 5px;color:var(--espresso);font:700 11px var(--font-num)}.margin-debt-note{margin:8px 2px 0;color:var(--mocha);font-size:10.5px;line-height:1.55}@media(max-width:560px){.margin-debt-wrap{padding:0 0 12px}.margin-debt-kpis{grid-template-columns:1fr 1fr}.margin-debt-kpis>div{padding:10px}.margin-debt-kpis b{font-size:16px}}
   .policy-indicator-board{padding:0 14px 16px}.indicator-section{padding:20px 0}.indicator-section+.indicator-section{border-top:1px solid var(--grounds)}.indicator-section-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}.indicator-section-no{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:var(--radius-element);background:var(--espresso);color:var(--foam);font:800 12px var(--font-num)}.indicator-section-head h3{margin:0;font-size:22px;line-height:1.25}.indicator-section-head p{margin:4px 0 0;color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:11px 13px;border-radius:var(--radius-element);background:color-mix(in srgb,var(--caramel) 11%,var(--foam));color:var(--mocha);font-size:12px;line-height:1.6}.indicator-summary>b{flex:0 0 auto;color:var(--caramel-2)}.indicator-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.indicator-card{min-width:0;padding:17px 18px;border:1px solid var(--grounds);border-radius:var(--radius-container);background:var(--foam);box-shadow:0 3px 12px rgba(73,49,31,.04)}.indicator-card-wide{grid-column:1/-1}.indicator-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.indicator-card h4{margin:0;font-size:16px;line-height:1.35}.indicator-card header p{margin:3px 0 0;color:var(--mocha);font-size:11px;line-height:1.45}.indicator-model-badge{flex:0 0 auto;padding:4px 7px;border:1px solid color-mix(in srgb,var(--caramel-2) 45%,var(--grounds));border-radius:var(--radius-full);color:var(--caramel-2);font-size:9px;font-weight:800}.indicator-value{margin:15px 0 2px;font:850 27px/1.15 var(--font-num);white-space:nowrap;color:var(--espresso);overflow-x:auto;scrollbar-width:none}.indicator-value::-webkit-scrollbar{display:none}.indicator-change{margin-top:6px;color:var(--mocha);font:650 11px/1.45 var(--font-num)}.indicator-direction{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 9px;border:1px solid var(--grounds);border-radius:var(--radius-full);font-size:11px;font-weight:800}.indicator-direction>b{font-size:15px;line-height:1}.indicator-direction.positive{color:#2f7a53;background:color-mix(in srgb,#2f7a53 8%,var(--foam));border-color:color-mix(in srgb,#2f7a53 38%,var(--grounds))}.indicator-direction.negative{color:#b64034;background:color-mix(in srgb,#b64034 8%,var(--foam));border-color:color-mix(in srgb,#b64034 38%,var(--grounds))}.indicator-direction.neutral{color:#8a6514;background:color-mix(in srgb,#b98216 10%,var(--foam));border-color:color-mix(in srgb,#8a6514 35%,var(--grounds))}.indicator-explain{margin:12px 0 0;color:var(--mocha);font-size:12px;line-height:1.65}.indicator-detail-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.indicator-detail-rows>div{padding:9px 10px;border-radius:var(--radius-element);background:color-mix(in srgb,var(--grounds) 25%,var(--foam))}.indicator-detail-rows span{display:block;color:var(--mocha);font-size:10px}.indicator-detail-rows b{display:block;margin-top:2px;font:800 15px var(--font-num);white-space:nowrap}.indicator-more{margin-top:12px;border-top:1px dashed var(--grounds);padding-top:9px}.indicator-more>summary{cursor:pointer;list-style:none;color:var(--caramel-2);font-size:11px;font-weight:800}.indicator-more>summary::-webkit-details-marker{display:none}.indicator-more>summary:after{content:' ＋';font-family:var(--font-num)}.indicator-more[open]>summary:after{content:' −'}.indicator-more>div{padding-top:9px;color:var(--mocha);font-size:10.5px;line-height:1.65}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}.liquidity-periods{display:flex;justify-content:flex-end;margin:0 0 8px}.liquidity-periods button{border:1px solid var(--grounds);border-right:0;background:var(--foam);padding:6px 12px;cursor:pointer;color:var(--mocha);font:700 10px var(--font-num)}.liquidity-periods button:first-child{border-radius:var(--radius-inner) 0 0 var(--radius-inner)}.liquidity-periods button:last-child{border-right:1px solid var(--grounds);border-radius:0 var(--radius-inner) var(--radius-inner) 0}.liquidity-periods button.on{background:var(--espresso);color:var(--foam)}
   .policy-board{margin:0;padding:0;list-style:none;border-top:1px solid var(--grounds)}.policy-board li{display:grid;grid-template-columns:130px minmax(0,.9fr) minmax(0,1.3fr);align-items:center;gap:14px;padding:12px 2px;border-bottom:1px dashed var(--grounds)}.policy-board li.policy-board-section{display:block;padding:15px 2px 7px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800;color:var(--caramel-2)}.policy-board-section small{margin-left:8px;font-family:var(--font-num);font-weight:500;color:var(--mocha)}.policy-board-label{font-weight:800;color:var(--espresso)}.policy-board-label small{display:block;margin-top:2px;font-size:10px;font-weight:500;color:var(--mocha)}.policy-board-data{font:700 13px/1.55 var(--font-num);color:var(--espresso)}.policy-board-read{font-size:12px;line-height:1.6;color:var(--mocha)}.policy-board-read b{color:var(--caramel-2)}.policy-board-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:11px}.policy-board-limit{margin:0;max-width:650px;color:var(--mocha);font-size:10.5px;line-height:1.55}
@@ -14494,7 +14659,7 @@ def _fed_policy_panel_html():
         + status("利率", "Rates", str(dff.get("date") or ""), expected_lag=1, publish_hour=10)
         + status("資產負債表", "Balance sheet", str(assets.get("date") or ""), True)
         + status("財政部", "Treasury", str(tga.get("date") or ""), expected_lag=1, publish_hour=16) + '</div></div>'
-        + liquidity_dashboard + margin_debt_html + liquidity_chart
+        + liquidity_dashboard + _funding_panel_html(data.get("funding") or {}) + margin_debt_html + liquidity_chart
         + '<details class="fed-policy-fold policy-detail-fold"><summary>'
         + bi("政策與財政詳細數據<small>點擊展開</small>",
              "Policy and fiscal detail<small>Tap to expand</small>")
@@ -16387,6 +16552,16 @@ def api_fed_policy():
     if not data:
         return jsonify(pending=True, error="官方政策資料正在背景整理"), 202
     return jsonify(data)
+
+
+@app.route("/api/fed-funding")
+def api_fed_funding():
+    """Public cached diagnostics; no upstream calls on page/API requests."""
+    cached = _load_cache(FED_POLICY_CACHE_FILE, None) or {}
+    funding = cached.get("funding") or {}
+    if not (funding.get("spread") or funding.get("tga_reserves")):
+        return jsonify(pending=True, error="官方融資資料正在背景整理"), 202
+    return jsonify(**funding, fetched_at=cached.get("fetched_at"), errors=cached.get("errors", []))
 
 
 @app.route("/api/market-years")
