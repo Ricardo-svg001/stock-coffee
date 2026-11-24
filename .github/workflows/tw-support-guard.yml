@@ -16,6 +16,9 @@ on:
       - "prefix.py"
       - "prophet_exit.py"
       - "half_kelly.py"
+      - "reported_eps.py"
+      - "tests/test_reported_eps.py"
+      - "scripts/refresh_reported_eps.py"
       - "tests/test_half_kelly.py"
       - "tests/test_prophet_exit.py"
       - "AGENTS.md"
@@ -37,6 +40,9 @@ on:
       - "prefix.py"
       - "prophet_exit.py"
       - "half_kelly.py"
+      - "reported_eps.py"
+      - "tests/test_reported_eps.py"
+      - "scripts/refresh_reported_eps.py"
       - "tests/test_half_kelly.py"
       - "tests/test_prophet_exit.py"
       - "AGENTS.md"
@@ -67,7 +73,7 @@ jobs:
         with:
           node-version: "22"
       - run: python -m pip install pytest
-      - run: python -m pytest tests/test_prophet_exit.py tests/test_half_kelly.py -q
+      - run: python -m pytest tests/test_prophet_exit.py tests/test_half_kelly.py tests/test_reported_eps.py -q
         working-directory: .
 
   us-support-and-layout:
