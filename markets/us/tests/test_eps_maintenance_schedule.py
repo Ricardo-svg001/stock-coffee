@@ -3,6 +3,9 @@ import ast
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
+import sys
+
+sys.path.append(str(Path(__file__).resolve().parents[3]))
 import reported_eps
 
 APP = Path(__file__).resolve().parents[1].joinpath('app.py').read_text()
