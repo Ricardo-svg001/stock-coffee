@@ -116,6 +116,8 @@ def test_old_cache_triggers_schema_refresh():
     cached['funding'] = {'schema': 1}
     assert app._fed_policy_refresh_due(cached)
     cached['leverage_watch'] = {'schema': 1}
+    assert app._fed_policy_refresh_due(cached)
+    cached['leverage_watch'] = {'schema': 2}
     assert not app._fed_policy_refresh_due(cached)
 
 

@@ -9,6 +9,7 @@
 - 使用者補充第六項為 Insider 賣出／買入「金額」比，≥5倍超標；資料取 Quantisnow 彙整 SEC Form 4 公開市場 P/S 金額，屬具名第三方、金額四捨五入，非 SEC 官方市場總計。取最新可用月份，排除來源標示 incomplete 的資料缺漏月份，本月至今（MTD）明確標註來源更新時間。
 - 使用者確認第七項為 Nasdaq-100（NDX），>30倍超標。取 State Street QNDX 頁面「Index Characteristics」的 `Price/Earnings`，排除基金資料、FY1 預估 P/E 與 Price/Cash Flow，沿用來源算法，不自行宣稱 TTM 定義。
 - 其餘五項門檻未提供，因此不顯示這五項超標判定，也不計算「七項同步觸發」。來源失敗逐項保留最近成功值與原始資料日期，不改寫成新資料；未有成功值顯示待更新。舊政策快取在部署後因新 schema 欄位自動刷新。
+- 正式站首次驗證時 Quantisnow 回傳 HTTPError。`leverage_watch_seed.json` 保存本次已核對的公開回應（來源更新2026-11-24 06:15 UTC、11月MTD買入12.6億／賣出132.7億美元），僅當即時來源失敗才使用，並標示快照備援。相同月份若快取的來源更新時間較新，優先保留較新快取，防止日後倒退成舊快照。
 - 新模組：`leverage_watch.py`。測試：`tests/test_leverage_watch.py`（來源解析、單位、季度/月末對齊、邊界門檻、快取保留）及既有融資／流動性／首頁測試；加入既有 GitHub 美股回歸工作流程。
 
 
