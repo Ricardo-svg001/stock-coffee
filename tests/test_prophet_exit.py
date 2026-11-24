@@ -255,3 +255,20 @@ def test_prophet_page_states_range_bound_environment_and_bearish_condition(marke
     assert '適用環境：盤整市場' in html
     assert '空頭市場，暫時不適用先知不等式' in html
     assert '本頁依「停利價低於停損價」標記空頭狀態' in html
+
+
+def test_reported_eps_status_and_stock_pages_use_cached_q3(market_module):
+    import reported_eps
+    market,mod=market_module
+    code='2330' if market=='tw' else 'AAPL'
+    reported_eps.save(mod,code,dict(source='verified test',fetched_at='2026-11-24T00:00:00Z',quarters=[dict(year=2026,quarter=3,eps=29.43 if market=='tw' else 2.1,currency='TWD' if market=='tw' else 'USD',period_end='2026-09-30')]))
+    with patch.object(mod.requests,'get',side_effect=AssertionError('cache only')):
+        client=mod.app.test_client()
+        result=client.get('/api/reported-eps-status')
+        assert result.status_code==200 and result.json['data']['covered']==1
+        page=client.get('/eps-data-status')
+        assert page.status_code==200 and code in page.text and '2026 Q3' in page.text
+        if market=='us':
+            stock=client.get('/stock?code=AAPL')
+            assert stock.status_code==200
+            assert '<small>2026 Q3</small><strong>2.1</strong><small>USD 2026-09-30</small>' in stock.text

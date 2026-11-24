@@ -919,6 +919,9 @@ def _get_fundamentals_now(symbol, key):
     except Exception:
         pass
 
+    if not out["eps_points"]:
+        return _load_cache(key, None) or out
+    out["fetched_at"] = _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     _save_cache(key, out)
     return out
 
@@ -1149,10 +1152,10 @@ def refresh_eps_forecasts(universe, batch_size=EPS_FORECAST_DAILY_BATCH):
 
 
 def _eps_forecast_maintenance_once(universe=None, now_utc=None):
-    """Hourly completion + first-day monthly full review.
+    """Hourly missing/stale refresh plus a monthly full review with catch-up.
 
-    - While coverage is incomplete, retry only missing symbols each hour.
-    - On Taiwan-local day 1, force-refresh all top-300 once for the month.
+    - Covered forecasts are checked daily; failures retry after an hour.
+    - Review all top-300 once per Taiwan-local month, including missed day 1.
     """
     universe = list(universe or (_load_cache("universe.json", None) or []))[:300]
     symbols = _eps_forecast_symbols(universe)
@@ -1164,7 +1167,7 @@ def _eps_forecast_maintenance_once(universe=None, now_utc=None):
     tpe = now_utc + timedelta(hours=8)
     month_key = tpe.strftime("%Y-%m")
     monthly_state = _load_cache(EPS_FORECAST_MONTHLY_KEY, None) or {}
-    monthly_due = tpe.day == 1 and monthly_state.get("month") != month_key
+    monthly_due = monthly_state.get("month") != month_key
 
     coverage_before = eps_forecast_coverage(universe)
     if monthly_due:
@@ -1176,12 +1179,16 @@ def _eps_forecast_maintenance_once(universe=None, now_utc=None):
             "completed_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         })
         monthly = True
-    elif coverage_before["missing"]:
-        targets = coverage_before["missing"][:EPS_FORECAST_HOURLY_BATCH]
-        result = _refresh_eps_symbols(targets)
-        monthly = False
     else:
-        result = {"attempted": 0, "updated": 0}
+        attempts = _load_cache("eps_forecast_attempts_v2.json", None) or {}
+        targets = [sym for sym in symbols
+                   if _reported_eps.age_hours((_load_cache(_eps_forecast_key(sym), None) or {}).get("fetched_at"), now_utc.replace(tzinfo=timezone.utc)) >= 24
+                   and _reported_eps.age_hours(attempts.get(sym), now_utc.replace(tzinfo=timezone.utc)) >= 1]
+        targets.sort(key=lambda sym: attempts.get(sym, ""))
+        targets = targets[:EPS_FORECAST_HOURLY_BATCH]
+        result = _refresh_eps_symbols(targets) if targets else {"attempted": 0, "updated": 0}
+        attempts.update({sym: now_utc.isoformat() for sym in targets})
+        _save_cache("eps_forecast_attempts_v2.json", attempts)
         monthly = False
 
     coverage_after = eps_forecast_coverage(universe)
@@ -1211,11 +1218,11 @@ def _eps_forecast_maintenance():
                     (result.get("updated", 0), result.get("attempted", 0),
                      result.get("covered", 0), result.get("total", 0))
                     if result.get("monthly") else
-                    "缺漏補抓：%d/%d 更新；覆蓋 %d/%d" %
+                    "缺漏／過期更新：%d/%d 更新；覆蓋 %d/%d" %
                     (result.get("updated", 0), result.get("attempted", 0),
                      result.get("covered", 0), result.get("total", 0))
                     if result.get("attempted", 0) else
-                    "EPS 覆蓋已完整：%d/%d，等待每月 1 日重新審查" %
+                    "EPS 覆蓋已完整：%d/%d，每日檢查已覆蓋預估，過期重抓" %
                     (result.get("covered", 0), result.get("total", 0))
                 ),
             )
@@ -15322,18 +15329,23 @@ def stock_page():
     fund = (_load_cache("fund_v3_%s.json" % symbol, None)
             or _load_cache("fund_v2_%s.json" % symbol, None) or {})
     valuation = _load_cache("valuation_v2_%s.json" % symbol, None) or {}
-    quarter_rows = fund.get("eps_quarters") or []
+    reported = _reported_eps.read(_prophet_sys.modules[__name__], symbol)
+    quarter_rows = reported.get("quarters") or fund.get("eps_quarters") or []
     quarter_map = {(int(r.get("year")), int(r.get("quarter"))): r.get("eps")
                    for r in quarter_rows if r.get("year") and r.get("quarter")}
+    quarter_metadata = {(int(r['year']), int(r['quarter'])): r for r in quarter_rows}
     current_year = _utcnow().year
     quarter_cards = []
     for year in (current_year, current_year - 1):
         for quarter in (1, 2, 3, 4):
             quarter_cards.append(
-                "<article class='quarter-card'><small>%d Q%d</small><strong>%s</strong></article>"
-                % (year, quarter, html_escape(fmt(quarter_map.get((year, quarter)))))
+                "<article class='quarter-card'><small>%d Q%d</small><strong>%s</strong><small>%s</small></article>"
+                % (year, quarter, html_escape(fmt(quarter_map.get((year, quarter)))),
+                   html_escape(' '.join(str(quarter_metadata.get((year,quarter),{}).get(k) or '') for k in ('currency','period_end'))))
             )
-    quarterly_html = "".join(quarter_cards)
+    quarterly_html = "".join(quarter_cards) + ("<p class='note'>來源：%s · 抓取：%s</p>" %
+        (html_escape(str(reported.get("source") or "Nasdaq revenue table EPS")),
+         html_escape(str(reported.get("fetched_at") or fund.get("fetched_at") or "等待更新"))))
 
     title = zh_company(symbol, meta.get("name") or symbol)
     english_name = str(meta.get("name") or symbol)
@@ -15432,7 +15444,7 @@ __STOCK_CHART__
 <div><span>殖利率</span><b>%s</b></div>
 <div><span>最近季度 EPS 年增</span><b>%s</b></div>
 </div></section>
-<section class='panel stock-quarter-card'><h2>今年與去年季度 EPS</h2><p class='note'>已公布的實際季度 EPS；尚未公布的季度顯示「—」。</p><div class='quarter-grid'>%s</div></section>
+<section class='panel stock-quarter-card'><h2>今年與去年季度 EPS</h2><p class='note'>已公布的實際季度 EPS，依財報截止日期歸入自然年度季度（非公司財政年度季別）；尚未公布的季度顯示「—」，缺季由排程持續補抓。各格附來源報表幣別與截止日，外幣 EPS 不自動換算美元。</p><div class='quarter-grid'>%s</div><p><a href='/eps-data-status'>查看季度 EPS 完整度 →</a></p></section>
 <section class='panel stock-eps-forecast-card' id='privateEpsPanel' data-symbol='%s'><h2>分析師 EPS 預估</h2>
 <p class='note'>未來年度 EPS 為分析師共識預估，僅供參考，不是本站的預測。<br><a href='/eps-coverage' style='color:var(--caramel);font-weight:800'>查看目前 EPS 資料覆蓋 →</a></p>
 <div class='eps-grid' id='privateEpsGrid'><div class='empty'>正在讀取 EPS 預估…</div></div>
@@ -15695,7 +15707,7 @@ tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{co
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:23px}}
 </style></head><body><main>
 <div class="top"><a href="__HOME__">← 美股咖啡館</a><a href="__SEARCH__">股票查詢</a></div>
-<section class="hero"><h1>EPS 資料覆蓋</h1><p>列出市值前 300 大美股的 EPS 預估覆蓋、資料來源與未來三年 EPS CAGR。EPS 預估為分析師共識，僅供參考。</p></section>
+<section class="hero"><h1>EPS 資料覆蓋</h1><p>列出市值前 300 大美股的 EPS 預估覆蓋、資料來源與未來三年 EPS CAGR。EPS 預估為分析師共識，僅供參考。 每小時檢查缺漏與過期資料，已覆蓋的預估滿 24 小時重新排入更新；來源失敗保留舊值，月初全量重審（停機後補跑）。</p></section>
 <div class="stats">
   <div class="stat"><small>已抓到</small><b id="covered">—</b></div>
   <div class="stat"><small>尚無資料</small><b id="missing">—</b></div>
@@ -15704,7 +15716,7 @@ tr:last-child td{border-bottom:0}.ok{color:var(--green);font-weight:800}.miss{co
 </div>
 <section class="panel">
 <div class="controls"><input id="q" type="search" placeholder="搜尋 NVDA、NVIDIA…"><select id="filter"><option value="all">全部</option><option value="covered">已有 EPS</option><option value="missing">尚無 EPS</option></select><label for="capScope">市值範圍 <select id="capScope"><option value="300">前 300 大市值</option><option value="100">前 100 大市值</option><option value="50">前 50 大市值</option></select></label><label for="epsSort">排序 <select id="epsSort"><option value="rank">市值排名</option><option value="cagr">CAGR 由高到低</option></select></label></div><p class="status">未來三年 EPS CAGR＝（末年 EPS ÷ 首年 EPS）^(1/2) − 1，採當年度起最早的連續三個預估年度；各年 EPS 均須大於 0。無法計算者在 CAGR 排序時置於最後。</p><div id="filterSummary" class="status" role="status" aria-live="polite"></div>
-<div class="status" id="status">正在讀取 EPS 覆蓋…</div>
+<p><a href="/eps-data-status">查看實際季度 EPS 完整度 →</a></p><div class="status" id="status">正在讀取 EPS 覆蓋…</div>
 <div class="table-wrap"><table><thead><tr><th>市值排名</th><th>股票</th><th>公司</th><th>狀態</th><th>來源</th><th>年度</th><th>未來三年 EPS CAGR</th><th>來源更新</th><th>抓取時間</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">載入中…</td></tr></tbody></table></div>
 </section>
 </main>
@@ -15981,6 +15993,8 @@ if _prophet_root not in _prophet_sys.path:
     _prophet_sys.path.insert(0, _prophet_root)
 import prophet_exit as _prophet_exit
 _prophet_exit.register(_prophet_sys.modules[__name__], "us")
+import reported_eps as _reported_eps
+_reported_eps.register(_prophet_sys.modules[__name__], "us")
 
 
 for _slug in PAGE_ROUTES:
@@ -16734,6 +16748,7 @@ def api_prefetch_status():
     st["schedule"] = schedule
     st["macro_schedule"] = dict(MACRO_STATE)
     st["eps_forecast_schedule"] = dict(EPS_FORECAST_MAINT_STATE)
+    st["reported_eps_schedule"] = dict(REPORTED_EPS_STATE)
     try:
         files = os.listdir(CACHE_DIR)
         st["cached_symbols"] = len([f for f in files if f.startswith("hist_")])

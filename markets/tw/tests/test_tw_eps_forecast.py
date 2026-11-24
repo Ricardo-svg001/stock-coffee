@@ -46,7 +46,7 @@ class TaiwanEpsForecastTest(unittest.TestCase):
         self.assertIn('window.dispatchEvent(new CustomEvent("stockcoffee-auth-changed"', ACCOUNT)
 
     def test_stock_detail_calculates_three_year_cagr_and_forward_pe(self):
-        self.assertIn("targets=[2026,2027,2028]", APP)
+        self.assertIn("targets=[firstYear,firstYear+1,firstYear+2]", APP)
         self.assertIn("Math.pow(targetEps[2]/targetEps[0],1/2)-1", APP)
         self.assertIn("Number(price)/eps", APP)
         self.assertIn("Forward P/E", APP)
@@ -54,7 +54,7 @@ class TaiwanEpsForecastTest(unittest.TestCase):
 
     def test_scheduler_retries_missing_and_monthly_refreshes(self):
         self.assertIn('TW_EPS_FORECAST_RETRY_HOURS = max(1, int(os.environ.get("TW_EPS_FORECAST_RETRY_HOURS", "1")))', APP)
-        self.assertIn('monthly_due = now.day == 1 and monthly_state.get("month") != month_key', APP)
+        self.assertIn('monthly_due = monthly_state.get("month") != month_key', APP)
         self.assertIn('TW_EPS_FORECAST_NEG_HOURS', APP)
         self.assertIn('name="tw-eps-forecast"', APP)
         self.assertIn('st["tw_eps_forecast_schedule"] = dict(TW_EPS_FORECAST_STATE)', APP)
