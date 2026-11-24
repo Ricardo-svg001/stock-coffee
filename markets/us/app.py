@@ -15132,9 +15132,9 @@ def _render(slug=None):
             .replace("__MARKET_SWITCH_HREF__", TW_URL))
     html = html.replace("__BUY_ME_A_COFFEE_URL__",
                         html_escape(BUY_ME_A_COFFEE_URL, quote=True))
-    if slug == "short-term":
+    if slug in ("short-term", "half-kelly"):
         # This calculator does not need homepage feeds, which may refresh upstream.
-        html = _only_page(html, "pprophet")
+        html = _only_page(html, PAGE_ROUTES[slug]["page"])
     else:
         html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
         html = html.replace("__UPDATE_NOTE__", _update_note_html())
