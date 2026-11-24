@@ -197,7 +197,7 @@ class FedTreasuryPolicyTest(unittest.TestCase):
             with ExitStack() as stack:
                 stack.enter_context(mock.patch.object(app, "_load_cache", return_value={"margin_debt": margin}))
                 stack.enter_context(mock.patch.object(app, "_save_cache"))
-                for name in ["_fred_policy_series_raw", "_nyfed_effr_raw", "_fiscal_tga_raw",
+                for name in ["_fred_policy_series_raw", "_nyfed_effr_raw", "_nyfed_sofr_raw", "_fiscal_tga_raw",
                              "_fiscal_auctions_raw", "_fiscal_debt_burden_raw", "_fomc_calendar_raw"]:
                     stack.enter_context(mock.patch.object(app, name, side_effect=RuntimeError("offline")))
                 fetch = stack.enter_context(mock.patch.object(app, "_finra_margin_statistics_raw", side_effect=RuntimeError("offline")))

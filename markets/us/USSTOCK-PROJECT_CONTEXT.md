@@ -1,5 +1,16 @@
 # 美股咖啡館 US Stock Coffee — 變更紀錄與踩坑紀錄
 
+## 2026-11-24｜美元融資壓力與 TGA 對準備金影響
+
+- 美股首頁「聯準會與財政部・流動性」新增預設展開的融資診斷；沿用每小時背景更新，頁面與 API 請求不直接連外。
+- SOFR 主要取紐約聯儲 `/api/rates/secured/sofr/last/90.json`，FRED `SOFR` 為備援，與 FRED `IORB` 按相同 effective date 配對；利差以 `(SOFR − IORB) × 100` 換算 bp。顯示近20筆平均、最高及連續可用正利差筆數，無固定危機門檻。
+- TGA 採 FRED `WTREGEN`（週平均），與 `WRESBAL` 同日配對。`WDTGAL` 是週三單日值，財政部 DTS 是每日值，兩者都不拿來混算新診斷。比較精確 1／4／13 週端點，缺值不補、不將不完整期間標為完整週數。
+- 分開列示 `−ΔTGA` 的其他條件不變貢獻、準備金實際變動，以及兩者差額代表的其餘項目淨影響；後者不歸因於單一政策或 QE。
+- `GET /us/api/fed-funding`（單獨執行美股 app 時 `/api/fed-funding`）回傳快取診斷，亦包含於既有 `/api/fed-policy` 的 `funding`。無資料回202；個別來源失敗保留上次資料及原始觀察日，標示 retained。舊政策快取在部署後會因 schema 自動刷新。
+- FRED 沿用官方免金鑰 CSV 資料介面，無須新增伺服器密鑰。測試：`tests/test_fed_funding.py`、`test_fed_treasury_policy.py`、`test_support_and_industry_layout.py` 與首頁回歸測試。
+- 此次實際呼叫官方來源驗證：共同利率日2026-11-20，SOFR 3.92%、IORB 3.90%、利差 +2 bp；同週平均截至2026-11-18。觀察日與抓取時間分開，並非即時行情。
+
+
 > **2026-11 備註**：這份是歷史紀錄，裡面提到的 Render、`手機/`、`部署.command` 等都是當時的狀態。現況（騰訊雲 Lighthouse ＋ Docker Compose）見 `docs/deploy.md`。
 
 > ## 📌 這份文件是「變更紀錄」，不是入門文件
