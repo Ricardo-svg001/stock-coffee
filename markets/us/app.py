@@ -15329,7 +15329,7 @@ def stock_page():
     fund = (_load_cache("fund_v3_%s.json" % symbol, None)
             or _load_cache("fund_v2_%s.json" % symbol, None) or {})
     valuation = _load_cache("valuation_v2_%s.json" % symbol, None) or {}
-    reported = _reported_eps.read(_prophet_sys.modules[__name__], symbol)
+    reported = _load_cache("reported_eps_v1_%s.json" % symbol, None) or {}
     quarter_rows = reported.get("quarters") or fund.get("eps_quarters") or []
     quarter_map = {(int(r.get("year")), int(r.get("quarter"))): r.get("eps")
                    for r in quarter_rows if r.get("year") and r.get("quarter")}
