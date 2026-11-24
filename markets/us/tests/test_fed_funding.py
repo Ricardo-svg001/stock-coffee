@@ -114,6 +114,8 @@ def test_old_cache_triggers_schema_refresh():
     cached = {'fetched_at': app._utcnow().strftime('%Y-%m-%d %H:%M UTC')}
     assert app._fed_policy_refresh_due(cached)
     cached['funding'] = {'schema': 1}
+    assert app._fed_policy_refresh_due(cached)
+    cached['leverage_watch'] = {'schema': 1}
     assert not app._fed_policy_refresh_due(cached)
 
 
@@ -126,6 +128,10 @@ def test_background_refresh_saves_new_funding_data_with_daily_tga_kept_separate(
                    'WTREGEN': [('2026-11-11', 900000), ('2026-11-18', 950000)],
                    'WRESBAL': [('2026-11-11', 3100000), ('2026-11-18', 3070000)]})
     with ExitStack() as stack:
+        stack.enter_context(patch.object(app._leverage_module(), 'fetch_concentration', return_value={}))
+        stack.enter_context(patch.object(app._leverage_module(), 'fetch_odte', return_value={}))
+        stack.enter_context(patch.object(app._leverage_module(), 'fetch_insider', return_value={}))
+        stack.enter_context(patch.object(app._leverage_module(), 'fetch_ndx_pe', return_value={}))
         stack.enter_context(patch.object(app, '_load_cache', return_value={}))
         save = stack.enter_context(patch.object(app, '_save_cache'))
         stack.enter_context(patch.object(app, '_record_update'))
