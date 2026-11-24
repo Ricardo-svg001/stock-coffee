@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "snapshot_fetched_at": "2026-11-24 10:12 UTC",
+  "note": "Verified public-source response parsed during integration; original publisher timestamp retained. Used only when live fetching fails.",
+  "indicators": {
+    "insider_sell_buy": {
+      "date": "2026-11",
+      "value": 10.5317,
+      "unit": "x",
+      "buy_usd": 1260000000.0,
+      "sell_usd": 13270000000.0,
+      "approximate": true,
+      "month_to_date": true,
+      "source_updated_at": "2026-11-24 06:15 UTC",
+      "source": "Quantisnow · SEC Form 4 aggregates (third party)",
+      "source_url": "https://www.quantisnow.com/data/insider-buying",
+      "threshold": {
+        "value": 5,
+        "operator": ">=",
+        "exceeded": true
+      }
+    }
+  }
+}

@@ -9,6 +9,8 @@ from datetime import date, datetime, timedelta
 from html import escape, unescape
 from io import BytesIO
 import math
+import json
+from pathlib import Path
 import re
 
 import holidays
@@ -181,9 +183,24 @@ def parse_insider_amounts(text):
 
 
 def fetch_insider():
-    response = requests.get(INSIDER_URL, headers=HEADERS, timeout=(5, 20))
-    response.raise_for_status()
-    return parse_insider_amounts(response.text)
+    try:
+        response = requests.get(INSIDER_URL, headers=HEADERS, timeout=(5, 20))
+        response.raise_for_status()
+        return parse_insider_amounts(response.text)
+    except (requests.RequestException, ValueError) as exc:
+        # Some production networks cannot reach the public publisher. Preserve
+        # verified provenance and let build_snapshot prefer any newer cached value.
+        seed = json.loads(Path(__file__).with_name('leverage_watch_seed.json').read_text())
+        item = (seed.get('indicators') or {}).get('insider_sell_buy') or {}
+        bought, sold = _finite(item.get('buy_usd')), _finite(item.get('sell_usd'))
+        if not item.get('date') or not item.get('source_updated_at') or bought is None or sold is None or bought <= 0 or sold < 0:
+            raise ValueError('no usable verified insider snapshot') from exc
+        ratio = sold / bought
+        return {**item, 'value': round(ratio, 4),
+                'threshold': {'value': 5, 'operator': '>=', 'exceeded': ratio >= 5},
+                'retained': True, 'snapshot_fallback': True,
+                'snapshot_fetched_at': seed.get('snapshot_fetched_at'),
+                'live_fetch_error': type(exc).__name__}
 
 
 def parse_ndx_pe(text):
@@ -293,11 +310,11 @@ def build_snapshot(series, margin=None, concentration=None, odte=None, previous=
                   'insider_sell_buy': insider or {}, 'ndx_pe': ndx_pe or {}}
     for key, item in indicators.items():
         old = ((previous or {}).get('indicators') or {}).get(key) or {}
-        if old and (not item or old.get('date', '') > item.get('date', '')):
+        if old and (not item or (old.get('date', ''), old.get('source_updated_at', '')) > (item.get('date', ''), item.get('source_updated_at', ''))):
             indicators[key] = {**old, 'retained': True}
         elif item:
             item.setdefault('retained', False)
-    return {'schema': 1, 'recognized_count': 7, 'skipped_count': 0, 'indicators': indicators}
+    return {'schema': 2, 'recognized_count': 7, 'skipped_count': 0, 'indicators': indicators}
 
 
 def render_panel(data):
@@ -352,6 +369,8 @@ def render_panel(data):
                 bi('資料期間：', 'Observation period: '), escape(item.get('date') or '—'), '</small>']
         if not item:
             out += ['<p class="leverage-status">' + bi('來源資料待更新，未推估數值。', 'Awaiting usable source data; no estimate substituted.') + '</p>']
+        elif item.get('snapshot_fallback'):
+            out += ['<p class="leverage-status">' + bi('來源連線失敗，沿用已核對快照。', 'Publisher connection failed; verified snapshot retained.') + '</p>']
         elif item.get('retained'):
             out += ['<p class="leverage-status">' + bi('沿用最近成功資料，日期如上。', 'Last successful data retained; original period shown above.') + '</p>']
         if item.get('threshold'):

@@ -180,3 +180,36 @@ def test_background_refresh_integrates_sources_without_image_numbers():
     assert indicators['ndx_pe']['value'] == 30
     assert indicators['margin_mom']['date'] == '2026-08'
     assert indicators['margin_mom']['retained'] is True
+
+
+def test_http_failure_uses_verified_snapshot_and_discloses_provenance():
+    with patch.object(m.requests, 'get', side_effect=m.requests.HTTPError('publisher unavailable')):
+        item = m.fetch_insider()
+    assert item['snapshot_fallback'] is True and item['retained'] is True
+    assert item['source_updated_at'] == '2026-11-24 06:15 UTC'
+    assert item['date'] == '2026-11' and item['value'] == 10.5317
+    assert item['threshold']['exceeded'] is True
+    html = m.render_panel(m.build_snapshot({}, insider=item))
+    assert '來源連線失敗，沿用已核對快照' in html
+    assert '2026-11-24 06:15 UTC' in html
+
+
+def test_live_insider_success_is_preferred_over_bundled_snapshot():
+    from unittest.mock import Mock
+    response = Mock()
+    response.text = _insiders(sell='$8.00B')
+    with patch.object(m.requests, 'get', return_value=response):
+        item = m.fetch_insider()
+    assert item['value'] == 4
+    assert not item.get('snapshot_fallback')
+    assert item['threshold']['exceeded'] is False
+
+
+def test_snapshot_cannot_replace_newer_cached_observation_in_same_month():
+    older = {'date': '2026-11', 'value': 10.5317, 'source_updated_at': '2026-11-24 06:15 UTC',
+             'snapshot_fallback': True, 'retained': True}
+    newer = {'date': '2026-11', 'value': 8, 'source_updated_at': '2026-11-25 06:15 UTC'}
+    result = m.build_snapshot({}, insider=older, previous={'indicators': {'insider_sell_buy': newer}})
+    assert result['indicators']['insider_sell_buy']['value'] == 8
+    assert result['indicators']['insider_sell_buy']['source_updated_at'] == '2026-11-25 06:15 UTC'
+    assert result['indicators']['insider_sell_buy']['retained'] is True

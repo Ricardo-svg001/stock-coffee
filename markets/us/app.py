@@ -5323,7 +5323,7 @@ def _liquidity_history(series):
 
 def _fed_policy_refresh_due(data):
     if (not data or (data.get("funding") or {}).get("schema") != 1
-            or (data.get("leverage_watch") or {}).get("schema") != 1):
+            or (data.get("leverage_watch") or {}).get("schema") != 2):
         return True
     try:
         fetched = datetime.strptime(data.get("fetched_at"), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
