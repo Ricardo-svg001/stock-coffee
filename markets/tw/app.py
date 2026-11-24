@@ -14518,9 +14518,9 @@ def _menu_page_html(html):
 @app.route("/")
 def index(slug=None):
     html = PAGE.replace("__APP_TOKEN__", make_app_token())
-    if slug == "short-term":
+    if slug in ("short-term", "half-kelly"):
         # This calculator does not need homepage feeds, which may refresh upstream.
-        html = _only_page(html, "pprophet")
+        html = _only_page(html, PAGE_ROUTES[slug]["page"])
     else:
         html = html.replace("__HOME_SCREEN__", _home_rs_html())
         html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())

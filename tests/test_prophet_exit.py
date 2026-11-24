@@ -77,7 +77,9 @@ def test_bad_history_and_short_history_fail_without_inventing_prices():
 def test_no_upside_overlapping_levels_and_nonpositive_stop_are_explicit():
     assert p.calculate(history([100] * 60), market='us')['state'] == 'no_upside'
     crossed = p.calculate(history([100 + i for i in range(60)]), market='us', entry=1)
-    assert crossed['state'] == 'overlapping'
+    assert crossed['state'] == 'bearish'
+    assert crossed['applicability'] == 'not_applicable'
+    assert crossed['market_regime'] == 'bearish_by_exit_levels'
     extreme = p.calculate(history([.01] * 19 + [10000]), market='us', lookback=20, horizon=1, z=4)
     assert extreme['stop_loss'] is None and extreme['state'] == 'invalid_stop'
 
@@ -170,6 +172,8 @@ def test_client_cancels_stale_calculation_after_parameter_change(tmp_path):
     script.write_text(p.JS.replace('__DEFAULT_CODE__', 'AAPL'))
     payload = tmp_path / 'levels.json'
     payload.write_text(json.dumps(dict(p.calculate(history([100] * 59 + [120]), market='us'), code='AAPL', name='Apple', name_en='Apple')))
+    bearish_payload = tmp_path / 'bearish.json'
+    bearish_payload.write_text(json.dumps(dict(p.calculate(history([100+i for i in range(60)]), market='us', entry=1), code='AAPL', name='Apple', name_en='Apple')))
     harness = tmp_path / 'check.cjs'
     harness.write_text(r'''
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
@@ -198,6 +202,56 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
  assert.match(nodes.prophetResult.innerHTML,/99.78/);
  assert.match(nodes.prophetResult.innerHTML,/<svg/);
  assert.match(nodes.prophetStatus.textContent,/計算完成/);
+ const third=nodes.prophetForm.events.submit({preventDefault(){}});
+ resolveLevels({ok:true,json:async()=>JSON.parse(fs.readFileSync(process.argv[4],'utf8'))});await third;
+ assert.match(nodes.prophetResult.innerHTML,/空頭市場，暫時不適用先知不等式/);
+ assert.match(nodes.prophetResult.innerHTML,/prophet-bearish/);
 })().catch(error=>{console.error(error);process.exitCode=1});
 ''')
-    subprocess.run(['node', str(harness), str(script), str(payload)], check=True, capture_output=True, text=True)
+    subprocess.run(['node', str(harness), str(script), str(payload), str(bearish_payload)], check=True, capture_output=True, text=True)
+
+
+def test_bearish_rule_is_strict_and_does_not_invent_a_range_bound_classification():
+    rows = history([100 + i for i in range(60)])
+    bearish = p.calculate(rows, market='us', entry=1)
+    assert bearish['take_profit'] < bearish['stop_loss']
+    assert bearish['state'] == 'bearish' and bearish['applicability'] == 'not_applicable'
+    falling = p.calculate(history([200 - i for i in range(60)]), market='us')
+    assert falling['state'] == 'bearish'  # even when maximum positive upside is zero
+    flat = p.calculate(history([100] * 60), market='us')
+    assert flat['take_profit'] == flat['stop_loss']
+    assert flat['state'] != 'bearish' and flat['market_regime'] == 'not_classified'
+    assert flat['suitable_environment'] == 'range_bound'
+
+
+def test_half_kelly_page_and_api_in_both_markets_are_private_input_calculations(market_module):
+    from prefix import _rewrite_body
+    market, mod = market_module
+    client = mod.app.test_client()
+    with patch.object(mod.requests, 'get', side_effect=AssertionError('must not fetch')) as upstream:
+        response = client.get('/half-kelly')
+        assert response.status_code == 200
+        html = _rewrite_body(response.data, '/' + market, 'https://stock-coffee.com', '').decode()
+        assert 'id="pkelly"' in html and 'id="pprophet"' not in html
+        assert '半凱利公式' in html and '風險資金比例' in html
+        assert 'href="/%s/half-kelly"' % market in html
+        assert "fetch('/%s/api/half-kelly'" % market in html
+        assert client.post('/api/half-kelly', json={}).status_code in (401, 403)
+        headers = {'X-App-Token': mod.make_app_token()}
+        body = dict(win_rate=55, average_win=10, average_loss=5, capital=10000, price=100)
+        result = client.post('/api/half-kelly', json=body, headers=headers)
+        assert result.status_code == 200
+        assert result.json['half_kelly_risk_pct'] == 16.25
+        assert result.json['shares'] == 100
+        assert result.json['currency'] == ('TWD' if market == 'tw' else 'USD')
+        for invalid in [{}, [], dict(body, average_loss=0), dict(body, capital='nan')]:
+            assert client.post('/api/half-kelly', json=invalid, headers=headers).status_code == 422
+        upstream.assert_not_called()
+
+
+def test_prophet_page_states_range_bound_environment_and_bearish_condition(market_module):
+    market, mod = market_module
+    html = mod.app.test_client().get('/short-term').get_data(as_text=True)
+    assert '適用環境：盤整市場' in html
+    assert '空頭市場，暫時不適用先知不等式' in html
+    assert '本頁依「停利價低於停損價」標記空頭狀態' in html
