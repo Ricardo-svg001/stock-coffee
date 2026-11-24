@@ -14518,15 +14518,19 @@ def _menu_page_html(html):
 @app.route("/")
 def index(slug=None):
     html = PAGE.replace("__APP_TOKEN__", make_app_token())
-    html = html.replace("__HOME_SCREEN__", _home_rs_html())
-    html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())
-    html = html.replace("__HOME_ENVIRONMENT__", _home_environment_html())
-    html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
-    html = html.replace("__CBC_POLICY_PANEL__", _cbc_policy_panel_html())
-    html = html.replace("__REGIME_SUMMARY__",
-                        _regime_summary_html()
-                        or '<span data-i18n="p2.introT">先看天氣，再決定要不要出門</span>')
-    html = html.replace("__UPDATE_NOTE__", _update_note_html())
+    if slug == "short-term":
+        # This calculator does not need homepage feeds, which may refresh upstream.
+        html = _only_page(html, "pprophet")
+    else:
+        html = html.replace("__HOME_SCREEN__", _home_rs_html())
+        html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())
+        html = html.replace("__HOME_ENVIRONMENT__", _home_environment_html())
+        html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
+        html = html.replace("__CBC_POLICY_PANEL__", _cbc_policy_panel_html())
+        html = html.replace("__REGIME_SUMMARY__",
+                            _regime_summary_html()
+                            or '<span data-i18n="p2.introT">先看天氣，再決定要不要出門</span>')
+        html = html.replace("__UPDATE_NOTE__", _update_note_html())
     html = html.replace("__ART_LINKS__", _art_links_html())
     html = html.replace("__US_LINK__", _us_link_html())
     html = html.replace("__MARKET_SWITCH_HREF__", US_URL or "/us/")
@@ -14641,6 +14645,15 @@ def _moved_market_barometer():
 
 
 # 每個功能頁註冊一條明確的路由，共用 index()，只是帶不同的 slug
+# Shared short-term view; register before the common page-routing loop.
+import sys as _prophet_sys
+_prophet_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _prophet_root not in _prophet_sys.path:
+    _prophet_sys.path.insert(0, _prophet_root)
+import prophet_exit as _prophet_exit
+_prophet_exit.register(_prophet_sys.modules[__name__], "tw")
+
+
 for _slug in PAGE_ROUTES:
     app.add_url_rule("/" + _slug, "page_" + _slug.replace("/", "_"),
                      index, defaults={"slug": _slug})

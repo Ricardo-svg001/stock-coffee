@@ -15132,12 +15132,16 @@ def _render(slug=None):
             .replace("__MARKET_SWITCH_HREF__", TW_URL))
     html = html.replace("__BUY_ME_A_COFFEE_URL__",
                         html_escape(BUY_ME_A_COFFEE_URL, quote=True))
-    html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
-    html = html.replace("__UPDATE_NOTE__", _update_note_html())
-    html = html.replace("__FED_POLICY_PANEL__", _fed_policy_panel_html())
-    html = html.replace("__HOME_SCREEN__", _home_rs_html())
-    html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())
-    html = html.replace("__HOME_INDUSTRY_BRIEF__", _home_industry_brief_html())
+    if slug == "short-term":
+        # This calculator does not need homepage feeds, which may refresh upstream.
+        html = _only_page(html, "pprophet")
+    else:
+        html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
+        html = html.replace("__UPDATE_NOTE__", _update_note_html())
+        html = html.replace("__FED_POLICY_PANEL__", _fed_policy_panel_html())
+        html = html.replace("__HOME_SCREEN__", _home_rs_html())
+        html = html.replace("__HOME_DAILY_MENU_SHARE__", _home_daily_menu_share_html())
+        html = html.replace("__HOME_INDUSTRY_BRIEF__", _home_industry_brief_html())
     html = html.replace("__BUILD_INFO__", _build_badge_html())
     # ⚠️ 中英兩份都送出，用 q-zh／q-en 包起來讓 applyLang() 能即時切換。
     #    只送當前語言的話，使用者在頁面上按語言鈕時文章清單不會跟著換
@@ -15970,6 +15974,15 @@ except Exception:
 
 
 # ⚠️ 路由名要把 "/" 換掉（"pro/rs"），Flask 的 endpoint 名不能含斜線。
+# Shared short-term view; register before the common page-routing loop.
+import sys as _prophet_sys
+_prophet_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _prophet_root not in _prophet_sys.path:
+    _prophet_sys.path.insert(0, _prophet_root)
+import prophet_exit as _prophet_exit
+_prophet_exit.register(_prophet_sys.modules[__name__], "us")
+
+
 for _slug in PAGE_ROUTES:
     app.add_url_rule("/" + _slug, "page_" + _slug.replace("/", "_"),
                      (lambda s=_slug: (lambda: _render(s)))())
