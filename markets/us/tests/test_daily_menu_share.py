@@ -37,21 +37,10 @@ class DailyMenuShareTests(unittest.TestCase):
                 {"name": "Energy", "name_zh": "能源", "n": 12},
             ],
         }
-        breadth = {
-            "date": "2026-09-03",
-            "rows": [
-                {"period": 50, "pct": 60.7},
-                {"period": 150, "pct": 68.8},
-                {"period": 200, "pct": 73.5},
-            ],
-        }
-
         def fake_cache(name, _max_age):
             return market_counts if name == app.MARKET_COUNT_CACHE else screen
 
         with mock.patch.object(app, "_load_cache", side_effect=fake_cache), \
-                mock.patch.object(app, "get_ma_breadth_snapshot",
-                                  return_value=breadth), \
                 mock.patch.object(app, "_home_screen_target_date",
                                   return_value="2026-09-03"):
             return app._home_daily_menu_share_html()
