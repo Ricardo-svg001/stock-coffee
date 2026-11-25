@@ -1,0 +1,80 @@
+{
+  "recent_returns": {
+    "as_of": "2026-11-24",
+    "rows": [
+      {
+        "days": 20,
+        "base": 300,
+        "winners": 159,
+        "win_pct": 53.0,
+        "median_return": 0.19,
+        "q1_return": -1.52,
+        "q3_return": 1.42,
+        "mean_return": -0.15,
+        "std_return": 1.8,
+        "iqr_return": 2.95,
+        "skew_return": -0.47,
+        "kurt_return": -0.92,
+        "kurt_winsor_return": -0.93,
+        "kurt_outlier_n": 6,
+        "kurt_outliers": [
+          {
+            "code": "1000",
+            "name": "name0",
+            "ret": -4.05
+          },
+          {
+            "code": "1001",
+            "name": "name1",
+            "ret": -4.0
+          },
+          {
+            "code": "1002",
+            "name": "name2",
+            "ret": -3.96
+          }
+        ]
+      },
+      {
+        "days": 60,
+        "base": 300,
+        "winners": 159,
+        "win_pct": 53.0,
+        "median_return": 0.56,
+        "q1_return": -4.44,
+        "q3_return": 4.39,
+        "mean_return": -0.24,
+        "std_return": 5.31,
+        "iqr_return": 8.83,
+        "skew_return": -0.38,
+        "kurt_return": -1.02,
+        "kurt_winsor_return": -1.03,
+        "kurt_outlier_n": 6,
+        "kurt_outliers": [
+          {
+            "code": "1000",
+            "name": "name0",
+            "ret": -11.23
+          },
+          {
+            "code": "1001",
+            "name": "name1",
+            "ret": -11.12
+          },
+          {
+            "code": "1002",
+            "name": "name2",
+            "ret": -11.02
+          }
+        ]
+      }
+    ]
+  },
+  "newhigh": {
+    "window": 60,
+    "above": 191,
+    "base": 300,
+    "tol": 2.0,
+    "pct": 63.7
+  }
+}

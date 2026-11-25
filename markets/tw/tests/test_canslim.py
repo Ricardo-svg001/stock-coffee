@@ -174,7 +174,6 @@ class CanslimPageTests(unittest.TestCase):
                 mock.patch.object(app, "_home_environment_html", return_value=""), \
                 mock.patch.object(app, "_home_market_dashboard_html", return_value=""), \
                 mock.patch.object(app, "_cbc_policy_panel_html", return_value=""), \
-                mock.patch.object(app, "_regime_summary_html", return_value=""), \
                 mock.patch.object(app, "_update_note_html", return_value=""):
             res = self.client.get("/canslim")
         self.assertEqual(res.status_code, 200)

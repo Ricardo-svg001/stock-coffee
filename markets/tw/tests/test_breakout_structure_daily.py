@@ -158,7 +158,7 @@ class BreakoutStructureDailyRebuildTest(unittest.TestCase):
         self.assertLess(src.index("get_new_high_labels"),
                         src.index("_prefetch_breakout_structure"))
         self.assertLess(src.index("_prefetch_breakout_structure"),
-                        src.index("_compute_ma_breadth"))
+                        src.index("_compute_top300_market_stats"))
 
     def test_standalone_page_stays_cache_only(self):
         with patch.object(app.requests, "get",

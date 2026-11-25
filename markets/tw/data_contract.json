@@ -1,12 +1,33 @@
 {
-  "contract_version": "2026-08-30.1",
+  "contract_version": "2026-11-25.1",
   "breakout_structure": {
     "universe": 300,
-    "statuses": ["matched", "near", "developing", "none", "unavailable"],
-    "screen_filters": ["matched", "near", "developing", "qualified", "all_stages"],
+    "statuses": [
+      "matched",
+      "near",
+      "developing",
+      "none",
+      "unavailable"
+    ],
+    "screen_filters": [
+      "matched",
+      "near",
+      "developing",
+      "qualified",
+      "all_stages"
+    ],
     "independent_page": "/breakout-structure",
-    "periods": ["6m", "1y", "2y", "5y"],
-    "pattern_filters": ["u", "cup", "u_or_cup"],
+    "periods": [
+      "6m",
+      "1y",
+      "2y",
+      "5y"
+    ],
+    "pattern_filters": [
+      "u",
+      "cup",
+      "u_or_cup"
+    ],
     "industry_filters": "official_twse_industry_or_empty_for_all",
     "lifecycle": {
       "developing": "current close at 80% to below 90% of prior high",
@@ -14,7 +35,14 @@
       "matched": "first close at or above 98% of prior high with best 20/40/60-day gain above 30%",
       "confirmed_does_not_revert_to_near": true,
       "point_in_time_replay": true,
-      "display_fields": ["development_date", "early_warning_date", "confirmation_date", "development_lead_days", "signal_lead_days", "early_signal_score"]
+      "display_fields": [
+        "development_date",
+        "early_warning_date",
+        "confirmation_date",
+        "development_lead_days",
+        "signal_lead_days",
+        "early_signal_score"
+      ]
     },
     "industry_filter_keeps_full_sample_statistics": true,
     "seed_file": "breakout_structure_seed.json",
@@ -22,7 +50,11 @@
   },
   "risk_watchlist": {
     "maximum_stocks": 5,
-    "rs_periods": [20, 60, 120],
+    "rs_periods": [
+      20,
+      60,
+      120
+    ],
     "rs_universe": "current_top_300",
     "stock_analysis_default_collapsed": true
   },
@@ -83,18 +115,29 @@
     "failed": "更新失敗，沿用舊資料",
     "overdue": "資料落後超過允許天數"
   },
-  "market_phase": {
-    "stage_count": 4,
-    "moving_averages": [5, 10, 20, 60, 120],
-    "gap_pct": 5.0,
-    "riskoff_below_120ma_pct": 3.0,
-    "recovery_above_120ma_pct": 4.0,
-    "confirmation_days": 3,
-    "tailwind_allows_5ma_below_10ma": true,
-    "transition_requires_non_bullish": true,
-    "recovery_watch_trigger_any": ["120ma_gt_20ma", "120ma_gt_60ma"],
-    "recovery_watch_reset_on_tailwind": true,
-    "carry_forward_when_unmatched": true,
-    "stage_keys": ["tailwind", "transition", "riskoff", "recovery_confirmed"]
+  "market_breadth": {
+    "scope": "all_twse_tpex_ordinary_stocks",
+    "moving_averages": [
+      60,
+      120,
+      240
+    ],
+    "cache": "market_breadth_all_v1.json",
+    "background": "independent_pid_safe_worker; after-close refresh; retry every 30 minutes",
+    "denominator": "complete market-session window with valid current close"
+  },
+  "market_returns": {
+    "universe": 300,
+    "cache": "top300_market_stats_v1.json",
+    "legacy_read": "breadth_ma_v3.json returns/newhigh only",
+    "statistics": [
+      "mean",
+      "median",
+      "quartiles",
+      "sample_standard_deviation",
+      "skewness",
+      "excess_kurtosis",
+      "winsorized_kurtosis"
+    ]
   }
 }
