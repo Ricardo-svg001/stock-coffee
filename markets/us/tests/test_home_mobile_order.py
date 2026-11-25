@@ -11,10 +11,10 @@ class HomeMobileOrderTests(unittest.TestCase):
         cls.client = app.app.test_client()
         cls.html = cls.client.get("/").get_data(as_text=True)
 
-    def test_mobile_css_orders_five_home_sections(self):
-        """手機寬度必須固定：今日市場 → 篩選 → 展開 → 產業 → 選股環境 → 聯準會。"""
+    def test_mobile_css_orders_index_industry_rs_then_more_data(self):
+        """手機：指數 → 產業 → RS → 更多數據 → 聯準會。"""
         mobile = re.search(
-            r"/\* 手機首頁固定順序：[^*]+\*/\s*"
+            r"/\* 手機首頁：[^*]+\*/\s*"
             r"\.home-dashboard\{display:flex;flex-direction:column;gap:15px\}(.*?)(?=@media\(max-width:560px\))",
             self.html,
             re.S,
@@ -24,9 +24,9 @@ class HomeMobileOrderTests(unittest.TestCase):
         self.assertIn("display:flex", block)
         self.assertIn("flex-direction:column", block)
         for selector, order in (
-            (".home-dashboard .market-now-hero", "1"),
-            (".home-dashboard .home-action-panel", "2"),
-            (".home-dashboard .market-returns-card", "5"),
+            (".home-dashboard .market-chart-card", "1"),
+            (".home-dashboard .home-action-panel", "3"),
+            (".home-dashboard .home-industry", "2"),
             (".home-dashboard .fed-policy-panel", "8"),
         ):
             self.assertRegex(
@@ -36,9 +36,9 @@ class HomeMobileOrderTests(unittest.TestCase):
             )
 
     def test_home_section_titles_are_bold_and_larger(self):
-        self.assertIn("納斯達克大盤", self.html)
+        self.assertIn("納斯達克指數", self.html)
         self.assertIn("產業速報", self.html)
-        self.assertIn("近期選股環境", self.html)
+        self.assertNotIn("近期選股環境", self.html)
         self.assertRegex(self.html, r"\.island-shortcut>b\{display:block;font:800 22px")
         self.assertRegex(self.html, r"\.hs-head b \{[^}]*font-size:22px[^}]*font-weight:800")
         self.assertRegex(self.html, r"\.market-data-card h2\{[^}]*font:800 22px")
@@ -54,11 +54,11 @@ class HomeMobileOrderTests(unittest.TestCase):
         self.assertNotIn('class="card fed-policy-panel"', self.html)
         self.assertRegex(
             self.html,
-            r"\.market-now-hero,\.market-data-card,\.fed-policy-panel,[^\{]*\{[^}]*background:var\(--foam\)",
+            r"\.market-data-card,\.fed-policy-panel,[^\{]*\{[^}]*background:var\(--foam\)",
         )
         self.assertRegex(
             self.html,
-            r"\.market-chart-card,\.market-now-hero,\.market-data-card,\.fed-policy-panel\{[^}]*padding:16px",
+            r"\.market-chart-card,\.market-data-card,\.fed-policy-panel\{[^}]*padding:16px",
         )
 
 
