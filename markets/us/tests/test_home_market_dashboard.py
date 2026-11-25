@@ -115,6 +115,9 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("半年線", html)
         self.assertNotIn("中長期", html)
         self.assertIn("https://www.thetrading.tools/stocks-above-moving-average", html)
+        self.assertIn('class="market-breadth-button"', html)
+        self.assertIn(".market-breadth-card .market-breadth-button{display:flex", app.PAGE)
+        self.assertIn(".market-breadth-card .market-breadth-button:visited{color:#fff", app.PAGE)
         self.assertIn('rel="noopener noreferrer"', html)
         self.assertNotIn("半年線（150MA）", html)
         for label in ("季線（50MA）", "半年線（100MA）", "年線（200MA）"):
