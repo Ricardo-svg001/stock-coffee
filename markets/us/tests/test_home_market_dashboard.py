@@ -61,13 +61,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
                  "median_return": 8.5},
             ]},
         })
-        breadth = {"date": "2026-09-01", "rows": [
-            {"period": 50, "pct": 55},
-            {"period": 150, "pct": 60},
-            {"period": 200, "pct": 65},
-        ]}
-        with mock.patch.object(app, "get_ma_breadth_snapshot", return_value=breadth):
-            html = app._home_market_dashboard_html()
+        html = app._home_market_dashboard_html()
         self.assertIn("中位報酬", html)
         self.assertIn("+2.50%", html)
         self.assertIn("平均報酬", html)
@@ -121,8 +115,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
             self.assertIn(label, html)
 
     def test_home_breadth_link_does_not_require_snapshot(self):
-        with mock.patch.object(app, "get_ma_breadth_snapshot", side_effect=AssertionError("homepage should not read old breadth snapshot")):
-            html = app._home_market_dashboard_html()
+        html = app._home_market_dashboard_html()
         self.assertIn("https://www.thetrading.tools/stocks-above-moving-average", html)
         self.assertIn("美股全市場寬度", html)
         self.assertNotIn('class="breadth-bar"', html)
@@ -152,13 +145,7 @@ class HomeMarketDashboardTest(unittest.TestCase):
                  "median_return": 3.1},
             ]},
         })
-        breadth = {"date": "2026-09-01", "rows": [
-            {"period": 50, "pct": 55},
-            {"period": 150, "pct": 60},
-            {"period": 200, "pct": 65},
-        ]}
-        with mock.patch.object(app, "get_ma_breadth_snapshot", return_value=breadth):
-            html = app._home_market_dashboard_html()
+        html = app._home_market_dashboard_html()
         self.assertIn("股票池是美股市值前 300", html)
         self.assertIn("上漲家數分母就是這個 300", html)
         self.assertIn("市值前 300 檔中位報酬", html)
@@ -207,13 +194,9 @@ class HomeMarketDashboardTest(unittest.TestCase):
             '.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center',
             app.PAGE)
 
-    def test_home_breadth_uses_50_150_200_moving_averages(self):
-        self.assertEqual(app.SNAP_MAS, ((50, "50MA"), (150, "150MA"), (200, "200MA")))
-        history = [["2026-%03d" % day, float(day)] for day in range(1, 201)]
-        result = app.build_ma_breadth_snapshot(
-            universe=[{"symbol": "TEST"}], histories={"TEST": history})
-        self.assertEqual([row["period"] for row in result["rows"]], [50, 150, 200])
-        self.assertEqual([row["base"] for row in result["rows"]], [1, 1, 1])
+    def test_obsolete_breadth_and_phase_removed(self):
+        for name in ("build_breadth", "build_ma_breadth_snapshot", "market_phase_cached"):
+            self.assertFalse(hasattr(app, name))
 
     def test_liquidity_chart_has_four_period_buttons(self):
         app._save_cache(app.FED_POLICY_CACHE_FILE, {"liquidity_history": {}})
