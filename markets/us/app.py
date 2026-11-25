@@ -2562,9 +2562,9 @@ def _structure_session_as_of(histories=None):
             dates.append(str(rows[-1][0])[:10])
     if dates:
         return max(dates)
-    breadth = _load_cache("breadth.json", None) or {}
-    if isinstance(breadth, dict) and breadth:
-        return max(str(k)[:10] for k in breadth)
+    counts = _load_cache(MARKET_COUNT_CACHE, None) or {}
+    if counts.get("as_of"):
+        return str(counts["as_of"])[:10]
     home = _load_cache("home_screen.json", None) or {}
     return str(home.get("as_of") or "")[:10]
 
@@ -6134,139 +6134,6 @@ def get_nasdaq_index():
     return cached or {}       # ⚠️ 抓不到別寫空的蓋掉舊資料
 
 
-# 站上均線的家數（首頁「大盤詳細數據」用）
-# ⚠️⚠️ **這裡是美股的線，不是台股的。**
-#   首頁市場寬度採站內約定：50／150／200MA 對應季線／半年線／年線。
-#   這是首頁橫斷面寬度的產品口徑，不改動其他頁面的趨勢模板或回測定義。
-SNAP_MAS = ((50, "50MA"), (150, "150MA"), (200, "200MA"))
-SNAP_NH_WINDOW = 60          # 創新高看幾個交易日
-SNAP_NH_TOL = 0.02           # 2% 容差，與創新高篩選頁一致
-SNAP_CACHE = "ma_breadth_snapshot_v4.json"  # v4: 首頁市場寬度改為 50／150／200MA
-
-
-def build_ma_breadth_snapshot(universe=None, histories=None):
-    """今天有多少家站上 50／150／200MA，以及多少家創 60 日新高。
-
-    ⚠️ **只能在預抓流程裡呼叫**（同 `build_breadth()`）：要讀幾百個快取檔。
-    ⚠️ **純 Python，不用 pandas** —— 這個專案沒裝（見 5.2）。
-
-    ⚠️⚠️ **每條均線的分母不一樣，不可以共用一個總數。**
-    新上市的股票湊不滿 200 天，算進 200MA 的分母會系統性低估比例。
-    每條線各自回報「有足夠資料的家數」當分母。
-    """
-    above = {p: 0 for p, _ in SNAP_MAS}
-    base = {p: 0 for p, _ in SNAP_MAS}
-    nh_above = nh_base = 0
-    last_date = None
-    # 只算當前市值前 300 大。CACHE_DIR 會保留過去掉出榜外或曾經
-    # 預抓前 500 大的 hist_ 檔，直接掃目錄會使家數超過 300。
-    universe = universe or get_universe(300)
-    histories = histories or {}
-    for u in universe:
-        sym = u["symbol"]
-        try:
-            rows = histories.get(sym) or _load_cache("hist_%s.json" % sym, 24 * 365) or []
-        except Exception:
-            continue
-        closes = [r[1] for r in rows if r and len(r) >= 2 and r[1] is not None]
-        if len(closes) < SNAP_NH_WINDOW:
-            continue
-        last = closes[-1]
-        if rows and rows[-1] and rows[-1][0]:
-            last_date = max(last_date or rows[-1][0], rows[-1][0])
-        for period, _ in SNAP_MAS:
-            if len(closes) < period:
-                continue            # 資料不足 → 不列入分母（見上面的警告）
-            base[period] += 1
-            if last >= sum(closes[-period:]) / period:
-                above[period] += 1
-        nh_base += 1
-        if last >= max(closes[-SNAP_NH_WINDOW:]) * (1 - SNAP_NH_TOL):
-            nh_above += 1
-    if not nh_base:
-        return None
-    data = {
-        "universe": len(universe),
-        "rows": [{"period": p, "label": lab, "above": above[p], "base": base[p],
-                  "pct": round(above[p] / base[p] * 100, 1) if base[p] else None}
-                 for p, lab in SNAP_MAS],
-        "newhigh": {"window": SNAP_NH_WINDOW, "above": nh_above, "base": nh_base,
-                    "tol": SNAP_NH_TOL * 100,
-                    "pct": round(nh_above / nh_base * 100, 1)},
-        "date": last_date,
-    }
-    _save_cache(SNAP_CACHE, data)
-    return data
-
-
-def get_ma_breadth_snapshot():
-    """⚠️ 只讀快取，不計算、不連網。資料由預抓的 `build_ma_breadth_snapshot()` 產生。"""
-    data = _load_cache(SNAP_CACHE, 24) or {}
-    # 最後防線：即使持久化磁碟殘留了舊口徑快取，也不在首頁顯示
-    # 不可能的 >300 家數。等背景預抓建好 v2 後再顯示正確數字。
-    universe = data.get("universe")
-    if universe != 300:
-        return {}
-    if any((r.get("base") or 0) > universe or (r.get("above") or 0) > universe
-           for r in data.get("rows", [])):
-        return {}
-    return data
-
-
-def build_breadth(universe=None, histories=None):
-    """從 hist_ 快取算市場寬度，存成 breadth.json。
-
-    ⚠️ **只能在預抓流程裡呼叫。** 要讀幾百個快取檔、每檔算 BREADTH_MA，
-       首頁每個訪客都跑會出事。首頁只讀 breadth.json。
-    """
-    out = {}
-    try:
-        # 與選股器共用同一批當前市值前 300 大，不把殘留的 hist_
-        # 快取（舊成分股／曾經的前 500 大）誤當成市場寬度成分股。
-        universe = universe or get_universe(300)
-        histories = histories or {}
-        above, total = {}, {}
-        for u in universe:
-            sym = u["symbol"]
-            try:
-                rows = histories.get(sym) or _load_cache("hist_%s.json" % sym, 24 * 365) or []
-            except Exception:
-                continue
-            if len(rows) < BREADTH_MA + 20:
-                continue
-            run = 0.0
-            for i, r in enumerate(rows):
-                if not r or len(r) < 2 or r[1] is None:
-                    continue
-                run += r[1]
-                if i >= BREADTH_MA:
-                    run -= rows[i - BREADTH_MA][1]
-                if i >= BREADTH_MA - 1:
-                    d = r[0]
-                    total[d] = total.get(d, 0) + 1
-                    if r[1] > run / BREADTH_MA:
-                        above[d] = above.get(d, 0) + 1
-        for d, n in total.items():
-            if n >= 60:          # 樣本太少的日子不算，免得比例失真
-                out[d] = round(above.get(d, 0) / n * 100, 1)
-    except Exception:
-        return None
-    if out:
-        # 5 年種子只負責 `hist_` 觸及不到的舊區段；當前 `out` 永遠優先，
-        # 因此成分股或最新價格更新後，重疊日期會被正式環境的現值覆蓋。
-        seed = {}
-        try:
-            with open(BREADTH_SEED_FILE, "r", encoding="utf-8") as f:
-                seed = json.load(f) or {}
-        except Exception:
-            pass                 # 種子缺失時安全降級成現有 hist_ 能算出的長度
-        seed.update(out)
-        keep = dict(sorted(seed.items())[-BREADTH_KEEP:])
-        _save_cache("breadth.json", keep)
-        return keep
-    return None
-
-
 def _return_quartiles(values):
     """Return linearly interpolated Q1/Q3; empty input stays unavailable."""
     ordered = sorted(float(v) for v in values if v is not None)
@@ -6446,7 +6313,7 @@ def build_market_count_history(universe=None, histories=None):
             if h:
                 histories[sym] = h
 
-    counts = {"strict10": {}, "above100": {}, "above150": {}}
+    counts = {"strict10": {}}
     coverage = {}
     all_dates = set()
     for u in universe:
@@ -6469,11 +6336,7 @@ def build_market_count_history(universe=None, histories=None):
             if i >= 99:
                 all_dates.add(d)
                 coverage[d] = coverage.get(d, 0) + 1
-                if close > mas[100]:
-                    counts["above100"][d] = counts["above100"].get(d, 0) + 1
             if i >= 149:
-                if close > mas[150]:
-                    counts["above150"][d] = counts["above150"].get(d, 0) + 1
                 if (close > mas[10] and mas[10] > mas[20] > mas[50] > mas[150]):
                     counts["strict10"][d] = counts["strict10"].get(d, 0) + 1
 
@@ -6844,13 +6707,9 @@ def build_home_screen():
 
 
 def _home_screen_target_date():
-    """本日推薦應該追到哪一天：以已算好的市場寬度最新日為準。
-
-    不直接用 `_expected_last_session()`：美股假日沒有寫死日曆，假日會指向
-    不存在的交易日。breadth 是同一批前 300 大個股快取算出的，日期既便宜又可靠。
-    """
-    br = _load_cache("breadth.json", 24 * 365) or {}
-    return max(br) if br else ""
+    """Use the latest covered session from selection statistics."""
+    counts = _load_cache(MARKET_COUNT_CACHE, None) or {}
+    return str((counts.get("recent_returns") or {}).get("as_of") or counts.get("as_of") or "")
 
 
 def _maybe_rebuild_home_screen():
@@ -6995,8 +6854,6 @@ def _home_daily_menu_share_html():
     recent = market_counts.get("recent_returns") or {}
     recent_rows = {int(row.get("days") or 0): row for row in (recent.get("rows") or [])}
     r20, r60 = recent_rows.get(20, {}), recent_rows.get(60, {})
-    snapshot = get_ma_breadth_snapshot() or {}
-    ma_rows = {int(row.get("period") or 0): row for row in (snapshot.get("rows") or [])}
 
     def pct(value, digits=1, signed=False):
         try:
@@ -7047,47 +6904,44 @@ def _home_daily_menu_share_html():
     leading_sector_zh = sector_names_zh[0] if sector_names_zh else sector_brief_zh
     leading_sector_en = sector_names_en[0] if sector_names_en else sector_brief_en
 
-    data_date = recent.get("as_of") or snapshot.get("date") or screen.get("as_of")
+    data_date = recent.get("as_of") or screen.get("as_of")
     date = _daily_menu_date(data_date)
     share_short = _market_share_host_path()
     share_full = _market_share_url()
     win20, med20 = pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True)
     win60, med60 = pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True)
-    ma50, ma150, ma200 = (pct(ma_rows.get(50, {}).get("pct")),
-                          pct(ma_rows.get(150, {}).get("pct")),
-                          pct(ma_rows.get(200, {}).get("pct")))
     template_one = """☕ 美股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
 60日：上漲 %s、中位報酬 %s
 
-站上 50MA %s｜150MA %s｜200MA %s
+全市場均線寬度：https://www.thetrading.tools/stocks-above-moving-average
 
 今日符合「市值前300・嚴格多頭・站上10日」：%s
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-%s""" % (date, win20, med20, win60, med60, ma50, ma150, ma200,
+%s""" % (date, win20, med20, win60, med60, 
          screen_count_zh, sector_brief_zh, share_short)
     template_one_en = """☕ US Stock Coffee · Today’s Menu (%s)
 
 20 sessions: advancers %s, median return %s
 60 sessions: advancers %s, median return %s
 
-Above 50MA %s · 150MA %s · 200MA %s
+Full market breadth: https://www.thetrading.tools/stocks-above-moving-average
 
 Today matching “Top 300 · strict bullish · above 10-day”: %s
 Sector tilt: %s
 
 Not a buy list — today’s market setting.
-%s""" % (date, win20, med20, win60, med60, ma50, ma150, ma200,
+%s""" % (date, win20, med20, win60, med60, 
          screen_count_en, sector_brief_en, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
 先講限制：以下是市值前300大美股已實現收盤資料，只描述過去選股環境，不預測下一段。
 【寬度】
 過去20日：上漲家數 %s（%s），中位報酬 %s
 過去60日：上漲家數 %s（%s），中位報酬 %s
-站上 50MA %s／150MA %s／200MA %s
+全市場均線寬度：https://www.thetrading.tools/stocks-above-moving-average
 【今日篩選】
 條件：市值前300 + 嚴格多頭排列（10＞20＞50＞150）+ 站上10日線
 結果：%s
@@ -7098,13 +6952,13 @@ Not a buy list — today’s market setting.
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
 工具：%s""" % (
         date, count(r20), win20, med20, count(r60), win60, med60,
-        ma50, ma150, ma200, screen_count_zh, leaders, leading_sector_zh, share_full)
+        screen_count_zh, leaders, leading_sector_zh, share_full)
     template_two_en = """After the close｜Breadth & MA leaders (%s)
 Limits first: realised closes for the current US top 300 — past selection environment only, not a forecast.
 【Breadth】
 Past 20 sessions: advancers %s (%s), median return %s
 Past 60 sessions: advancers %s (%s), median return %s
-Above 50MA %s / 150MA %s / 200MA %s
+Full market breadth: https://www.thetrading.tools/stocks-above-moving-average
 【Today’s screen】
 Rules: Top 300 + strict bullish stack (10＞20＞50＞150) + above 10-day MA
 Result: %s
@@ -7115,7 +6969,7 @@ Moving averages describe average buyer cost over a stretch — not a golden-cros
 Many names and tight sector clustering mean crowded trends; fewer names mean the set that clears all filters is thinning.
 Tool: %s""" % (
         date, count(r20), win20, med20, count(r60), win60, med60,
-        ma50, ma150, ma200, screen_count_en, leaders_en, leading_sector_en, share_full)
+        screen_count_en, leaders_en, leading_sector_en, share_full)
 
     # 特殊股名或產業名稱只能作為文字內容，不能改變 HTML attribute 結構。
     t1 = _h.escape(template_one, quote=True)
@@ -7200,97 +7054,6 @@ def _home_industry_brief_html():
     return "".join(out)
 
 
-PHASE_UI = {
-    "tailwind": {"dot": "🟢", "zh": "順風趨勢", "en": "Tailwind",
-                 "zh_do": "大盤均線呈多頭排列，允許5日線低於10日線",
-                 "en_do": "The index has a bullish MA alignment, allowing the 5-day MA below the 10-day MA"},
-    "transition": {"dot": "🟠", "zh": "多頭回檔", "en": "Bull-market Pullback",
-                   "zh_do": "均線非多頭排列，短期均線連續三日靠近季線，且季線高於半年線",
-                   "en_do": "MAs are not bullish; short MAs stayed near the 60-day MA for three sessions while 60MA remains above 120MA"},
-    "riskoff": {"dot": "🔴", "zh": "逆風市場", "en": "Headwind",
-                "zh_do": "大盤連續三日低於半年線3%以上",
-                "en_do": "The index has stayed more than 3% below its 120-day MA for three sessions"},
-    "recovery_confirmed": {"dot": "🔵", "zh": "復甦確認", "en": "Recovery Confirmed",
-                           "zh_do": "廣義空頭啟動觀察後，大盤連續三日站上半年線4%以上",
-                           "en_do": "After a broad bearish alignment triggered observation, the index stayed more than 4% above its 120-day MA for three sessions"},
-}
-
-# 首頁四階段依均線排列與乖離判斷；順序依使用者指定的判斷表呈現。
-MARKET_LIFECYCLE = [
-    ("tailwind", "順風趨勢", "5MA與10MA可互換，但都高於20MA；20MA>60MA>120MA", "Tailwind", "5MA/10MA may swap; both above 20MA, with 20MA > 60MA > 120MA"),
-    ("transition", "多頭回檔", "非多頭排列；至少兩條短均線與季線乖離<5%連3日；季線>半年線", "Bull-market Pullback", "Not bullish; two short MAs within 5% of 60MA for 3 sessions; 60MA above 120MA"),
-    ("riskoff", "逆風市場", "連三日低於半年線3%以上", "Headwind", "More than 3% below the 120-day MA for three sessions"),
-    ("recovery_confirmed", "復甦確認", "120MA>20MA或60MA後啟動觀察；連三日站上120MA逾4%", "Recovery Confirmed", "Watch after 120MA rises above 20MA or 60MA; then 3 closes over 4% above 120MA"),
-]
-LIFECYCLE_STAGE = {phase: i for i, (phase, *_rest) in enumerate(MARKET_LIFECYCLE, 1)}
-
-
-_PHASE_MEMO = {"at": 0.0, "val": None}
-
-
-def market_phase_cached():
-    """首頁用：**只讀快取、絕不連網**。回傳 (phase, 說明, 資料日期, 寬度)。"""
-    now = time.time()
-    if _PHASE_MEMO["val"] is not None and now - _PHASE_MEMO["at"] < 300:
-        return _PHASE_MEMO["val"]
-    _maybe_rebuild_breadth()      # 落後的話在背景補算，這次先用舊的
-    _maybe_topup_index()
-    val = _phase_compute()
-    _PHASE_MEMO.update(at=now, val=val)
-    return val
-
-
-# ⚠️ 為什麼是 unknown —— 這個欄位存在的理由：
-#    `_phase_compute()` 整包在 except 裡，任何失敗都長得一模一樣（unknown）。
-#    沒有這個就只能猜，而線上與本機的差異永遠猜不到。
-_PHASE_WHY = {"why": "還沒算過", "steps": []}
-
-
-# ⚠️ breadth.json 只在預抓流程裡算。但歷史資料是「落後就重抓」、
-#    可能在預抓結束**很久之後**才補上新的交易日 —— 那時沒有任何東西
-#    會回頭通知寬度重算，首頁就會卡在舊日期，而篩選結果卻是新的。
-#    （2026-08-04 實測：篩選 8/3、首頁 7/31。）
-_BREADTH_REBUILD = {"at": 0, "running": False}
-_BREADTH_LOCK = threading.Lock()
-BREADTH_REBUILD_MIN_HOURS = 1.0
-
-
-def _maybe_rebuild_breadth():
-    """寬度落後就在背景重算。**首頁只做一次日期比對，不會被拖慢。**
-
-    ⚠️ 一定要背景執行：build_breadth() 要讀幾百個快取檔算 BREADTH_MA。
-    ⚠️ 一定要壓最短間隔：國定假日時永遠追不上，否則每次請求都重算一輪。
-    """
-    try:
-        br = _load_cache("breadth.json", 24 * 365) or {}
-        snap = get_ma_breadth_snapshot()
-        if br and max(br) >= _expected_last_session() and snap:
-            return
-        now = time.time()
-        with _BREADTH_LOCK:
-            if (_BREADTH_REBUILD["running"] or
-                    now - _BREADTH_REBUILD["at"] < BREADTH_REBUILD_MIN_HOURS * 3600):
-                return
-            _BREADTH_REBUILD.update(at=now, running=True)
-
-        def job():
-            try:
-                build_breadth()
-                # ⚠️ 順便算，因為讀的是同一批 hist_ 快取檔 —— 分開跑等於讀兩次。
-                build_ma_breadth_snapshot()
-                build_market_count_history()
-                _PHASE_MEMO.update(at=0, val=None)   # 讓下一次讀到新結果
-            except Exception as e:
-                _PHASE_WHY.update(why="背景重算寬度失敗 %s: %s"
-                                      % (type(e).__name__, str(e)[:80]))
-            finally:
-                _BREADTH_REBUILD["running"] = False
-
-        threading.Thread(target=job, daemon=True).start()
-    except Exception:
-        pass
-
-
 def _maybe_topup_index():
     """指數落後就在背景補最新幾天。首頁只做一次日期比對，不會被拖慢。"""
     try:
@@ -7303,99 +7066,12 @@ def _maybe_topup_index():
         def job():
             try:
                 _idx_topup(_load_cache("nasdaq_index.json", 24 * 365) or {})
-                _PHASE_MEMO.update(at=0, val=None)
             except Exception:
                 pass
         threading.Thread(target=job, daemon=True).start()
     except Exception:
         pass
 
-
-def _market_stage_from_index(index_data):
-    """以大盤 5/10/20/60/120MA 排列、乖離與連續三日條件判斷四階段。"""
-    try:
-        points = sorted((str(date), float(value)) for date, value in (index_data or {}).items())
-    except (TypeError, ValueError):
-        return "unknown", "", {}
-    if len(points) < max(MARKET_PHASE_MAS) + PHASE_CONFIRM_DAYS - 1:
-        return "unknown", "", {}
-    values = [value for _date, value in points]
-    prefix = [0.0]
-    for value in values:
-        prefix.append(prefix[-1] + value)
-
-    def snapshot(pos):
-        mas = {days: (prefix[pos + 1] - prefix[pos + 1 - days]) / days
-               for days in MARKET_PHASE_MAS}
-        close = values[pos]
-        near_season = sum(abs(mas[days] / mas[60] - 1) * 100 < PHASE_GAP_PCT
-                          for days in (5, 10, 20)) >= 2
-        return close, mas, near_season
-
-    phase, trigger_date = None, ""
-    recovery_watch = False
-    latest_detail = {}
-    start = max(MARKET_PHASE_MAS) - 1 + PHASE_CONFIRM_DAYS - 1
-    for pos in range(start, len(points)):
-        close, mas, near_season = snapshot(pos)
-        recent = [snapshot(i) for i in range(pos - PHASE_CONFIRM_DAYS + 1, pos + 1)]
-        bullish = (mas[5] > mas[20] and mas[10] > mas[20] > mas[60] > mas[120])
-        broad_bear = mas[120] > mas[20] or mas[120] > mas[60]
-        if bullish:
-            recovery_watch = False
-        elif broad_bear:
-            recovery_watch = True
-        compressed_3d = all(row[2] for row in recent)
-        above_120_4pct_3d = all(row[0] > row[1][120] * (1 + PHASE_RECOVERY_PCT / 100)
-                               for row in recent)
-        below_120_3pct_3d = all(row[0] < row[1][120] * (1 - PHASE_RISKOFF_PCT / 100)
-                               for row in recent)
-        signal = None
-        if bullish:
-            signal = "tailwind"
-        elif recovery_watch and above_120_4pct_3d:
-            signal = "recovery_confirmed"
-        elif compressed_3d and mas[60] > mas[120]:
-            signal = "transition"
-        elif below_120_3pct_3d:
-            signal = "riskoff"
-        if signal:
-            phase, trigger_date = signal, points[pos][0]
-        if pos == len(points) - 1:
-            latest_detail = {"close": round(close, 2),
-                             "mas": {str(k): round(v, 2) for k, v in mas.items()},
-                             "trigger_date": trigger_date,
-                             "recovery_watch": recovery_watch,
-                             "broad_bear": broad_bear,
-                             "carried": signal is None and phase is not None}
-    return phase or "unknown", points[-1][0], latest_detail
-
-
-def _phase_compute():
-    """以納斯達克指數均線排列與乖離判斷四階段。"""
-    try:
-        snap = get_ma_breadth_snapshot() or {}
-        long_rows = [r for r in snap.get("rows", [])
-                     if int(r.get("period") or 0) in (150, 200)]
-        long_breadth = (sum(float(r.get("pct") or 0) for r in long_rows) / len(long_rows)
-                        if long_rows else None)
-        phase, date, detail = _market_stage_from_index(
-            _load_cache("nasdaq_index.json", None) or {})
-        if phase == "unknown":
-            _PHASE_WHY.update(why="指數資料不足，無法計算120日線", steps=[])
-            return "unknown", "", "", None
-        _PHASE_WHY.update(why="依大盤均線排列與乖離判斷", steps=[
-            "5／10／20／60／120日均線",
-            "3日確認；最近觸發 %s" % (detail.get("trigger_date") or "—"),
-        ])
-        conclusion = (PHASE_UI.get(phase) or {}).get("zh_do", "")
-        if detail.get("carried"):
-            conclusion += "（不合條件，沿用舊狀態）"
-        return (phase, conclusion,
-                str(date), long_breadth)
-    except Exception as e:
-        _PHASE_WHY.update(why="%s: %s" % (type(e).__name__, str(e)[:100]), steps=[])
-        return "unknown", "", "", None
 
 
 def _prefetch_impl(universe_n=300, force=False):
@@ -7450,13 +7126,8 @@ def _prefetch_impl(universe_n=300, force=False):
         load_volume_histories(syms)
     except Exception:
         pass
-    # ⚠️ 市場階段要用的兩份資料，都在這裡算好存檔 —— 首頁只讀快取、絕不自己算
-    PREFETCH_STATE["stage"] = "計算市場寬度"
+    PREFETCH_STATE["stage"] = "計算近期選股統計"
     try:
-        build_breadth(universe=uni, histories=histories)
-        # ⚠️ 順便算今日快照（50／100／150MA 家數 ＋ 創 60 日新高）——
-        #    讀的是同一批 hist_ 快取檔，分開跑等於整批讀兩次。
-        build_ma_breadth_snapshot(universe=uni, histories=histories)
         build_market_count_history(universe=uni, histories=histories)
         PREFETCH_STATE["stage"] = "計算產業分析"
         build_industry_analysis(universe=uni, histories=histories)
@@ -11669,45 +11340,9 @@ function wireBreadthHover(j){
   svg.addEventListener("pointercancel", rest);
 }
 
-/* 今日快照：站上 50／150／200MA 的家數 ＋ 創 60 日新高家數。
-   首頁標示為季線 50MA、半年線 150MA、年線 200MA。
-   📌 折線圖看的是「150MA 寬度的歷史走勢」，這裡看的是「今天各條線的橫斷面」——
-      兩者互補：一個回答「現在算高還是低」，一個回答「現在是誰在撐」。 */
+/* Market breadth is an external link; keep recent selection statistics. */
 function maSnapshotHtml(j){
-  const s = j.snapshot || {}, recent = recentReturnHtml(j.market_counts);
-  if ((!s.rows || !s.rows.length) && !recent) return "";
-  /* 美股慣例：漲綠跌紅（跟台股相反，不要照抄台股配色） */
-  const col = (v, mid) => v >= mid ? "#1e8e4e" : "#c0392b";
-  let h = `<div class="card"><h2>${LANG==="en"?"View 2 · Market breadth":"觀點二：市場寬度分析"}</h2>`;
-  h += `<div style="font-size:13px;color:#666;margin-bottom:8px">
-    ${t("br.snapIntro","指數會被少數權值股撐住。這裡看的是「有多少家個股真的站在趨勢上」——指數與寬度背離時，通常是寬度先說實話。")}</div>`;
-  h += recent;
-  if (!s.rows || !s.rows.length) {
-    return h + `<div style="font-size:13px;color:#999">${t("br.nodata","市場寬度更新中…")}</div></div>`;
-  }
-  h += `<div style="margin-top:4px;font-size:14px;color:#666">${LANG==="en"?"Top 300 by market cap: stocks above each average":"市值前 300 大：站上均線的家數"}</div>`;
-  for (const r of s.rows) {
-    if (r.pct === null || r.pct === undefined) {
-      h += `<div class="baro-row"><span>${t("br.above","站上")} ${r.label}</span>
-            <span style="color:#999">${t("br.nodata","資料不足")}</span></div>`;
-      continue;
-    }
-    h += `<div class="baro-row"><span>${t("br.above","站上")} ${r.label}</span>`+
-         `<b style="color:${col(r.pct,50)}">${r.above} / ${r.base}　${r.pct}%</b></div>`;
-  }
-  const nh = s.newhigh;
-  if (nh && nh.pct !== null && nh.pct !== undefined) {
-    /* ⚠️ 創新高的門檻用 20% 不是 50% —— 它本來就不會過半，
-       用 50% 當分界會永遠是紅的。 */
-    h += `<div class="baro-row"><span>${t("br.nh","創 "+nh.window+" 日新高")}</span>`+
-         `<b style="color:${col(nh.pct,20)}">${nh.above} / ${nh.base}　${nh.pct}%</b></div>`;
-  }
-  /* ⚠️⚠️ 分母不一樣一定要講。新上市的股票湊不滿 200 天，
-     不列入 200MA 的分母；不說明的話讀者會以為三條線可以直接互比。 */
-  h += `<div style="font-size:12px;color:#999;line-height:1.7;margin-top:6px">
-    ${t("br.snapNote","分母是「有足夠交易日可以計算該均線」的家數，所以三條線的分母可能不同（新上市股票可能湊不滿 200 天）。創新高採 2% 容差（收盤達 60 日高點的 98% 即算）。均線家數看「還站在趨勢上」，創新高家數看「正在突破」——後者通常掉得更早，因為它需要新的買盤。")}
-    ${s.date ? "<br>" + t("br.snapAsOf","資料日期") + " " + s.date : ""}</div></div>`;
-  return h;
+  return `<div class="card"><h2>${LANG==="en"?"US market breadth":"美股全市場寬度"}</h2>${recentReturnHtml(j.market_counts)}<a href="https://www.thetrading.tools/stocks-above-moving-average" target="_blank" rel="noopener noreferrer">${LANG==="en"?"View full market breadth charts":"查看完整市場寬度圖表"}</a></div>`;
 }
 
 /* 市值前 300 大的三年家數趨勢。三張圖共用日期範圍與 0~300 刻度，
@@ -11744,8 +11379,6 @@ function marketCountHtml(j){
   if (!series) return "";
   const defs = [
     ["strict10", LANG === "en" ? "Strict bullish and above 10MA" : "嚴格多頭排列且站上 10 日線"],
-    ["above100", LANG === "en" ? "Price above 100MA" : "股價站上 100 日線"],
-    ["above150", LANG === "en" ? "Price above 150MA" : "股價站上 150 日線"]
   ];
   const W=560,H=132,L=30,R=8,T=8,B=18, max=Math.max(1,Number(m.universe)||300);
   const y=v=>T+(max-v)/max*(H-T-B);
@@ -11773,7 +11406,7 @@ function marketCountHtml(j){
   return `<div class="card"><h2>${LANG==="en"?"Market stock counts · 3 years":"大盤家數走勢 · 三年"}</h2>`+
     recentReturnHtml(m)+
     defs.map(d=>chart(d[0],d[1])).join("")+
-    `<div style="font-size:12px;color:#999">${LANG==="en"?"Same top-300 universe, date range and vertical scale across all three charts.":"三張圖統一使用市值前 300 大、三年日期範圍與相同縱軸刻度。"}</div></div>`;
+    `<div style="font-size:12px;color:#999">${LANG==="en"?"Top-300 strict bullish screening history.":"市值前 300 大嚴格多頭篩選歷史。"}</div></div>`;
 }
 
 function wireMarketCountHover(j){
@@ -12885,7 +12518,7 @@ async function loadMacro(cachedData=null){
 
 /* ---- 全站資料品質提示：外觀切換不改變這個固定資訊層級。 ---- */
 let DATA_HEALTH=null;
-const PAGE_DATA_SOURCES={home:['market_returns','market_breadth','nasdaq_index','fed_policy','treasury_actions'],pind:['market_breadth'],pmac:['us_yields','jp_yields'],p1:['market_returns'],p3:['market_returns'],pstructure:['market_returns'],pgrow:['market_returns'],pbeat:['market_returns'],p11:['nasdaq_index'],p7:['nasdaq_index'],p8:['market_returns'],p10:['nasdaq_index'],p4:['market_returns'],p5:['market_returns'],p9:['market_returns']};
+const PAGE_DATA_SOURCES={home:['market_returns','nasdaq_index','fed_policy','treasury_actions'],pind:['market_returns'],pmac:['us_yields','jp_yields'],p1:['market_returns'],p3:['market_returns'],pstructure:['market_returns'],pgrow:['market_returns'],pbeat:['market_returns'],p11:['nasdaq_index'],p7:['nasdaq_index'],p8:['market_returns'],p10:['nasdaq_index'],p4:['market_returns'],p5:['market_returns'],p9:['market_returns']};
 function qualityChip(item){const cls={ok:'dq-ok',pending:'dq-pending',warn:'dq-warn',danger:'dq-danger'}[item.severity]||'dq-danger';const zh=`${item.label_zh||'資料'}：${item.status_zh||'更新失敗，沿用舊資料'}`;const en=`${item.label_en||'Data'}: ${item.status_en||'Update failed; using older data'}`;return `<span class="data-quality-chip ${cls}" title="${item.actual||''}"><span class="q-zh"${LANG==='zh'?'':' style="display:none"'}>${zh}</span><span class="q-en"${LANG==='en'?'':' style="display:none"'}>${en}</span></span>`}
 function renderDataQuality(){if(!DATA_HEALTH)return;Object.entries(PAGE_DATA_SOURCES).forEach(([pid,keys])=>{const page=document.getElementById(pid);if(!page)return;let strip=page.querySelector(':scope > .data-quality-strip');if(!strip){strip=document.createElement('div');strip.className='data-quality-strip'}page.append(strip);strip.innerHTML=keys.map(k=>qualityChip(DATA_HEALTH.items[k]||{})).join('')})}
 async function loadDataQuality(){try{DATA_HEALTH=await readJson(await fetch('/api/data-health'));renderDataQuality()}catch(e){DATA_HEALTH={items:{market_returns:{severity:'danger',status_zh:'更新失敗，沿用舊資料',status_en:'Update failed; using older data',label_zh:'資料',label_en:'Data'}}};Object.keys(PAGE_DATA_SOURCES).forEach(k=>PAGE_DATA_SOURCES[k]=['market_returns']);renderDataQuality()}}
@@ -13984,16 +13617,8 @@ def _quote_card_html(q, extra=False):
 
 
 def _quotes_html():
-    """首頁名言卡（伺服器端渲染，開啟即顯示、不必等 API）。
-
-    ⚠️ 中英兩份都輸出、用 `.q-zh` / `.q-en` 切換 —— 與市場階段、本日推薦同一套機制，
-       切語言不必重新請求。
-    ⚠️ **只讀市場階段的快取**（`market_phase_cached` 本來就不連網）。
-    """
-    try:
-        phase, _s, _d, _b = market_phase_cached()
-    except Exception:
-        phase = ""
+    """首頁名言卡：不再依市場階段挑選。"""
+    phase = None
     zh = "\n".join("  " + _quote_card_html(q) for q in home_quotes("zh", phase))
     en = "\n".join("  " + _quote_card_html(q) for q in home_quotes("en", phase))
     return ('<div class="q-zh">\n' + zh + '\n</div>\n'
@@ -14003,15 +13628,12 @@ def _quotes_html():
 def _data_health_snapshot():
     """首頁與診斷端點共用的資料健康快照；允許一個平日的來源延遲。"""
     counts = _load_cache(MARKET_COUNT_CACHE, None) or {}
-    breadth = _load_cache("breadth.json", None) or {}
     index_data = _load_cache("nasdaq_index.json", None) or {}
     actuals = {
         "market_returns": str((counts.get("recent_returns") or {}).get("as_of") or counts.get("as_of") or ""),
-        "market_breadth": max(breadth) if breadth else "",
         "nasdaq_index": max(index_data) if index_data else "",
     }
     labels = {"market_returns": ("近期選股統計", "selection statistics"),
-              "market_breadth": ("市場寬度", "market breadth"),
               "nasdaq_index": ("納斯達克指數", "Nasdaq index")}
     items, warnings_zh, warnings_en = {}, [], []
     et_now = _utcnow() - timedelta(hours=_et_offset_hours(_utcnow()))
@@ -14763,65 +14385,6 @@ def _update_note_html():
             + '<small>' + tip_en + '</small><span class="data-health-line ' + health_cls + '">' + health_en + '</span></span></div>')
 
 
-def _phase_banner_html():
-    """首頁的「今日市場」。**只讀快取**，讀不到就回空字串。
-
-    ⚠️ 寧可少一塊，也不要顯示「無法判斷」—— 那看起來像壞掉。
-    """
-    import html as _h
-    phase, do, date, breadth = market_phase_cached()
-    ui = PHASE_UI.get(phase)
-    if not ui:
-        return ""
-    b = ("%.0f%%" % breadth) if breadth is not None else "—"
-    stage = LIFECYCLE_STAGE.get(phase)
-    stage_html = ""
-    if stage:
-        stage_html = (
-            '<span class="mk-stage q-zh">第 ' + str(stage) + ' / 4 階段</span>'
-            '<span class="mk-stage q-en" style="display:none">Stage ' + str(stage) + ' of 4</span>')
-    zh_rule = {
-        "tailwind": "5日線與10日線可互換，但兩者都高於20日線，且20日線高於60日線、60日線高於120日線",
-        "transition": "均線非多頭排列，至少兩條短期均線與60日線乖離小於5%並持續三日，且60日線高於120日線",
-        "riskoff": "收盤價連續三日低於120日線3%以上",
-        "recovery_confirmed": "120日線高於20日線或60日線後啟動觀察，接著收盤價連續三日站上120日線4%以上",
-    }.get(phase, "")
-    en_rule = {
-        "tailwind": "the 5-day and 10-day MAs may swap order, but both stay above 20MA, with 20MA above 60MA and 60MA above 120MA",
-        "transition": "MAs are not bullish, at least two short MAs stay within 5% of the 60-day MA for three sessions, and the 60-day MA remains above the 120-day MA",
-        "riskoff": "the close stays more than 3% below the 120-day MA for three sessions",
-        "recovery_confirmed": "observation starts after 120MA rises above 20MA or 60MA, followed by three closes more than 4% above 120MA",
-    }.get(phase, "")
-    return (
-        '<details class="mk-box">'
-        '<summary>'
-        '<span class="mk-dot">' + ui["dot"] + '</span>'
-        '<span class="mk-main">'
-        '<b class="q-zh">' + _h.escape(ui["zh"]) + '</b>'
-        '<b class="q-en" style="display:none">' + _h.escape(ui["en"]) + '</b>'
-        '<span class="mk-do q-zh">' + _h.escape(do) + '</span>'
-        '<span class="mk-do q-en" style="display:none">'
-        + _h.escape(ui["en_do"] +
-        (" (No condition matched; keeping the prior state.)" if "不合條件" in do else "")) + '</span>'
-        '</span>'
-        + stage_html +
-        '<span class="mk-num">' + _h.escape(date) + '</span>'
-        '</summary>'
-        '<div class="mk-body">'
-        + _lifecycle_html(phase) +
-        '<div class="life-intro">'
-        '<span class="q-zh"><b>怎麼閱讀：</b>大盤階段依收盤價、5／10／20／60／120日均線排列與乖離整理成五個位置。'
-        '它不是下一站預測；階段可能跳過、退回，沒有新條件成立時會延續最近已確認階段。<br><br>'
-        '目前屬於<b>' + _h.escape(ui["zh"])
-        + '</b>；判定條件是：' + _h.escape(zh_rule) + '。<br><br>'
-        '均線排列描述已發生的趨勢，乖離只表示收盤價離均線多遠，不能據此預測下一日漲跌。</span>'
-        '<span class="q-en" style="display:none"><b>How to read it:</b> The market lifecycle '
-        'uses the close and the 5/10/20/60/120-day MA alignment and distance to organize the market into five positions. '
-        'It is not a forecast; stages can be skipped or reversed, and the latest confirmed stage remains until another condition is met.<br><br>The market is in '
-        '<b>' + _h.escape(ui["en"]) + '</b>; this state is defined when '
-        + _h.escape(en_rule) + '.<br><br>MA alignment describes an observed trend, while distance only shows how far the close sits from an MA; neither predicts the next session.</span>'
-        '</div></div></details>')
-
 
 def _complete_close_sample_copy(base20, base60):
     """Homepage universe copy: U.S. top 300 is the advancer denominator."""
@@ -14959,37 +14522,6 @@ def _home_market_dashboard_html():
             + '</div>'
             '<div class="market-data-card market-breadth-card"><h2><span class="q-zh">美股全市場寬度</span><span class="q-en" style="display:none">US market breadth</span></h2><p><span class="q-zh">季線（50MA）・半年線（100MA）・年線（200MA）</span><span class="q-en" style="display:none">50MA · 100MA · 200MA</span></p><p><a class="market-guide-link" href="https://www.thetrading.tools/stocks-above-moving-average" target="_blank" rel="noopener noreferrer"><span class="q-zh">查看完整市場寬度圖表 ↗</span><span class="q-en" style="display:none">View full market breadth charts ↗</span></a></p><small><span class="q-zh">外部資料來源：The Trading Tools</span><span class="q-en" style="display:none">External source: The Trading Tools</span></small></div></div>'
             '<div class="market-data-card market-chart-card"><div class="market-chart-head"><h2><span class="q-zh">納斯達克大盤</span><span class="q-en" style="display:none">Nasdaq Composite</span></h2><div class="market-periods"><button class="on" data-days="756"><span class="q-zh">3年</span><span class="q-en" style="display:none">3Y</span></button><button data-days="252"><span class="q-zh">1年</span><span class="q-en" style="display:none">1Y</span></button><button data-days="126"><span class="q-zh">6個月</span><span class="q-en" style="display:none">6M</span></button><button data-days="63"><span class="q-zh">3個月</span><span class="q-en" style="display:none">3M</span></button></div></div><div id="homeIndexChart" data-series="'+encoded+'"></div><div class="market-chart-note"><span class="q-zh">縱軸0%＝所選期間收盤中位數；只描述相對位置，不預測未來。</span><span class="q-en" style="display:none">0% is the selected period’s median close; this describes position, not the future.</span></div></div></section>')
-
-
-def _lifecycle_html(phase):
-    """首頁四階段市場地圖；中英文同時渲染，交由既有語言切換顯示。"""
-    import html as _h
-
-    def one(lang):
-        rows = []
-        for no, (key, zh, zh_hint, en, en_hint) in enumerate(MARKET_LIFECYCLE, 1):
-            name, hint = (zh, zh_hint) if lang == "zh" else (en, en_hint)
-            active = key == phase
-            rows.append(
-                '<div class="life-step' + (' on' if active else '') + '"'
-                + (' aria-current="step"' if active else '') + '>'
-                '<div class="life-top"><span class="life-no">' + str(no) + '</span>'
-                '<span class="life-name">' + _h.escape(name) + '</span></div>'
-                '<span class="life-hint">' + _h.escape(hint) + '</span>'
-                + (('<span class="life-now">' + ('目前位置' if lang == "zh" else 'Current') + '</span>')
-                   if active else '')
-                + '</div>')
-        title = "大盤生命週期" if lang == "zh" else "Market Lifecycle"
-        sub = "目前位置，不是未來預測" if lang == "zh" else "Current position, not a forecast"
-        note = ("階段不一定依序前進，也可能跳階或退回；請把它當作市場地圖，而不是買賣訊號。"
-                if lang == "zh" else
-                "Stages may be skipped or reversed. Treat this as a market map, not a trading signal.")
-        return ('<div class="life-head"><b>' + title + '</b><span>' + sub + '</span></div>'
-                '<div class="life-track">' + ''.join(rows) + '</div>'
-                '<p class="life-note">' + note + '</p>')
-
-    return ('<div class="q-zh">' + one("zh") + '</div>'
-            '<div class="q-en" style="display:none">' + one("en") + '</div>')
 
 
 def _only_page(html, keep):
@@ -15158,37 +14690,9 @@ def _render(slug=None):
 
 @app.route("/api/breadth")
 def api_breadth():
-    """市場寬度的歷史序列 ＋ 分位數，給首頁「大盤詳細數據」的折線圖用。
-
-    ⚠️ **只讀 `breadth.json`，絕不連網、也不重算。**
-       重算要讀幾百個快取檔、每檔算 BREADTH_MA —— 那是預抓流程的工作。
-       這支是使用者展開才呼叫的，必須便宜（台股版 5.4 的同一條原則）。
-
-    ⚠️⚠️ **分位數只涵蓋 `breadth.json` 這段（約 5 年），不是 10 年。**
-       門檻（85／30）是用**10 年回測**訂的，兩者的母體不一樣 ——
-       所以回傳 `span_days` / `span_years`，前端**必須把區間講出來**。
-       寫成「歷史中位數」會讓人以為那是 10 年的數字，
-       然後拿它跟 85% 的門檻比，得到完全錯的結論。
-       （這跟台股版把「現價」標成收盤價是同一類錯誤：數字對，標籤說謊。）
-
-    ⚠️ 這支跟 `/api/screen` 一樣要驗 App token —— 這個專案沒有 `@guard` 裝飾器，
-       慣例是**在函式開頭自己驗**。不要為了這一支引進新寫法。
-    """
+    """Index and recent selection statistics; no local breadth calculation."""
     if not _valid_app_token(request.headers.get("X-App-Token")):
         return jsonify(error="連線憑證已過期，請重新整理頁面"), 403
-    br = _load_cache("breadth.json", 24 * 365) or {}
-    if not br:
-        return jsonify(ok=False, error="no breadth cache")
-    days = sorted(br)
-    vals = sorted(br[d] for d in days)
-
-    def pct_of(v):
-        """v 在歷史分布中的百分位。"""
-        n = sum(1 for x in vals if x <= v)
-        return round(n / len(vals) * 100)
-
-    cur = br[days[-1]]
-    look = days[-WASH_LOOKBACK:]
 
     # 納斯達克綜合指數的收盤價與 50MA／100MA。
     # ⚠️ 一樣**只讀快取**。算兩條均線只是對一串數字做滑動和，很便宜，
@@ -15238,19 +14742,7 @@ def api_breadth():
         market_low=round(idx_low, 2) if idx_low is not None else None,
         market_span_years=3,
         ok=True,
-        series=[[d, br[d]] for d in days],
-        cur=cur, cur_pct=pct_of(cur), date=days[-1],
-        wash_min=round(min(br[d] for d in look), 1),
-        wash_look=WASH_LOOKBACK,
-        top=BREADTH_TOP, wash=BREADTH_WASH,
-        breadth_ma=BREADTH_MA,
-        phase_fast_ma=PHASE_FAST_MA, phase_slow_ma=PHASE_SLOW_MA,
-        span_days=len(days), span_years=round(len(days) / 252.0, 1),
-        p={str(p): round(vals[max(0, min(len(vals) - 1, int(len(vals) * p / 100)))], 1)
-           for p in (10, 25, 50, 75, 90)},
-        # 今日快照：站上 50／100／150MA 的家數 ＋ 創 60 日新高家數
-        # ⚠️ 一樣只讀快取，不重算（見上面的原則）。
-        snapshot=get_ma_breadth_snapshot(),
+        external_breadth_url="https://www.thetrading.tools/stocks-above-moving-average",
         market_counts=_load_cache(MARKET_COUNT_CACHE, 24 * 365) or {},
     )
 
@@ -15803,11 +15295,7 @@ def api_quote_more():
             seen.add(int(x))
     lang = "en" if request.args.get("lang") == "en" else "zh"
     cards, _ = _quote_set(lang)
-    try:
-        phase, _s, _d, _b = market_phase_cached()
-    except Exception:
-        phase = ""
-    tags = list(REGIME_TAGS.get(phase or "", [])) + list(GENERIC_TAGS)
+    tags = list(GENERIC_TAGS)
     pool = [i for i, c in enumerate(QUOTES)
             if c[1] in tags and i < len(cards) and (i + 1) not in seen]
     if not pool:                       # 這個階段抽完了，不再往全庫擴散
@@ -16165,22 +15653,11 @@ def api_diag():
     w("  預抓執行緒      : %s" % ("執行中" if (_pft is not None and _pft.is_alive())
                                  else "已結束／不存在" if _pft is not None else "沒有物件"))
 
-    w("\n【市場階段】")
+    w("\n【指數與選股資料】")
     try:
-        _ph, _do, _d, _b = market_phase_cached()
-        _ui = PHASE_UI.get(_ph)
-        w("  目前階段        : %s" % ("%s %s（%s）" % (_ui["dot"], _ui["zh"], _do)
-                                      if _ui else "unknown ← 缺 breadth 或指數快取"))
-        w("  市場寬度        : %s（%% 成分股站上自身 %dMA）"
-          % (("%.1f%%" % _b if _b is not None else "—"), BREADTH_MA))
-        w("  資料日期        : %s%s"
-          % (_d or "—", "" if (_d or "") >= _expected_last_session()
-             else "  ← ⚠️ 落後（背景重算中或等下次重試）"))
-        _br = _load_cache("breadth.json", 24 * 365) or {}
         _ix = _load_cache("nasdaq_index.json", 24 * 365) or {}
-        w("  breadth.json    : %d 天%s" % (len(_br), "" if _br else "  ← 還沒算過"))
         _hs = _load_cache("home_screen.json", 24 * 365) or {}
-        _hst = max(_br) if _br else ""
+        _hst = _home_screen_target_date()
         _hsd = str(_hs.get("as_of") or "")
         w("  本日推薦        : %s%s" %
           (_hsd or "—", "" if not _hst or _hsd >= _hst else "  ← 落後，背景重算中"))
@@ -16195,11 +15672,6 @@ def api_diag():
         w("  COMP 補資料      : %s" % _IDX_TOPUP["note"])
         for _e in _INDEX_SRC["errs"]:
             w("     ✗ %s" % _e)
-        w("  判定過程        : %s" % _PHASE_WHY["why"])
-        for _st in _PHASE_WHY["steps"]:
-            w("     · %s" % _st)
-        w("  規則            : 5／10／20／60／120MA 排列；乖離條件連續 %d 日確認"
-          % PHASE_CONFIRM_DAYS)
     except Exception as e:
         w("  ❌ %s: %s" % (type(e).__name__, str(e)[:80]))
 
