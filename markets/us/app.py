@@ -6267,166 +6267,6 @@ def build_breadth(universe=None, histories=None):
     return None
 
 
-def _return_quartiles(values):
-    """Return linearly interpolated Q1/Q3; empty input stays unavailable."""
-    ordered = sorted(float(v) for v in values if v is not None)
-    if not ordered:
-        return None, None
-
-    def pick(fraction):
-        pos = (len(ordered) - 1) * fraction
-        lo, hi = int(pos), min(int(pos) + 1, len(ordered) - 1)
-        return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
-
-    return pick(.25), pick(.75)
-
-
-def _return_mean(values):
-    """Arithmetic mean of stock returns; empty input stays unavailable."""
-    ordered = [float(v) for v in values if v is not None]
-    if not ordered:
-        return None
-    return sum(ordered) / len(ordered)
-
-
-def _return_stddev(values):
-    """Sample standard deviation of stock returns; fewer than two stays unavailable."""
-    ordered = [float(v) for v in values if v is not None]
-    if len(ordered) < 2:
-        return None
-    avg = sum(ordered) / len(ordered)
-    return math.sqrt(sum((x - avg) ** 2 for x in ordered) / (len(ordered) - 1))
-
-
-def _return_skew_kurt(values):
-    """Sample skewness and excess kurtosis (normal=0); fewer than 8 stays unavailable."""
-    ordered = [float(v) for v in values if v is not None]
-    n = len(ordered)
-    if n < 8:
-        return None, None
-    avg = sum(ordered) / n
-    m2 = sum((x - avg) ** 2 for x in ordered) / n
-    if m2 <= 0:
-        return None, None
-    m3 = sum((x - avg) ** 3 for x in ordered) / n
-    m4 = sum((x - avg) ** 4 for x in ordered) / n
-    g1 = m3 / (m2 ** 1.5)
-    g2 = m4 / (m2 * m2) - 3.0
-    skew = math.sqrt(n * (n - 1)) / (n - 2) * g1
-    kurt = ((n - 1) / ((n - 2) * (n - 3))) * ((n + 1) * g2 + 6.0)
-    return skew, kurt
-
-
-def _skew_reading(skew):
-    """Skewness reading with ±0.3 / ±1.0 thresholds."""
-    if skew is None:
-        return "", ""
-    mag = abs(float(skew))
-    if mag < 0.3:
-        return "大致對稱", "Roughly symmetric"
-    strong = mag >= 1.0
-    if skew > 0:
-        return (("明顯偏暴漲" if strong else "偏暴漲"),
-                ("Clearly upside-skewed" if strong else "Upside-skewed"))
-    return (("明顯偏暴跌" if strong else "偏暴跌"),
-            ("Clearly downside-skewed" if strong else "Downside-skewed"))
-
-
-def _winsorize_bounds(values, lo_q=0.01, hi_q=0.99):
-    """Clip to the 1%/99% range; fewer than 8 stays unavailable."""
-    ordered = sorted(float(v) for v in values if v is not None)
-    if len(ordered) < 8:
-        return None, None, None
-
-    def pick(fraction):
-        pos = (len(ordered) - 1) * fraction
-        lo, hi = int(pos), min(int(pos) + 1, len(ordered) - 1)
-        return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
-
-    lo, hi = pick(lo_q), pick(hi_q)
-    clipped = [min(hi, max(lo, float(v))) for v in values if v is not None]
-    return clipped, lo, hi
-
-
-def _named_return_outliers(pairs, name_by_code, lo, hi, limit=3):
-    """pairs: (code, return). Count and name the largest absolute outliers."""
-    outliers = []
-    for code, ret in pairs:
-        if ret < lo or ret > hi:
-            outliers.append({
-                "code": code,
-                "name": name_by_code.get(code) or code,
-                "ret": round(float(ret), 2),
-            })
-    outliers.sort(key=lambda row: abs(row["ret"]), reverse=True)
-    return len(outliers), outliers[:limit]
-
-
-def _attach_kurtosis_meta(row, pairs, name_by_code, returns):
-    """Store winsorized kurtosis and named outliers while returns are in memory."""
-    clipped, lo, hi = _winsorize_bounds(returns)
-    if clipped is None or lo is None:
-        return row
-    _skew_w, kurt_w = _return_skew_kurt(clipped)
-    if kurt_w is None:
-        return row
-    n_out, top = _named_return_outliers(pairs, name_by_code, lo, hi)
-    row["kurt_winsor_return"] = round(kurt_w, 2)
-    row["kurt_outlier_n"] = n_out
-    row["kurt_outliers"] = top
-    return row
-
-
-def _kurtosis_moment_html(r):
-    """Homepage kurtosis cell: prefer winsorized value and named outliers."""
-    import html as _h
-    kurt = float(r["kurt_return"])
-    kurt_w = r.get("kurt_winsor_return")
-    try:
-        n_out = int(r.get("kurt_outlier_n") or 0)
-    except (TypeError, ValueError):
-        n_out = 0
-    outliers = r.get("kurt_outliers") if isinstance(r.get("kurt_outliers"), list) else []
-    use_w = isinstance(kurt_w, (int, float)) and (n_out > 0 or abs(kurt) >= 10)
-    shown = float(kurt_w) if use_w else kurt
-    sign = "+" if shown >= 0 else ""
-    label_zh = "截尾峰度" if use_w else "峰度"
-    label_en = "Winsorized kurtosis" if use_w else "Kurtosis"
-    names_zh = "、".join(
-        "%s（%+.1f%%）" % (_h.escape(str(item.get("name") or item.get("code") or "")),
-                          float(item.get("ret") or 0))
-        for item in outliers[:3] if isinstance(item, dict))
-    names_en = ", ".join(
-        "%s (%+.1f%%)" % (_h.escape(str(item.get("code") or item.get("name") or "")),
-                          float(item.get("ret") or 0))
-        for item in outliers[:3] if isinstance(item, dict))
-    if use_w:
-        extra_zh = "截尾後 %s%.2f（原始 %+.2f）。" % (sign, shown, kurt)
-        extra_en = "Winsorized %s%.2f (raw %+.2f). " % (sign, shown, kurt)
-        if names_zh:
-            extra_zh += "極端股：" + names_zh + "。"
-            extra_en += "Outliers: " + names_en + "."
-        elif n_out:
-            extra_zh += "共 %d 檔超出 1%%／99%%。" % n_out
-            extra_en += "%d names outside the 1%%/99%% range." % n_out
-    elif abs(kurt) >= 10:
-        extra_zh = "此值可能被少數極端股拉高。點擊查看 Excess Kurtosis 判讀表"
-        extra_en = "A few extreme names may dominate this reading. Tap for the guide"
-    else:
-        extra_zh = "點擊查看 Excess Kurtosis 判讀表"
-        extra_en = "Tap for the Excess Kurtosis reading guide"
-    return (
-        '<span class="market-return-moment market-return-kurtosis" tabindex="0" '
-        'role="button" aria-haspopup="dialog" data-kurtosis-guide="1">'
-        '<em><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span>'
-        '<small>%s</small></em><b>%s%.2f</b>'
-        '<i class="market-return-tip"><span class="q-zh">%s</span>'
-        '<span class="q-en" style="display:none">%s</span></i></span>'
-        % (label_zh, label_en, "截尾" if use_w else "Kurtosis",
-           sign, shown, extra_zh, extra_en)
-    )
-
-
 def build_market_count_history(universe=None, histories=None):
     """建立首頁三張「大盤家數」三年折線圖快取。
 
@@ -6478,59 +6318,16 @@ def build_market_count_history(universe=None, histories=None):
                     counts["strict10"][d] = counts["strict10"].get(d, 0) + 1
 
     # 不把「只有少數股票已更新」的半成品交易日放進首頁。
-    # 否則三條家數會在最後一天假性暴跌，近期報酬也只會算到少數檔。
+    # 否則三條家數會在最後一天假性暴跌。
     min_coverage = max(60, int(len(universe) * 0.8))
     days = [d for d in sorted(all_dates) if coverage.get(d, 0) >= min_coverage][-MARKET_COUNT_KEEP:]
     if not days:
         return None
-    # 首頁評論只描述「已經發生」的選股環境：過去 20／60 日有多少檔
-    # 上漲，以及全體個股報酬中位數。不把廣度寫成未來預測。
-    recent_rows = []
     as_of = days[-1]
-    name_by_code = {u["symbol"]: (u.get("name") or u["symbol"]) for u in universe}
-    for horizon in (20, 60):
-        pairs = []
-        for u in universe:
-            clean = [(r[0], float(r[1])) for r in (histories.get(u["symbol"]) or [])
-                     if r and len(r) >= 2 and r[0] and r[1] is not None and r[0] <= as_of]
-            if len(clean) <= horizon or clean[-1][1] <= 0 or clean[-1][0] != as_of:
-                continue
-            start, last = clean[-horizon - 1][1], clean[-1][1]
-            if start > 0:
-                pairs.append((u["symbol"], (last / start - 1) * 100))
-        if pairs:
-            returns = [ret for _code, ret in pairs]
-            ordered = sorted(returns)
-            n = len(ordered)
-            median = (ordered[n // 2] if n % 2 else
-                      (ordered[n // 2 - 1] + ordered[n // 2]) / 2)
-            mean = _return_mean(ordered)
-            q1, q3 = _return_quartiles(ordered)
-            std = _return_stddev(ordered)
-            skew, kurt = _return_skew_kurt(ordered)
-            winners = sum(v > 0 for v in returns)
-            row = {"days": horizon, "base": n, "winners": winners,
-                   "win_pct": round(winners / n * 100, 1),
-                   "median_return": round(median, 2),
-                   "q1_return": round(q1, 2),
-                   "q3_return": round(q3, 2)}
-            if mean is not None:
-                row["mean_return"] = round(mean, 2)
-            if std is not None:
-                row["std_return"] = round(std, 2)
-            if (skew is not None and kurt is not None
-                    and isinstance(q1, (int, float)) and isinstance(q3, (int, float))):
-                row["iqr_return"] = round(float(q3) - float(q1), 2)
-                row["skew_return"] = round(skew, 2)
-                row["kurt_return"] = round(kurt, 2)
-                _attach_kurtosis_meta(row, pairs, name_by_code, returns)
-            recent_rows.append(row)
-
     out = {
         "years": 3,
         "universe": len(universe),
         "as_of": as_of,
-        "recent_returns": {"as_of": as_of, "rows": recent_rows},
         "series": {key: [[d, values.get(d, 0)] for d in days]
                    for key, values in counts.items()},
     }
@@ -6991,10 +6788,6 @@ def _home_daily_menu_share_html():
     """美股首頁分享文案：只讀既有快取，分享不會觸發重新抓取或計算。"""
     import html as _h
 
-    market_counts = _load_cache(MARKET_COUNT_CACHE, None) or {}
-    recent = market_counts.get("recent_returns") or {}
-    recent_rows = {int(row.get("days") or 0): row for row in (recent.get("rows") or [])}
-    r20, r60 = recent_rows.get(20, {}), recent_rows.get(60, {})
     snapshot = get_ma_breadth_snapshot() or {}
     ma_rows = {int(row.get("period") or 0): row for row in (snapshot.get("rows") or [])}
 
@@ -7004,12 +6797,6 @@ def _home_daily_menu_share_html():
         except (TypeError, ValueError):
             return "—"
         return ("%+.*f%%" if signed else "%.*f%%") % (digits, number)
-
-    def count(row):
-        try:
-            return "%d/%d" % (int(row.get("winners")), int(row.get("base")))
-        except (AttributeError, TypeError, ValueError):
-            return "—"
 
     # 嚴格多頭結果只使用與首頁相同、且沒有落後市場寬度的快取。
     screen = _load_cache("home_screen.json", None) or {}
@@ -7047,19 +6834,14 @@ def _home_daily_menu_share_html():
     leading_sector_zh = sector_names_zh[0] if sector_names_zh else sector_brief_zh
     leading_sector_en = sector_names_en[0] if sector_names_en else sector_brief_en
 
-    data_date = recent.get("as_of") or snapshot.get("date") or screen.get("as_of")
+    data_date = snapshot.get("date") or screen.get("as_of")
     date = _daily_menu_date(data_date)
     share_short = _market_share_host_path()
     share_full = _market_share_url()
-    win20, med20 = pct(r20.get("win_pct")), pct(r20.get("median_return"), 2, signed=True)
-    win60, med60 = pct(r60.get("win_pct")), pct(r60.get("median_return"), 2, signed=True)
     ma50, ma150, ma200 = (pct(ma_rows.get(50, {}).get("pct")),
                           pct(ma_rows.get(150, {}).get("pct")),
                           pct(ma_rows.get(200, {}).get("pct")))
     template_one = """☕ 美股咖啡館・今日菜單（%s）
-
-20日：上漲 %s、中位報酬 %s
-60日：上漲 %s、中位報酬 %s
 
 站上 50MA %s｜150MA %s｜200MA %s
 
@@ -7067,12 +6849,9 @@ def _home_daily_menu_share_html():
 產業偏：%s
 
 不是買點清單，是今天的盤面處境。
-%s""" % (date, win20, med20, win60, med60, ma50, ma150, ma200,
+%s""" % (date, ma50, ma150, ma200,
          screen_count_zh, sector_brief_zh, share_short)
     template_one_en = """☕ US Stock Coffee · Today’s Menu (%s)
-
-20 sessions: advancers %s, median return %s
-60 sessions: advancers %s, median return %s
 
 Above 50MA %s · 150MA %s · 200MA %s
 
@@ -7080,13 +6859,11 @@ Today matching “Top 300 · strict bullish · above 10-day”: %s
 Sector tilt: %s
 
 Not a buy list — today’s market setting.
-%s""" % (date, win20, med20, win60, med60, ma50, ma150, ma200,
+%s""" % (date, ma50, ma150, ma200,
          screen_count_en, sector_brief_en, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
-先講限制：以下是市值前300大美股已實現收盤資料，只描述過去選股環境，不預測下一段。
+先講限制：以下是市值前300大美股已實現收盤資料，只描述已實現資料，不預測下一段。
 【寬度】
-過去20日：上漲家數 %s（%s），中位報酬 %s
-過去60日：上漲家數 %s（%s），中位報酬 %s
 站上 50MA %s／150MA %s／200MA %s
 【今日篩選】
 條件：市值前300 + 嚴格多頭排列（10＞20＞50＞150）+ 站上10日線
@@ -7097,13 +6874,11 @@ Not a buy list — today’s market setting.
 均線看的是一段期間買方的平均成本處境，不是黃金交叉神器。
 檔數多、產業集中，代表近期趨勢股擁擠；檔數少，代表能同時滿足條件的標的變窄。
 工具：%s""" % (
-        date, count(r20), win20, med20, count(r60), win60, med60,
+        date,
         ma50, ma150, ma200, screen_count_zh, leaders, leading_sector_zh, share_full)
     template_two_en = """After the close｜Breadth & MA leaders (%s)
-Limits first: realised closes for the current US top 300 — past selection environment only, not a forecast.
+Limits first: realised closes for the current US top 300 — realised data only, not a forecast.
 【Breadth】
-Past 20 sessions: advancers %s (%s), median return %s
-Past 60 sessions: advancers %s (%s), median return %s
 Above 50MA %s / 150MA %s / 200MA %s
 【Today’s screen】
 Rules: Top 300 + strict bullish stack (10＞20＞50＞150) + above 10-day MA
@@ -7114,7 +6889,7 @@ Sector concentration: %s (a signal, not a guarantee of follow-through)
 Moving averages describe average buyer cost over a stretch — not a golden-cross oracle.
 Many names and tight sector clustering mean crowded trends; fewer names mean the set that clears all filters is thinning.
 Tool: %s""" % (
-        date, count(r20), win20, med20, count(r60), win60, med60,
+        date,
         ma50, ma150, ma200, screen_count_en, leaders_en, leading_sector_en, share_full)
 
     # 特殊股名或產業名稱只能作為文字內容，不能改變 HTML attribute 結構。
@@ -8763,49 +8538,39 @@ __SEO_HEAD__
   .bpromise{margin:0 0 14px 54px;padding:0;color:var(--mocha);font:500 14px/1.7 var(--font-head)}
   .market-view-toggle{margin:-6px 0 14px 54px}
   .market-view-toggle button{border:1px solid var(--grounds);border-radius:var(--radius-full);background:var(--foam);color:var(--mocha);padding:6px 12px;cursor:pointer;font:700 12px var(--font-body);box-shadow:var(--shadow)}
-  .home-dashboard{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,.9fr);gap:14px;align-items:stretch}
-  .home-dashboard .market-now-hero{grid-column:1/-1;grid-row:1;order:1}
-  .home-dashboard .home-action-panel{grid-column:1/-1;grid-row:2;order:2}
-  .home-dashboard .market-view-toggle{grid-column:1/-1;grid-row:3;order:3;margin:0}
-  .home-dashboard .home-industry{grid-column:1/-1;grid-row:4;order:4}
+  .home-dashboard{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.9fr);grid-template-areas:"chart industry" "chart rs" "toggle toggle" "breadth breadth" "policy policy";gap:24px;align-items:start}
+  .home-dashboard .home-action-panel{grid-area:rs;min-width:0;align-self:start}
+  .home-dashboard .market-view-toggle{grid-area:toggle;margin:0}
+  .home-dashboard .home-industry{grid-area:industry;align-self:start}
   /* Desktop island panel: follow the strong-stock card's live content width.
      Never cap this panel with a fixed size; it must expand with the user's desktop viewport. */
   .home-dashboard .home-industry{box-sizing:border-box;width:100%;max-width:none;margin:0 0 14px;justify-self:stretch}
-  .home-dashboard .market-now-hero,
-  .home-dashboard .market-returns-card,
   .market-breadth-card .market-breadth-button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;padding:12px 16px;border-radius:12px;background:#365b47;color:#fff;text-decoration:none;font-weight:700;text-align:center;line-height:1.5;transition:background .15s ease}
   .market-breadth-card .market-breadth-button:visited{color:#fff;text-decoration:none}
   .market-breadth-card .market-breadth-button:hover{background:#294635;color:#fff}
   .market-breadth-card .market-breadth-button:focus-visible{outline:3px solid #8a6b46;outline-offset:3px}
-  .home-dashboard .market-breadth-card,
-  .home-dashboard .market-chart-card,
-  .home-dashboard .fed-policy-panel{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin-left:0;margin-right:0}
-  .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
+  .home-dashboard .market-chart-card{grid-area:chart;align-self:stretch;min-width:0}
+  .home-dashboard .market-breadth-card{grid-area:breadth}
+  .home-dashboard .fed-policy-panel{grid-area:policy}
+  .home-dashboard .home-actions{display:block}
+  .home-dashboard .home-actions>.hs-box{box-sizing:border-box;width:100%;height:auto}
+  .home-dashboard .market-chart-card,.home-dashboard .market-breadth-card,.home-dashboard .fed-policy-panel{width:100%;max-width:none;margin:0;min-width:0}
   #marketDetails{display:contents}
-  #home:not(.market-data-view) .market-returns-card,
   #home:not(.market-data-view) .market-breadth-card,
-  #home:not(.market-data-view) .market-chart-card,
   #home:not(.market-data-view) #marketDetails{display:none!important}
   #home.market-data-view .fed-policy-fold{display:block;pointer-events:auto}
   #home.market-data-view .fed-policy-fold>summary{pointer-events:auto;cursor:pointer;position:relative;z-index:1}
   #home.market-data-view .fed-policy-fold>summary>*{pointer-events:none}
   #home.market-data-view .fed-policy-fold[open]>:not(summary){display:block}
-  .market-now-read{margin:12px 0 0;color:var(--mocha);font:500 15px/1.7 var(--font-body)}
-  .market-home-links{display:flex;flex-wrap:wrap;gap:10px 18px;margin:14px 0 0}
-  .market-home-links a{color:var(--caramel-2);font:800 13px var(--font-body);text-decoration:none}
-  .market-now-hero,.market-data-card,.fed-policy-panel,.hs-box,.home-industry,.island-shortcut{background:var(--foam);border:0;border-radius:var(--radius-page);box-shadow:var(--shadow);color:var(--espresso)}
-  .market-chart-card,.market-now-hero,.market-data-card,.fed-policy-panel{padding:16px;margin:0;max-width:none}
+  .market-data-card,.fed-policy-panel,.hs-box,.home-industry,.island-shortcut{background:var(--foam);border:0;border-radius:var(--radius-page);box-shadow:var(--shadow);color:var(--espresso)}
+  .market-chart-card,.market-data-card,.fed-policy-panel{padding:16px;margin:0;max-width:none}
   .market-chart-card{min-height:300px}
-  .market-now-hero{background:linear-gradient(180deg,var(--foam),#F6EAD6)}
-  .market-now-title{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.market-now-title h1{margin:0;font:900 32px/1.2 var(--font-head);text-align:left;color:var(--espresso)}.market-now-title h1::after{display:none}
-  .market-now-badge{display:inline-flex;padding:8px 20px;border-radius:var(--radius-full);background:linear-gradient(135deg,var(--caramel),var(--caramel-2));color:#fff;font-weight:700}.market-now-hero p{margin:12px 0 0;color:var(--mocha);font-size:15px;line-height:1.7}
   .market-scope-note{margin-top:7px;color:var(--mocha);font-size:12px;line-height:1.65;opacity:.9}
-  .market-now-grid{display:grid;grid-template-columns:1fr;gap:14px}.market-data-card{padding:16px;min-width:0}.market-data-card h2{margin:0 0 12px;border:0;padding:0;font:800 22px/1.25 var(--font-head);letter-spacing:.02em;color:var(--espresso)}
-  .market-return-sample{margin:10px 0 0;color:var(--mocha);font-size:12.5px;line-height:1.65}
-  .market-return-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.market-return-card{min-width:0;overflow:hidden;border:1px solid var(--grounds);border-radius:var(--radius-element);background:color-mix(in srgb,var(--foam) 95%,var(--grounds))}.market-return-card>header{padding:11px 14px;border-bottom:1px solid var(--grounds);font-family:var(--font-head);font-weight:800}.market-return-stats{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:stretch}.market-return-participation,.market-return-med{padding:14px}.market-return-participation small,.market-return-med small{display:block;margin-bottom:6px;color:var(--mocha);font-size:11px}.market-return-count{display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:var(--font-num)}.market-return-count b{font-size:27px;color:var(--up)}.market-return-count span{font-size:13px}.market-return-rate{display:block;margin-top:5px;font:800 20px var(--font-num);color:var(--up)}.market-return-med{border-left:1px solid var(--grounds);text-align:right;display:flex;flex-direction:column;justify-content:center;gap:10px}.market-return-med-item>b{display:block;font:800 18px var(--font-num);white-space:nowrap}.market-return-med-item:first-child>b{font-size:20px}.market-return-quartiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 18%,var(--foam))}.market-return-quartiles>em{grid-column:1/-1;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-quartile{min-width:0;padding:6px 4px;border-radius:var(--radius-inner);background:var(--foam);text-align:center}.market-return-quartile b,.market-return-quartile i{display:block}.market-return-quartile b{font:800 10px var(--font-num);color:var(--caramel-2)}.market-return-quartile i{margin-top:2px;font:650 9.5px/1.3 var(--font-num);font-style:normal;color:var(--espresso);white-space:nowrap}.market-return-stddev{position:relative;cursor:help;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label value" ". hint";gap:2px 12px;align-items:center;padding:10px 12px 12px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 12%,var(--foam))}.market-return-stddev>em{grid-area:label;color:var(--mocha);font:700 10px/1.4 var(--font-head);font-style:normal}.market-return-stddev>b{grid-area:value;text-align:right;font:800 18px/1.2 var(--font-num);color:var(--espresso);white-space:nowrap}.market-return-stddev>small{grid-area:hint;text-align:right;color:var(--mocha);font:500 10px/1.4 var(--font-body)}.market-return-moments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px 12px 11px;border-top:1px solid var(--grounds);background:color-mix(in srgb,var(--grounds) 10%,var(--foam))}.market-return-moment{position:relative;min-width:0;padding:8px 6px;border-radius:var(--radius-element);background:var(--foam);text-align:center;cursor:help}.market-return-moment>em{display:block;color:var(--mocha);font:700 10px/1.35 var(--font-head);font-style:normal}.market-return-moment>em small{display:block;margin-top:2px;font:500 9.5px/1.3 var(--font-body);opacity:.9}.market-return-moment>b{display:block;margin-top:5px;font:800 15px/1.2 var(--font-num);color:var(--espresso);white-space:nowrap}.market-return-moment>u{display:block;margin-top:3px;color:var(--caramel-2);font:700 10px/1.3 var(--font-body);text-decoration:none}.market-return-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);z-index:5;width:min(220px,70vw);transform:translateX(-50%);padding:9px 11px;border-radius:var(--radius-element);background:var(--espresso);color:var(--foam);box-shadow:var(--shadow);font:500 11px/1.55 var(--font-body);font-style:normal;text-align:left;pointer-events:none}.market-return-moment:hover>.market-return-tip,.market-return-moment:focus>.market-return-tip,.market-return-moment:focus-within>.market-return-tip,.market-return-stddev:hover>.market-return-tip,.market-return-stddev:focus>.market-return-tip,.market-return-stddev:focus-within>.market-return-tip{display:block}
+  .market-data-card{padding:16px;min-width:0}.market-data-card h2{margin:0 0 12px;border:0;padding:0;font:800 22px/1.25 var(--font-head);letter-spacing:.02em;color:var(--espresso)}
   .breadth-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.breadth-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;margin:0;padding:12px;border:1px solid var(--grounds);border-radius:var(--radius-element)}.breadth-row b{font-family:var(--font-head)}.breadth-bar{display:flex;height:12px;overflow:hidden;border-radius:var(--radius-inner);background:var(--grounds)}.breadth-above{background:var(--up)}.breadth-below{background:var(--down)}
   .breadth-num{grid-column:1/-1;text-align:right;font:700 13px var(--font-num)}.breadth-num .up{color:var(--up)}.breadth-num .down{color:var(--down)}.breadth-legend{display:flex;gap:16px;margin-top:14px;color:var(--mocha);font-size:12px}.breadth-legend i{display:inline-block;width:9px;height:9px;margin-right:5px}
   .market-chart-card{padding-bottom:10px}.market-chart-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:6px}.market-chart-head h2{margin:0;border:0;padding:0;font:800 22px/1.25 var(--font-head);color:var(--espresso)}.market-periods{display:flex}.market-periods button{border:1px solid var(--grounds);border-right:0;background:var(--foam);padding:7px 14px;cursor:pointer;color:var(--mocha)}.market-periods button:first-child{border-radius:var(--radius-inner) 0 0 var(--radius-inner)}.market-periods button:last-child{border-right:1px solid var(--grounds);border-radius:0 var(--radius-inner) var(--radius-inner) 0}.market-periods button.on{background:var(--espresso);color:#fff}
+  #homeIndexChart .kline-plot svg{overflow:visible}
   #homeIndexChart svg{width:100%;height:auto;display:block;touch-action:none;cursor:grab;user-select:none}#homeIndexChart svg.dragging{cursor:grabbing}.home-chart-read{min-height:20px;font:12px var(--font-num);color:var(--mocha);margin:2px 0 0 45px}.market-chart-note{font-size:11px;color:var(--mocha);text-align:right;margin-top:-3px}
   /* 「今日觀察」只是區段標題與內容容器，不另外鋪一層卡片底色。 */
   .home-action-panel{padding:0;background:transparent;border:0;box-shadow:none}
@@ -8864,10 +8629,6 @@ __SEO_HEAD__
     /* 桌機 100% 直接呈現原本瀏覽器 120% 的閱讀比例；平板與手機不套用。
        基準值改成 120%：瀏覽器縮放顯示 100% 時，畫面等同過去的 120%。 */
     body{zoom:1.2}
-    .market-return-quartiles>em{font-size:11.5px;line-height:1.5}
-    .market-return-quartile{padding:8px 5px}
-    .market-return-quartile b{font-size:11.5px}
-    .market-return-quartile i{font-size:11px;line-height:1.45}
 
     /* 桌機資料工作區：說明維持窄欄，篩選／比較／看圖的頁面展開。 */
     #p1,#p3,#pstructure,#pind,#pmac,#pm,#pgrow,#pbeat,#p5,#p9,#p8,#p10,#p7,#p11{
@@ -8945,7 +8706,8 @@ __SEO_HEAD__
   @media(min-width:761px){
     .home-dashboard .market-chart-card{align-self:stretch;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
     .market-chart-card #homeIndexChart{display:grid;min-height:0}
-    #homeIndexChart svg{height:100%;min-height:260px}
+    #homeIndexChart .kline-plot svg{overflow:visible}
+  #homeIndexChart svg{height:100%;min-height:260px}
     /* 桌機品牌列：與主頁同色的 fixed 獨立區塊，避免捲動內容從控制項下方穿過。 */
     :root{--desktop-brand-bar-h:64px}
     #brandBar{
@@ -9006,32 +8768,26 @@ __SEO_HEAD__
     /* 預留與頂欄等高的空間，內容從欄位下方開始，滑動時不會鑽進／重疊頂欄。 */
     .wrap{padding-top:calc(var(--brand-bar-h) + env(safe-area-inset-top) + 12px)}
     .bpromise,.market-view-toggle{margin-left:0}
-    /* 手機首頁固定順序：今日市場 → 強勢股篩選 → 展開市場狀態 → 產業 → 選股環境 → 寬度 → 大盤 → 聯準會 */
+    /* 手機首頁：指數 → 產業速報 → RS → 更多市場數據。 */
     .home-dashboard{display:flex;flex-direction:column;gap:15px}
-    .home-dashboard .market-now,.home-dashboard .market-now-grid{display:contents}
-    .home-dashboard .market-chart-card,
+      .home-dashboard .market-chart-card,
     .home-dashboard .home-action-panel,
-    .home-dashboard .market-now-hero,
     .home-dashboard .market-view-toggle,
     .home-dashboard .home-industry,
-    .home-dashboard .market-returns-card,
     .home-dashboard .market-breadth-card,
     .home-dashboard .fed-policy-panel{grid-column:auto;grid-row:auto;width:100%}
-    .home-dashboard .market-now-hero{order:1}
-    .home-dashboard .home-action-panel{order:2}
-    .home-dashboard .market-view-toggle{order:3}
-    .home-dashboard .home-industry{order:4}
-    .home-dashboard .market-returns-card{order:5}
+    .home-dashboard .home-action-panel{order:3}
+    .home-dashboard .market-view-toggle{order:4}
+    .home-dashboard .home-industry{order:2}
     .home-dashboard .market-breadth-card{order:6}
-    .home-dashboard .market-chart-card{order:7}
+    .home-dashboard .market-chart-card{order:1}
     .home-dashboard .fed-policy-panel{order:8}
     .home-action-panel .home-actions{gap:15px}
     .home-shortcuts{grid-template-columns:1fr;gap:15px;margin-top:15px}
     .island-shortcut>b,.hs-head b,.home-industry-head h2,.market-data-card h2,.fed-policy-head h2{font-size:22px;font-weight:800;line-height:1.25}
-    .market-now-title h1{font-size:30px}
   }
   @media(max-width:560px){.reading-row{grid-template-columns:54px 1fr}.ind-change-grid,.ind-stock-list{grid-template-columns:1fr}}
-  @media(max-width:560px){.market-now-grid,.market-return-grid,.breadth-grid{grid-template-columns:1fr}.market-now-hero{padding:17px 18px}.market-now-title h1{font-size:30px}.market-now-badge{padding:6px 13px}.market-return-stats{grid-template-columns:minmax(0,1fr) 108px}.market-return-participation,.market-return-med{padding:12px}.market-return-count b{font-size:24px}.market-return-quartiles{grid-template-columns:repeat(2,minmax(0,1fr))}.market-return-quartile i{font-size:10px}.market-return-stddev{grid-template-columns:1fr;grid-template-areas:"label" "value" "hint";justify-items:center;text-align:center;gap:4px}.market-return-stddev>b,.market-return-stddev>small{text-align:center}.market-return-moments{grid-template-columns:1fr;justify-items:stretch}.market-return-moment{text-align:center}.market-chart-head{align-items:flex-start;flex-direction:column}.market-periods,.liquidity-periods{width:100%}.market-periods button,.liquidity-periods button{flex:1;padding:7px 5px}}
+  @media(max-width:560px){.breadth-grid{grid-template-columns:1fr}.market-chart-head{align-items:flex-start;flex-direction:column}.liquidity-periods{width:100%}.liquidity-periods button{flex:1;padding:7px 5px}}
   /* 今日市場：市場階段（可展開看說明） */
   /* 股票選擇器（均線扣抵等頁面共用） */
   .stockpick { position:relative; }
@@ -9311,23 +9067,7 @@ __SEO_HEAD__
     #sidebar.open{left:12px}
   }
   @media(max-width:560px){.home-daily-share-card{align-items:stretch;flex-direction:column;padding:16px}.home-daily-share-button{width:100%}.daily-menu-dialog{padding:12px}.daily-menu-dialog-card{max-height:calc(100dvh - 24px);padding:16px;border-radius:var(--radius-page)}.daily-menu-dialog-head h2{font-size:20px}.daily-menu-text{min-height:275px;font-size:13px}.daily-menu-actions{display:grid;grid-template-columns:1fr 1fr}.daily-menu-actions button{width:100%;padding:0 8px}}
-  .market-return-kurtosis{cursor:pointer}
-  /* 峰度判讀對話框：跟首頁行情卡（market-return-*）同一套色票，避免夜間主題硬編色蓋掉文字 */
-  .kurtosis-guide-dialog[hidden]{display:none!important}
-  .kurtosis-guide-dialog{position:fixed;z-index:340;inset:0;display:grid;place-items:center;padding:20px;background:rgba(51,36,26,.56)}
-  .kurtosis-guide-card{width:min(100%,420px);max-height:min(760px,calc(100dvh - 40px));display:flex;flex-direction:column;gap:12px;padding:18px;overflow:auto;border:1px solid var(--grounds);border-radius:var(--radius-container);background:#FFF;color:var(--espresso);box-shadow:0 28px 68px rgba(51,36,26,.34)}
-  .kurtosis-guide-card h2{margin:0;color:var(--espresso);font:900 20px/1.3 var(--font-head)}
-  .kurtosis-guide-card>p{margin:0;color:var(--mocha);font:700 12px/1.5 var(--font-head)}
-  .kurtosis-guide-list{display:grid;gap:6px;padding:9px;border-radius:var(--radius-element);background:color-mix(in srgb,var(--grounds) 10%,var(--foam))}
-  .kurtosis-guide-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:var(--radius-element);background:var(--foam)}
-  .kurtosis-guide-range{margin:0;color:var(--caramel-2);font:800 13px/1.35 var(--font-num);white-space:nowrap}
-  .kurtosis-guide-copy{min-width:0}
-  .kurtosis-guide-copy>strong{display:block;color:var(--espresso);font:800 13px/1.35 var(--font-head)}
-  .kurtosis-guide-hint{display:block;margin-top:3px;color:var(--mocha);font:500 12px/1.5 var(--font-body)}
-  .kurtosis-guide-actions{display:flex;justify-content:flex-end;margin-top:4px}
-  .kurtosis-guide-actions button{appearance:none;min-height:44px;min-width:112px;padding:0 18px;border:1px solid #24362C;border-radius:var(--radius-element);background:#24362C;color:#F7F1E6;cursor:pointer;font:800 14px var(--font-body)}
-  .kurtosis-guide-actions button:hover{background:var(--caramel);border-color:var(--caramel);color:#fff}
-  @media(max-width:560px){.kurtosis-guide-dialog{padding:12px}.kurtosis-guide-card{padding:16px;border-radius:var(--radius-container)}.kurtosis-guide-actions button{width:100%}}
+
   .site-footer { max-width:1180px; margin:0 auto; padding:0 18px calc(28px + env(safe-area-inset-bottom)); text-align:center;
                  color:var(--mocha); font-size:12px; line-height:1.8; }
   .site-footer a { color:var(--caramel-2); text-decoration:none; font-weight:700; }
@@ -9377,8 +9117,6 @@ __SEO_HEAD__
     #home .home-industry-list>span{width:auto;padding:7px 10px;border-radius:var(--radius-element);background:#FFF}
     #topArticlesLink,#topMenuLink{height:46px;padding:0 17px;border-radius:var(--radius-full);font-size:14px;box-shadow:0 6px 16px -6px rgba(51,36,26,.35)}
     #topArticlesLink:hover,#topMenuLink:hover{background:var(--caramel);color:#fff;border-color:var(--caramel)}
-    .market-now-badge{background:#24362C;color:#F7F1E6}
-    #home .market-now-title h1{font:900 24px/1.2 var(--font-head);letter-spacing:.02em}
     #home .market-chart-head h2,#home .market-data-card>h2,#home .home-industry-head h2{font:900 20px/1.25 var(--font-head);letter-spacing:.02em;color:var(--espresso)}
     .home-actions .hs-box{padding:18px}
     #home .hs-head>b{font:900 20px/1.2 var(--font-head);color:var(--espresso)}
@@ -9468,51 +9206,7 @@ __SEO_HEAD__
 <button class="theme-choice" data-theme-choice="dark"><span class="theme-swatches"><i style="background:#1A130E"></i><i style="background:#8FC7A2"></i><i style="background:#E8A468"></i><i style="background:#2A1F18"></i></span><span><b>深夜烘焙</b><small>Dark Roast</small></span><span class="theme-check"></span></button></div>
 <div id="overlay"></div>
 
-<div class="kurtosis-guide-dialog" id="kurtosisGuideDialog" hidden role="dialog" aria-modal="true" aria-labelledby="kurtosisGuideTitle">
-  <div class="kurtosis-guide-card" role="document">
-    <h2 id="kurtosisGuideTitle">Excess Kurtosis</h2>
-    <p><span class="q-zh">判讀意義</span><span class="q-en" style="display:none">Reading guide</span></p>
-    <div class="kurtosis-guide-list">
-      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">&lt; 1</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">正常／不明顯</span><span class="q-en" style="display:none">Normal / mild</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">尾部沒有特別突出</span><span class="q-en" style="display:none">Tails are not especially heavy</span></span></div></div>
-      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">1～3</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">偏高</span><span class="q-en" style="display:none">Elevated</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">開始有厚尾</span><span class="q-en" style="display:none">Fat tails beginning to appear</span></span></div></div>
-      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">3～5</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">高</span><span class="q-en" style="display:none">High</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">厚尾明顯</span><span class="q-en" style="display:none">Fat tails are clear</span></span></div></div>
-      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">5～10</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">很高</span><span class="q-en" style="display:none">Very high</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">極端行情明顯</span><span class="q-en" style="display:none">Extreme moves stand out</span></span></div></div>
-      <div class="kurtosis-guide-row"><b class="kurtosis-guide-range">&gt;10</b><div class="kurtosis-guide-copy"><strong><span class="q-zh">極高</span><span class="q-en" style="display:none">Extreme</span></strong><span class="kurtosis-guide-hint"><span class="q-zh">極端行情非常突出</span><span class="q-en" style="display:none">Extreme moves are very pronounced</span></span></div></div>
-    </div>
-    <div class="kurtosis-guide-actions">
-      <button id="kurtosisGuideOk" type="button"><span class="q-zh">確定</span><span class="q-en" style="display:none">OK</span></button>
-    </div>
-  </div>
-</div>
-<script>
-(function(){
-  var dialog=document.getElementById('kurtosisGuideDialog');
-  var ok=document.getElementById('kurtosisGuideOk');
-  if(!dialog||!ok) return;
-  var lastOpener=null;
-  function show(opener){
-    lastOpener=opener||null;
-    dialog.hidden=false;
-    ok.focus();
-  }
-  function hide(){
-    dialog.hidden=true;
-    if(lastOpener&&typeof lastOpener.focus==='function') lastOpener.focus();
-  }
-  document.addEventListener('click', function(e){
-    var opener=e.target&&e.target.closest?e.target.closest('[data-kurtosis-guide]'):null;
-    if(opener){ e.preventDefault(); show(opener); return; }
-    if(e.target===dialog) hide();
-  });
-  document.addEventListener('keydown', function(e){
-    if(e.key==='Escape'&&!dialog.hidden){ hide(); return; }
-    if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.closest&&e.target.closest('[data-kurtosis-guide]')){
-      e.preventDefault(); show(e.target.closest('[data-kurtosis-guide]'));
-    }
-  });
-  ok.addEventListener('click', hide);
-})();
-</script>
+
 
 <div id="brewModal">
   <div class="bm-box">
@@ -9531,7 +9225,7 @@ __SEO_HEAD__
   <header class="menu-head"><div><div class="sbTitle"><span class="q-zh">本日菜單</span><span class="q-en" style="display:none">Today's Menu</span></div><p><span class="q-zh">全部功能從這裡進出。首頁只是開胃菜。</span><span class="q-en" style="display:none">All tools live here. The home page is the daily starter.</span></p></div><button id="menuCloseBtn" type="button" aria-label="關閉選單">×</button></header>
   <div class="nav-section"><span class="q-zh">今天</span><span class="q-en" style="display:none">Today</span></div>
   <div class="nav-home-row">
-    <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.home">今日市場</b><small data-i18n="nav.home.sub">今天適合出手嗎</small></a>
+    <a class="navitem active" data-page="home" href="__HOME_HREF__"><i>☀️</i><b data-i18n="nav.home">首頁</b><small data-i18n="nav.home.sub">指數・產業・RS</small></a>
     <a class="nav-home-share" id="menuDailyShareBtn" href="__HOME_HREF__?share=1" aria-label="分享今日菜單"><i aria-hidden="true">↗</i><span class="q-zh">分享</span><span class="q-en" style="display:none">Share</span></a>
   </div>
   <button class="navitem menu-action nav-lang" id="menuLangBtn" type="button"><i>EN</i><b>Language</b><small><span class="q-zh">中文 / English</span><span class="q-en" style="display:none">English / 中文</span></small></button>
@@ -9585,7 +9279,7 @@ __HOME_MARKET_DASHBOARD__
   </div>
   </section>
 
-  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">展開市場狀態</span><span class="q-en" style="display:none">Show market status</span></button></p>
+  <p class="market-view-toggle"><button type="button" id="marketViewBtn"><span class="q-zh">更多市場數據</span><span class="q-en" style="display:none">More market data</span></button></p>
 
     <details class="card home-industry" id="homeIndustryFold" open>
       <summary class="home-industry-head">
@@ -10204,7 +9898,7 @@ __FED_POLICY_PANEL__
 </footer>
 
 <nav class="app-tabs" aria-label="App 快捷列">
-  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">今天</span></a>
+  <a class="app-tab" data-tab="market" href="__HOME_HREF__"><i>☀️</i><span data-i18n="nav.tab.home">首頁</span></a>
   <a class="app-tab" data-tab="screen" href="/screener"><i>🔥</i><span data-i18n="nav.tab.picks">選股</span></a>
   <a class="app-tab" data-tab="search" href="/search"><i>🔎</i><span class="q-zh">查詢</span><span class="q-en" style="display:none">Search</span></a>
   <a class="app-tab" id="appMoreBtn" data-tab="more" href="/menu"><i>📋</i><span data-i18n="nav.more">更多</span></a>
@@ -10250,8 +9944,8 @@ const I18N = { en: {
   "ui.menu": "Menu",
   "brew.title": "Brewing, please wait", "brew.wait": "Getting ready…",
   "brand.name": "US Stock Coffee",
-  "nav.home": "Menu", "nav.home.sub": "Is today a good day to act?",
-  "nav.tab.home": "Today", "nav.tab.picks": "Picks", "nav.tab.learn": "Learn", "nav.more": "More",
+  "nav.home": "Home", "nav.home.sub": "Index · sectors · RS",
+  "nav.tab.home": "Home", "nav.tab.picks": "Picks", "nav.tab.learn": "Learn", "nav.more": "More",
   "nav.group": "Stock Screeners",
   "nav.group.sub": "Leaders · Pullbacks · Rates",
   "nav.screen.sub": "Top 300 · bullish stack · above 10MA",
@@ -10594,7 +10288,7 @@ function toggleLang(){
     if (typeof loadHomeIndustryBrief === "function") loadHomeIndustryBrief();
     if (typeof drawHomeIndex === "function") {
       const active=document.querySelector('.market-periods button.on');
-      drawHomeIndex(Number(active?.dataset.days||756));
+      drawHomeIndex();
     }
     if (typeof drawLiquidityChart === "function" && document.querySelector(".liquidity-fold")?.open) drawLiquidityChart();
 }
@@ -11457,24 +11151,21 @@ function applyAll(tbId, cdId, rows, secId, epsId, alignId, nhId, momentumId){
   });
 }
 
-function drawHomeIndex(days=756){
-  const box=$("#homeIndexChart");if(!box)return;let all=[];try{all=JSON.parse(box.dataset.series||"[]")}catch(e){}
-  const rows=all.slice(-days);if(rows.length<2){box.innerHTML='<div class="status">No index data</div>';return}
-  const prices=rows.map(r=>Number(r[1])).sort((a,b)=>a-b),n=prices.length,median=n%2?prices[(n-1)/2]:(prices[n/2-1]+prices[n/2])/2;
-  const vals=rows.map(r=>(Number(r[1])/median-1)*100),W=900,H=190,L=45,R=72,T=12,B=25,lo=Math.min(0,...vals),hi=Math.max(0,...vals),span=Math.max(.01,hi-lo);
-  const x=i=>L+i/(rows.length-1)*(W-L-R),y=v=>T+(hi-v)/span*(H-T-B),pct=v=>`${v>0?'+':''}${v.toFixed(0)}%`;
-  const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),grid=[hi,0,lo].filter((v,i,a)=>i===0||Math.abs(v-a[i-1])>.5).map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grounds)" stroke-dasharray="4 3"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="var(--mocha)">${pct(v)}</text>`).join('');
-  box.innerHTML=`<div class="home-chart-read"></div><svg viewBox="0 0 ${W} ${H}" aria-label="Nasdaq versus period median">${grid}<polyline points="${pts}" fill="none" stroke="var(--caramel-2)" stroke-width="2"/><line class="home-chart-guide" y1="${T}" y2="${H-B}" stroke="var(--mocha)" opacity="0"/><circle class="home-chart-dot" r="4" fill="var(--caramel-2)" stroke="var(--foam)" stroke-width="1.5" opacity="0"/><text x="${L}" y="${H-5}" font-size="10" fill="var(--mocha)">${rows[0][0].slice(0,7)}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="10" fill="var(--mocha)">${rows.at(-1)[0].slice(0,7)}</text><text x="${W-4}" y="${y(0)+3}" text-anchor="end" font-size="10" fill="var(--mocha)">${LANG==='en'?'Period median · 0%':'期間中位數 · 0%'}</text></svg>`;
-  const svg=box.querySelector('svg'),read=box.querySelector('.home-chart-read'),guide=box.querySelector('.home-chart-guide'),dot=box.querySelector('.home-chart-dot');
-  if(!svg||!read||!guide||!dot)return;
-  const show=clientX=>{const r=svg.getBoundingClientRect();if(!(r.width>=2))return;let i=Math.round((((clientX-r.left)/r.width*W)-L)/(W-L-R)*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));const row=rows[i];if(!row)return;const gx=x(i),v=vals[i];read.textContent=LANG==='en'?`${row[0]} · Nasdaq ${Number(row[1]).toLocaleString()} · ${v>=0?'+':''}${v.toFixed(2)}% vs median`:`${row[0]}　納斯達克 ${Number(row[1]).toLocaleString()}　相對中位數 ${v>=0?'+':''}${v.toFixed(2)}%`;guide.setAttribute('x1',gx);guide.setAttribute('x2',gx);guide.setAttribute('opacity','.45');dot.setAttribute('cx',gx);dot.setAttribute('cy',y(v));dot.setAttribute('opacity','1')};
-  svg.addEventListener('pointerdown',e=>{e.preventDefault();svg.classList.add('dragging');svg.setPointerCapture(e.pointerId);show(e.clientX)});svg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||svg.hasPointerCapture(e.pointerId)){e.preventDefault();show(e.clientX)}});const release=e=>{svg.classList.remove('dragging');if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)};svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);show(svg.getBoundingClientRect().right-(R/W)*svg.getBoundingClientRect().width);
+let homeIndexRange=63;
+function drawHomeIndex(days=homeIndexRange){
+  const box=$("#homeIndexChart");if(!box)return;
+  let rows=[];try{rows=JSON.parse(box.dataset.series||"[]")}catch(e){}
+  if(rows.length<2){box.innerHTML='<div class="status">'+(LANG==='en'?'Index data updating':'指數資料更新中')+'</div>';return;}
+  homeIndexRange=days;
+  klineChart(box,rows,{en:LANG==='en',up:'#278153',down:'#c84335',range:days,
+    ranges:[[21,LANG==='en'?'1M':'1 個月'],[63,LANG==='en'?'3M':'3 個月'],[126,LANG==='en'?'6M':'半年'],[250,LANG==='en'?'1Y':'1 年']],
+    median:true,avgVolume:true,onRange:n=>{homeIndexRange=n;},
+    fmtVol:v=>LANG==='en'?Number(v).toLocaleString()+' shares':(Number(v)/1e8).toFixed(2)+' 億股'});
 }
-document.querySelectorAll('.market-periods button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.market-periods button').forEach(x=>x.classList.toggle('on',x===b));drawHomeIndex(Number(b.dataset.days))});
 function revealHomeMarketCharts(){
   requestAnimationFrame(()=>{
     const active=document.querySelector(".market-periods button.on");
-    try{if(typeof drawHomeIndex==="function") drawHomeIndex(Number(active?.dataset.days||756));}catch(e){}
+    try{if(typeof drawHomeIndex==="function") drawHomeIndex();}catch(e){}
     try{if(typeof drawLiquidityChart==="function" && document.querySelector(".liquidity-fold")?.open) drawLiquidityChart();}catch(e){}
     try{if(typeof drawMarginDebtChart==="function" && document.querySelector(".margin-debt-fold")?.open) drawMarginDebtChart();}catch(e){}
     try{if(typeof drawPolicyRateChart==="function") drawPolicyRateChart();}catch(e){}
@@ -11500,8 +11191,8 @@ arrangeUsHomeDashboard();
     if(on) revealHomeMarketCharts();
     if(!btn)return;
     const zh=btn.querySelector(".q-zh"),en=btn.querySelector(".q-en");
-    if(zh)zh.textContent=on?"收合市場狀態":"展開市場狀態";
-    if(en)en.textContent=on?"Hide market status":"Show market status";
+    if(zh)zh.textContent=on?"收合市場數據":"更多市場數據";
+    if(en)en.textContent=on?"Hide market data":"More market data";
   };
   apply(new URLSearchParams(location.search).get("view")==="market-data");
   if(btn)btn.onclick=()=>apply(!home.classList.contains("market-data-view"));
@@ -11678,14 +11369,13 @@ function wireBreadthHover(j){
    📌 折線圖看的是「150MA 寬度的歷史走勢」，這裡看的是「今天各條線的橫斷面」——
       兩者互補：一個回答「現在算高還是低」，一個回答「現在是誰在撐」。 */
 function maSnapshotHtml(j){
-  const s = j.snapshot || {}, recent = recentReturnHtml(j.market_counts);
-  if ((!s.rows || !s.rows.length) && !recent) return "";
+  const s = j.snapshot || {};
+  if (!s.rows || !s.rows.length) return "";
   /* 美股慣例：漲綠跌紅（跟台股相反，不要照抄台股配色） */
   const col = (v, mid) => v >= mid ? "#1e8e4e" : "#c0392b";
   let h = `<div class="card"><h2>${LANG==="en"?"View 2 · Market breadth":"觀點二：市場寬度分析"}</h2>`;
   h += `<div style="font-size:13px;color:#666;margin-bottom:8px">
     ${t("br.snapIntro","指數會被少數權值股撐住。這裡看的是「有多少家個股真的站在趨勢上」——指數與寬度背離時，通常是寬度先說實話。")}</div>`;
-  h += recent;
   if (!s.rows || !s.rows.length) {
     return h + `<div style="font-size:13px;color:#999">${t("br.nodata","市場寬度更新中…")}</div></div>`;
   }
@@ -11716,33 +11406,6 @@ function maSnapshotHtml(j){
 
 /* 市值前 300 大的三年家數趨勢。三張圖共用日期範圍與 0~300 刻度，
    才能直接比較不同條件的擴散／收縮，而不會被各圖自動縮放誤導。 */
-function recentReturnHtml(m){
-  const q=m&&m.recent_returns, rows=q&&q.rows||[];
-  if(!rows.length)return "";
-  const sign=v=>`${Number(v)>=0?"+":""}${Number(v).toFixed(2)}%`;
-  const ease=p=>p>=65
-    ?(LANG==="en"?"Most stocks rose; stock selection was relatively easy.":"多數個股上漲，這段期間選股相對容易。")
-    :p>=55?(LANG==="en"?"More than half rose; stock selection leaned easier.":"上漲家數過半，這段期間選股偏容易。")
-    :p>=45?(LANG==="en"?"Advancers and decliners were balanced; results were mixed.":"漲跌家數接近，這段期間選股結果分化。")
-    :(LANG==="en"?"Most stocks fell; stock selection was difficult.":"多數個股下跌，這段期間選股較困難。");
-  const strength=v=>v>=5
-    ?(LANG==="en"?"The median gain was strong.":"個股中位漲幅明顯。")
-    :v>0?(LANG==="en"?"The median stock posted a moderate gain.":"個股中位報酬溫和上漲。")
-    :v>-5?(LANG==="en"?"The median stock declined moderately.":"個股中位報酬溫和下跌。")
-    :(LANG==="en"?"The median decline was pronounced.":"個股中位跌幅明顯。");
-  const body=rows.map(r=>`<div style="padding:9px 0;border-top:1px solid rgba(120,90,65,.12)">
-    <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline">
-      <b>${LANG==="en"?`Past ${r.days} sessions`:`過去 ${r.days} 個交易日`}</b>
-      <span style="font-family:var(--font-num);color:var(--mocha)">${r.winners} / ${r.base} ${LANG==="en"?"stocks up":"檔上漲"} · ${r.win_pct}%</span>
-    </div>
-    <div style="font-size:13px;line-height:1.7;margin-top:3px">${ease(Number(r.win_pct))} ${strength(Number(r.median_return))}</div>
-    <div style="font-size:12px;color:#888">${LANG==="en"?"Median stock return":"個股報酬中位數"} <b style="color:${Number(r.median_return)>=0?'#1e8e4e':'#c0392b'}">${sign(r.median_return)}</b></div>
-  </div>`).join("");
-  return `<div style="margin:12px 0 16px;padding:12px 14px;border-radius:var(--radius-element);background:rgba(255,255,255,.48)">
-    <b>${LANG==="en"?"Recent stock-selection environment (backward-looking)":"近期選股環境（回顧）"}</b>${body}
-    <div style="font-size:11.5px;color:#999;line-height:1.6">${LANG==="en"?"Based on the current top 300 stocks. This summarizes realised returns and does not predict future performance.":`資料截至 ${q.as_of||"—"}，以目前市值前 300 大為樣本；只總結已實現的過去報酬，不預測未來。`}</div></div>`;
-}
-
 function marketCountHtml(j){
   const m = j.market_counts, series = m && m.series;
   if (!series) return "";
@@ -11775,7 +11438,6 @@ function marketCountHtml(j){
       </svg></div>`;
   };
   return `<div class="card"><h2>${LANG==="en"?"Market stock counts · 3 years":"大盤家數走勢 · 三年"}</h2>`+
-    recentReturnHtml(m)+
     defs.map(d=>chart(d[0],d[1])).join("")+
     `<div style="font-size:12px;color:#999">${LANG==="en"?"Same top-300 universe, date range and vertical scale across all three charts.":"三張圖統一使用市值前 300 大、三年日期範圍與相同縱軸刻度。"}</div></div>`;
 }
@@ -14010,11 +13672,11 @@ def _data_health_snapshot():
     breadth = _load_cache("breadth.json", None) or {}
     index_data = _load_cache("nasdaq_index.json", None) or {}
     actuals = {
-        "market_returns": str((counts.get("recent_returns") or {}).get("as_of") or counts.get("as_of") or ""),
+        "market_returns": str(counts.get("as_of") or ""),
         "market_breadth": max(breadth) if breadth else "",
         "nasdaq_index": max(index_data) if index_data else "",
     }
-    labels = {"market_returns": ("近期選股統計", "selection statistics"),
+    labels = {"market_returns": ("市場家數資料", "market stock counts"),
               "market_breadth": ("市場寬度", "market breadth"),
               "nasdaq_index": ("納斯達克指數", "Nasdaq index")}
     items, warnings_zh, warnings_en = {}, [], []
@@ -14827,142 +14489,21 @@ def _phase_banner_html():
         '</div></div></details>')
 
 
-def _complete_close_sample_copy(base20, base60):
-    """Homepage universe copy: U.S. top 300 is the advancer denominator."""
-    try:
-        n20 = int(base20 or 0)
-    except (TypeError, ValueError):
-        n20 = 0
-    try:
-        n60 = int(base60 or 0)
-    except (TypeError, ValueError):
-        n60 = 0
-    n = n20 or n60
-    pool_zh = "股票池是美股市值前 300"
-    pool_en = "The pool is the U.S. top 300 by market cap"
-    miss_zh = "停牌或歷史不足才會少於 300"
-    miss_en = "halts or short history can leave N slightly under 300"
-    if n20 and n60 and n20 != n60:
-        zh = ("%s；20 日分母 %d、60 日分母 %d（%s）"
-              % (pool_zh, n20, n60, miss_zh))
-        en = ("%s; the 20-session denominator is %d and the 60-session "
-              "denominator is %d (%s)" % (pool_en, n20, n60, miss_en))
-    elif n and n < 300:
-        zh = "%s；上漲家數分母目前為 %d（%s）" % (pool_zh, n, miss_zh)
-        en = ("%s; the advancer denominator is currently %d (%s)"
-              % (pool_en, n, miss_en))
-    else:
-        zh = pool_zh + "；上漲家數分母就是這個 300"
-        en = pool_en + "; the advancer denominator is this 300"
-    return zh, en
-
-
 def _home_market_dashboard_html():
-    """首頁首屏：近期選股結果、今日市場寬度與納斯達克相對期間中位數。"""
+    """首頁納斯達克實體 K 棒與成交量；只讀背景資料。"""
     import html as _h
-    counts = _load_cache(MARKET_COUNT_CACHE, None) or {}
-    recent = (counts.get("recent_returns") or {}).get("rows") or []
-    by_day = {int(r.get("days", 0)): r for r in recent}
-    r20, r60 = by_day.get(20, {}), by_day.get(60, {})
-    win20 = float(r20.get("win_pct") or 0)
-    med20 = float(r20.get("median_return") or 0)
-    med60 = float(r60.get("median_return") or 0)
-    if not r20:
-        zh_badge, en_badge = "資料整理中", "Updating"
-        zh, en = "近期選股資料正在更新。", "Recent stock-selection data is updating."
-        sample_zh, sample_en = "", ""
-    else:
-        zh_badge = "20日中位報酬為正" if med20 >= 0 else "20日中位報酬為負"
-        en_badge = "20-session median is positive" if med20 >= 0 else "20-session median is negative"
-        sample_zh, sample_en = _complete_close_sample_copy(r20.get("base"), r60.get("base"))
-        zh = "過去 20 個交易日，市值前 300 檔中位報酬 %+.2f%%，上漲家數 %.1f%%。" % (med20, win20)
-        en = ("Over the past 20 sessions, the top-300 median return was "
-              "%+.2f%% and %.1f%% advanced." % (med20, win20))
-
-    def ret_row(days):
-        r = by_day.get(days)
-        if not r: return ""
-        med = float(r.get("median_return") or 0); sign = "+" if med >= 0 else ""
-        color = "#278153" if med >= 0 else "#c84335"
-        med_cell = (
-            '<span class="market-return-med-item">'
-            '<small><span class="q-zh">中位報酬</span>'
-            '<span class="q-en" style="display:none">Median return</span></small>'
-            '<b style="color:%s">%s%.2f%%</b></span>' % (color, sign, med))
-        if isinstance(r.get("mean_return"), (int, float)):
-            mean = float(r["mean_return"])
-            mean_sign = "+" if mean >= 0 else ""
-            mean_color = "#278153" if mean >= 0 else "#c84335"
-            med_cell += (
-                '<span class="market-return-med-item">'
-                '<small><span class="q-zh">平均報酬</span>'
-                '<span class="q-en" style="display:none">Mean return</span></small>'
-                '<b style="color:%s">%s%.2f%%</b></span>'
-                % (mean_color, mean_sign, mean))
-        quartiles = ""
-        if isinstance(r.get("q1_return"), (int, float)) and isinstance(r.get("q3_return"), (int, float)):
-            q1, q3 = float(r["q1_return"]), float(r["q3_return"])
-            quartiles = ('<div class="market-return-quartiles"><em><span class="q-zh">報酬四分位區間</span><span class="q-en" style="display:none">Return quartile ranges</span></em>'
-                         '<span class="market-return-quartile"><b>Q1</b><i>≤ %+.2f%%</i></span>'
-                         '<span class="market-return-quartile"><b>Q2</b><i>%+.2f%%～%+.2f%%</i></span>'
-                         '<span class="market-return-quartile"><b>Q3</b><i>%+.2f%%～%+.2f%%</i></span>'
-                         '<span class="market-return-quartile"><b>Q4</b><i>≥ %+.2f%%</i></span></div>' % (q1, q1, med, med, q3, q3))
-        stddev = ""
-        if isinstance(r.get("std_return"), (int, float)):
-            std = float(r["std_return"])
-            std_tip_zh = "把 300 檔的報酬攤開，看大家離「平均那檔」有多遠。數字愈大，檔與檔之間愈不齊。"
-            std_tip_en = ("Spread the 300 stocks' returns and see how far each is from "
-                          "the average name. A larger number means names are less aligned.")
-            stddev = (
-                '<div class="market-return-stddev" tabindex="0" title="%s" aria-label="%s">'
-                '<em><span class="q-zh">報酬標準差</span><span class="q-en" style="display:none">Return standard deviation</span></em>'
-                '<b>σ %.2f%%</b><small><span class="q-zh">個股報酬離散程度</span><span class="q-en" style="display:none">Dispersion of stock returns</span></small>'
-                '<i class="market-return-tip"><span class="q-zh">%s</span>'
-                '<span class="q-en" style="display:none">%s</span></i></div>'
-                % (std_tip_zh, std_tip_zh, std, std_tip_zh, std_tip_en))
-        moments = ""
-        if (isinstance(r.get("iqr_return"), (int, float))
-                and isinstance(r.get("skew_return"), (int, float))
-                and isinstance(r.get("kurt_return"), (int, float))):
-            iqr = float(r["iqr_return"])
-            skew = float(r["skew_return"])
-            skew_zh, skew_en = _skew_reading(skew)
-            skew_sign = "+" if skew >= 0 else ""
-            moments = (
-                ('<div class="market-return-moments">'
-                 '<span class="market-return-moment" tabindex="0">'
-                 '<em><span class="q-zh">IQR</span><span class="q-en" style="display:none">IQR</span>'
-                 '<small><span class="q-zh">一般波動</span><span class="q-en" style="display:none">Typical range</span></small></em>'
-                 '<b>%.2f%%</b>'
-                 '<i class="market-return-tip"><span class="q-zh">IQR：中間 50%% 個股的報酬寬度（Q3−Q1），代表一般波動。</span>'
-                 '<span class="q-en" style="display:none">IQR: width of the middle 50%% of stock returns (Q3−Q1); typical dispersion.</span></i></span>'
-                 % iqr)
-                + _kurtosis_moment_html(r)
-                + ('<span class="market-return-moment" tabindex="0">'
-                   '<em><span class="q-zh">偏態</span><span class="q-en" style="display:none">Skewness</span>'
-                   '<small>Skewness</small></em>'
-                   '<b>%s%.2f</b><u><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span></u>'
-                   '<i class="market-return-tip"><span class="q-zh">偏態：極端行情比較偏向暴漲還是暴跌？</span>'
-                   '<span class="q-en" style="display:none">Skewness: do extremes lean toward sharp rallies or sharp selloffs?</span></i></span>'
-                   '</div>' % (skew_sign, skew, skew_zh, skew_en))
-            )
-        return ('<article class="market-return-card"><header><span class="q-zh">過去 %d 個交易日</span><span class="q-en" style="display:none">Past %d sessions</span></header>' % (days, days)
-                + '<div class="market-return-stats"><div class="market-return-participation"><small><span class="q-zh">上漲家數</span><span class="q-en" style="display:none">Advancers</span></small><div class="market-return-count"><b>%s</b><span>/ %s <span class="q-zh">檔</span><span class="q-en" style="display:none">stocks</span></span></div><strong class="market-return-rate">%.1f%%</strong></div>' % (r.get("winners",0),r.get("base",0),float(r.get("win_pct") or 0))
-                + '<div class="market-return-med">%s</div></div>%s%s%s</article>' % (med_cell,quartiles,stddev,moments))
-    idx = _load_cache("nasdaq_index.json", None) or {}
-    series = [[str(k),round(float(v),2)] for k,v in sorted(idx.items()) if v is not None][-MARKET_INDEX_KEEP:]
-    encoded = _h.escape(json.dumps(series,separators=(",",":")),quote=True)
-    as_of = (counts.get("recent_returns") or {}).get("as_of") or "—"
-    return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title"><h1><span class="q-zh">納斯達克</span><span class="q-en" style="display:none">Nasdaq</span></h1>'
-            '<span class="market-now-badge"><span class="q-zh">'+zh_badge+'</span><span class="q-en" style="display:none">'+en_badge+'</span></span></div>'
-            '<p class="market-now-read"><span class="q-zh">'+zh+'資料截至 '+_h.escape(str(as_of))+'。</span>'
-            '<span class="q-en" style="display:none">'+en+' Data as of '+_h.escape(str(as_of))+'.</span></p>'
-            '<p class="market-home-links"><a class="market-guide-link" href="/article/us-recent-stock-selection-market-guide"><span class="q-zh">怎麼讀這些數字</span><span class="q-en" style="display:none">How to read these numbers</span></a></p></div>'
-            '<div class="market-now-grid"><div class="market-data-card market-returns-card"><h2><span class="q-zh">近期選股環境（回顧）</span><span class="q-en" style="display:none">Recent selection environment</span></h2><div class="market-return-grid">'+ret_row(20)+ret_row(60)+'</div>'
-            + (('<p class="market-return-sample"><span class="q-zh">'+sample_zh+'。</span><span class="q-en" style="display:none">'+sample_en+'.</span></p>') if sample_zh else '')
-            + '</div>'
-            '<div class="market-data-card market-breadth-card"><h2><span class="q-zh">美股全市場寬度</span><span class="q-en" style="display:none">US market breadth</span></h2><p><span class="q-zh">季線（50MA）・半年線（100MA）・年線（200MA）</span><span class="q-en" style="display:none">50MA · 100MA · 200MA</span></p><p><a class="market-breadth-button" href="https://www.thetrading.tools/stocks-above-moving-average" target="_blank" rel="noopener noreferrer"><span class="q-zh">查看完整市場寬度圖表 ↗</span><span class="q-en" style="display:none">View full market breadth charts ↗</span></a></p><small><span class="q-zh">外部資料來源：The Trading Tools</span><span class="q-en" style="display:none">External source: The Trading Tools</span></small></div></div>'
-            '<div class="market-data-card market-chart-card"><div class="market-chart-head"><h2><span class="q-zh">納斯達克大盤</span><span class="q-en" style="display:none">Nasdaq Composite</span></h2><div class="market-periods"><button class="on" data-days="756"><span class="q-zh">3年</span><span class="q-en" style="display:none">3Y</span></button><button data-days="252"><span class="q-zh">1年</span><span class="q-en" style="display:none">1Y</span></button><button data-days="126"><span class="q-zh">6個月</span><span class="q-en" style="display:none">6M</span></button><button data-days="63"><span class="q-zh">3個月</span><span class="q-en" style="display:none">3M</span></button></div></div><div id="homeIndexChart" data-series="'+encoded+'"></div><div class="market-chart-note"><span class="q-zh">縱軸0%＝所選期間收盤中位數；只描述相對位置，不預測未來。</span><span class="q-en" style="display:none">0% is the selected period’s median close; this describes position, not the future.</span></div></div></section>')
+    data = _home_index.read(_prophet_sys.modules[__name__])
+    encoded = _h.escape(json.dumps(data.get("rows") or [],separators=(",",":")),quote=True)
+    css, js = _kline_assets()
+    return ('<style>'+css+'</style><script>'+js+'</script>'
+        '<section class="market-data-card market-chart-card"><div class="market-chart-head">'
+        '<h2><span class="q-zh">納斯達克指數</span><span class="q-en" style="display:none">Nasdaq Composite</span></h2></div>'
+        '<div id="homeIndexChart" data-series="'+encoded+'"></div>'
+        '<p class="market-chart-note"><span class="q-zh">K 棒為實際開盤至收盤；成交量為來源回報股數。虛線為所選期間收盤中位數，均量隨期間計算；缺開盤或成交量不推估。</span>'
+        '<span class="q-en" style="display:none">Bodies use actual open/close; volume is provider-reported shares. Median close and average volume follow the selected range. Missing values are not estimated.</span></p>'
+        '<small class="market-index-source">'+_h.escape(str(data.get("source") or ""))+' · '+_h.escape(str(data.get("as_of") or "Updating"))+'</small></section>'
+        '<section class="market-data-card market-breadth-card"><h2><span class="q-zh">美股全市場寬度</span><span class="q-en" style="display:none">US market breadth</span></h2>'
+        '<p>50MA · 100MA · 200MA</p><a class="market-breadth-button" href="https://www.thetrading.tools/stocks-above-moving-average" target="_blank" rel="noopener noreferrer"><span class="q-zh">查看完整市場寬度圖表 ↗</span><span class="q-en" style="display:none">View full market breadth charts ↗</span></a><small>The Trading Tools</small></section>')
 
 
 def _lifecycle_html(phase):
@@ -15255,7 +14796,7 @@ def api_breadth():
         # 今日快照：站上 50／100／150MA 的家數 ＋ 創 60 日新高家數
         # ⚠️ 一樣只讀快取，不重算（見上面的原則）。
         snapshot=get_ma_breadth_snapshot(),
-        market_counts=_load_cache(MARKET_COUNT_CACHE, 24 * 365) or {},
+        market_counts={k:v for k,v in (_load_cache(MARKET_COUNT_CACHE, 24 * 365) or {}).items() if k != "recent_returns"},
     )
 
 
@@ -15987,6 +15528,8 @@ import prophet_exit as _prophet_exit
 _prophet_exit.register(_prophet_sys.modules[__name__], "us")
 import reported_eps as _reported_eps
 _reported_eps.register(_prophet_sys.modules[__name__], "us")
+from markets.us import home_index as _home_index
+_home_index.register(_prophet_sys.modules[__name__])
 
 
 for _slug in PAGE_ROUTES:
@@ -16741,6 +16284,7 @@ def api_prefetch_status():
     st["macro_schedule"] = dict(MACRO_STATE)
     st["eps_forecast_schedule"] = dict(EPS_FORECAST_MAINT_STATE)
     st["reported_eps_schedule"] = dict(REPORTED_EPS_STATE)
+    st["home_index_schedule"] = dict(HOME_INDEX_STATE)
     try:
         files = os.listdir(CACHE_DIR)
         st["cached_symbols"] = len([f for f in files if f.startswith("hist_")])

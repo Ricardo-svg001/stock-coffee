@@ -57,7 +57,7 @@ class HomeNestedExpandTest(unittest.TestCase):
         page = app.PAGE
         self.assertNotIn("function wireHomeNestedDetails(", page)
         self.assertNotIn("d.open=!d.open;", page)
-        self.assertIn("if(!(r.width>=2))return", page)
+        self.assertIn("klineChart(box,rows,", page)
         self.assertIn("try{drawHomeIndex();}catch(e){}", page)
         self.assertIn("function revealHomeMarketCharts(", page)
         self.assertIn("if(on) revealHomeMarketCharts();", page)
@@ -77,8 +77,8 @@ class HomeNestedExpandTest(unittest.TestCase):
 
     def test_round2_first_fold_still_hides_heavy_stats(self):
         page = app.PAGE
-        self.assertIn("展開市場狀態", page)
-        self.assertIn("#home:not(.market-data-view) .market-chart-card", page)
+        self.assertIn("更多市場數據", page)
+        self.assertNotIn("#home:not(.market-data-view) .market-chart-card", page)
         self.assertNotIn("#home:not(.market-data-view) .home-industry", page)
         self.assertIn('<details class="card home-industry" id="homeIndustryFold" open>', page)
 
