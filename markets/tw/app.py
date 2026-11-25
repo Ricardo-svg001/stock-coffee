@@ -303,12 +303,11 @@ def _ma_regime(mas):
     """由 5/10/20/60/120 日均線判斷市場狀態。
 
     回傳 (regime, analysis, conclusion)：
-      regime      機器可讀的狀態碼，給首頁挑名言與配色用
+      regime      晴雨表技術排列分類（不作首頁市場四階段判斷）
       analysis    人看的排列描述（list）
       conclusion  人看的一句結論
 
     regime 只有五種：bull／bear／squeeze／mixed／unknown。
-    ⚠️ 新增狀態時記得同步 `REGIME_TAGS` 與 `REGIME_UI`，否則首頁會退回隨機名言。
     """
     if len(mas) < 5:
         return "unknown", ["資料不足"], "無法判斷"
@@ -357,245 +356,27 @@ def _ma_regime(mas):
     return "mixed", analysis, "均線排列交錯，趨勢不明，建議觀望等排列明朗"
 
 
-_REGIME_MEMO = {"at": 0.0, "val": None}
+MARGIN_TOP_PCT = 90.0      # 融資歷史高水位參考線，保留晴雨表籌碼統計
+MARGIN_LOW_PCT = 75.0
 
 
-def market_regime_cached():
-    """首頁用：**只讀快取、絕不連網**，回傳 (regime, conclusion, 資料日期)。
-
-    ⚠️ 首頁是每個訪客都會打到的頁面，**不能為了一句名言去抓外部 API**。
-    快取不存在（例如剛部署、磁碟被清）就回 unknown，
-    首頁自動退回原本的每日輪替名言 —— 壞掉也只是少一個裝飾，不會白畫面。
-
-    ⚠️ 另外做 5 分鐘的**記憶體記憶**。不加的話每個請求都要讀 765 筆 JSON
-    再算五條均線，而首頁與名言區各會呼叫一次 —— 一次瀏覽就算兩遍。
-    大盤狀態一天只變一次，5 分鐘綽綽有餘。
-    """
-    now = time.time()
-    if _REGIME_MEMO["val"] is not None and now - _REGIME_MEMO["at"] < 300:
-        return _REGIME_MEMO["val"]
-    val = _market_regime_compute()
-    _REGIME_MEMO.update(at=now, val=val)
-    return val
-
-
-MARGIN_TOP_PCT = 90.0      # 融資張數 ≥ 歷史最高的 90% → 詳細數據的高槓桿參考線
-MARGIN_LOW_PCT = 75.0      # 融資張數 ≤ 歷史最高的 75% → 底部區
-MARKET_PHASE_MAS = (5, 10, 20, 60, 120)
-PHASE_GAP_PCT = 5.0
-PHASE_RISKOFF_PCT = 3.0
-PHASE_RECOVERY_PCT = 4.0
-PHASE_CONFIRM_DAYS = 3
-
-
-def _market_stage_from_index(index_data):
-    """以大盤 5/10/20/60/120MA 排列、乖離與連續三日條件判斷四階段。
-
-    多頭排列允許 5MA 與 10MA 互換順序，但兩者都必須高於 20MA，且
-    20MA > 60MA > 120MA。120MA 高於 20MA 或 60MA 時啟動復甦觀察，
-    重新形成順風多頭排列時重設觀察資格。
-    當日沒有新條件成立時，延續最近一次已確認階段。
-    """
-    try:
-        points = sorted((str(date), float(value)) for date, value in (index_data or {}).items())
-    except (TypeError, ValueError):
-        return "unknown", "", {}
-    if len(points) < max(MARKET_PHASE_MAS) + PHASE_CONFIRM_DAYS - 1:
-        return "unknown", "", {}
-    values = [value for _date, value in points]
-    prefix = [0.0]
-    for value in values:
-        prefix.append(prefix[-1] + value)
-
-    def snapshot(pos):
-        mas = {days: (prefix[pos + 1] - prefix[pos + 1 - days]) / days
-               for days in MARKET_PHASE_MAS}
-        close = values[pos]
-        near_season = sum(abs(mas[days] / mas[60] - 1) * 100 < PHASE_GAP_PCT
-                          for days in (5, 10, 20)) >= 2
-        return close, mas, near_season
-
-    phase, trigger_date = None, ""
-    recovery_watch = False
-    latest_detail = {}
-    start = max(MARKET_PHASE_MAS) - 1 + PHASE_CONFIRM_DAYS - 1
-    for pos in range(start, len(points)):
-        close, mas, near_season = snapshot(pos)
-        recent = [snapshot(i) for i in range(pos - PHASE_CONFIRM_DAYS + 1, pos + 1)]
-        bullish = (mas[5] > mas[20] and mas[10] > mas[20] > mas[60] > mas[120])
-        broad_bear = mas[120] > mas[20] or mas[120] > mas[60]
-        if bullish:
-            recovery_watch = False
-        elif broad_bear:
-            recovery_watch = True
-        compressed_3d = all(row[2] for row in recent)
-        above_120_4pct_3d = all(row[0] > row[1][120] * (1 + PHASE_RECOVERY_PCT / 100)
-                               for row in recent)
-        below_120_3pct_3d = all(row[0] < row[1][120] * (1 - PHASE_RISKOFF_PCT / 100)
-                               for row in recent)
-        signal = None
-        if bullish:
-            signal = "tailwind"
-        elif recovery_watch and above_120_4pct_3d:
-            signal = "recovery_confirmed"
-        elif compressed_3d and mas[60] > mas[120]:
-            signal = "transition"
-        elif below_120_3pct_3d:
-            signal = "riskoff"
-        if signal:
-            phase, trigger_date = signal, points[pos][0]
-        if pos == len(points) - 1:
-            latest_detail = {"close": round(close, 2),
-                             "mas": {str(k): round(v, 2) for k, v in mas.items()},
-                             "trigger_date": trigger_date,
-                             "recovery_watch": recovery_watch,
-                             "broad_bear": broad_bear,
-                             "carried": signal is None and phase is not None}
-    return phase or "unknown", points[-1][0], latest_detail
-
-
-def _market_regime_compute():
-    """以加權指數均線排列與乖離判斷四階段。"""
-    try:
-        phase, date, detail = _market_stage_from_index(_load_cache("taiex.json", None) or {})
-        if phase == "unknown":
-            return "unknown", "", ""
-        conclusion = (REGIME_UI.get(phase) or {}).get("zh_do", "")
-        if detail.get("carried"):
-            conclusion += "（不合條件，沿用舊狀態）"
-        return (phase, conclusion,
-                str(date).replace("-", "/"))
-    except Exception:
-        return "unknown", "", ""
-
-
-# 各階段適合搭配的名言主題（對應 quotes/*.md 裡的 `## 主題`）。
-# ⚠️ **一個主題只能屬於一個階段**，名言檔已依此重新分組。
-#    主題字串必須跟名言檔完全一致 —— 跑 `檢查名言分類.command` 可以驗。
-REGIME_TAGS = {
-    "tailwind": ["上漲怎麼看", "持有贏家", "領導股", "CAN SLIM",
-                 "只買突破", "研究歷史"],
-    "transition": ["耐心與等待", "操作頻率", "紀律與節制", "等待的重要",
-                   "等市場確認", "選擇戰場", "樂觀的代價", "賣出的重要"],
-    "riskoff": ["下跌與虧損", "永遠不要攤平", "停損", "情緒管理", "快速停損"],
-    "recovery_confirmed": ["趨勢才是真相", "順勢而為", "先勝後戰"],
-}
-
-# 不綁盤勢的通用主題。首頁固定會多顯示一張，每天輪替。
-GENERIC_TAGS = ["投機者", "確定與隨機", "消息", "供需與市場", "市場的本質", "知己知彼"]
-
-# 首頁的狀態卡片。文案是給一般人看的白話，不是專業術語。
-REGIME_UI = {
-    "tailwind": {"dot": "🟢", "zh": "順風趨勢", "en": "Tailwind",
-                 "zh_do": "大盤均線呈多頭排列，允許5日線低於10日線",
-                 "en_do": "The index has a bullish MA alignment, allowing the 5-day MA below the 10-day MA"},
-    "transition": {"dot": "🟠", "zh": "多頭回檔", "en": "Bull-market Pullback",
-                   "zh_do": "均線非多頭排列，短期均線連續三日靠近季線，且季線高於半年線",
-                   "en_do": "MAs are not bullish; short MAs stayed near the 60-day MA for three sessions while 60MA remains above 120MA"},
-    "riskoff": {"dot": "🔴", "zh": "逆風市場", "en": "Headwind",
-                "zh_do": "大盤連續三日低於半年線3%以上",
-                "en_do": "The index has stayed more than 3% below its 120-day MA for three sessions"},
-    "recovery_confirmed": {"dot": "🔵", "zh": "復甦確認", "en": "Recovery Confirmed",
-                           "zh_do": "廣義空頭啟動觀察後，大盤連續三日站上半年線4%以上",
-                           "en_do": "After a broad bearish alignment triggered observation, the index stayed more than 4% above its 120-day MA for three sessions"},
-}
-
-# 首頁四階段依均線排列與乖離判斷；順序依使用者指定的判斷表呈現。
-MARKET_LIFECYCLE = [
-    ("tailwind", "順風趨勢", "5MA與10MA可互換，但都高於20MA；20MA>60MA>120MA", "Tailwind", "5MA/10MA may swap; both above 20MA, with 20MA > 60MA > 120MA"),
-    ("transition", "多頭回檔", "非多頭排列；至少兩條短均線與季線乖離<5%連3日；季線>半年線", "Bull-market Pullback", "Not bullish; two short MAs within 5% of 60MA for 3 sessions; 60MA above 120MA"),
-    ("riskoff", "逆風市場", "連三日低於半年線3%以上", "Headwind", "More than 3% below the 120-day MA for three sessions"),
-    ("recovery_confirmed", "復甦確認", "120MA>20MA或60MA後啟動觀察；連三日站上120MA逾4%", "Recovery Confirmed", "Watch after 120MA rises above 20MA or 60MA; then 3 closes over 4% above 120MA"),
-]
-LIFECYCLE_STAGE = {phase: i for i, (phase, *_rest) in enumerate(MARKET_LIFECYCLE, 1)}
-
-
-def _daily_quotes(n=2, lang="zh", regime=None):
-    """依台北日期挑當日名言卡，每天輪替、當天固定；輪完一圈自動從頭開始。
-    中英文用同一組索引，所以切換語言時看到的是同一則的翻譯。
-
-    `regime` 有給且對得上主題時，**只從該狀態適合的名言裡挑** ——
-    名言就從「每日一句」變成「今天盤勢的註解」。
-
-    ⚠️ 幾個刻意的設計：
-      · 對不上主題（或 regime=unknown）→ **退回原本的全庫輪替**，不會沒東西可顯示
-      · 中英仍共用同一組索引，切語言看到的是同一則的翻譯
-      · 同一天固定不變 —— 每次重整都換一句會顯得很隨便，也不利於分享
-    """
+def _daily_quotes(n=2, lang="zh"):
+    """全庫每日輪替，中英共用索引；不依賴市場階段或資料來源。"""
     cards, _ = _quote_set(lang)
     if not cards:
         return []
-    tpe = _tpe_now()
-    day_no = (tpe - datetime(2026, 1, 1)).days
-
-    # 先算出「可選池」：狀態對得上就縮小到該主題，否則用全庫。
-    # ⚠️ **池子一律用中文名言算**。英文檔的主題是英文（`## Discipline`），
-    #    若各自比對，中英會挑到不同索引 —— 切換語言就變成另一則，
-    #    破壞「切語言看到的是同一則的翻譯」這個既有保證。
-    #    中英檔名一一對應且都依檔名排序，所以索引可以共用。
-    pool = list(range(len(cards)))
-    tags = REGIME_TAGS.get(regime or "")
-    if tags:
-        matched = [i for i, c in enumerate(QUOTES) if c[1] in tags]
-        # 池子太小就不換，免得天天看到同一句；也要防英文庫比中文庫短
-        if n <= len(matched) and all(i < len(cards) for i in matched):
-            pool = matched
-
-    total, out = len(pool), []
-    for i in range(n):
-        idx = pool[(day_no * n + i) % total]
+    count = min(len(cards), len(QUOTES))
+    day_no = (_tpe_now() - datetime(2026, 1, 1)).days
+    out = []
+    for i in range(min(n, count)):
+        idx = (day_no * n + i) % count
         author, tag, lines = cards[idx]
-        out.append({"author": author, "tag": tag, "lines": lines,
-                    "no": idx + 1, "total": len(cards)})
+        out.append(dict(author=author, tag=tag, lines=lines, no=idx+1, total=len(cards)))
     return out
 
 
-def _pick_by_tags(lang, tags, offset=0):
-    """從指定主題挑一張當日名言；主題對不上就回 None。
-
-    ⚠️ 池子一律用**中文**名言算索引。英文檔的主題是英文，各自比對會挑到
-    不同索引，切換語言就變成另一則，破壞「中英是同一則的翻譯」這個保證。
-    """
-    cards, _ = _quote_set(lang)
-    if not cards:
-        return None
-    pool = [i for i, c in enumerate(QUOTES) if c[1] in tags and i < len(cards)]
-    if not pool:
-        return None
-    tpe = _tpe_now()
-    day_no = (tpe - datetime(2026, 1, 1)).days
-    idx = pool[(day_no + offset) % len(pool)]
-    author, tag, lines = cards[idx]
-    return {"author": author, "tag": tag, "lines": lines,
-            "no": idx + 1, "total": len(cards)}
-
-
-def home_quotes(lang="zh", phase=None):
-    """首頁的兩張卡：**第一張跟著今天的盤勢，第二張每天輪一張通用**。
-
-    這樣名言就從「每日一句」變成「今天盤勢的註解」，
-    而通用那組（市場本質、消息、心態）仍然天天有機會出現。
-
-    ⚠️ 任何一張挑不到都會安全降級：
-      · 盤勢挑不到（unknown 或主題名打錯）→ 用通用補上
-      · 通用也挑不到 → 退回原本的全庫每日輪替
-    """
-    out = []
-    tags = REGIME_TAGS.get(phase or "")
-    if tags:
-        q = _pick_by_tags(lang, tags)
-        if q:
-            out.append(q)
-    g = _pick_by_tags(lang, GENERIC_TAGS, offset=1 if out else 0)
-    if g and (not out or g["no"] != out[0]["no"]):
-        out.append(g)
-    if len(out) < 2:                       # 最後防線：全庫輪替補滿
-        for q in _daily_quotes(2, lang):
-            if all(q["no"] != o["no"] for o in out):
-                out.append(q)
-            if len(out) == 2:
-                break
-    return out[:2]
+def home_quotes(lang="zh"):
+    return _daily_quotes(2, lang)
 
 
 INDUSTRY = {
@@ -5359,7 +5140,7 @@ def run_screen(job_id, params):
 
 
 # 站上季線／半年線／年線的家數（首頁「觀點二：大盤技術面分析」用）
-BREADTH_MAS = ((60, "季線"), (120, "半年線"), (240, "年線"))
+TOP300_STATS_CACHE = "top300_market_stats_v1.json"
 NH_WINDOW = 60             # 創新高看幾個交易日
 NH_TOLERANCE = 0.02        # 收盤達區間高點的 98% 就算（與創新高篩選頁同一個容差）
 
@@ -5525,30 +5306,13 @@ def _kurtosis_moment_html(r):
     )
 
 
-def _compute_ma_breadth():
-    """市值前 300 大裡，各有多少家股價站上季線／半年線／年線。
-
-    ⚠️⚠️ **只給背景預抓呼叫，不要放在使用者請求上。**
-    要 300 檔 × 241 個交易日，即使全部命中 `day_*.json` 也不快。
-    （見 PROJECT_CONTEXT「外部 API 絕對不能掛在使用者的請求上」。）
-
-    ⚠️ **年線需要 240 個交易日**，而首頁本身只抓 130 日。
-    這裡能算是因為 RS 預抓階段已經把 `day_*.json` 補到 251 個交易日 ——
-    **順序不能顛倒**：這一步一定要排在「RS 歷史收盤」之後。
-
-    ⚠️⚠️ **每條均線的分母不一樣，不可以都用 300。**
-    新上市的股票根本湊不滿 240 天，把它們算進年線的分母會系統性低估比例。
-    所以每條線各自回報「有足夠資料的家數」當分母。
-
-    上漲家數的股票池是**上市＋上櫃合併後的市值前 300**。上櫃歷史走長期收盤，
-    再與官方日檔對齊 ``as_of``，不能只數 ``day_*.json`` 裡的上市股。
-    """
+def _compute_top300_market_stats():
+    """前 300 檔報酬分布、創新高與產業統計；不計算市場均線寬度。"""
     stocks = get_top_stocks(300)
     codes = [row[0] for row in stocks]
-    need = max(p for p, _ in BREADTH_MAS) + 1
+    need = 241  # 保留原報酬／創新高統計的歷史長度
     hist = get_price_history(codes, sessions=need)
     hist = _stitch_latest_otc_closes(hist, codes)
-    out, last_date = [], None
 
     # 只用至少 80% 股票都已有收盤價的最新日期，避免盤後部分快取
     # 先更新時，把少數樣本誤當成前 300 大的選股環境。
@@ -5620,36 +5384,40 @@ def _compute_ma_breadth():
         nh_base += 1
         if float(s.iloc[-1]) >= float(s.tail(NH_WINDOW).max()) * (1 - NH_TOLERANCE):
             nh_above += 1
-    for period, label in BREADTH_MAS:
-        above = base = 0
-        for code, s in hist.items():
-            if s is None or len(s) < period:
-                continue            # 資料不足 → 不列入分母（見上面的警告）
-            base += 1
-            if float(s.iloc[-1]) >= float(s.rolling(period).mean().iloc[-1]):
-                above += 1
-            if last_date is None:
-                last_date = s.index[-1]
-        out.append({"period": period, "label": label, "above": above, "base": base,
-                    "pct": round(above / base * 100, 1) if base else None})
-    data = {"rows": out, "universe": len(codes),
+    data = {"universe": len(codes),
             "recent_returns": {"as_of": as_of, "rows": recent_rows},
             "newhigh": {"window": NH_WINDOW, "above": nh_above, "base": nh_base,
                         "tol": NH_TOLERANCE * 100,
                         "pct": round(nh_above / nh_base * 100, 1) if nh_base else None},
-            "date": last_date.strftime("%Y/%m/%d") if last_date is not None else None,
+            "date": as_of,
             "price_basis": "adjusted_close"}
-    _save_cache("breadth_ma_v3.json", data)      # v3: 公司行動還原收盤
+    if not as_of or not recent_rows or not nh_base:
+        raise RuntimeError("前 300 檔資料未齊全，保留舊報酬／創新高統計")
+    _save_cache(TOP300_STATS_CACHE, data)
     try:
         _compute_industry_analysis(stocks=stocks, hist=hist)
     except Exception:
-        pass                    # 產業分析失敗不能拖垮首頁寬度
+        pass                    # 產業分析失敗不能拖垮報酬統計
     return data
 
 
+def get_market_stats():
+    """只讀前 300 報酬／創新高快取；舊快取僅遷移這些欄位，不沿用舊均線寬度。"""
+    data = _load_cache(TOP300_STATS_CACHE, None)
+    if data is not None:
+        return data
+    legacy = _load_cache("breadth_ma_v3.json", None) or {}
+    return {k:legacy[k] for k in ("recent_returns","newhigh","universe","date","price_basis") if k in legacy}
+
+
+def _compute_ma_breadth():
+    """獨立背景工作：全體上市櫃普通股 MA60／120／240。"""
+    return _all_market_breadth.compute(_prophet_sys.modules[__name__])
+
+
 def get_ma_breadth():
-    """⚠️ 只讀快取，不計算、不連網。資料由背景預抓的 `_compute_ma_breadth()` 產生。"""
-    return _load_cache("breadth_ma_v3.json", 24) or {}
+    """僅讀全市場獨立快取；不回退前 300 檔均線寬度，不觸發連網。"""
+    return _all_market_breadth.read(_prophet_sys.modules[__name__])
 
 
 INDUSTRY_CACHE = "industry_analysis_v6.json"  # v6: 分類理由／題材重疊
@@ -6538,7 +6306,7 @@ def run_baro(job_id, params):
                    market_high=round(float(market.max()), 2) if len(market) else None,
                    market_low=round(float(market.min()), 2) if len(market) else None,
                    market_span_years=3,
-                   breadth=get_ma_breadth())      # ⚠️ 只讀快取，見 _compute_ma_breadth
+                   breadth=get_ma_breadth(), market_stats=get_market_stats())
     except Exception as e:
         job.update(status="error", error=str(e))
 
@@ -8628,61 +8396,6 @@ PAGE = r"""
            margin:26px auto 14px; font-family:var(--font-head); font-weight:700;
            font-size:13px; color:var(--mocha); letter-spacing:.16em; }
   .qhead::after { content:""; flex:1; height:1px; background:var(--grounds); }
-  /* 今日市場狀態列：名言的前情提要。點進去是大盤晴雨表。
-     沿用名言卡的寬度與圓角，讓兩者看起來是同一組東西。 */
-  .regime-bar { max-width:560px; margin:0 auto 14px; display:flex; align-items:center;
-           gap:12px; background:var(--foam); border:1.5px solid var(--grounds);
-           border-radius:var(--radius-container); padding:12px 16px; box-shadow:var(--shadow);
-           text-decoration:none; color:var(--espresso);
-           transition:border-color .15s, transform .15s; }
-  .regime-bar:hover { border-color:var(--caramel); transform:translateY(-1px); }
-  .rg-dot { font-size:17px; line-height:1; }
-  .rg-main { display:flex; align-items:baseline; gap:10px; flex:1; min-width:0; }
-  .rg-main b { font-family:var(--font-head); font-size:16px; font-weight:700; }
-  .rg-do { font-size:13px; color:var(--mocha); overflow:hidden;
-           text-overflow:ellipsis; white-space:nowrap; }
-  .rg-date { font-family:var(--font-num); font-size:11.5px; color:var(--mocha);
-           flex-shrink:0; }
-  @media(max-width:520px){
-    .rg-main { flex-direction:column; align-items:flex-start; gap:2px; }
-    .rg-date { display:none; }        /* 手機空間小，日期進晴雨表再看 */
-  }
-  /* 今日市場：市場階段當 <summary>，說明收在裡面 */
-  .regime-box > summary { display:flex; align-items:center; gap:12px;
-             padding:14px 44px 14px 16px; }
-  .regime-box > summary::marker { content:""; }
-  .regime-box .rg-main b { font-size:16px; }
-  .rg-stage { flex-shrink:0; border:1px solid var(--grounds); border-radius:var(--radius-full);
-             padding:3px 8px; font-family:var(--font-num); font-size:11px;
-             font-weight:700; color:var(--caramel-2); background:var(--milk); }
-  .rg-lead { font-family:var(--font-head); font-weight:700; color:var(--espresso);
-             font-size:14px; margin:12px 0 0; }
-  .life-head { display:flex; align-items:baseline; justify-content:space-between;
-              gap:10px; margin:16px 0 10px; }
-  .life-head b { font-family:var(--font-head); color:var(--espresso); font-size:15px; }
-  .life-head span { color:var(--mocha); font-size:12px; }
-  .life-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
-                counter-reset:life; }
-  .life-step { min-width:0; border:1.5px solid var(--grounds); border-radius:var(--radius-element);
-               padding:10px; background:rgba(255,255,255,.46); color:var(--mocha); }
-  .life-step.on { border-color:var(--caramel); background:var(--milk);
-                  box-shadow:0 0 0 2px rgba(166,103,65,.09); color:var(--espresso); }
-  .life-top { display:flex; align-items:center; gap:7px; }
-  .life-no { width:22px; height:22px; border-radius:50%; display:inline-flex;
-             align-items:center; justify-content:center; flex-shrink:0;
-             background:var(--grounds); color:var(--espresso); font:700 11px var(--font-num); }
-  .life-step.on .life-no { background:var(--caramel); color:#fff; }
-  .life-name { font-family:var(--font-head); font-size:13px; font-weight:700; }
-  .life-hint { display:block; margin:6px 0 0 29px; font-size:11.5px; line-height:1.45; }
-  .life-now { display:inline-block; margin:7px 0 0 29px; padding:2px 7px;
-              border-radius:var(--radius-full); background:var(--caramel); color:#fff;
-              font-size:10.5px; font-weight:700; }
-  .life-note { margin:11px 0 0; color:var(--mocha); font-size:12px; line-height:1.7; }
-  @media(max-width:520px){
-    .rg-stage { align-self:flex-start; }
-    .life-track { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .life-step { padding:9px 8px; }
-  }
   /* 首頁承諾：整個產品的定位，放在品牌名下方 */
   .bpromise { max-width:520px; margin:14px auto 0; font-family:var(--font-head);
            font-size:15px; line-height:1.85; color:var(--espresso); opacity:.92; }
@@ -9099,7 +8812,7 @@ PAGE = r"""
   .home-market-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr); gap:16px; align-items:start; }
   .home-panel { min-width:0; background:rgba(251,246,236,.58); border:1px solid var(--grounds); border-radius:var(--radius-page); padding:16px; box-shadow:var(--shadow); }
   .home-panel .qhead { max-width:none; margin:0 0 12px; }
-  .home-panel .regime-box,.home-panel .home-overview,.home-panel .home-section-note,.home-panel .updnote { max-width:none; }
+  .home-panel .home-overview,.home-panel .home-section-note,.home-panel .updnote { max-width:none; }
   .home-panel .home-overview { grid-template-columns:1fr; margin-bottom:10px; }
   .home-panel .home-env { box-shadow:none; background:rgba(255,255,255,.52); }
   .home-panel .home-section-note { margin:0 2px; }
@@ -10806,10 +10519,10 @@ const I18N = {
     "baro.v1": "View 1 · Positioning (Margin Debt)",
     "baro.v1b": "View 2 · Market Breadth",
     "baro.breadthIntro": "An index can be held up by a few heavyweights. This section shows how many individual stocks are actually in trend — when the index and breadth diverge, breadth usually tells the truth first.",
-    "baro.breadth": "Top 300 by market cap: how many are above each average",
+    "baro.breadth": "All TWSE/TPEx ordinary stocks: counts above each moving average",
     "baro.nh": "60-day new highs",
     "baro.nhNote": "New highs use a 2% tolerance (a close within 98% of the 60-day high counts). Moving-average counts show how many remain in trend; new-high counts show how many are breaking out — the latter usually falls first, because it requires fresh buying.",
-    "baro.breadthNote": "The denominator counts only stocks with enough trading days to compute that average, so the three lines have different denominators (newly listed stocks cannot fill 240 days). A high share means the advance is broad, not just a few heavyweights.",
+    "baro.breadthNote": "All TWSE/TPEx ordinary stocks; each denominator requires valid closes on every session in its window. New listings, suspensions or missing quotes can change each denominator. A high share means the advance is broad, not just a few heavyweights.",
     "baro.breadthPending": "Breadth statistics are being prepared (shown after the background update finishes)",
     "baro.v2": "View 3 · TAIEX vs. 3-year median",
     "baro.margin": "Margin Balance",
@@ -12031,7 +11744,7 @@ function loadOutperform(){
 
 /* ---- 全站資料品質提示：每個功能只顯示它真正依賴的資料來源。 ---- */
 let DATA_HEALTH=null;
-const PAGE_DATA_SOURCES={home:['market_close','market_breadth','margin','tw_yields','us_yields','jp_yields'],pind:['market_breadth'],pmac:['tw_yields','us_yields','jp_yields'],p1:['market_close'],p3:['market_close'],pstructure:['market_close'],pgrow:['market_close'],pbeat:['market_close'],p11:['market_close'],p7:['market_close'],p8:['market_close'],p10:['market_close'],p4:['market_close'],p5:['market_close'],p9:['market_close'],pstock:['market_close']};
+const PAGE_DATA_SOURCES={home:['market_close','market_breadth','top300_returns','margin','tw_yields','us_yields','jp_yields'],pind:['top300_returns'],pmac:['tw_yields','us_yields','jp_yields'],p1:['market_close'],p3:['market_close'],pstructure:['market_close'],pgrow:['market_close'],pbeat:['market_close'],p11:['market_close'],p7:['market_close'],p8:['market_close'],p10:['market_close'],p4:['market_close'],p5:['market_close'],p9:['market_close'],pstock:['market_close']};
 function qualityChip(item){const cls={ok:'dq-ok',pending:'dq-pending',warn:'dq-warn',danger:'dq-danger'}[item.severity]||'dq-danger';const zh=`${item.label_zh||'資料'}：${item.status_zh||'更新失敗，沿用舊資料'}`;const en=`${item.label_en||'Data'}: ${item.status_en||'Update failed; using older data'}`;return `<span class="data-quality-chip ${cls}" title="${item.actual||''}"><span class="q-zh"${LANG==='zh'?'':' style="display:none"'}>${zh}</span><span class="q-en"${LANG==='en'?'':' style="display:none"'}>${en}</span></span>`}
 function renderDataQuality(){if(!DATA_HEALTH)return;Object.entries(PAGE_DATA_SOURCES).forEach(([pid,keys])=>{const page=document.getElementById(pid);if(!page)return;let strip=page.querySelector(':scope > .data-quality-strip');if(!strip){strip=document.createElement('div');strip.className='data-quality-strip'}page.append(strip);strip.innerHTML=keys.map(k=>qualityChip(DATA_HEALTH.items[k]||{})).join('')})}
 async function loadDataQuality(){try{DATA_HEALTH=await readJson(await fetch('/api/data-health'));renderDataQuality()}catch(e){DATA_HEALTH={items:{market_close:{severity:'danger',status_zh:'更新失敗，沿用舊資料',status_en:'Update failed; using older data',label_zh:'資料',label_en:'Data'}}};Object.keys(PAGE_DATA_SOURCES).forEach(k=>PAGE_DATA_SOURCES[k]=['market_close']);renderDataQuality()}}
@@ -13134,10 +12847,10 @@ function loadBaroDetails(){
     h += `<div class="card"><h2>${t('baro.v1b','觀點二：市場寬度分析')}</h2>`;
     h += `<div style="font-size:13px;color:#666;margin-bottom:8px">
       ${t('baro.breadthIntro','指數會被少數權值股撐住。這裡看的是「有多少家個股真的站在趨勢上」——指數與寬度背離時，通常是寬度先說實話。')}</div>`;
-    h += baroRecentReturnHtml(j.breadth);
+    h += baroRecentReturnHtml(j.market_stats);
     if (j.breadth && j.breadth.rows && j.breadth.rows.length) {
       h += `<div style="margin-top:4px;font-size:14px;color:#666">
-        ${t('baro.breadth','市值前 300 大：站上均線的家數')}</div>`;
+        ${t('baro.breadth','全體上市櫃普通股：站上均線的家數')} · ${j.breadth.as_of||'—'}</div>`;
       for (const b of j.breadth.rows) {
         if (b.pct === null) {
           h += `<div class="baro-row"><span>${baroTxt(b.label)} (${b.period}MA)</span>
@@ -13147,27 +12860,27 @@ function loadBaroDetails(){
         /* 台股慣例：多數站上＝偏多用紅、多數跌破＝偏空用綠 */
         const c = b.pct >= 50 ? '#c0392b' : '#27ae60';
         h += `<div class="baro-row"><span>${baroTxt(b.label)} (${b.period}MA)</span>`+
-             `<b style="color:${c}">${b.above} / ${b.base}　${b.pct}%</b></div>`;
-      }
-      /* 創 60 日新高家數 —— 跟均線家數是**兩種不同的訊號**：
-         均線家數看「有多少還站在趨勢上」（守勢），
-         創新高家數看「有多少正在突破」（攻勢）。
-         ⚠️ 兩者常同時下滑，但創新高通常**掉得更早**，因為它要求的是新的買盤。 */
-      const nh = j.breadth.newhigh;
-      if (nh && nh.pct !== null && nh.pct !== undefined) {
-        const nc = nh.pct >= 20 ? '#c0392b' : '#27ae60';
-        h += `<div class="baro-row"><span>${t('baro.nh','創 '+nh.window+' 日新高')}</span>`+
-             `<b style="color:${nc}">${nh.above} / ${nh.base}　${nh.pct}%</b></div>`;
+             `<b style="color:${c}">${b.above} / ${b.base}　${b.pct==null?'—':b.pct+'%'}</b></div>`;
       }
       /* ⚠️⚠️ 分母不一樣一定要講。新上市的股票湊不滿 240 天，
          不列入年線的分母；不說明的話讀者會以為三條線可以直接互比。 */
       h += `<div style="font-size:12px;color:#999;line-height:1.7;margin-top:6px">
-        ${t('baro.breadthNote','分母是「有足夠交易日可以計算該均線」的家數，所以三條線的分母不同（新上市股票湊不滿年線的 240 天）。比例高代表上漲是普遍的，不是只有少數權值股在撐。')}<br>
+        ${t('baro.breadthNote','股票池是全體上市櫃普通股，各線分母只納入期間每個交易日都有有效收盤的股票；新上市、停牌或缺資料可能令三條線分母不同。比例高代表上漲是普遍的，不是只有少數權值股在撐。')}<br>
         ${t('baro.nhNote','創新高採 2% 容差（收盤達 60 日高點的 98% 即算）。均線家數看「還站在趨勢上」，創新高家數看「正在突破」——後者通常掉得更早，因為它需要新的買盤。')}</div>`;
     } else {
       h += `<div style="margin-top:14px;font-size:13px;color:#999">
         ${t('baro.breadthPending','均線家數統計準備中（背景更新完成後顯示）')}</div>`;
     }
+      /* 創 60 日新高家數 —— 跟均線家數是**兩種不同的訊號**：
+         均線家數看「有多少還站在趨勢上」（守勢），
+         創新高家數看「有多少正在突破」（攻勢）。
+         ⚠️ 兩者常同時下滑，但創新高通常**掉得更早**，因為它要求的是新的買盤。 */
+      const nh = j.market_stats?.newhigh;
+      if (nh && nh.pct !== null && nh.pct !== undefined) {
+        const nc = nh.pct >= 20 ? '#c0392b' : '#27ae60';
+        h += `<div class="baro-row"><span>${t('baro.nh','創 '+nh.window+' 日新高')} · ${LANG==='en'?'Top 300':'市值前300'}</span>`+
+             `<b style="color:${nc}">${nh.above} / ${nh.base}　${nh.pct}%</b></div>`;
+      }
     h += `</div>`;
 
     h += baroMarketMedianHtml(j);
@@ -14536,9 +14249,6 @@ def index(slug=None):
         html = html.replace("__HOME_ENVIRONMENT__", _home_environment_html())
         html = html.replace("__HOME_MARKET_DASHBOARD__", _home_market_dashboard_html())
         html = html.replace("__CBC_POLICY_PANEL__", _cbc_policy_panel_html())
-        html = html.replace("__REGIME_SUMMARY__",
-                            _regime_summary_html()
-                            or '<span data-i18n="p2.introT">先看天氣，再決定要不要出門</span>')
         html = html.replace("__UPDATE_NOTE__", _update_note_html())
     html = html.replace("__ART_LINKS__", _art_links_html())
     html = html.replace("__US_LINK__", _us_link_html())
@@ -14663,6 +14373,8 @@ import prophet_exit as _prophet_exit
 _prophet_exit.register(_prophet_sys.modules[__name__], "tw")
 import reported_eps as _reported_eps
 _reported_eps.register(_prophet_sys.modules[__name__], "tw")
+from markets.tw import market_breadth as _all_market_breadth
+_all_market_breadth.register(_prophet_sys.modules[__name__])
 
 
 for _slug in PAGE_ROUTES:
@@ -14695,11 +14407,8 @@ def _quote_card_html(q, extra=False):
 def _quotes_html():
     """把當日名言渲染成卡片 HTML（伺服器端產生，開啟即顯示、不必等 API）。
     中英兩份都輸出，用 class 控制顯示，切換語言不必重新請求。"""
-    # 名言依「今天的盤勢」挑主題：多頭配順勢、空頭配停損、盤整配等待。
-    # 讀不到快取時 regime="unknown"，_daily_quotes 會自動退回全庫輪替。
-    regime, _c, _d = market_regime_cached()
-    zh = "\n".join("  " + _quote_card_html(q) for q in home_quotes("zh", regime))
-    en = "\n".join("  " + _quote_card_html(q) for q in home_quotes("en", regime))
+    zh = "\n".join("  " + _quote_card_html(q) for q in home_quotes("zh"))
+    en = "\n".join("  " + _quote_card_html(q) for q in home_quotes("en"))
     return ('<div class="q-zh">\n' + zh + '\n</div>\n'
             '<div class="q-en" style="display:none">\n' + en + '\n</div>')
 
@@ -14715,9 +14424,10 @@ def _data_health_snapshot():
 
     expected_close = _expected_last_session(TW_SETTLE_HOUR)
     expected_margin = _expected_last_session(MARGIN_SETTLE_HOUR)
-    breadth = _load_cache("breadth_ma_v3.json", None) or {}
-    breadth_date = str((breadth.get("recent_returns") or {}).get("as_of") or
-                       breadth.get("date") or "").replace("/", "-")
+    breadth = get_market_stats()
+    stats_date = str((breadth.get("recent_returns") or {}).get("as_of") or breadth.get("date") or "").replace("/", "-")
+    all_breadth = get_ma_breadth()
+    breadth_date = str(all_breadth.get("as_of") or "")
     try:
         _structure_rows, structure_meta = _load_breakout_structure_seed()
     except Exception:
@@ -14728,6 +14438,7 @@ def _data_health_snapshot():
     items = {
         "market_close": {"actual": last_key("taiex.json"), "expected": expected_close},
         "market_breadth": {"actual": breadth_date, "expected": expected_close},
+        "top300_returns": {"actual": stats_date, "expected": expected_close},
         "breakout_structure": {"actual": structure_actual, "expected": expected_close,
                                "missing_count": len(structure_missing),
                                "stale_count": len(structure_stale)},
@@ -14735,7 +14446,8 @@ def _data_health_snapshot():
     }
     warnings_zh, warnings_en = [], []
     labels = {"market_close": ("大盤收盤", "market close"),
-              "market_breadth": ("市場寬度", "market breadth"),
+              "market_breadth": ("全上市櫃均線寬度", "all-equity MA breadth"),
+              "top300_returns": ("前 300 檔報酬統計", "top-300 returns"),
               "breakout_structure": ("飆股結構", "breakout structure"),
               "margin": ("融資張數", "margin balance")}
     now = _tpe_now()
@@ -14759,7 +14471,8 @@ def _data_health_snapshot():
 
     for key, row in items.items():
         publish_hour = 22 if key == "margin" else 15
-        failed = (breakout_failed if key == "breakout_structure" else
+        failed = ((globals().get("ALL_MARKET_BREADTH_STATE") or {}).get("status") == "failed" if key == "market_breadth" else
+                  breakout_failed if key == "breakout_structure" else
                   ("失敗" in failed_hint or "failed" in failed_hint.lower()))
         status, zh_text, en_text, severity, lag = quality(
             row["actual"], row["expected"], publish_hour, failed)
@@ -14814,18 +14527,7 @@ def _data_health_snapshot():
 
 
 def _update_note_html():
-    """首頁的「資料日期 ＋ 各項資料的更新時間」。**只讀快取與時間，不連網。**
-
-    ⚠️⚠️ **台股的三種資料是三個不同的時間，不能寫成一句「每天更新」。**
-       首頁的市場階段同時吃「收盤價」與「融資餘額」，而這兩者差了七個小時 ——
-       使用者晚上八點看到「階段沒變」，可能只是**融資還沒公布**，不是市場沒動。
-       講清楚才不會讓人以為網站壞了。
-
-    ⚠️ 融資寫「約 22:00 起」而不是「22:00」：證交所自己的說明是
-       「須待各授信機構整體作業結束並傳輸完成」，實務上約 21:30 但**不保證**，
-       所以排程是「到點開始試、抓到當天資料才收工，最晚 23:40」。
-       畫面上寫死一個時間點，等於承諾一件我們控制不了的事。
-    """
+    """各資料來源的獨立更新日期與時間；只讀快取。"""
     try:
         tpe = _tpe_now()
     except Exception:
@@ -14842,11 +14544,11 @@ def _update_note_html():
     en = ("Closing data <b>from 15:00 on weekdays</b>　·　margin balance "
           "<b>from about 22:00</b>　·　Taiwan/US/Japan bond yields <b>checked hourly from 08:00</b> (Taipei time)")
     tip_zh = ("融資餘額由證交所於各授信機構作業完成後公布（實務上約 21:30，不保證），"
-              "抓不到會每 20 分鐘重試到 23:40。所以晚上以前看到的市場階段，"
+              "抓不到會每 20 分鐘重試到 23:40。今日融資尚未公布前，"
               "融資部分用的是前一交易日的數字。")
     tip_en = ("Margin balance is published once clearing houses finish (typically around "
               "21:30, not guaranteed); we retry every 20 minutes until 23:40. Before that, "
-              "the market-stage call uses the previous session's margin figure.")
+              "the margin chart uses the previous session's balance.")
     head_zh = ("資料日期 <b>%s</b>" % (as_of.replace("-", "/") if as_of else "—"))
     head_en = ("Data as of <b>%s</b>" % (as_of or "—"))
     if margin_at:
@@ -14863,79 +14565,6 @@ def _update_note_html():
             + '<small>' + tip_zh + '</small><span class="data-health-line ' + health_cls + '">' + health_zh + '</span></span>'
             '<span class="q-en" style="display:none">' + head_en + "<br>" + en
             + '<small>' + tip_en + '</small><span class="data-health-line ' + health_cls + '">' + health_en + '</span></span></div>')
-
-
-def _regime_summary_html():
-    """今日市場那塊的 `<summary>` 內容：目前的市場階段。
-
-    ⚠️ 這是放在 `<summary>` 裡的，**不能用 `<a>`**（點擊會跟展開/收合打架）。
-    ⚠️ 讀不到快取就回 None，呼叫端會退回原本的「先看天氣」當標題 ——
-       首頁**寧可少一塊，也不要顯示「無法判斷」**，那看起來像壞掉。
-    """
-    import html as _h
-    regime, conclusion, date = market_regime_cached()
-    ui = REGIME_UI.get(regime)
-    if not ui:
-        return None
-    stage = LIFECYCLE_STAGE.get(regime)
-    stage_html = ""
-    if stage:
-        stage_html = (
-            '<span class="rg-stage q-zh">第 ' + str(stage) + ' / 4 階段</span>'
-            '<span class="rg-stage q-en" style="display:none">Stage ' + str(stage) + ' of 4</span>')
-    return (
-        '<span class="rg-dot">' + ui["dot"] + '</span>'
-        # 中英切換沿用既有的 .q-zh / .q-en 機制（applyLang 只認這兩個 class）
-        '<span class="rg-main">'
-        '<b class="q-zh">' + _h.escape(ui["zh"]) + '</b>'
-        '<b class="q-en" style="display:none">' + _h.escape(ui["en"]) + '</b>'
-        '<span class="rg-do q-zh">' + _h.escape(conclusion) + '</span>'
-        '<span class="rg-do q-en" style="display:none">' + _h.escape(ui["en_do"] +
-        (" (No condition matched; keeping the prior state.)" if "不合條件" in conclusion else "")) + '</span>'
-        '</span>'
-        + stage_html +
-        '<span class="rg-date">' + _h.escape(date) + '</span>')
-
-
-def _phase_banner_html():
-    """今日供應中的四階段卡；摘要顯示目前狀態，展開後顯示全部條件。"""
-    summary = _regime_summary_html()
-    if not summary:
-        return ""
-    return ('<details class="pgintro regime-box"><summary>' + summary + '</summary>'
-            '<div class="pgintro-b">' + _lifecycle_html() + '</div></details>')
-
-
-def _lifecycle_html():
-    """首頁四階段輪廓；只標示目前位置，不把排序包裝成必然的預測路徑。"""
-    import html as _h
-    regime, _conclusion, _date = market_regime_cached()
-
-    def one(lang):
-        rows = []
-        for no, (phase, zh, zh_hint, en, en_hint) in enumerate(MARKET_LIFECYCLE, 1):
-            name, hint = (zh, zh_hint) if lang == "zh" else (en, en_hint)
-            active = phase == regime
-            rows.append(
-                '<div class="life-step' + (' on' if active else '') + '"'
-                + (' aria-current="step"' if active else '') + '>'
-                '<div class="life-top"><span class="life-no">' + str(no) + '</span>'
-                '<span class="life-name">' + _h.escape(name) + '</span></div>'
-                '<span class="life-hint">' + _h.escape(hint) + '</span>'
-                + (('<span class="life-now">' + ('目前位置' if lang == "zh" else 'Current') + '</span>')
-                   if active else '')
-                + '</div>')
-        title = "大盤生命週期" if lang == "zh" else "Market Lifecycle"
-        sub = "目前位置，不是未來預測" if lang == "zh" else "Current position, not a forecast"
-        note = ("階段不一定依序前進，也可能跳階或退回；請把它當作市場地圖，而不是買賣訊號。"
-                if lang == "zh" else
-                "Stages may be skipped or reversed. Treat this as a market map, not a trading signal.")
-        return ('<div class="life-head"><b>' + title + '</b><span>' + sub + '</span></div>'
-                '<div class="life-track">' + ''.join(rows) + '</div>'
-                '<p class="life-note">' + note + '</p>')
-
-    return ('<div class="q-zh">' + one("zh") + '</div>'
-            '<div class="q-en" style="display:none">' + one("en") + '</div>')
 
 
 @app.route("/api/market-years")
@@ -16214,16 +15843,7 @@ def _load_articles(lang="zh"):
 @app.route("/api/quote-more")
 @guard
 def api_quote_more():
-    """再抽一張：從尚未出現過的名言中隨機挑一張，回傳渲染好的卡片 HTML。
-    ?seen=3,4,12 為已顯示的編號（1-based）。
-
-    ⚠️ **抽卡範圍要跟著今天的盤勢**，只限「當前階段 ＋ 通用」。
-       全庫隨機的話，下跌盤可能抽到「順勢而為」「持有贏家」，
-       跟上方的市場狀態直接打架 —— 首頁好不容易建立的一致性會破功。
-
-    ⚠️ 池子一律用**中文**名言算索引（英文檔的主題是英文），
-       否則中英會挑到不同的卡。
-    """
+    """從尚未顯示的全庫名言再抽一張，中英共用索引。"""
     import random
     seen = set()
     for s in (request.args.get("seen", "") or "").split(","):
@@ -16233,11 +15853,8 @@ def api_quote_more():
     lang = "en" if request.args.get("lang") == "en" else "zh"
     cards, _ = _quote_set(lang)
 
-    phase, _c, _d = market_regime_cached()
-    tags = list(REGIME_TAGS.get(phase or "", [])) + list(GENERIC_TAGS)
-    pool = [i for i, c in enumerate(QUOTES)
-            if c[1] in tags and i < len(cards) and (i + 1) not in seen]
-    if not pool:                      # 該階段抽完了，就不再往全庫擴散
+    pool = [i for i in range(min(len(QUOTES), len(cards))) if i+1 not in seen]
+    if not pool:
         return jsonify(done=True)
     idx = random.choice(pool)
     author, tag, lines = cards[idx]
@@ -17144,7 +16761,7 @@ def _prefetch_stocks(force=False):
             for name in FORCE_REFRESH_AT_CLOSE:
                 _clear_cache(name)
         # ⚠️ **順序是刻意的：首頁需要的先抓。**
-        #    首頁的市場階段只吃 taiex + margin，兩者都很便宜（各一次 API）。
+        #    首頁的大盤收盤與融資各有獨立資料日期，優先更新。
         #    以前它們排在「本益比」「月營收」後面，只要前面任何一步慢，
         #    首頁就整天顯示舊資料 —— 2026-08-03 就是卡在本益比那步。
         #    現在即使後面的步驟卡住或行程被砍，首頁至少已經是對的。
@@ -17234,14 +16851,13 @@ def _prefetch_stocks(force=False):
                 PREFETCH_STATE["breakout_structure_error"] = (
                     "%s: %s" % (type(exc).__name__, str(exc)[:160]))
                 _stage("飆股結構回測失敗：%s" % str(exc)[:80])
-        # ⚠️ 必須排在「RS 歷史收盤（251 個交易日）」之後 ——
-        #    年線要 240 天，而首頁本身只抓 130 天。順序顛倒會算不出年線。
-        _stage("均線家數統計（季線／半年線／年線）")
+        # 前 300 檔報酬／創新高與產業保留原預抓；全市場寬度由獨立執行緒更新。
+        _stage("前 300 檔報酬分布與創新高")
         try:
-            _compute_ma_breadth()
+            _compute_top300_market_stats()
         except Exception as e:
-            PREFETCH_STATE["breadth_error"] = str(e)[:160]
-            _stage("均線家數統計失敗：%s" % str(e)[:80])
+            PREFETCH_STATE["market_stats_error"] = str(e)[:160]
+            _stage("前 300 檔報酬統計失敗：%s" % str(e)[:80])
         # CAN SLIM 結果先算好，使用者打開頁面就不用等 MOPS／FinMind。
         _stage("CAN SLIM 成長股")
         try:
@@ -17400,17 +17016,15 @@ def _complete_close_sample_copy(base20, base60):
 def _home_market_dashboard_html():
     """首頁第一屏：回顧報酬、市場寬度與加權指數相對中位數。"""
     import html as _h
-    breadth = _load_cache("breadth_ma_v3.json", None) or {}
-    recent = (breadth.get("recent_returns") or {}).get("rows") or []
+    stats = get_market_stats()
+    breadth = get_ma_breadth()
+    recent = (stats.get("recent_returns") or {}).get("rows") or []
     recent_by_day = {int(r.get("days", 0)): r for r in recent}
     r20 = recent_by_day.get(20, {})
     r60 = recent_by_day.get(60, {})
     win20 = float(r20.get("win_pct") or 0)
     med20 = float(r20.get("median_return") or 0)
     med60 = float(r60.get("median_return") or 0)
-    long_rows = [r for r in (breadth.get("rows") or []) if int(r.get("period") or 0) in (120, 240)]
-    long_breadth = (sum(float(r.get("pct") or 0) for r in long_rows) / len(long_rows)
-                    if long_rows else None)
     if not r20:
         badge, sentence = "資料整理中", "近期選股資料正在更新。"
         badge_en, sentence_en = "Data Updating", "Recent stock-selection data is updating."
@@ -17499,19 +17113,28 @@ def _home_market_dashboard_html():
 
     breadth_rows = ""
     for r in breadth.get("rows") or []:
-        above = float(r.get("pct") or 0)
-        below = max(0, 100 - above)
-        label_zh = _h.escape(str(r.get("label") or ""))
-        label_en = {60: "60MA", 120: "120MA", 240: "240MA"}.get(int(r.get("period") or 0), label_zh)
-        breadth_rows += ('<div class="breadth-row"><b><span class="q-zh">' + label_zh + '</span><span class="q-en" style="display:none">' + label_en + '</span>'
-                         + '</b><div class="breadth-bar"><span class="breadth-above" style="width:'
-                         + ('%.1f' % above) + '%"></span><span class="breadth-below" style="width:'
-                         + ('%.1f' % below) + '%"></span></div><span class="breadth-num"><span class="up">'
-                         + ('%.1f%%' % above) + '</span> ｜ <span class="down">' + ('%.1f%%' % below)
-                         + '</span></span></div>')
+        period = int(r.get("period") or 0)
+        label = _h.escape(str(r.get("label") or ""))
+        pct = r.get("pct")
+        if not isinstance(pct, (int,float)):
+            breadth_rows += '<div class="breadth-row"><b>'+label+' MA'+str(period)+'</b><span>—</span></div>'
+            continue
+        above = float(pct)
+        breadth_rows += ('<div class="breadth-row"><b>'+label+' MA'+str(period)+'</b>'
+            '<div class="breadth-bar"><span class="breadth-above" style="width:%.1f%%"></span>'
+            '<span class="breadth-below" style="width:%.1f%%"></span></div>' % (above,100-above)
+            +'<span class="breadth-num"><span class="q-zh">站上 </span><span class="q-en" style="display:none">Above </span>'
+            +str(r.get("above",0))+' / '+str(r.get("base",0))+' <b>%.1f%%</b></span></div>' % above)
+    breadth_as_of = _h.escape(str(breadth.get("as_of") or "—"))
+    breadth_scope = ('<p class="market-scope-note"><span class="q-zh">全體上市櫃普通股 '+str(breadth.get("universe") or 0)
+        +' 檔；資料截至 '+breadth_as_of+'。各線僅納入該期間每個交易日均有有效收盤的股票，歷史不足、停牌或缺報價者不列分母。</span>'
+        '<span class="q-en" style="display:none">All TWSE/TPEx ordinary stocks: '+str(breadth.get("universe") or 0)
+        +'. As of '+breadth_as_of+'. Each denominator requires a complete session window; missing or suspended histories are excluded.</span></p>')
+    if not breadth_rows:
+        breadth_rows = '<p class="q-zh">全市場均線寬度更新中</p><p class="q-en" style="display:none">All-equity breadth is updating.</p>'
     series = taiex_kline_rows(260)
     encoded = _h.escape(json.dumps(series, ensure_ascii=False, separators=(",", ":")), quote=True)
-    as_of = (breadth.get("recent_returns") or {}).get("as_of") or breadth.get("date") or "—"
+    as_of = (stats.get("recent_returns") or {}).get("as_of") or stats.get("date") or "—"
     return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title">'
             '<h1><span class="q-zh">今日市場</span><span class="q-en" style="display:none">Today\'s Market</span></h1><span class="market-now-badge"><span class="q-zh">' + badge + '</span><span class="q-en" style="display:none">' + badge_en + '</span></span></div>'
             '<p class="market-now-read"><span class="q-zh">' + sentence + '資料截至 ' + _h.escape(str(as_of)) + '。</span>'
@@ -17520,7 +17143,7 @@ def _home_market_dashboard_html():
             '<div class="market-now-grid"><div class="market-data-card market-returns-card"><h2><span class="q-zh">近期選股環境（回顧）</span><span class="q-en" style="display:none">Recent Stock-Selection Environment (Review)</span></h2><div class="market-return-grid">'
             + ret_row(20) + ret_row(60) + '</div>'
             + (('<p class="market-return-sample"><span class="q-zh">' + sample_zh + '。</span><span class="q-en" style="display:none">' + sample_en + '.</span></p>') if sample_zh else '')
-            + '</div><div class="market-data-card market-breadth-card"><h2><span class="q-zh">市場寬度</span><span class="q-en" style="display:none">Market Breadth</span></h2><div class="breadth-grid">'
+            + '</div><div class="market-data-card market-breadth-card"><h2><span class="q-zh">全市場均線寬度</span><span class="q-en" style="display:none">All-Equity MA Breadth</span></h2>' + breadth_scope + '<div class="breadth-grid">'
             + breadth_rows + '</div><div class="breadth-legend"><span><i style="background:var(--up)"></i><span class="q-zh">站上均線</span><span class="q-en" style="display:none">Above MA</span></span>'
             '<span><i style="background:var(--down)"></i><span class="q-zh">跌破均線</span><span class="q-en" style="display:none">Below MA</span></span></div></div></div>'
             '<div class="market-data-card market-chart-card"><div class="market-chart-head"><h2><span class="q-zh">加權指數</span><span class="q-en" style="display:none">TAIEX</span></h2></div>'
@@ -17529,7 +17152,7 @@ def _home_market_dashboard_html():
 
 def _home_environment_html():
     """首頁 20／60 日選股環境摘要；完全使用已完成的歷史報酬。"""
-    d = _load_cache("breadth_ma_v3.json", None) or {}
+    d = get_market_stats()
     recent = d.get("recent_returns") or {}
     rows = {int(r.get("days", 0)): r for r in (recent.get("rows") or [])}
     if not rows:
@@ -17720,11 +17343,12 @@ def _home_daily_menu_share_html():
     """首頁分享面板：只讀已完成快取，絕不因分享而重新計算市場資料。"""
     import html as _h
 
-    breadth = _load_cache("breadth_ma_v3.json", None) or {}
+    breadth = get_market_stats()
     recent = breadth.get("recent_returns") or {}
     recent_rows = {int(r.get("days") or 0): r for r in (recent.get("rows") or [])}
     r20, r60 = recent_rows.get(20, {}), recent_rows.get(60, {})
-    ma_rows = {int(r.get("period") or 0): r for r in (breadth.get("rows") or [])}
+    ma_breadth = get_ma_breadth()
+    ma_rows = {int(r.get("period") or 0): r for r in (ma_breadth.get("rows") or [])}
 
     def pct(value, digits=1, signed=False):
         try:
@@ -17788,12 +17412,14 @@ def _home_daily_menu_share_html():
     ma60, ma120, ma240 = (pct(ma_rows.get(60, {}).get("pct")),
                           pct(ma_rows.get(120, {}).get("pct")),
                           pct(ma_rows.get(240, {}).get("pct")))
+    ma_date = str(ma_breadth.get("as_of") or "資料更新中")
+    ma240 += "（"+ma_date+"）"
     template_one = """☕ 台股咖啡館・今日菜單（%s）
 
 20日：上漲 %s、中位報酬 %s
 60日：上漲 %s、中位報酬 %s
 
-站上季線 %s｜半年線 %s｜年線 %s
+全體上市櫃普通股站上季線 %s｜半年線 %s｜年線 %s
 
 今日符合「市值前300・嚴格多頭・站上10日」：%s
 產業偏：%s
@@ -17806,7 +17432,7 @@ def _home_daily_menu_share_html():
 20 sessions: advancers %s, median return %s
 60 sessions: advancers %s, median return %s
 
-Above quarterly MA %s · half-year MA %s · yearly MA %s
+All TWSE/TPEx ordinary stocks: above quarterly MA %s · half-year MA %s · yearly MA %s
 
 Today matching “Top 300 · strict bullish · above 10-day”: %s
 Sector tilt: %s
@@ -17815,11 +17441,11 @@ Not a buy list — today’s market setting.
 %s""" % (date, win20, med20, win60, med60, ma60, ma120, ma240,
          screen_count_en, industry_brief_en, share_short)
     template_two = """盤後整理｜市場寬度與均線強勢股（%s）
-先講限制：以下是市值前300大已實現收盤資料，只描述過去選股環境，不預測下一段。
+先講限制：報酬與今日篩選採市值前300；均線寬度採全體上市櫃普通股。均為已實現收盤資料，不預測下一段。
 【寬度】
 過去20日：上漲家數 %s（%s），中位報酬 %s
 過去60日：上漲家數 %s（%s），中位報酬 %s
-站上季線 %s／半年線 %s／年線 %s
+全體上市櫃普通股站上季線 %s／半年線 %s／年線 %s
 【今日篩選】
 條件：市值前300 + 嚴格多頭排列 + 站上10日線
 結果：%s
@@ -17832,11 +17458,11 @@ Not a buy list — today’s market setting.
         date, count(r20), win20, med20, count(r60), win60, med60,
         ma60, ma120, ma240, screen_count_zh, leaders, leading_industry, share_full)
     template_two_en = """After the close｜Breadth & MA leaders (%s)
-Limits first: realised closes for the current top 300 — past selection environment only, not a forecast.
+Returns and screening: top 300. MA breadth: all TWSE/TPEx ordinary stocks. Realised closes only, not a forecast.
 【Breadth】
 Past 20 sessions: advancers %s (%s), median return %s
 Past 60 sessions: advancers %s (%s), median return %s
-Above quarterly MA %s / half-year MA %s / yearly MA %s
+All TWSE/TPEx ordinary stocks: above quarterly MA %s / half-year MA %s / yearly MA %s
 【Today’s screen】
 Rules: Top 300 + strict bullish stack + above 10-day MA
 Result: %s
@@ -18241,13 +17867,14 @@ def api_prefetch_status():
             n: time.strftime("%Y-%m-%d %H:%M",
                              time.localtime(os.path.getmtime(os.path.join(CACHE_DIR, n))))
             for n in FORCE_REFRESH_AT_CLOSE + ("margin.json", MARGIN_FIVE_YEAR_CACHE,
-                                              "breadth_ma_v3.json")
+                                              TOP300_STATS_CACHE, _all_market_breadth.CACHE)
             if os.path.exists(os.path.join(CACHE_DIR, n))}
     except Exception:
         pass
     st["tw_eps_forecast_schedule"] = dict(TW_EPS_FORECAST_STATE)
     st["tw_eps_forecast_source"] = dict(TW_EPS_FORECAST_SOURCE_DIAG)
     st["reported_eps_schedule"] = dict(REPORTED_EPS_STATE)
+    st["all_market_breadth_schedule"] = dict(ALL_MARKET_BREADTH_STATE)
     try:
         files = os.listdir(CACHE_DIR)
         st["cached_days"] = len([f for f in files if f.startswith("day_")])

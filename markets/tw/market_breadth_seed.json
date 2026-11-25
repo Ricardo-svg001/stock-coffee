@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "scope": "all_twse_tpex_ordinary_stocks",
+  "universe": 1986,
+  "market_counts": {
+    "tse": 1088,
+    "otc": 898
+  },
+  "rows": [
+    {
+      "period": 60,
+      "label": "季線",
+      "above": 140,
+      "base": 1716,
+      "pct": 8.2,
+      "excluded": 270
+    },
+    {
+      "period": 120,
+      "label": "半年線",
+      "above": 172,
+      "base": 1647,
+      "pct": 10.4,
+      "excluded": 339
+    },
+    {
+      "period": 240,
+      "label": "年線",
+      "above": 264,
+      "base": 1547,
+      "pct": 17.1,
+      "excluded": 439
+    }
+  ],
+  "as_of": "2026-11-24",
+  "date": "2026-11-24",
+  "history_sessions": 240,
+  "price_basis": "adjusted_close",
+  "denominator": "complete market-session windows with current close",
+  "source": "TWSE/TPEx company profiles and daily closing quotations",
+  "updated_at": "2026-11-25T09:22:32.093768"
+}

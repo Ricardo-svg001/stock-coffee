@@ -67,7 +67,7 @@ jobs:
           cache-dependency-path: markets/tw/requirements.txt
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest tests.test_about_sponsor tests.test_home_island_layout tests.test_sidebar_market_switch tests.test_breakout_structure tests.test_breakout_structure_daily tests.test_tw_eps_forecast tests.test_eps_coverage_route tests.test_tw_eps_cnyes_markup tests.test_tw_eps_backfill tests.test_active_etf_page tests.test_stock_detail_links
+      - run: python -m unittest tests.test_about_sponsor tests.test_home_island_layout tests.test_all_market_breadth tests.test_data_contract tests.test_home_market_dashboard tests.test_home_nested_expand tests.test_daily_menu_share tests.test_top_stocks_universe tests.test_sidebar_market_switch tests.test_breakout_structure tests.test_breakout_structure_daily tests.test_tw_eps_forecast tests.test_eps_coverage_route tests.test_tw_eps_cnyes_markup tests.test_tw_eps_backfill tests.test_active_etf_page tests.test_stock_detail_links
 
       - uses: actions/setup-node@v4
         with:

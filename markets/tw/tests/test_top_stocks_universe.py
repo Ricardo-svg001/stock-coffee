@@ -165,7 +165,7 @@ class TopStocksUniverseTest(unittest.TestCase):
         self.assertEqual(pd.Timestamp(hist["6488"].index[-1]).normalize(), as_of)
         self.assertEqual(float(hist["6488"].loc[as_of]), 999.0)
 
-    def test_ma_breadth_return_base_includes_otc(self):
+    def test_top300_return_base_includes_otc(self):
         as_of = pd.Timestamp("2026-09-15")
         idx = pd.bdate_range(end=as_of, periods=80)
         stocks = [
@@ -181,7 +181,7 @@ class TopStocksUniverseTest(unittest.TestCase):
                                side_effect=lambda h, codes=None: h), \
              mock.patch.object(app, "_compute_industry_analysis"), \
              mock.patch.object(app, "_save_cache"):
-            data = app._compute_ma_breadth()
+            data = app._compute_top300_market_stats()
         rows = {int(r["days"]): r for r in data["recent_returns"]["rows"]}
         self.assertEqual(data["universe"], 3)
         self.assertEqual(data["recent_returns"]["as_of"], "2026-09-15")

@@ -46,7 +46,11 @@ class DailyMenuShareTests(unittest.TestCase):
         }
 
         def fake_cache(name, _max_age):
-            return breadth if name == "breadth_ma_v3.json" else screen
+            if name in (app.TOP300_STATS_CACHE, "breadth_ma_v3.json"):
+                return breadth
+            if name == app._all_market_breadth.CACHE:
+                return dict(as_of="2026-09-04", universe=1900, rows=breadth["rows"])
+            return screen
 
         with mock.patch.object(app, "_load_cache", side_effect=fake_cache), \
                 mock.patch.object(app, "_home_screen_target_date",

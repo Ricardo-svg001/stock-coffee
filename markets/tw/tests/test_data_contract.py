@@ -110,42 +110,13 @@ class SharedDataContractTest(unittest.TestCase):
         self.assertTrue({"executed_at", "source", "latest_date", "result",
                          "duration_sec"} <= set(history[-1]))
 
-    def test_four_stage_market_contract(self):
-        spec = self.contract["market_phase"]
-        self.assertEqual(tuple(spec["moving_averages"]), app.MARKET_PHASE_MAS)
-        self.assertEqual(spec["stage_count"], len(app.MARKET_LIFECYCLE))
-        self.assertEqual(spec["stage_keys"], [row[0] for row in app.MARKET_LIFECYCLE])
-        self.assertEqual(app.PHASE_GAP_PCT, 5.0)
-        self.assertEqual(app.PHASE_RISKOFF_PCT, 3.0)
-        self.assertEqual(app.PHASE_RECOVERY_PCT, 4.0)
-        self.assertEqual(app.PHASE_CONFIRM_DAYS, 3)
-        self.assertTrue(spec["carry_forward_when_unmatched"])
-        self.assertEqual(spec["recovery_watch_trigger_any"],
-                         ["120ma_gt_20ma", "120ma_gt_60ma"])
-        self.assertTrue(spec["recovery_watch_reset_on_tailwind"])
-
-        def series(values):
-            start = date(2025, 1, 1)
-            return {str(start + timedelta(days=i)): value for i, value in enumerate(values)}
-
-        rising = [100 * (1.01 ** i) for i in range(145)]
-        tailwind = rising + [rising[-1] * .98] * 5  # 最後形成 5MA < 10MA，仍屬多頭
-        self.assertEqual(app._market_stage_from_index(series(tailwind))[0], "tailwind")
-        base = [100 * (1.002 ** i) for i in range(140)]
-        consolidation = base + [base[-1] * .98] * 10
-        self.assertEqual(app._market_stage_from_index(series(consolidation))[0], "transition")
-        self.assertEqual(app._market_stage_from_index(
-            series([200 * (.995 ** i) for i in range(150)]))[0], "riskoff")
-        confirmed = [200 * (.995 ** i) for i in range(147)] + [140] * 3
-        confirmed_result = app._market_stage_from_index(series(confirmed))
-        self.assertEqual(confirmed_result[0], "recovery_confirmed")
-        self.assertTrue(confirmed_result[2]["recovery_watch"])
-        self.assertTrue(confirmed_result[2]["broad_bear"])
-        unmatched = consolidation + [126.8973, 127.2110, 113.1703, 138.3940, 111.2081,
-                                     111.4505, 118.1711, 115.9632, 124.4106, 110.7484]
-        carried = app._market_stage_from_index(series(unmatched))
-        self.assertEqual(carried[0], "transition")
-        self.assertTrue(carried[2]["carried"])
+    def test_independent_full_market_breadth_contract(self):
+        spec=self.contract["market_breadth"]
+        self.assertEqual(spec["scope"],"all_twse_tpex_ordinary_stocks")
+        self.assertEqual(spec["moving_averages"],[60,120,240])
+        self.assertEqual(spec["cache"],app._all_market_breadth.CACHE)
+        self.assertNotIn("market_phase",self.contract)
+        self.assertEqual(self.contract["market_returns"]["universe"],300)
 
     def test_margin_three_year_chart_payload(self):
         dates = pd.date_range("2022-01-03", "2026-01-02", freq="B")
