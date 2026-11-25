@@ -114,8 +114,18 @@ class HomeMarketDashboardTest(unittest.TestCase):
         self.assertIn("market-breadth-card", html)
         self.assertIn("半年線", html)
         self.assertNotIn("中長期", html)
-        for label in ("季線（50MA）", "半年線（150MA）", "年線（200MA）"):
+        self.assertIn("https://www.thetrading.tools/stocks-above-moving-average", html)
+        self.assertIn('rel="noopener noreferrer"', html)
+        self.assertNotIn("半年線（150MA）", html)
+        for label in ("季線（50MA）", "半年線（100MA）", "年線（200MA）"):
             self.assertIn(label, html)
+
+    def test_home_breadth_link_does_not_require_snapshot(self):
+        with mock.patch.object(app, "get_ma_breadth_snapshot", side_effect=AssertionError("homepage should not read old breadth snapshot")):
+            html = app._home_market_dashboard_html()
+        self.assertIn("https://www.thetrading.tools/stocks-above-moving-average", html)
+        self.assertIn("美股全市場寬度", html)
+        self.assertNotIn('class="breadth-bar"', html)
 
     def test_kurtosis_guide_dialog_is_wired(self):
         self.assertIn('id="kurtosisGuideDialog"', app.PAGE)
