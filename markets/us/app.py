@@ -14863,10 +14863,6 @@ def _home_market_dashboard_html():
     win20 = float(r20.get("win_pct") or 0)
     med20 = float(r20.get("median_return") or 0)
     med60 = float(r60.get("median_return") or 0)
-    snap = get_ma_breadth_snapshot() or {}
-    long_rows = [r for r in snap.get("rows", []) if int(r.get("period") or 0) in (150, 200)]
-    long_breadth = (sum(float(r.get("pct") or 0) for r in long_rows) / len(long_rows)
-                    if long_rows else None)
     if not r20:
         zh_badge, en_badge = "資料整理中", "Updating"
         zh, en = "近期選股資料正在更新。", "Recent stock-selection data is updating."
@@ -14949,18 +14945,10 @@ def _home_market_dashboard_html():
         return ('<article class="market-return-card"><header><span class="q-zh">過去 %d 個交易日</span><span class="q-en" style="display:none">Past %d sessions</span></header>' % (days, days)
                 + '<div class="market-return-stats"><div class="market-return-participation"><small><span class="q-zh">上漲家數</span><span class="q-en" style="display:none">Advancers</span></small><div class="market-return-count"><b>%s</b><span>/ %s <span class="q-zh">檔</span><span class="q-en" style="display:none">stocks</span></span></div><strong class="market-return-rate">%.1f%%</strong></div>' % (r.get("winners",0),r.get("base",0),float(r.get("win_pct") or 0))
                 + '<div class="market-return-med">%s</div></div>%s%s%s</article>' % (med_cell,quartiles,stddev,moments))
-    breadth_rows = ""
-    labels = {50:("季線（50MA）","50MA"),150:("半年線（150MA）","150MA"),200:("年線（200MA）","200MA")}
-    for r in snap.get("rows", []):
-        p=int(r.get("period") or 0)
-        if p not in labels or r.get("pct") is None: continue
-        above=float(r["pct"]); below=max(0,100-above); zh_l,en_l=labels[p]
-        breadth_rows += ('<div class="breadth-row"><b><span class="q-zh">%s</span><span class="q-en" style="display:none">%s</span></b>' % (zh_l,en_l)
-                         + '<div class="breadth-bar"><span class="breadth-above" style="width:%.1f%%"></span><span class="breadth-below" style="width:%.1f%%"></span></div><span class="breadth-num"><span class="up">%.1f%%</span> ｜ <span class="down">%.1f%%</span></span></div>' % (above,below,above,below))
     idx = _load_cache("nasdaq_index.json", None) or {}
     series = [[str(k),round(float(v),2)] for k,v in sorted(idx.items()) if v is not None][-MARKET_INDEX_KEEP:]
     encoded = _h.escape(json.dumps(series,separators=(",",":")),quote=True)
-    as_of = (counts.get("recent_returns") or {}).get("as_of") or snap.get("date") or "—"
+    as_of = (counts.get("recent_returns") or {}).get("as_of") or "—"
     return ('<section class="market-now"><div class="market-now-hero"><div class="market-now-title"><h1><span class="q-zh">納斯達克</span><span class="q-en" style="display:none">Nasdaq</span></h1>'
             '<span class="market-now-badge"><span class="q-zh">'+zh_badge+'</span><span class="q-en" style="display:none">'+en_badge+'</span></span></div>'
             '<p class="market-now-read"><span class="q-zh">'+zh+'資料截至 '+_h.escape(str(as_of))+'。</span>'
@@ -14969,7 +14957,7 @@ def _home_market_dashboard_html():
             '<div class="market-now-grid"><div class="market-data-card market-returns-card"><h2><span class="q-zh">近期選股環境（回顧）</span><span class="q-en" style="display:none">Recent selection environment</span></h2><div class="market-return-grid">'+ret_row(20)+ret_row(60)+'</div>'
             + (('<p class="market-return-sample"><span class="q-zh">'+sample_zh+'。</span><span class="q-en" style="display:none">'+sample_en+'.</span></p>') if sample_zh else '')
             + '</div>'
-            '<div class="market-data-card market-breadth-card"><h2><span class="q-zh">市場寬度</span><span class="q-en" style="display:none">Market breadth</span></h2><div class="breadth-grid">'+breadth_rows+'</div><div class="breadth-legend"><span><i style="background:#278153"></i><span class="q-zh">站上均線</span><span class="q-en" style="display:none">Above MA</span></span><span><i style="background:#c84335"></i><span class="q-zh">跌破均線</span><span class="q-en" style="display:none">Below MA</span></span></div></div></div>'
+            '<div class="market-data-card market-breadth-card"><h2><span class="q-zh">美股全市場寬度</span><span class="q-en" style="display:none">US market breadth</span></h2><p><span class="q-zh">季線（50MA）・半年線（100MA）・年線（200MA）</span><span class="q-en" style="display:none">50MA · 100MA · 200MA</span></p><p><a class="market-guide-link" href="https://www.thetrading.tools/stocks-above-moving-average" target="_blank" rel="noopener noreferrer"><span class="q-zh">查看完整市場寬度圖表 ↗</span><span class="q-en" style="display:none">View full market breadth charts ↗</span></a></p><small><span class="q-zh">外部資料來源：The Trading Tools</span><span class="q-en" style="display:none">External source: The Trading Tools</span></small></div></div>'
             '<div class="market-data-card market-chart-card"><div class="market-chart-head"><h2><span class="q-zh">納斯達克大盤</span><span class="q-en" style="display:none">Nasdaq Composite</span></h2><div class="market-periods"><button class="on" data-days="756"><span class="q-zh">3年</span><span class="q-en" style="display:none">3Y</span></button><button data-days="252"><span class="q-zh">1年</span><span class="q-en" style="display:none">1Y</span></button><button data-days="126"><span class="q-zh">6個月</span><span class="q-en" style="display:none">6M</span></button><button data-days="63"><span class="q-zh">3個月</span><span class="q-en" style="display:none">3M</span></button></div></div><div id="homeIndexChart" data-series="'+encoded+'"></div><div class="market-chart-note"><span class="q-zh">縱軸0%＝所選期間收盤中位數；只描述相對位置，不預測未來。</span><span class="q-en" style="display:none">0% is the selected period’s median close; this describes position, not the future.</span></div></div></section>')
 
 
