@@ -28,13 +28,13 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape as html_escape
 from urllib.parse import quote, urlparse
 
 import requests
 import holidays
-from flask import Flask, jsonify, request, render_template_string, redirect
+from flask import Flask, jsonify, request, render_template, render_template_string, redirect
 
 _DEFAULT_BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/stock.coffee"
 
@@ -5911,11 +5911,84 @@ def _us_rate_inflation_data(force=False):
     return data
 
 
+CORPORATE_CREDIT_FEEDS = {
+    "fed": (
+        "Federal Reserve Board GZ/EBP",
+        "https://www.federalreserve.gov/econres/notes/feds-notes/ebp_csv.csv",
+        "date", ("gz_spread", "ebp"), 24, 12,
+    ),
+    "ofr": (
+        "OFR Financial Stress Index (Credit)",
+        "https://www.financialresearch.gov/financial-stress-index/data/fsi.csv",
+        "Date", ("Credit",), 12, 21,
+    ),
+}
+
+
+def _parse_corporate_credit_csv(content, date_column, columns, limit):
+    reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")))
+    if not {date_column, *columns}.issubset(reader.fieldnames or ()):
+        raise ValueError("Unexpected corporate credit CSV columns")
+    rows = {}
+    for row in reader:
+        try:
+            day = date.fromisoformat(row[date_column]).isoformat()
+            values = [float(row[column]) for column in columns]
+        except (TypeError, ValueError):
+            continue
+        if all(math.isfinite(value) for value in values):
+            rows[day] = values
+    if not rows:
+        raise ValueError("Corporate credit CSV contains no observations")
+    return [[day, *rows[day]] for day in sorted(rows)[-limit:]]
+
+
+def _refresh_corporate_credit_feed(key):
+    source, url, date_column, columns, hours, limit = CORPORATE_CREDIT_FEEDS[key]
+    cache = f"corporate_credit_{key}_v1.json"
+    if _load_cache(cache, hours):
+        return
+    started = time.perf_counter()
+    try:
+        response = requests.get(url, timeout=(15, 18))
+        response.raise_for_status()
+        rows = _parse_corporate_credit_csv(response.text, date_column, columns, limit)
+        previous = _load_cache(cache, None)
+        if previous and rows[-1][0] < previous[-1][0]:
+            _record_update(source, previous[-1][0], "source_not_published", started)
+            return
+        _save_cache(cache, rows)
+        _record_update(source, rows[-1][0], "success", started)
+    except (requests.RequestException, ValueError, csv.Error) as exc:
+        _record_update(source, "", "parse_failed", started, exc)
+
+
+def _refresh_corporate_credit():
+    with ThreadPoolExecutor(max_workers=2) as updater:
+        for _ in updater.map(_refresh_corporate_credit_feed, CORPORATE_CREDIT_FEEDS):
+            pass
+
+
+def _corporate_credit_snapshot(key, max_data_age_days):
+    cache = f"corporate_credit_{key}_v1.json"
+    rows = _load_cache(cache, None) or []
+    if not rows:
+        return {"rows": [], "stale": False, "refresh_delayed": False}
+    latest_date = date.fromisoformat(rows[-1][0])
+    freshness_hours = CORPORATE_CREDIT_FEEDS[key][4]
+    return {
+        "rows": rows,
+        "stale": (_utcnow().date() - latest_date).days > max_data_age_days,
+        "refresh_delayed": not _load_cache(cache, freshness_hours * 2),
+    }
+
+
 def _macro_updater():
     """美日公債、聯準會與財政部背景排程；落後時每小時重試。"""
     MACRO_STATE["enabled"] = True
     while True:
         try:
+            _refresh_corporate_credit()
             # 首次部署先產生首頁直接顯示的聯準會／財政部快取；不要等較慢的
             # 美日殖利率與 CPI 更新完成，否則首頁會長時間停在「資料正在整理」。
             policy_cached = _load_cache(FED_POLICY_CACHE_FILE, None)
@@ -9562,6 +9635,7 @@ __FED_POLICY_PANEL__
   <div class="card" style="padding:14px 16px">
     <div style="font-size:13px;color:#555;line-height:1.8" data-i18n="pmac.disc">殖利率為年率；CPI 為期間累積漲幅，並非年化數字。資料是最近可用值、非即時報價，不構成投資建議。</div>
   </div>
+  __CORPORATE_CREDIT_PANEL__
   <div id="macroBox"></div>
   <div class="card">
     <h2>為什麼要關注公債利率？</h2>
@@ -14695,6 +14769,13 @@ def _render(slug=None):
     if lang == "en":
         html = html.replace('<html lang="zh-Hant-TW">', '<html lang="en">', 1)
     html = _only_page(html, start_page)     # ⭐ 每個網址只送出自己那一頁
+    if slug == "macro":
+        html = html.replace("__CORPORATE_CREDIT_PANEL__", render_template(
+            "corporate_credit.html",
+            lang=lang,
+            fed=_corporate_credit_snapshot("fed", 70),
+            ofr=_corporate_credit_snapshot("ofr", 10),
+        ), 1)
     if start_page == "pmenu":
         html = _menu_page_html(html)
     html = _apply_market_home_placeholders(html)
