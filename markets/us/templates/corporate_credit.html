@@ -50,13 +50,14 @@
       {% endif %}
     </div>
   </div>
+  {% include "corporate_credit_charts.html" %}
   {% if fed.rows %}
     <details class="credit-history">
       <summary>{{ bilingual("查看近 12 期月度資料", "View the latest 12 monthly observations") }}</summary>
       <table>
         <thead><tr><th scope="col">{{ bilingual("月份", "Month") }}</th><th scope="col">GZ (bp)</th><th scope="col">EBP (bp)</th></tr></thead>
         <tbody>
-          {% for day, spread, premium in fed.rows|reverse %}
+          {% for day, spread, premium in fed.rows[-12:]|reverse %}
             <tr><td>{{ day[:7] }}</td><td>{{ "%.1f"|format(spread * 100) }}</td><td>{{ "%.1f"|format(premium * 100) }}</td></tr>
           {% endfor %}
         </tbody>

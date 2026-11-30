@@ -5915,24 +5915,24 @@ CORPORATE_CREDIT_FEEDS = {
     "fed": (
         "Federal Reserve Board GZ/EBP",
         "https://www.federalreserve.gov/econres/notes/feds-notes/ebp_csv.csv",
-        "date", ("gz_spread", "ebp"), 24, 12,
+        "date", ("gz_spread", "ebp"), 24,
     ),
     "ofr": (
         "OFR Financial Stress Index (Credit)",
         "https://www.financialresearch.gov/financial-stress-index/data/fsi.csv",
-        "Date", ("Credit",), 12, 21,
+        "Date", ("Credit",), 12,
     ),
 }
 
 
-def _parse_corporate_credit_csv(content, date_column, columns, limit):
+def _parse_corporate_credit_csv(content, date_column, columns):
     reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")))
     if not {date_column, *columns}.issubset(reader.fieldnames or ()):
         raise ValueError("Unexpected corporate credit CSV columns")
     rows = {}
     for row in reader:
         try:
-            day = date.fromisoformat(row[date_column]).isoformat()
+            day = date.fromisoformat(row[date_column])
             values = [float(row[column]) for column in columns]
         except (TypeError, ValueError):
             continue
@@ -5940,20 +5940,23 @@ def _parse_corporate_credit_csv(content, date_column, columns, limit):
             rows[day] = values
     if not rows:
         raise ValueError("Corporate credit CSV contains no observations")
-    return [[day, *rows[day]] for day in sorted(rows)[-limit:]]
+    latest = max(rows)
+    cutoff_day = 28 if (latest.month, latest.day) == (2, 29) else latest.day
+    cutoff = latest.replace(year=latest.year - 3, day=cutoff_day)
+    return [[day.isoformat(), *rows[day]] for day in sorted(rows) if day >= cutoff]
 
 
 def _refresh_corporate_credit_feed(key):
-    source, url, date_column, columns, hours, limit = CORPORATE_CREDIT_FEEDS[key]
-    cache = f"corporate_credit_{key}_v1.json"
+    source, url, date_column, columns, hours = CORPORATE_CREDIT_FEEDS[key]
+    cache = f"corporate_credit_{key}_v2.json"
     if _load_cache(cache, hours):
         return
     started = time.perf_counter()
     try:
         response = requests.get(url, timeout=(15, 18))
         response.raise_for_status()
-        rows = _parse_corporate_credit_csv(response.text, date_column, columns, limit)
-        previous = _load_cache(cache, None)
+        rows = _parse_corporate_credit_csv(response.text, date_column, columns)
+        previous = _load_cache(cache, None) or _load_cache(f"corporate_credit_{key}_v1.json", None)
         if previous and rows[-1][0] < previous[-1][0]:
             _record_update(source, previous[-1][0], "source_not_published", started)
             return
@@ -5970,14 +5973,18 @@ def _refresh_corporate_credit():
 
 
 def _corporate_credit_snapshot(key, max_data_age_days):
-    cache = f"corporate_credit_{key}_v1.json"
-    rows = _load_cache(cache, None) or []
+    cache = f"corporate_credit_{key}_v2.json"
+    chart_rows = _load_cache(cache, None) or []
+    if not chart_rows:
+        cache = f"corporate_credit_{key}_v1.json"
+    rows = chart_rows or _load_cache(cache, None) or []
     if not rows:
-        return {"rows": [], "stale": False, "refresh_delayed": False}
+        return {"rows": [], "chart_rows": [], "stale": False, "refresh_delayed": False}
     latest_date = date.fromisoformat(rows[-1][0])
     freshness_hours = CORPORATE_CREDIT_FEEDS[key][4]
     return {
         "rows": rows,
+        "chart_rows": chart_rows,
         "stale": (_utcnow().date() - latest_date).days > max_data_age_days,
         "refresh_delayed": not _load_cache(cache, freshness_hours * 2),
     }
