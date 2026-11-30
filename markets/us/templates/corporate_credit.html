@@ -1,0 +1,68 @@
+{% macro bilingual(zh, en) -%}
+  <span class="q-zh"{% if lang == "en" %} style="display:none"{% endif %}>{{ zh }}</span><span class="q-en"{% if lang != "en" %} style="display:none"{% endif %}>{{ en }}</span>
+{%- endmacro %}
+{% macro status(feed) -%}
+  {% if feed.stale or feed.refresh_delayed %}
+    <p class="msub">{{ bilingual("更新延遲，顯示最近可用觀察值。", "Update delayed. Showing the latest available observation.") }}</p>
+  {% endif %}
+{%- endmacro %}
+<section class="card" id="corporateCredit" aria-labelledby="corporateCreditTitle">
+  <style>
+    #corporateCredit .credit-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+    #corporateCredit .mstat{padding:12px;text-align:left}
+    #corporateCredit .credit-source{font-size:.85em;line-height:1.6}
+    #corporateCredit .credit-history{margin-top:12px}
+    #corporateCredit .credit-history summary{cursor:pointer;font-weight:600}
+    #corporateCredit .credit-history table{width:100%;margin-top:8px;font-variant-numeric:tabular-nums}
+  </style>
+  <h2 id="corporateCreditTitle">{{ bilingual("美國企業債利差與信用壓力", "US corporate bond spreads & credit stress") }}</h2>
+  <div class="credit-metrics">
+    {% if fed.rows %}
+      {% set latest = fed.rows[-1] %}
+      {% set previous = fed.rows[-2] if fed.rows|length >= 2 else none %}
+      <div class="mstat">
+        <div class="ml">{{ bilingual("美國企業債利差（GZ）", "US corporate bond spread (GZ)") }}</div>
+        <div class="mv">{{ "%.1f"|format(latest[1] * 100) }} bp</div>
+        <div class="msub">{{ latest[0][:7] }} · {{ bilingual("月度", "Monthly") }}{% if previous %} · {{ bilingual("較前一期", "vs prior reading") }} {{ "%+.1f"|format((latest[1] - previous[1]) * 100) }} bp{% endif %}</div>
+        {{ status(fed) }}
+      </div>
+      <div class="mstat">
+        <div class="ml">{{ bilingual("超額債券溢酬（EBP）", "Excess bond premium (EBP)") }}</div>
+        <div class="mv">{{ "%.1f"|format(latest[2] * 100) }} bp</div>
+        <div class="msub">{{ latest[0][:7] }} · {{ bilingual("月度", "Monthly") }}{% if previous %} · {{ bilingual("較前一期", "vs prior reading") }} {{ "%+.1f"|format((latest[2] - previous[2]) * 100) }} bp{% endif %}</div>
+        {{ status(fed) }}
+      </div>
+    {% else %}
+      <div class="mstat"><div class="ml">GZ / EBP</div><div class="msub">{{ bilingual("等待月度資料更新", "Awaiting monthly data") }}</div></div>
+    {% endif %}
+    <div class="mstat">
+      <div class="ml">{{ bilingual("全球信用壓力（OFR）", "Global credit stress (OFR)") }}</div>
+      {% if ofr.rows %}
+        {% set latest = ofr.rows[-1] %}
+        <div class="mv">{{ "%.3f"|format(latest[1]) }}</div>
+        <div class="msub">{{ latest[0] }} · {{ bilingual("指數分數・日度", "Index points · Daily") }}</div>
+        {% if ofr.rows|length >= 6 %}
+          <div class="msub">{{ bilingual("5 個觀察日", "5-observation change") }} {{ "%+.3f"|format(latest[1] - ofr.rows[-6][1]) }}{% if ofr.rows|length >= 21 %} · {{ bilingual("20 個觀察日", "20-observation change") }} {{ "%+.3f"|format(latest[1] - ofr.rows[-21][1]) }}{% endif %}</div>
+        {% endif %}
+        {{ status(ofr) }}
+      {% else %}
+        <div class="msub">{{ bilingual("等待日度資料更新", "Awaiting daily data") }}</div>
+      {% endif %}
+    </div>
+  </div>
+  {% if fed.rows %}
+    <details class="credit-history">
+      <summary>{{ bilingual("查看近 12 期月度資料", "View the latest 12 monthly observations") }}</summary>
+      <table>
+        <thead><tr><th scope="col">{{ bilingual("月份", "Month") }}</th><th scope="col">GZ (bp)</th><th scope="col">EBP (bp)</th></tr></thead>
+        <tbody>
+          {% for day, spread, premium in fed.rows|reverse %}
+            <tr><td>{{ day[:7] }}</td><td>{{ "%.1f"|format(spread * 100) }}</td><td>{{ "%.1f"|format(premium * 100) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  {% endif %}
+  <p class="credit-source">{{ bilingual("GZ 衡量美國非金融企業債相對公債的利差，EBP 估計其中超出預期違約風險的溢酬。OFR 反映全球信用市場壓力，發布有時間差。三項都屬於市場層級指標。", "GZ measures US nonfinancial corporate bond spreads over Treasuries. EBP estimates the premium beyond expected default risk. OFR measures global credit stress and is published with a lag. All three track market-wide conditions.") }}</p>
+  <p class="credit-source"><a href="https://www.federalreserve.gov/econres/notes/feds-notes/updating-the-recession-risk-and-the-excess-bond-premium-20161006.html" target="_blank" rel="noopener noreferrer">{{ bilingual("聯準會（GZ／EBP）", "Federal Reserve Board (GZ / EBP)") }}</a> · <a href="https://www.financialresearch.gov/financial-stress-index/" target="_blank" rel="noopener noreferrer">{{ bilingual("美國金融研究辦公室（OFR）", "Office of Financial Research (OFR)") }}</a></p>
+</section>
