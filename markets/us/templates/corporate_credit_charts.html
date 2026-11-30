@@ -1,0 +1,210 @@
+{% macro chart(key, rows, title_zh, title_en) %}
+  <figure class="credit-chart" data-credit-chart="{{ key }}">
+    <figcaption>{{ bilingual(title_zh, title_en) }}</figcaption>
+    {% if rows|length > 1 %}
+      <div class="credit-chart-legend">
+        {% if key == "fed" %}
+          <span><i class="credit-gz"></i>GZ (bp)</span>
+          <span><i class="credit-ebp"></i>EBP (bp)</span>
+        {% else %}
+          <span><i class="credit-ofr"></i>OFR · {{ bilingual("指數分數", "index points") }}</span>
+        {% endif %}
+      </div>
+      <div class="credit-plot">
+        <svg role="img" tabindex="0" aria-label="{{ title_en if lang == 'en' else title_zh }}" aria-describedby="creditChartHelp" aria-keyshortcuts="ArrowLeft ArrowRight Home End Escape"></svg>
+        <div class="credit-tooltip" aria-hidden="true" hidden></div>
+        <span class="credit-announcement" aria-live="polite"></span>
+      </div>
+      <script type="application/json" class="credit-chart-data">{{ rows|tojson }}</script>
+    {% else %}
+      <p class="msub">{{ bilingual("等待三年歷史資料更新", "Awaiting three years of historical observations") }}</p>
+    {% endif %}
+  </figure>
+{% endmacro %}
+
+<style>
+  #corporateCredit .credit-charts{margin-top:18px}
+  #corporateCredit .credit-chart{min-width:0;margin:0 0 14px;padding:12px;border:1px solid var(--grounds);border-radius:var(--radius-element,12px)}
+  #corporateCredit figcaption{font-weight:700}
+  #corporateCredit .credit-chart-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin:4px 0}
+  #corporateCredit .credit-chart-legend i{display:inline-block;width:12px;height:3px;margin:0 5px 3px 0;background:var(--series-color);border-radius:4px}
+  #corporateCredit .credit-gz{--series-color:#38785e}
+  #corporateCredit .credit-ebp{--series-color:#a95b28}
+  #corporateCredit .credit-ofr{--series-color:#52779d}
+  #corporateCredit .credit-plot{position:relative}
+  #corporateCredit .credit-plot svg{display:block;width:100%;height:200px;touch-action:pan-y;cursor:crosshair}
+  #corporateCredit .credit-plot svg:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
+  #corporateCredit .credit-grid{stroke:currentColor;opacity:.16}
+  #corporateCredit .credit-zero{stroke:currentColor;opacity:.36}
+  #corporateCredit .credit-axis{fill:currentColor;font-size:11px}
+  #corporateCredit .credit-line{fill:none;stroke:var(--series-color);stroke-width:2;stroke-linejoin:round}
+  #corporateCredit .credit-dot{fill:var(--series-color);stroke:var(--foam);stroke-width:1.5}
+  #corporateCredit .credit-cursor{stroke:currentColor;opacity:.65;stroke-dasharray:4 3}
+  #corporateCredit .credit-tooltip{position:absolute;top:10px;box-sizing:border-box;max-width:100%;pointer-events:none;z-index:1;padding:6px 10px;border-radius:8px;background:var(--espresso);color:var(--foam);font-size:12px;line-height:1.6;white-space:pre-line;font-variant-numeric:tabular-nums}
+  #corporateCredit .credit-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+<div class="credit-charts">
+  {{ chart("fed", fed.chart_rows, "美國企業債利差與溢酬・近三年（月度）", "US corporate bond spread and premium · 3 years (monthly)") }}
+  {{ chart("ofr", ofr.chart_rows, "全球信用壓力・近三年（日度）", "Global credit stress · 3 years (daily)") }}
+  {% if fed.chart_rows|length > 1 or ofr.chart_rows|length > 1 %}
+    <p class="msub" id="creditChartHelp">{{ bilingual("移動滑鼠、觸控圖面或按左右鍵查看日期與數值。", "Hover, touch the chart, or use the arrow keys to inspect dates and values.") }}</p>
+  {% endif %}
+</div>
+
+<script>
+(() => {
+  const charts = document.querySelectorAll('#corporateCredit [data-credit-chart]');
+  const namespace = 'http://www.w3.org/2000/svg';
+  const series = {
+    fed: [{name: 'GZ', css: 'credit-gz'}, {name: 'EBP', css: 'credit-ebp'}],
+    ofr: [{name: 'OFR', css: 'credit-ofr'}]
+  };
+
+  function svgElement(tag, attributes, label) {
+    const node = document.createElementNS(namespace, tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (label !== undefined) node.textContent = label;
+    return node;
+  }
+
+  for (const figure of charts) {
+    const svg = figure.querySelector('svg');
+    if (!svg) continue;
+    const tooltip = figure.querySelector('.credit-tooltip');
+    const announcement = figure.querySelector('.credit-announcement');
+    const monthly = figure.dataset.creditChart === 'fed';
+    const lines = series[figure.dataset.creditChart];
+    const rows = JSON.parse(figure.querySelector('.credit-chart-data').textContent).map(([day, ...values]) => ({
+      day: monthly ? day.slice(0, 7) : day,
+      timestamp: Date.parse(day),
+      values: monthly ? values.map(value => value * 100) : values
+    }));
+    const first = rows[0].timestamp;
+    const span = rows.at(-1).timestamp - first;
+    const readings = rows.flatMap(row => row.values);
+    const low = Math.min(0, ...readings);
+    const high = Math.max(0, ...readings);
+    const idealStep = (high - low || 1) / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(idealStep));
+    const step = magnitude * [1, 2, 2.5, 5, 10].find(value => value * magnitude >= idealStep);
+    const minTick = Math.floor(low / step);
+    const maxTick = Math.max(minTick + 1, Math.ceil(high / step));
+    const tickFormat = new Intl.NumberFormat('en-US', {maximumFractionDigits: 3});
+    const left = 43;
+    const top = 14;
+    const bottom = 170;
+    let selected = null;
+    let plotWidth = 0;
+    let markers, cursor;
+
+    const x = timestamp => left + ((timestamp - first) / span) * plotWidth;
+    const y = value => bottom - ((value / step - minTick) / (maxTick - minTick)) * (bottom - top);
+
+    function show(index, fromKeyboard = false) {
+      if (!plotWidth) return;
+      selected = index;
+      const row = rows[index];
+      const position = x(row.timestamp);
+      cursor.setAttribute('x1', position);
+      cursor.setAttribute('x2', position);
+      cursor.removeAttribute('visibility');
+      markers.forEach((dot, i) => {
+        dot.setAttribute('cx', position);
+        dot.setAttribute('cy', y(row.values[i]));
+        dot.removeAttribute('visibility');
+      });
+      const details = lines.map((line, i) => line.name + ' ' + row.values[i].toFixed(monthly ? 1 : 3) + (monthly ? ' bp' : ''));
+      tooltip.textContent = [row.day, ...details].join('\n');
+      tooltip.hidden = false;
+      const width = tooltip.offsetWidth;
+      const capacity = svg.clientWidth;
+      const ideal = position + width + 12 <= capacity ? position + 10 : position - width - 10;
+      tooltip.style.left = Math.max(0, Math.min(ideal, capacity - width)) + 'px';
+      if (fromKeyboard) announcement.textContent = [row.day, ...details].join(', ');
+    }
+
+    function hide() {
+      selected = null;
+      tooltip.hidden = true;
+      cursor?.setAttribute('visibility', 'hidden');
+      markers?.forEach(dot => dot.setAttribute('visibility', 'hidden'));
+    }
+
+    function draw() {
+      const width = svg.clientWidth;
+      if (width < 100) return;
+      plotWidth = width - left - 12;
+      svg.setAttribute('viewBox', '0 0 ' + width + ' 200');
+      const graphic = document.createDocumentFragment();
+      for (let tick = minTick; tick <= maxTick; tick++) {
+        const value = tick * step;
+        const height = y(value);
+        graphic.append(
+          svgElement('line', {x1: left, x2: width - 12, y1: height, y2: height, class: tick === 0 ? 'credit-zero' : 'credit-grid'}),
+          svgElement('text', {x: left - 7, y: height, class: 'credit-axis', 'text-anchor': 'end', dy: '.33em'}, tickFormat.format(value))
+        );
+      }
+      for (let tick = 0; tick <= 3; tick++) {
+        const timestamp = first + span * tick / 3;
+        graphic.append(svgElement('text', {
+          x: x(timestamp), y: 190, class: 'credit-axis',
+          'text-anchor': ['start', 'middle', 'middle', 'end'][tick]
+        }, new Date(timestamp).toISOString().slice(0, 7)));
+      }
+      lines.forEach((line, i) => {
+        const points = rows.map(row => x(row.timestamp).toFixed(2) + ',' + y(row.values[i]).toFixed(2)).join(' ');
+        graphic.append(svgElement('polyline', {points, class: 'credit-line ' + line.css}));
+      });
+      cursor = svgElement('line', {y1: top, y2: bottom, class: 'credit-cursor', visibility: 'hidden'});
+      markers = lines.map(line => svgElement('circle', {r: 4, class: 'credit-dot ' + line.css, visibility: 'hidden'}));
+      graphic.append(cursor, ...markers);
+      svg.replaceChildren(graphic);
+      if (selected !== null) show(selected);
+    }
+
+    function inspectPointer(event) {
+      if (!plotWidth) return;
+      const bounds = svg.getBoundingClientRect();
+      const relativeX = (event.clientX - bounds.left) * svg.clientWidth / bounds.width;
+      const relativeY = (event.clientY - bounds.top) * 200 / bounds.height;
+      if (relativeX < left || relativeX > left + plotWidth || relativeY < top || relativeY > bottom) {
+        hide();
+        return;
+      }
+      const timestamp = first + ((relativeX - left) / plotWidth) * span;
+      const next = rows.findIndex(row => row.timestamp >= timestamp);
+      if (next <= 0) {
+        show(next === 0 ? 0 : rows.length - 1);
+        return;
+      }
+      show(timestamp - rows[next - 1].timestamp <= rows[next].timestamp - timestamp ? next - 1 : next);
+    }
+
+    svg.addEventListener('pointermove', inspectPointer);
+    svg.addEventListener('pointerdown', inspectPointer);
+    svg.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'touch') hide();
+    });
+    svg.addEventListener('pointercancel', hide);
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        hide();
+        return;
+      }
+      const last = rows.length - 1;
+      const keys = {
+        ArrowLeft: Math.max(0, (selected ?? last + 1) - 1),
+        ArrowRight: Math.min(last, (selected ?? -1) + 1),
+        Home: 0,
+        End: last
+      };
+      if (!Object.hasOwn(keys, event.key)) return;
+      event.preventDefault();
+      show(keys[event.key], true);
+    });
+    draw();
+    new ResizeObserver(draw).observe(svg);
+  }
+})();
+</script>
