@@ -5980,6 +5980,11 @@ def _corporate_credit_snapshot(key, max_data_age_days):
     rows = chart_rows or _load_cache(cache, None) or []
     if not rows:
         return {"rows": [], "chart_rows": [], "stale": False, "refresh_delayed": False}
+    if key == "fed":
+        # EBP is the observed GZ spread minus the fitted spread.
+        rows = [[day, spread, spread - premium, premium] for day, spread, premium in rows]
+        if chart_rows:
+            chart_rows = rows
     latest_date = date.fromisoformat(rows[-1][0])
     freshness_hours = CORPORATE_CREDIT_FEEDS[key][4]
     return {
