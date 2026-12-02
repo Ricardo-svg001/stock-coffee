@@ -26,7 +26,8 @@ The regression check is `markets/us/tests/test_support_and_industry_layout.py`. 
 ## Pull request workflow and public changelog
 
 All changes must go through a pull request before reaching `main`.
-- Create a dedicated branch, make and review the changes there, and open a PR. The product owner has standing approval for agents to merge their own PRs as soon as the changes are ready, without waiting for human review or a separate merge request. Pass the reviewed PR head SHA when merging and confirm the commit is on `main` afterwards.
+
+- Create a dedicated branch, make and review the changes there, and open a PR. Merge your PR as soon as the changes are ready under the product owner's standing approval, without waiting for human review or a separate merge request. Pass the reviewed PR head SHA when merging and confirm the commit is on `main` afterwards.
 - Run relevant tests before merging. If a check fails, compare it with `main`; a failure already present on `main` and unrelated to the PR may be documented in the PR and need not delay the merge. Investigate and fix any new failure introduced by the PR before merging.
 - Write every PR title and body as user-facing release notes: clearly state what changed, any important behavior or data-source changes, and notable limitations.
 - The site footer's 「版本更新」 modal reads `/api/version-updates`. The backend fetches PRs merged into `main`, ordered by merge time, and falls back to `version_updates.json` when GitHub is unavailable. Use `RELEASE_LIMIT` in `version_history.py` as the display count.
