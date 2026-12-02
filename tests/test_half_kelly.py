@@ -32,7 +32,33 @@ def test_user_stock_cap_whole_shares_and_remaining_cash():
     assert result['invested_amount'] == 3914
     assert result['unused_cash'] == 6086
     assert result['estimated_loss_amount'] == 195.7
+    assert result['actual_stock_pct'] == 39.14
+    assert result['actual_risk_pct'] == 1.957
     assert result['board_lots'] is None
+
+
+@pytest.mark.parametrize('market', ['tw', 'us'])
+def test_user_example_is_unlevered_in_both_markets(market):
+    result = calculate(market=market, win_rate=50, average_win=10, average_loss=6, capital=27000, price=270)
+    assert result['full_kelly_risk_pct'] == 20
+    assert result['half_kelly_risk_pct'] == 10
+    assert result['theoretical_stock_pct'] == pytest.approx(166.6666666667)
+    assert result['position_budget'] == result['invested_amount'] == 27000
+    assert result['shares'] == 100
+    assert result['actual_stock_pct'] == 100
+    assert result['actual_risk_pct'] == 6
+    assert result['estimated_loss_amount'] == 1620
+    assert result['unused_cash'] == 0
+
+
+@pytest.mark.parametrize('cap', [0, 1, 40, 99.99, 100])
+@pytest.mark.parametrize('price', [None, 103, 10001])
+def test_actual_order_respects_cap_and_share_rounding(cap, price):
+    result = calculate(max_position_pct=cap, price=price)
+    assert 0 <= result['invested_amount'] <= result['position_budget'] <= 10000 * cap / 100
+    assert 0 <= result['actual_stock_pct'] <= cap
+    if price is not None:
+        assert result['shares'] * price <= result['position_budget']
 
 
 def test_binary_total_loss_case_matches_standard_half_kelly_stake():
@@ -105,6 +131,13 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
  assert.equal(body.capital,'10000');assert.equal(nodes.kellyResult.hidden,false);
  assert.match(nodes.kellyResult.innerHTML,/16.25%/);assert.match(nodes.kellyResult.innerHTML,/10,000.00/);
  assert.match(nodes.kellyResult.innerHTML,/325.00%/);assert.equal(nodes.kellySubmit.disabled,false);
+ const html=nodes.kellyResult.innerHTML;
+ assert.match(html,/建議下單金額/);assert.match(html,/建議資金投入比例/);
+ assert.match(html,/平均虧損不是最大可能虧損/);
+ assert.match(html,/不考慮融資或槓桿/);
+ assert.ok(html.indexOf('建議下單金額') < html.indexOf('進階計算資訊'));
+ assert.ok(html.indexOf('進階計算資訊') < html.indexOf('全凱利理論風險比例'));
+ assert.match(html,/<details class="kelly-method kelly-advanced">/);
 })().catch(e=>{console.error(e);process.exitCode=1});
 ''')
     subprocess.run(['node', str(harness), str(js), str(data)], check=True, capture_output=True, text=True)
