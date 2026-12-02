@@ -2,44 +2,36 @@
 
 ## Voluntary support CTA
 
-The Taiwan market site includes a voluntary support flow that is a product requirement.
+Both market sites include a voluntary support flow as a product requirement.
 
-- Keep the support entry points on the Taiwan homepage, About page, and footer. Do not put 「支持本站」 in the hamburger/sidebar menu slot.
+- Keep the support entry points on the Taiwan homepage, About page, and footer, and on the US homepage and footer.
+- Do not put 「支持本站」 in either site's hamburger/sidebar menu.
 - The only destination is `https://buymeacoffee.com/stock.coffee`.
 - Every support link must use `target="_blank"` and `rel="noopener noreferrer"`.
 - State clearly that core features remain free, support is optional, and support does not change product access, privileges, investment advice, or recommendations.
 - Do not add an on-site checkout, cart, membership-purchase flow, fixed donation amounts, or payment-provider endpoints unless the product owner explicitly requests it.
-- Preserve the Taiwan site palette used by the CTA: `#F3EBDD`, `#8A4F2D`, and `#2F4A3A`.
+- Preserve the shared support CTA palette: `#F3EBDD`, `#8A4F2D`, and `#2F4A3A`.
 - In both sidebars, put the ZH/EN language toggle (`#menuLangBtn`) in that prominent slot, then the cross-market café link immediately below it and before the Picks section. Do not leave a second language toggle in the same menu.
 
 The regression check is `markets/tw/tests/test_about_sponsor.py`. Run it whenever changing `markets/tw/app.py` or the support experience. Do not remove or weaken that check unless the product owner explicitly requests a change to the support flow. Run `markets/tw/tests/test_home_island_layout.py` whenever changing Taiwan homepage layout.
 
-## US market support and industry layout
+## Industry layout
 
-The US market site follows the same voluntary support flow.
-
-- Keep support entry points on the US homepage and footer. Do not put 「支持本站」 in the hamburger/sidebar menu slot.
-- Use the same Buy Me a Coffee destination, new-tab attributes, voluntary/free-access copy, and palette as the Taiwan site.
 - Keep the industry filters on `/industries` default-open.
 - On desktop, the expanded industry filters must appear full-width above the ranking list; do not restore the former two-column filter/sidebar layout.
 - On desktop, the Taiwan and US homepage industry panels must span the same responsive content width as the strong-stock card. Do not cap them with fixed dimensions or allow short content to shrink them.
 
 The regression check is `markets/us/tests/test_support_and_industry_layout.py`. Run it whenever changing `markets/us/app.py`, the US support experience, or industry-page desktop CSS.
 
-
 ## Pull request workflow and public changelog
 
-All product/code changes must go through a pull request before reaching `main`.
-
-- Never commit feature or fix work directly to `main`.
-- Create a dedicated branch, make and review the changes there, open a PR, then proactively merge that PR into `main` when the change is ready. Do not leave a completed PR open waiting for a separate merge request.
-- Auto-merge is pre-authorized: the product owner has standing approval for agents to merge their own PRs into `main` immediately after opening them (for example `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=merge -f sha=<head sha>`), without waiting for human review or a separate "please merge" message. Pass the PR's head SHA so only the reviewed commit is merged, and confirm afterwards that the commit is on `main`.
+All changes must go through a pull request before reaching `main`.
+- Create a dedicated branch, make and review the changes there, and open a PR. The product owner has standing approval for agents to merge their own PRs as soon as the changes are ready, without waiting for human review or a separate merge request. Pass the reviewed PR head SHA when merging and confirm the commit is on `main` afterwards.
 - Run relevant tests before merging. If a check fails, compare it with `main`; a failure already present on `main` and unrelated to the PR may be documented in the PR and need not delay the merge. Investigate and fix any new failure introduced by the PR before merging.
 - Write every PR title and body as user-facing release notes: clearly state what changed, any important behavior or data-source changes, and notable limitations.
-- The site footer's 「版本更新」 modal reads `/api/version-updates`. The backend automatically fetches the latest 5 PRs merged into `main`, ordered by merge time, and falls back to `version_updates.json` when GitHub is unavailable.
-- Keep `version_updates.json` as a deploy-bundled snapshot of the latest 5 actually merged PRs (PR number, title, body, merge date, URL). Refresh it when changing the changelog feature. Do not add open or unmerged PRs; the runtime feed discovers this PR after merge.
+- The site footer's 「版本更新」 modal reads `/api/version-updates`. The backend fetches PRs merged into `main`, ordered by merge time, and falls back to `version_updates.json` when GitHub is unavailable. Use `RELEASE_LIMIT` in `version_history.py` as the display count.
+- Keep `version_updates.json` as a deploy-bundled snapshot of the most recently merged PRs up to `RELEASE_LIMIT` (PR number, title, body, merge date, URL). Refresh it when changing the changelog feature. Do not add open or unmerged PRs.
 - Run `tests/test_version_updates.py` and `tests/test_version_history.py` whenever changing the release feed, its fallback, or footer integration.
-- Do not bypass the PR workflow for "small" changes; the public changelog is generated from merged PR titles and bodies.
 
 ## 六科學習索引（/study/）同步規則
 
@@ -64,11 +56,10 @@ All product/code changes must go through a pull request before reaching `main`.
 - 列出自行做出的技術決策與假設。
 - 使用獨立上下文進行第二次程式碼審查。
 - 提供畫面截圖、日誌或其他可驗證證據。
-- 說明尚未解決的問題與潛在風險。
+- 列出未完成項目、尚未解決的問題及潛在風險。
 
 ### 核心原則
 
 - 不得將測試通過直接等同於功能正確。
-- 不得隱瞞未完成項目。
 - 不得擅自修改原始需求。
 - 所有重要決策必須可解釋、可追溯、可驗證。
