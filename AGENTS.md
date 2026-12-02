@@ -48,3 +48,27 @@ All product/code changes must go through a pull request before reaching `main`.
 - 歷屆題庫分頁預設顯示民法（`#e-subject` 預設 `civil_law`），左側索引目錄跟著只列民法；說明文字收在側欄「說明」摺疊區，不佔版面。
 - 講義的原始檔是 `static/study/handouts/<id>.md`（一份一個檔案，JSON frontmatter + Markdown 本文），GitHub 的提交歷史就是講義的版本歷史。**改完講義一定要跑 `python3 scripts/build_study_page.py`**，把內容重建進 `index.html` 的 `handout-data`；`--check` 可比對兩邊是否一致。不要只改 index.html。
 - 講義開放任何人編輯、站長用 Google 帳號核准才成為下一版，流程與伺服器設定見 `docs/study-editing.md`。核准後若頁面還沒重建，伺服器會用 `/api/study/overrides` 補上最新內容。
+
+## AI Agent 開發驗證規範
+
+### 開發前
+
+- 明確定義需求、限制與驗收標準。
+- 確認資料來源及計算邏輯。
+- 列出可能的失敗情境。
+
+### 開發後
+
+- 提供實際執行的測試指令與結果。
+- 說明測試涵蓋及未涵蓋的範圍。
+- 列出自行做出的技術決策與假設。
+- 使用獨立上下文進行第二次程式碼審查。
+- 提供畫面截圖、日誌或其他可驗證證據。
+- 說明尚未解決的問題與潛在風險。
+
+### 核心原則
+
+- 不得將測試通過直接等同於功能正確。
+- 不得隱瞞未完成項目。
+- 不得擅自修改原始需求。
+- 所有重要決策必須可解釋、可追溯、可驗證。
